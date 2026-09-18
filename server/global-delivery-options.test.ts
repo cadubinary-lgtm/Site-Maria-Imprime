@@ -61,4 +61,9 @@ describe("Biblioteca de Prazos Globais", () => {
     expect(appSrc).toContain("AdminGlobalDeliveryOptions");
     expect(appSrc).toContain("/admin/configuracoes-site/prazos-padrao");
   });
+
+  it("mantém Prazos Padrão nas rotas protegidas do site e da pré-visualização Manus", () => {
+    const route = '<Route path="/admin/configuracoes-site/prazos-padrao" component={AdminGlobalDeliveryOptions} />';
+    expect(appSrc.split(route)).toHaveLength(3);
+  });
 });

@@ -4586,3 +4586,12 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Recolher somente do produto até Previsão de Entrega, mantendo quantidade, valores, pagamento e ações sempre visíveis
 - [ ] Verificar o repositório remoto e os arquivos sensíveis antes de enviar a versão atual ao GitHub
 - [ ] Enviar ao GitHub a versão atual do código sem segredos ou configurações locais sensíveis
+- [x] Preparar um arquivo .env.example seguro para configuração da hospedagem externa
+
+
+## Correção — Página Prazos Padrão em branco
+- [x] Restaurar a rota de Prazos Padrão também no fluxo de pré-visualização Manus
+- [x] Ampliar a regressão de rotas administrativas para cobrir os dois fluxos de autenticação
+- [x] Validar TypeScript, teste focado, build e renderização da rota
+- Diagnóstico: `/admin/configuracoes-site/prazos-padrao` estava presente no fluxo do domínio oficial, mas ausente em `AdminProtectedRoutesManus`, o que deixava a pré-visualização sem componente correspondente.
+- Validação visual: antes da correção a pré-visualização mostrava página vazia; após a atualização a sessão do navegador foi redirecionada corretamente à autenticação Manus, sem acessar conteúdo administrativo sem login.

@@ -227,6 +227,7 @@ return (
 <Route path="/admin/configuracoes-site/normas-de-arte" component={AdminArtworkGuidelines} />
 <Route path="/admin/configuracoes-site/guia-da-maria" component={AdminMariaGuide} />
 <Route path="/admin/configuracoes-site/gabaritos" component={AdminPrintTemplates} />
+<Route path="/admin/configuracoes-site/prazos-padrao" component={AdminGlobalDeliveryOptions} />
 	      <Route path="/admin/vendedores" component={AdminSellers} />
 	      <Route path="/admin/comissoes" component={AdminCommissions} />
       <Route path="/admin/configuracoes-site/dados-da-empresa" component={AdminCompanySettings} />
