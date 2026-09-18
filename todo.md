@@ -4600,3 +4600,8 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Mover Gabaritos e Prazos Padrão para o menu Produtos, sem alterar URLs ou funcionalidades
 - [x] Cobrir a nova posição no menu administrativo com regressão
 - [x] Validar TypeScript, teste focado, build e o menu administrativo
+
+## Correção — Layout de Prazos Padrão
+- [x] Integrar Prazos Padrão ao AdminLayout com menu lateral e cabeçalho administrativo
+- [x] Remover o botão Voltar duplicado e reutilizar o retorno padrão para Produtos
+- [x] Cobrir o layout administrativo na regressão e validar TypeScript, teste focado e build

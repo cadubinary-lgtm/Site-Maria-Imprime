@@ -131,8 +131,11 @@ describe("navegação contextual administrativa", () => {
     expect(source).not.toContain("rememberAdminOrigin");
   });
 
-  it("mantém retorno ao menu-pai nas exceções com cabeçalho próprio", () => {
-    expect(readFileSync(globalDeliveryOptionsPath, "utf8")).toContain("getAdminMenuParentTarget(location)");
+  it("mantém o layout administrativo na página de Prazos Padrão", () => {
+    const globalDeliveryOptions = readFileSync(globalDeliveryOptionsPath, "utf8");
+    expect(globalDeliveryOptions).toContain('import AdminLayout from "@/components/AdminLayout";');
+    expect(globalDeliveryOptions).toContain("<AdminLayout>");
+    expect(globalDeliveryOptions).toContain("</AdminLayout>");
     expect(readFileSync(receiptPrintPath, "utf8")).toContain("onClick={() => setLocation(returnTarget.path)}");
   });
 
