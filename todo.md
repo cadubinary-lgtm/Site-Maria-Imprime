@@ -4595,3 +4595,8 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Validar TypeScript, teste focado, build e renderização da rota
 - Diagnóstico: `/admin/configuracoes-site/prazos-padrao` estava presente no fluxo do domínio oficial, mas ausente em `AdminProtectedRoutesManus`, o que deixava a pré-visualização sem componente correspondente.
 - Validação visual: antes da correção a pré-visualização mostrava página vazia; após a atualização a sessão do navegador foi redirecionada corretamente à autenticação Manus, sem acessar conteúdo administrativo sem login.
+
+## Reorganização — Gabaritos e Prazos Padrão
+- [x] Mover Gabaritos e Prazos Padrão para o menu Produtos, sem alterar URLs ou funcionalidades
+- [x] Cobrir a nova posição no menu administrativo com regressão
+- [x] Validar TypeScript, teste focado, build e o menu administrativo

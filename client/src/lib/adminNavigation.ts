@@ -51,6 +51,7 @@ const ADMIN_RETURN_FALLBACKS: Array<[RegExp, string]> = [
   [/^\/admin\/gerenciador-financeiro\/.+$/, "/admin/gerenciador-financeiro"],
   [/^\/admin\/fiscal\/.+$/, "/admin/fiscal"],
   [/^\/admin\/logistica\/.+$/, "/admin/logistica"],
+  [/^\/admin\/configuracoes-site\/(?:gabaritos|prazos-padrao)$/, "/admin/produtos"],
   [/^\/admin\/configuracoes-site\/.+$/, "/admin"],
   [/^\/producao(?:\/.+)?$/, "/admin"],
 ];

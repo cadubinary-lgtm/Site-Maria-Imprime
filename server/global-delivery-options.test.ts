@@ -52,9 +52,20 @@ describe("Biblioteca de Prazos Globais", () => {
     expect(deliveryManagerSrc).toContain("isOfflineMode && (!initialOptions || initialOptions.length === 0)");
   });
 
-  it("sidebar tem item Prazos Padrão em Configurações do site", () => {
-    expect(adminLayoutSrc).toContain("Prazos Padrão");
-    expect(adminLayoutSrc).toContain("/admin/configuracoes-site/prazos-padrao");
+  it("sidebar agrupa Gabaritos e Prazos Padrão em Produtos", () => {
+    const productsMenu = adminLayoutSrc.slice(
+      adminLayoutSrc.indexOf('label: "PRODUTOS"'),
+      adminLayoutSrc.indexOf("// CRM - Transformado em menu retrátil")
+    );
+    const siteSettingsMenu = adminLayoutSrc.slice(
+      adminLayoutSrc.indexOf('label: "CONFIGURAÇÕES DO SITE"'),
+      adminLayoutSrc.indexOf("// Backoffice - Transformado em menu retrátil")
+    );
+
+    expect(productsMenu).toContain('{ label: "Gabaritos", href: "/admin/configuracoes-site/gabaritos" }');
+    expect(productsMenu).toContain('{ label: "Prazos Padrão", href: "/admin/configuracoes-site/prazos-padrao" }');
+    expect(siteSettingsMenu).not.toContain("Gabaritos");
+    expect(siteSettingsMenu).not.toContain("Prazos Padrão");
   });
 
   it("App.tsx registra a rota de Prazos Padrão", () => {

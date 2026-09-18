@@ -43,7 +43,8 @@ describe("navegação contextual administrativa", () => {
     expect(getAdminFallbackPath("/admin/pedidos/kanban")).toBe("/admin/pedidos");
     expect(getAdminFallbackPath("/admin/novo-produto")).toBe("/admin/produtos");
     expect(getAdminFallbackPath("/admin/financeiro/recibos/42/imprimir")).toBe("/admin/financeiro/recibos");
-    expect(getAdminFallbackPath("/admin/configuracoes-site/prazos-padrao")).toBe("/admin");
+    expect(getAdminFallbackPath("/admin/configuracoes-site/gabaritos")).toBe("/admin/produtos");
+    expect(getAdminFallbackPath("/admin/configuracoes-site/prazos-padrao")).toBe("/admin/produtos");
     expect(getAdminFallbackPath("/admin/pre-impressao")).toBe("/producao");
   });
 
