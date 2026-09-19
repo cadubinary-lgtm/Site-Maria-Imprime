@@ -121,6 +121,8 @@ export default function ProductDetail() {
   // Galeria
   const [galleryImages, setGalleryImages] = useState<string[]>([]);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const thumbnailsContainerRef = useRef<HTMLDivElement>(null);
+  const thumbnailRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   // Configuração
   const [quantity, setQuantity] = useState(1);
@@ -215,6 +217,21 @@ export default function ProductDetail() {
     setGalleryImages(imgs);
     setCurrentImageIndex(0);
   }, [product]);
+
+  useEffect(() => {
+    const container = thumbnailsContainerRef.current;
+    const thumbnail = thumbnailRefs.current[currentImageIndex];
+    if (!container || !thumbnail) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const thumbnailRect = thumbnail.getBoundingClientRect();
+    const isOutsideLeft = thumbnailRect.left < containerRect.left;
+    const isOutsideRight = thumbnailRect.right > containerRect.right;
+
+    if (isOutsideLeft || isOutsideRight) {
+      thumbnail.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    }
+  }, [currentImageIndex, galleryImages.length]);
 
   useEffect(() => {
     if (!product) return;
@@ -1039,10 +1056,11 @@ export default function ProductDetail() {
 
               {/* Miniaturas */}
               {galleryImages.length > 1 && (
-                <div className="flex gap-2 p-3 overflow-x-auto">
+                <div ref={thumbnailsContainerRef} className="flex gap-2 p-3 overflow-x-auto">
                   {galleryImages.map((img, idx) => (
                     <button
                       key={idx}
+                      ref={(element) => { thumbnailRefs.current[idx] = element; }}
                       onClick={() => setCurrentImageIndex(idx)}
                       className={`flex-shrink-0 w-14 h-14 rounded-lg overflow-hidden border-2 transition-all ${
                         idx === currentImageIndex

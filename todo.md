@@ -4605,3 +4605,9 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Integrar Prazos Padrão ao AdminLayout com menu lateral e cabeçalho administrativo
 - [x] Remover o botão Voltar duplicado e reutilizar o retorno padrão para Produtos
 - [x] Cobrir o layout administrativo na regressão e validar TypeScript, teste focado e build
+
+
+## Correção — Miniaturas da galeria do produto
+- [x] Sincronizar a faixa horizontal de miniaturas com a imagem ativa ao usar as setas
+- [x] Cobrir a sincronização da galeria com regressão
+- [x] Validar TypeScript, testes focados e build sem alterar a estrutura do configurador
