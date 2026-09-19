@@ -4632,3 +4632,10 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Remover registros legados correspondentes quando a exclusão for feita pela conta do site
 - [x] Padronizar a exclusão de Clientes Balcão com o fluxo central
 - [x] Criar regressão e validar TypeScript, testes e build
+
+
+## Ajuste — Checklist Antes de imprimir no mobile
+- [x] Usar o mascote enviado no bloco mobile
+- [x] Ajustar somente o layout mobile para seguir a referência enviada
+- [x] Preservar integralmente o layout desktop, textos, link e fluxos existentes
+- [x] Criar regressão e validar TypeScript, testes, build e checkpoint

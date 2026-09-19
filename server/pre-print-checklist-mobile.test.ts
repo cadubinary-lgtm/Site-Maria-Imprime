@@ -1,0 +1,20 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+
+const source = readFileSync("client/src/components/home/PrePrintChecklist.tsx", "utf8");
+
+describe("checklist Antes de imprimir no mobile", () => {
+  it("usa o mascote enviado somente na composição mobile", () => {
+    expect(source).toContain('const MOBILE_MASCOTE = "/manus-storage/mascote9_bed163e5.png";');
+    expect(source).toContain("src={MOBILE_MASCOTE}");
+    expect(source).toContain('className="md:hidden px-4 pt-5 pb-5"');
+    expect(source).toContain("src={MASCOTE}");
+  });
+
+  it("mantém o desktop separado e preserva o link de normas", () => {
+    expect(source).toContain('className="hidden md:flex flex-row items-stretch"');
+    expect(source).toContain('className="hidden md:block absolute object-contain');
+    expect(source).toContain('href="/documentos/normas-envio-arte"');
+    expect(source).toContain("Ver normas");
+  });
+});

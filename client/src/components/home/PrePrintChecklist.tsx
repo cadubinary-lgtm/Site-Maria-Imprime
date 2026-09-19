@@ -2,6 +2,7 @@ import { Link } from "wouter";
 import { HOME_PRIMARY_ACTION_CLASS } from "@/lib/homeActionStyles";
 
 const MASCOTE = "/manus-storage/mascote7v2_02cfb9a3.webp";
+const MOBILE_MASCOTE = "/manus-storage/mascote9_bed163e5.png";
 const FUNDO   = "/manus-storage/fundorosa2_7ec48199.webp";
 const CHECK   = "/manus-storage/certo_54c281fc.png";
 
@@ -96,43 +97,42 @@ export function PrePrintChecklist() {
                 1. Título + subtítulo no topo
                 2. Mascote à esquerda + grid 2 colunas à direita
             ══════════════════════════════════════════ */}
-            <div className="md:hidden px-5 pt-6 pb-6">
+            <div className="md:hidden px-4 pt-5 pb-5">
               {/* Título */}
-              <h2 className="mb-2 text-2xl font-black leading-tight text-gray-900" style={{ fontFamily: FONT }}>
+              <h2 className="mb-2 text-[25px] font-black leading-[1.12] text-gray-900" style={{ fontFamily: FONT }}>
                 Antes de imprimir,{" "}
                 <span style={{ color: "#E6005C" }}>nós verificamos!</span>
               </h2>
               {/* Subtítulo */}
-              <p className="text-gray-600 text-sm mb-5" style={{ fontFamily: FONT }}>
+              <p className="mb-5 text-[15px] leading-[1.35] text-gray-600" style={{ fontFamily: FONT }}>
                 Nossa equipe confere cada detalhe do seu arquivo antes de enviar para produção.
               </p>
 
               {/* Mascote + checks lado a lado */}
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 {/* Mascote maior — ~40% da largura */}
-                <div className="flex-shrink-0" style={{ width: "42%" }}>
+                <div className="flex-shrink-0 self-end" style={{ width: "40%" }}>
                   <img
-                    src={MASCOTE}
-                    alt=""
-                    aria-hidden="true"
-                    className="w-full h-auto object-contain drop-shadow-lg"
+                    src={MOBILE_MASCOTE}
+                    alt="Mascote Maria Imprime conferindo a arte"
+                    className="h-auto w-full object-contain drop-shadow-lg"
                     draggable={false}
                   />
                 </div>
 
                 {/* Grid 2 colunas de checks — texto bem pequeno */}
-                <ul className="grid flex-1 grid-cols-2 gap-x-2 gap-y-2" aria-label="Itens conferidos no arquivo">
+                <ul className="grid min-w-0 flex-1 grid-cols-2 gap-x-2.5 gap-y-2.5" aria-label="Itens conferidos no arquivo">
                   {checks.map((item, i) => (
-                    <li key={i} className="flex items-start gap-1">
+                    <li key={i} className="flex items-start gap-1.5">
                       <img src={CHECK} alt="" aria-hidden="true" className="mt-0.5 shrink-0 object-contain" style={{width: '14px', height: '14px'}} />
-                      <span style={{ fontFamily: FONT, fontSize: '10px', lineHeight: '1.3', color: '#1f2937', fontWeight: 500 }}>
+                      <span style={{ fontFamily: FONT, fontSize: '10px', lineHeight: '1.28', color: '#1f2937', fontWeight: 600 }}>
                         {item}
                       </span>
                     </li>
                   ))}
                 </ul>
               </div>
-              <div className="mt-5 flex justify-center"><Link href="/documentos/normas-envio-arte" aria-label="Ver normas para envio da arte" className={`${HOME_PRIMARY_ACTION_CLASS} w-40 !px-0`}>
+              <div className="mt-5 flex justify-center"><Link href="/documentos/normas-envio-arte" aria-label="Ver normas para envio da arte" className={`${HOME_PRIMARY_ACTION_CLASS} h-11 w-44 !px-0 text-base`}>
                 Ver normas
               </Link></div>
             </div>
