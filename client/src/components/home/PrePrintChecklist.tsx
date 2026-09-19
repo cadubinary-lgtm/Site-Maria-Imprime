@@ -88,7 +88,7 @@ export function PrePrintChecklist() {
               draggable={false}
             />
 
-            <Link href="/documentos/normas-envio-arte" aria-label="Ver normas para envio da arte" className={`${HOME_PRIMARY_ACTION_CLASS} absolute bottom-4 left-1/2 hidden w-40 -translate-x-1/2 !px-0 md:inline-flex`}>
+            <Link href="/documentos/normas-envio-arte" aria-label="Ver normas para envio da arte" className={`${HOME_PRIMARY_ACTION_CLASS} absolute bottom-4 left-1/2 hidden max-md:hidden w-40 -translate-x-1/2 !px-0 md:inline-flex`}>
               Ver normas
             </Link>
 
@@ -132,7 +132,7 @@ export function PrePrintChecklist() {
                       </li>
                     ))}
                   </ul>
-                  <Link href="/documentos/normas-envio-arte" aria-label="Ver normas para envio da arte" className={`${HOME_PRIMARY_ACTION_CLASS} mt-5 w-44 self-center`}>
+                  <Link href="/documentos/normas-envio-arte" aria-label="Ver normas para envio da arte" className={`${HOME_PRIMARY_ACTION_CLASS} mt-5 w-36 self-center`}>
                     Ver normas
                   </Link>
                 </div>

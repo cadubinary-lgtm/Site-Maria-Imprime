@@ -4647,3 +4647,8 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Usar o CTA padrão sem sobrescrever seu estilo visual
 - [x] Validar que desktop e fluxos permanecem inalterados
 - [x] Rodar regressão, TypeScript, build e salvar checkpoint
+
+## Correção — CTA duplicado no checklist mobile
+- [x] Eliminar a duplicidade visual do CTA no mobile
+- [x] Reduzir a largura do botão mobile sem alterar o padrão visual
+- [x] Confirmar desktop, testes, TypeScript, build e captura mobile
