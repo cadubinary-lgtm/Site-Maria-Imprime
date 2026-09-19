@@ -4611,3 +4611,10 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Sincronizar a faixa horizontal de miniaturas com a imagem ativa ao usar as setas
 - [x] Cobrir a sincronização da galeria com regressão
 - [x] Validar TypeScript, testes focados e build sem alterar a estrutura do configurador
+
+
+## Correção — Reenviar acesso no CRM
+- [x] Disponibilizar Reenviar acesso para Clientes Site, Revendedores e Agências
+- [x] Disponibilizar Reenviar acesso na listagem de Clientes Balcão sem alterar as demais ações
+- [x] Permitir o reenvio para contas de qualquer tipo, mantendo segurança e validação de e-mail
+- [x] Cobrir o fluxo com regressão e validar TypeScript, testes focados e build

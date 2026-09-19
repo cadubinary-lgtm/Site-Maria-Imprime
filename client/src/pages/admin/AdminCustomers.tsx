@@ -776,11 +776,9 @@ export default function AdminCustomers() {
                               >
                                 <Pencil className="w-3.5 h-3.5 mr-1" aria-hidden="true" />Editar
                               </Button>
-                              {partnerType && (
-                                <Button variant="outline" size="sm" className="text-pink-600 border-pink-200 hover:bg-pink-50 text-xs" onClick={() => resendPartnerInvite.mutate({ customerId: customer.id })} disabled={resendPartnerInvite.isPending} aria-busy={resendPartnerInvite.isPending} aria-label={`Reenviar acesso para ${customer.firstName} ${customer.lastName}`}>
-                                  <Mail className="w-3.5 h-3.5 mr-1" aria-hidden="true" />Reenviar acesso
-                                </Button>
-                              )}
+                              <Button variant="outline" size="sm" className="text-pink-600 border-pink-200 hover:bg-pink-50 text-xs" onClick={() => resendPartnerInvite.mutate({ customerId: customer.id })} disabled={resendPartnerInvite.isPending} aria-busy={resendPartnerInvite.isPending} aria-label={`Reenviar acesso para ${customer.firstName} ${customer.lastName}`}>
+                                <Mail className="w-3.5 h-3.5 mr-1" aria-hidden="true" />Reenviar acesso
+                              </Button>
 
                               {/* Bloquear / Ativar */}
                               {customer.status !== "blocked" ? (

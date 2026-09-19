@@ -655,12 +655,14 @@ export const customerAuthRouter = router({
     }),
 
   adminResendPartnerInvite: publicProcedure
-    .input(z.object({ customerId: z.number() }))
+    .input(z.object({ customerId: z.number().optional(), email: z.string().email().optional() }).refine((input) => input.customerId !== undefined || input.email !== undefined, "Informe o cliente ou o e-mail"))
     .mutation(async ({ input, ctx }) => {
       const admin = await requireCustomerAdmin(ctx);
       const db = await requireDb();
-      const [customer] = await db.select().from(customerAccounts).where(eq(customerAccounts.id, input.customerId)).limit(1);
-      if (!customer || customer.accountType === "customer") throw new TRPCError({ code: "NOT_FOUND", message: "Parceiro não encontrado." });
+      const [customer] = await db.select().from(customerAccounts).where(
+        input.email ? eq(customerAccounts.email, input.email.toLowerCase().trim()) : eq(customerAccounts.id, input.customerId!),
+      ).limit(1);
+      if (!customer) throw new TRPCError({ code: "NOT_FOUND", message: "Cliente não possui uma conta de acesso ao site." });
       const resetToken = nanoid(64);
       await db.update(customerAccounts).set({ resetPasswordToken: resetToken, resetPasswordExpires: Date.now() + RESET_EXPIRES_MS, updatedAt: Date.now() }).where(eq(customerAccounts.id, customer.id));
       await sendPasswordResetEmail(customer.email, customer.firstName, resetToken);
