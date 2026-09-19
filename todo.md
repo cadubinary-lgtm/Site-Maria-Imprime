@@ -4639,3 +4639,11 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Ajustar somente o layout mobile para seguir a referência enviada
 - [x] Preservar integralmente o layout desktop, textos, link e fluxos existentes
 - [x] Criar regressão e validar TypeScript, testes, build e checkpoint
+
+
+## Refinamento — Checklist mobile conforme referência
+- [x] Aumentar a mascote no mobile
+- [x] Posicionar o botão abaixo das verificações, no lado direito da composição
+- [x] Usar o CTA padrão sem sobrescrever seu estilo visual
+- [x] Validar que desktop e fluxos permanecem inalterados
+- [x] Rodar regressão, TypeScript, build e salvar checkpoint

@@ -8,6 +8,7 @@ describe("checklist Antes de imprimir no mobile", () => {
     expect(source).toContain('const MOBILE_MASCOTE = "/manus-storage/mascote9_bed163e5.png";');
     expect(source).toContain("src={MOBILE_MASCOTE}");
     expect(source).toContain('className="md:hidden px-4 pt-5 pb-5"');
+    expect(source).toContain('style={{ width: "46%" }}');
     expect(source).toContain("src={MASCOTE}");
   });
 
@@ -16,5 +17,7 @@ describe("checklist Antes de imprimir no mobile", () => {
     expect(source).toContain('className="hidden md:block absolute object-contain');
     expect(source).toContain('href="/documentos/normas-envio-arte"');
     expect(source).toContain("Ver normas");
+    expect(source).toContain('className={`${HOME_PRIMARY_ACTION_CLASS} mt-5 w-44 self-center`}');
+    expect(source).not.toContain('className={`${HOME_PRIMARY_ACTION_CLASS} h-11 w-44 !px-0 text-base`}');
   });
 });

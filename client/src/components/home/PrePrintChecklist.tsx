@@ -109,9 +109,9 @@ export function PrePrintChecklist() {
               </p>
 
               {/* Mascote + checks lado a lado */}
-              <div className="flex items-center gap-2.5">
-                {/* Mascote maior — ~40% da largura */}
-                <div className="flex-shrink-0 self-end" style={{ width: "40%" }}>
+              <div className="flex items-stretch gap-2.5">
+                {/* Mascote ampliada — ocupa a coluna esquerda como na referência */}
+                <div className="flex flex-shrink-0 items-end" style={{ width: "46%" }}>
                   <img
                     src={MOBILE_MASCOTE}
                     alt="Mascote Maria Imprime conferindo a arte"
@@ -121,20 +121,22 @@ export function PrePrintChecklist() {
                 </div>
 
                 {/* Grid 2 colunas de checks — texto bem pequeno */}
-                <ul className="grid min-w-0 flex-1 grid-cols-2 gap-x-2.5 gap-y-2.5" aria-label="Itens conferidos no arquivo">
-                  {checks.map((item, i) => (
-                    <li key={i} className="flex items-start gap-1.5">
-                      <img src={CHECK} alt="" aria-hidden="true" className="mt-0.5 shrink-0 object-contain" style={{width: '14px', height: '14px'}} />
-                      <span style={{ fontFamily: FONT, fontSize: '10px', lineHeight: '1.28', color: '#1f2937', fontWeight: 600 }}>
-                        {item}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <ul className="grid min-w-0 grid-cols-2 gap-x-2.5 gap-y-2.5" aria-label="Itens conferidos no arquivo">
+                    {checks.map((item, i) => (
+                      <li key={i} className="flex items-start gap-1.5">
+                        <img src={CHECK} alt="" aria-hidden="true" className="mt-0.5 shrink-0 object-contain" style={{width: '14px', height: '14px'}} />
+                        <span style={{ fontFamily: FONT, fontSize: '10px', lineHeight: '1.28', color: '#1f2937', fontWeight: 600 }}>
+                          {item}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <Link href="/documentos/normas-envio-arte" aria-label="Ver normas para envio da arte" className={`${HOME_PRIMARY_ACTION_CLASS} mt-5 w-44 self-center`}>
+                    Ver normas
+                  </Link>
+                </div>
               </div>
-              <div className="mt-5 flex justify-center"><Link href="/documentos/normas-envio-arte" aria-label="Ver normas para envio da arte" className={`${HOME_PRIMARY_ACTION_CLASS} h-11 w-44 !px-0 text-base`}>
-                Ver normas
-              </Link></div>
             </div>
 
           </div>
