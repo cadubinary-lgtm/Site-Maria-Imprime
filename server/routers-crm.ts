@@ -257,11 +257,7 @@ export const crmRouter = router({
   adminDeleteBalcaoClient: adminOrManusAuthProcedure
     .input(z.object({ clientId: z.number() }))
     .mutation(async ({ input }) => {
-      const { clients } = await import("../drizzle/schema.js");
-      const db = await getDb();
-      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
-      await db.update(clients).set({ isActive: false } as any).where(eq(clients.id, input.clientId));
-      return { success: true };
+      return await deleteClient(input.clientId);
     }),
 
   adminToggleBalcaoPickup: adminOrManusAuthProcedure

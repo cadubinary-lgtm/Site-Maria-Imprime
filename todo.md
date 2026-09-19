@@ -4624,3 +4624,11 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Padronizar seta de expandir/recolher em Clientes Site, Balcão, Revendedores e Agências
 - [x] Colocar Reenviar acesso dentro das ações expandidas em todas as listas
 - [x] Validar regressões, TypeScript, build e salvar checkpoint
+
+
+## Correção — Exclusão sincronizada de clientes
+- [x] Remover fisicamente clientes legados excluídos para que não retornem na consolidação
+- [x] Remover a conta correspondente quando a exclusão for feita pelo CRM legado
+- [x] Remover registros legados correspondentes quando a exclusão for feita pela conta do site
+- [x] Padronizar a exclusão de Clientes Balcão com o fluxo central
+- [x] Criar regressão e validar TypeScript, testes e build

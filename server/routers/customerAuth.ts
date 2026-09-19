@@ -14,8 +14,9 @@ import { getDb, addToCart } from "../db";
 import {
   customerAccounts,
   customerSessions,
+  clients,
 } from "../../drizzle/schema";
-import { eq, and, gt } from "drizzle-orm";
+import { eq, and, gt, or } from "drizzle-orm";
 import {
   sendWelcomeEmail,
   sendPasswordResetEmail,
@@ -1111,8 +1112,20 @@ export const customerAuthRouter = router({
     .mutation(async ({ input, ctx }) => {
       await requireCustomerAdmin(ctx);
       const db = await requireDb();
+      const [customer] = await db.select({ email: customerAccounts.email, cpfCnpj: customerAccounts.cpfCnpj }).from(customerAccounts).where(eq(customerAccounts.id, input.customerId)).limit(1);
       // Sessões são removidas em cascata pelo banco (onDelete: cascade)
       await db.delete(customerAccounts).where(eq(customerAccounts.id, input.customerId));
+      if (customer) {
+        const legacyMatches = [
+          customer.email ? eq(clients.email, customer.email) : undefined,
+          customer.cpfCnpj ? eq(clients.cpfCnpj, customer.cpfCnpj) : undefined,
+        ].filter(Boolean) as any[];
+        if (legacyMatches.length === 1) {
+          await db.delete(clients).where(legacyMatches[0]);
+        } else if (legacyMatches.length > 1) {
+          await db.delete(clients).where(or(...legacyMatches));
+        }
+      }
       return { success: true };
     }),
 

@@ -315,10 +315,21 @@ export async function deleteClient(clientId: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
-  return await db
-    .update(clients)
-    .set({ isActive: false })
-    .where(eq(clients.id, clientId));
+  const [client] = await db.select({ email: clients.email, cpfCnpj: clients.cpfCnpj }).from(clients).where(eq(clients.id, clientId)).limit(1);
+  if (!client) return { success: true };
+
+  const accountMatches = [
+    client.email ? eq(customerAccounts.email, client.email) : undefined,
+    client.cpfCnpj ? eq(customerAccounts.cpfCnpj, client.cpfCnpj) : undefined,
+  ].filter(Boolean) as any[];
+  if (accountMatches.length === 1) {
+    await db.delete(customerAccounts).where(accountMatches[0]);
+  } else if (accountMatches.length > 1) {
+    await db.delete(customerAccounts).where(or(...accountMatches));
+  }
+
+  await db.delete(clients).where(eq(clients.id, clientId));
+  return { success: true };
 }
 
 /**
