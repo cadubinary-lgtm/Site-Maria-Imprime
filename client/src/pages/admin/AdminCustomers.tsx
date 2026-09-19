@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import {
-  ArrowLeft, Search, Users, CheckCircle, AlertCircle, Ban, UserCheck,
+  ArrowLeft, Search, Users, CheckCircle, AlertCircle, Ban, UserCheck, ChevronDown,
   Loader2, RefreshCw, Mail, Phone, Trash2, Store, StoreIcon, Eye, Plus,
   MapPin, CreditCard, ShoppingBag, Lock, Calendar, Clock, Shield, Pencil,
 } from "lucide-react";
@@ -445,6 +445,7 @@ export default function AdminCustomers() {
   const [selectedCustomerId, setSelectedCustomerId] = useState<number | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<any | null>(null);
+  const [expandedActionCustomerIds, setExpandedActionCustomerIds] = useState<Set<number>>(() => new Set());
   const [showPartnerForm, setShowPartnerForm] = useState(newCustomerMode);
   const [creationClientType, setCreationClientType] = useState<"site" | "balcao" | "revendedor" | "agencia">(forcedClientType ?? "site");
   const [partnerForm, setPartnerForm] = useState({ firstName: "", lastName: "", email: "", phone: "", cpfCnpj: "", password: "", confirmPassword: "", priceTier: "final" as "final" | "reseller", addressZipCode: "", addressStreet: "", addressNumber: "", addressComplement: "", addressNeighborhood: "", addressCity: "", addressState: "" });
@@ -504,6 +505,13 @@ export default function AdminCustomers() {
     onSuccess: () => toast.success("Novo link para definição de senha enviado por e-mail."),
     onError: (err) => toast.error(err.message),
   });
+  const toggleActionExpansion = (customerId: number) => {
+    setExpandedActionCustomerIds((current) => {
+      const next = new Set(current);
+      next.has(customerId) ? next.delete(customerId) : next.add(customerId);
+      return next;
+    });
+  };
 
   const customers = data?.customers || [];
   const total = data?.total || 0;
@@ -758,7 +766,6 @@ export default function AdminCustomers() {
                           </td>
                           <td className="px-4 py-3">
                             <div data-customer-actions>
-                              {/* Ver Detalhes */}
                               <Button
                                 variant="outline" size="sm"
                                 className="text-pink-600 border-pink-200 hover:bg-pink-50 text-xs"
@@ -770,18 +777,23 @@ export default function AdminCustomers() {
                               </Button>
                               <Button
                                 variant="outline" size="sm"
-                                className="text-pink-600 border-pink-200 hover:bg-pink-50 text-xs"
-                                onClick={() => setEditingCustomer(customer)}
-                                aria-label={`Editar ${customer.firstName} ${customer.lastName}`}
+                                className="text-gray-400 border-transparent hover:bg-transparent hover:text-pink-600"
+                                onClick={() => toggleActionExpansion(customer.id)}
+                                aria-label={expandedActionCustomerIds.has(customer.id) ? `Recolher ações de ${customer.firstName} ${customer.lastName}` : `Expandir ações de ${customer.firstName} ${customer.lastName}`}
+                                aria-expanded={expandedActionCustomerIds.has(customer.id)}
+                                title={expandedActionCustomerIds.has(customer.id) ? "Recolher ações" : "Expandir ações"}
                               >
-                                <Pencil className="w-3.5 h-3.5 mr-1" aria-hidden="true" />Editar
+                                <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${expandedActionCustomerIds.has(customer.id) ? "rotate-180" : ""}`} aria-hidden="true" />
                               </Button>
-                              <Button variant="outline" size="sm" className="text-pink-600 border-pink-200 hover:bg-pink-50 text-xs" onClick={() => resendPartnerInvite.mutate({ customerId: customer.id })} disabled={resendPartnerInvite.isPending} aria-busy={resendPartnerInvite.isPending} aria-label={`Reenviar acesso para ${customer.firstName} ${customer.lastName}`}>
-                                <Mail className="w-3.5 h-3.5 mr-1" aria-hidden="true" />Reenviar acesso
-                              </Button>
+                              {expandedActionCustomerIds.has(customer.id) && <>
+                                <Button variant="outline" size="sm" className="text-pink-600 border-pink-200 hover:bg-pink-50 text-xs" onClick={() => setEditingCustomer(customer)} aria-label={`Editar ${customer.firstName} ${customer.lastName}`}>
+                                  <Pencil className="w-3.5 h-3.5 mr-1" aria-hidden="true" />Editar
+                                </Button>
+                                <Button variant="outline" size="sm" className="text-pink-600 border-pink-200 hover:bg-pink-50 text-xs" onClick={() => resendPartnerInvite.mutate({ customerId: customer.id })} disabled={resendPartnerInvite.isPending} aria-busy={resendPartnerInvite.isPending} aria-label={`Reenviar acesso para ${customer.firstName} ${customer.lastName}`}>
+                                  <Mail className="w-3.5 h-3.5 mr-1" aria-hidden="true" />Reenviar acesso
+                                </Button>
 
-                              {/* Bloquear / Ativar */}
-                              {customer.status !== "blocked" ? (
+                                {customer.status !== "blocked" ? (
                                 <Button
                                   variant="outline" size="sm"
                                   className="text-red-600 border-red-200 hover:bg-red-50 text-xs"
@@ -801,10 +813,9 @@ export default function AdminCustomers() {
                                   <UserCheck className="w-3.5 h-3.5 mr-1" />
                                   Ativar
                                 </Button>
-                              )}
+                                )}
 
-                              {/* Excluir */}
-                              <AlertDialog>
+                                <AlertDialog>
                                 <AlertDialogTrigger asChild>
                                   <Button
                                     variant="outline" size="sm"
@@ -834,7 +845,8 @@ export default function AdminCustomers() {
                                     </AlertDialogAction>
                                   </AlertDialogFooter>
                                 </AlertDialogContent>
-                              </AlertDialog>
+                                </AlertDialog>
+                              </>}
                             </div>
                           </td>
                         </tr>

@@ -10,7 +10,7 @@ import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import {
-  ArrowLeft, Search, Users, UserCheck, AlertCircle, Ban,
+  ArrowLeft, Search, Users, UserCheck, AlertCircle, Ban, ChevronDown,
   RefreshCw, Mail, Phone, Trash2, Eye, MapPin, ShoppingBag,
   Calendar, Plus, Store, StoreIcon, Pencil,
 } from "lucide-react";
@@ -243,6 +243,7 @@ export default function ClientesBalcao() {
   const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<any | null>(null);
+  const [expandedActionClientIds, setExpandedActionClientIds] = useState<Set<number>>(() => new Set());
 
   const { data, isLoading, refetch } = trpc.crm.adminListBalcaoClients.useQuery({
     search: search || undefined,
@@ -279,6 +280,13 @@ export default function ClientesBalcao() {
     onSuccess: () => toast.success("Novo link para definição de senha enviado por e-mail."),
     onError: (err) => toast.error(err.message),
   });
+  const toggleActionExpansion = (clientId: number) => {
+    setExpandedActionClientIds((current) => {
+      const next = new Set(current);
+      next.has(clientId) ? next.delete(clientId) : next.add(clientId);
+      return next;
+    });
+  };
 
   const handlePriceTierChange = (client: any, priceTier: "final" | "reseller") => {
     updatePriceTier.mutate({
@@ -472,6 +480,10 @@ export default function ClientesBalcao() {
                               >
                                 <Eye className="w-3.5 h-3.5 mr-1" /> Ver
                               </Button>
+                              <Button variant="outline" size="sm" className="text-gray-400 border-transparent hover:bg-transparent hover:text-pink-600" onClick={() => toggleActionExpansion(client.id)} aria-label={expandedActionClientIds.has(client.id) ? `Recolher ações de ${client.name}` : `Expandir ações de ${client.name}`} aria-expanded={expandedActionClientIds.has(client.id)} title={expandedActionClientIds.has(client.id) ? "Recolher ações" : "Expandir ações"}>
+                                <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${expandedActionClientIds.has(client.id) ? "rotate-180" : ""}`} aria-hidden="true" />
+                              </Button>
+                              {expandedActionClientIds.has(client.id) && <>
                               <Button variant="outline" size="sm" className="text-pink-600 border-pink-200 hover:bg-pink-50 text-xs" onClick={() => setEditingClient(client)}>
                                 <Pencil className="w-3.5 h-3.5 mr-1" /> Editar
                               </Button>
@@ -528,6 +540,7 @@ export default function ClientesBalcao() {
                                   </AlertDialogFooter>
                                 </AlertDialogContent>
                               </AlertDialog>
+                              </>}
                             </div>
                           </td>
                         </tr>

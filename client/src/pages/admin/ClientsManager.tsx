@@ -236,6 +236,10 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
     onSuccess: () => { toast.success("Status atualizado com sucesso!"); refetch(); },
     onError: (error) => toast.error(error.message),
   });
+  const resendCustomerAccess = trpc.customerAuth.adminResendPartnerInvite.useMutation({
+    onSuccess: () => toast.success("Novo link para definição de senha enviado por e-mail."),
+    onError: (error) => toast.error(error.message),
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -669,6 +673,19 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
                             >
                               <Edit2 className="w-4 h-4" /> Editar
                             </Button>
+                            )}
+                            {(client.source === "site" ? client.externalId : client.email) && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className={ADMIN_VISUAL_SYSTEM.iconAction}
+                                onClick={() => resendCustomerAccess.mutate(client.source === "site" ? { customerId: client.externalId } : { email: client.email })}
+                                disabled={resendCustomerAccess.isPending}
+                                aria-busy={resendCustomerAccess.isPending}
+                                aria-label={`Reenviar acesso para ${client.name}`}
+                              >
+                                <Mail className="w-4 h-4" /> Reenviar acesso
+                              </Button>
                             )}
                             <Button
                               size="sm"

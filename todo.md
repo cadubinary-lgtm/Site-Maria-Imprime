@@ -4618,3 +4618,9 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Disponibilizar Reenviar acesso na listagem de Clientes Balcão sem alterar as demais ações
 - [x] Permitir o reenvio para contas de qualquer tipo, mantendo segurança e validação de e-mail
 - [x] Cobrir o fluxo com regressão e validar TypeScript, testes focados e build
+
+
+## Correção — Expansão e reenvio nas listas de clientes
+- [x] Padronizar seta de expandir/recolher em Clientes Site, Balcão, Revendedores e Agências
+- [x] Colocar Reenviar acesso dentro das ações expandidas em todas as listas
+- [x] Validar regressões, TypeScript, build e salvar checkpoint

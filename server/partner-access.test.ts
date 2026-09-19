@@ -20,10 +20,15 @@ describe("acesso seguro de parceiros", () => {
   it("exibe reenvio de acesso nas listas de contas e balcão", () => {
     const customersPage = readFileSync("client/src/pages/admin/AdminCustomers.tsx", "utf8");
     const balcãoPage = readFileSync("client/src/pages/admin/ClientesBalcao.tsx", "utf8");
+    const allCustomersPage = readFileSync("client/src/pages/admin/ClientsManager.tsx", "utf8");
 
     expect(customersPage).toContain("Reenviar acesso");
     expect(customersPage).not.toContain("{partnerType && (");
+    expect(customersPage).toContain("Recolher ações de");
     expect(balcãoPage).toContain("adminResendPartnerInvite");
     expect(balcãoPage).toContain("onClick={() => resendCustomerAccess.mutate({ email: client.email })}");
+    expect(balcãoPage).toContain("Recolher ações de");
+    expect(allCustomersPage).toContain("Reenviar acesso");
+    expect(allCustomersPage).toContain("toggleActionExpansion(customerActionKey)");
   });
 });
