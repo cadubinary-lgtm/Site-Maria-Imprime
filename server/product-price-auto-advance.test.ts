@@ -1,32 +1,28 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PRODUCT_PRICE_AUTO_ADVANCE_MS, scheduleProductPriceAutoAdvance } from "../client/src/lib/product-price-auto-advance";
 
-describe("avanço automático dos preços do Novo Produto", () => {
-  afterEach(() => vi.useRealTimers());
-
-  it("confirma o valor somente após 1000 ms sem nova digitação", () => {
+describe("edição dos preços do Novo Produto", () => {
+  it("não remove o foco após uma pausa na digitação", () => {
     vi.useFakeTimers();
     const field = { blur: vi.fn() };
 
     scheduleProductPriceAutoAdvance(field);
-    vi.advanceTimersByTime(PRODUCT_PRICE_AUTO_ADVANCE_MS - 1);
-    expect(field.blur).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(10_000);
 
-    vi.advanceTimersByTime(1);
-    expect(field.blur).toHaveBeenCalledTimes(1);
+    expect(PRODUCT_PRICE_AUTO_ADVANCE_MS).toBe(0);
+    expect(field.blur).not.toHaveBeenCalled();
+    vi.useRealTimers();
   });
 
-  it("reinicia a contagem ao receber nova digitação", () => {
+  it("cancela qualquer temporizador legado sem alterar o foco", () => {
     vi.useFakeTimers();
-    const field = { blur: vi.fn() };
+    const legacyTimer = vi.fn();
+    const field = { blur: vi.fn(), __productPriceAutoAdvanceTimer: legacyTimer as unknown as ReturnType<typeof setTimeout> };
 
     scheduleProductPriceAutoAdvance(field);
-    vi.advanceTimersByTime(700);
-    scheduleProductPriceAutoAdvance(field);
-    vi.advanceTimersByTime(700);
+
+    expect(legacyTimer).not.toHaveBeenCalled();
     expect(field.blur).not.toHaveBeenCalled();
-
-    vi.advanceTimersByTime(300);
-    expect(field.blur).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
   });
 });

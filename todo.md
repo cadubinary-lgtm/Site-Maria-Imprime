@@ -4668,3 +4668,10 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Garantir cópia de dados comerciais, medidas, logística, segmentos, prazos, gabarito, tags e fotos
 - [x] Preservar o fluxo de revisão antes de criar o novo produto, sem copiar o ID original
 - [x] Criar regressão e validar TypeScript, testes, build e interface
+
+
+## Correção — Foco durante edição de produtos
+- [x] Impedir que uma pausa curta na digitação retire o foco do campo
+- [x] Aplicar o ajuste em Novo Produto, Editar Produto e edição rápida
+- [x] Preservar a formatação no blur e a navegação manual por Tab/Enter
+- [x] Atualizar regressões e validar TypeScript, testes, build e interface
