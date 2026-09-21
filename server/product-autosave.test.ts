@@ -58,6 +58,7 @@ describe("salvamento automático de produtos", () => {
   it("preenche Novo Produto ao duplicar um item existente, sem cadastrá-lo automaticamente", () => {
     const newProductSource = readFileSync(resolve(root, "client/src/pages/admin/AdminNewProduct.tsx"), "utf8");
     const productsSource = readFileSync(resolve(root, "client/src/pages/admin/AdminProducts.tsx"), "utf8");
+    const routerSource = readFileSync(resolve(root, "server/routers.ts"), "utf8");
 
     expect(productsSource).toContain('navigate(`/admin/novo-produto?duplicar=${product.id}`)');
     expect(productsSource).toContain("Duplicar");
@@ -66,9 +67,16 @@ describe("salvamento automático de produtos", () => {
     expect(newProductSource).toContain("trpc.productSegments.getProductSegments.useQuery");
     expect(newProductSource).toContain("trpc.deliveryOptions.getByProduct.useQuery");
     expect(newProductSource).toContain("name: `Cópia de ${source.name}`");
+    expect(newProductSource).toContain("imageUrl: source.imageUrl || \"\"");
+    expect(newProductSource).toContain("galleryUrls: parseJsonArray<string>(source.galleryUrls, [])");
+    expect(newProductSource).toContain("setCreateDeliveryOptions(sourceDeliveryOptions)");
+    expect(newProductSource).toContain("skipDefaultDeliveryOptions: isDuplicatingDraft");
     expect(newProductSource).toContain("setAutoCreatedProductId(null)");
     expect(newProductSource).toContain("Produto pronto para duplicação");
-    expect(newProductSource).toContain('navigate("/admin/novo-produto", { replace: true })');
+    expect(newProductSource).toContain("Preparando a cópia do produto");
+    expect(newProductSource).not.toContain('navigate("/admin/novo-produto", { replace: true })');
+    expect(routerSource).toContain("skipDefaultDeliveryOptions: z.boolean().optional()");
+    expect(routerSource).toContain("const testProduct = input.skipDefaultDeliveryOptions ? null");
   });
 
   it("permite limpar imagens da cópia e destaca o produto recém-criado na listagem", () => {

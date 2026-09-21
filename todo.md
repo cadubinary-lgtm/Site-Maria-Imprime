@@ -4661,3 +4661,10 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Atualizar a home para exibir somente os produtos selecionados, até 12
 - [x] Preservar os produtos atuais em destaque durante a migração
 - [x] Criar regressões e validar TypeScript, build, banco e interface
+
+
+## Correção — Duplicação completa de produtos
+- [x] Impedir que a navegação descarte o formulário preenchido após carregar o produto original
+- [x] Garantir cópia de dados comerciais, medidas, logística, segmentos, prazos, gabarito, tags e fotos
+- [x] Preservar o fluxo de revisão antes de criar o novo produto, sem copiar o ID original
+- [x] Criar regressão e validar TypeScript, testes, build e interface

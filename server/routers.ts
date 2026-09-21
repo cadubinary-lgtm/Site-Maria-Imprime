@@ -336,6 +336,7 @@ export const appRouter = router({
         tagPosition: z.string().optional(), // Posição das tags no card
         cardDescription: z.string().max(180).optional(), // Texto comercial abaixo dos preços no card
         templateId: z.number().int().positive().nullable().optional(),
+        skipDefaultDeliveryOptions: z.boolean().optional(), // Duplicação usa exclusivamente os prazos do produto original
       }))
       .mutation(async ({ input }) => {
         const db = await getDb();
@@ -383,7 +384,7 @@ export const appRouter = router({
           } as any);
           
           const newProductId = resolveInsertedProductId(result);
-          const testProduct = await getProductByName('MODELO - Não Excluir');
+          const testProduct = input.skipDefaultDeliveryOptions ? null : await getProductByName('MODELO - Não Excluir');
           if (testProduct && testProduct.id) {
             try {
               await copyDeliveryOptionsFromProduct(testProduct.id, newProductId);

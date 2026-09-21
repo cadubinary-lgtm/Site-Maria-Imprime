@@ -77,7 +77,8 @@ type CreatePriceField = "price" | "pixPrice" | "cardPrice" | "resellerPrice" | "
 export default function AdminNewProduct() {
   const [location, navigate] = useLocation();
   const duplicateProductId = useMemo(() => {
-    const productId = Number(new URLSearchParams(location.split("?")[1] || "").get("duplicar"));
+    const queryString = typeof window !== "undefined" ? window.location.search : location.split("?")[1] || "";
+    const productId = Number(new URLSearchParams(queryString).get("duplicar"));
     return Number.isInteger(productId) && productId > 0 ? productId : null;
   }, [location]);
 
@@ -228,8 +229,7 @@ export default function AdminNewProduct() {
       duration: 3500,
       id: `product-duplicate-ready-${duplicateProductId}`,
     });
-    navigate("/admin/novo-produto", { replace: true });
-  }, [duplicateProductId, duplicateSourceDeliveryOptions, duplicateSourceProduct, duplicateSourceSegments, isDuplicateDeliveryOptionsLoading, isDuplicateSegmentsLoading, isDuplicateSourceLoading, navigate]);
+  }, [duplicateProductId, duplicateSourceDeliveryOptions, duplicateSourceProduct, duplicateSourceSegments, isDuplicateDeliveryOptionsLoading, isDuplicateSegmentsLoading, isDuplicateSourceLoading]);
 
   const handleCreateSegmentsChange = useCallback((segmentIds: number[]) => {
     setCreateForm((prev) => ({
@@ -303,8 +303,9 @@ export default function AdminNewProduct() {
       tagPosition: createForm.tagPosition || "top-right",
       cardDescription: createForm.cardDescription.trim(),
       templateId: createForm.templateId,
+      skipDefaultDeliveryOptions: isDuplicatingDraft,
     };
-  }, [createForm, createLogistics]);
+  }, [createForm, createLogistics, isDuplicatingDraft]);
 
   const getNewProductSignature = useCallback(() => JSON.stringify({ createForm, createLogistics, createDeliveryOptions }), [createForm, createDeliveryOptions, createLogistics]);
 
@@ -477,6 +478,24 @@ export default function AdminNewProduct() {
       if (autoSaveTimerRef.current) window.clearTimeout(autoSaveTimerRef.current);
     };
   }, [autoCreatedProductId, autoSaveRevision, createDeliveryOptions, createForm, createLogistics, getNewProductSignature, isCreateFormReadyForAutoSave, lastSyncedSignature, synchronizeNewProduct]);
+
+  const isPreparingDuplicate = duplicateProductId !== null
+    && !isDuplicatingDraft
+    && duplicatedProductIdRef.current !== duplicateProductId;
+
+  if (isPreparingDuplicate) {
+    return (
+      <AdminLayout>
+        <div className="flex min-h-[60vh] items-center justify-center px-6">
+          <div className="text-center">
+            <Loader2 className="mx-auto h-8 w-8 animate-spin text-pink-600" aria-label="Carregando dados para duplicação" />
+            <h1 className="mt-4 text-lg font-bold text-gray-900">Preparando a cópia do produto</h1>
+            <p className="mt-1 text-sm text-gray-500">Carregando fotos, segmentos, prazos e demais configurações.</p>
+          </div>
+        </div>
+      </AdminLayout>
+    );
+  }
 
   return (
     <AdminLayout>
