@@ -59,6 +59,7 @@ describe("salvamento automático de produtos", () => {
     const newProductSource = readFileSync(resolve(root, "client/src/pages/admin/AdminNewProduct.tsx"), "utf8");
     const productsSource = readFileSync(resolve(root, "client/src/pages/admin/AdminProducts.tsx"), "utf8");
     const routerSource = readFileSync(resolve(root, "server/routers.ts"), "utf8");
+    const deliveryManagerSource = readFileSync(resolve(root, "client/src/components/products/DeliveryOptionsManager.tsx"), "utf8");
 
     expect(productsSource).toContain('navigate(`/admin/novo-produto?duplicar=${product.id}`)');
     expect(productsSource).toContain("Duplicar");
@@ -70,6 +71,8 @@ describe("salvamento automático de produtos", () => {
     expect(newProductSource).toContain("imageUrl: source.imageUrl || \"\"");
     expect(newProductSource).toContain("galleryUrls: parseJsonArray<string>(source.galleryUrls, [])");
     expect(newProductSource).toContain("setCreateDeliveryOptions(sourceDeliveryOptions)");
+    expect(newProductSource).toContain("id: option.id ?? -(index + 1)");
+    expect(deliveryManagerSource).toContain("key={option.id ?? `delivery-option-${option.name}-${option.daysToDeliver}-${index}`}");
     expect(newProductSource).toContain("skipDefaultDeliveryOptions: isDuplicatingDraft");
     expect(newProductSource).toContain("setAutoCreatedProductId(null)");
     expect(newProductSource).toContain("Produto pronto para duplicação");

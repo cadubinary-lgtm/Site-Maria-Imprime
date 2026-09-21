@@ -4675,3 +4675,9 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Aplicar o ajuste em Novo Produto, Editar Produto e edição rápida
 - [x] Preservar a formatação no blur e a navegação manual por Tab/Enter
 - [x] Atualizar regressões e validar TypeScript, testes, build e interface
+
+
+## Correção — Chaves únicas dos prazos
+- [x] Garantir identificador estável para prazos carregados na duplicação
+- [x] Evitar warning React sem alterar criação, edição ou ordenação dos prazos
+- [x] Criar regressão e validar TypeScript, testes, build e console

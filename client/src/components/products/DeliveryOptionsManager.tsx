@@ -368,7 +368,7 @@ export function DeliveryOptionsManager({
           <div className="space-y-2">
             {options.map((option, index) => (
               <div
-                key={option.id}
+                key={option.id ?? `delivery-option-${option.name}-${option.daysToDeliver}-${index}`}
                 className="flex items-center gap-3 p-3 border rounded-lg hover:bg-gray-50 transition-colors"
               >
                 <GripVertical className="w-4 h-4 text-gray-400 cursor-move flex-shrink-0" />

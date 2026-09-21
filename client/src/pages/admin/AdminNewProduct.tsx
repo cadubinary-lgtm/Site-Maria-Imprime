@@ -170,6 +170,7 @@ export default function AdminNewProduct() {
     const source = duplicateSourceProduct as any;
     const sourceSegmentIds = (duplicateSourceSegments || []).map((segment: any) => segment.id);
     const sourceDeliveryOptions = (duplicateSourceDeliveryOptions || []).map((option: any, index: number) => ({
+      id: option.id ?? -(index + 1),
       name: option.name,
       daysToDeliver: Number(option.daysToDeliver),
       pricePerM2: Number(option.pricePerM2),
