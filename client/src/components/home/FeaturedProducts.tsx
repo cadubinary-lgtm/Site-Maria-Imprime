@@ -23,8 +23,11 @@ export function FeaturedProducts() {
     );
   }
 
-  // Exibe somente produtos ativos na vitrine pública.
-  const featured = (products ?? []).filter((product: any) => Boolean(product.isActive)).slice(0, 7);
+  // Exibe somente os produtos ativos escolhidos pelo administrador, respeitando o limite do servidor.
+  const featured = [...(products ?? [])]
+    .filter((product: any) => Boolean(product.isActive) && Boolean(product.isFeatured))
+    .sort((a: any, b: any) => (Number(a.featuredPosition || 0) - Number(b.featuredPosition || 0)) || (a.id - b.id))
+    .slice(0, 12);
 
   return (
     <section className="bg-white px-4 pt-10 pb-3 sm:pt-12 sm:pb-4" aria-labelledby="featured-products-title">

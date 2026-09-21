@@ -36,7 +36,7 @@ const RETURN_LABELS: Record<string, string> = {
 
 const ADMIN_RETURN_FALLBACKS: Array<[RegExp, string]> = [
   [/^\/admin\/produtos$/, "/admin"],
-  [/^\/admin\/produtos\/(?:dashboard|carrossel)$/, "/admin/produtos"],
+  [/^\/admin\/produtos\/(?:dashboard|carrossel|destaques)$/, "/admin/produtos"],
   [/^\/admin\/(?:novo-produto|variacoes(?:offset|comunicacaovisual)?|atributos|vincular-atributos|regras-builder|regras-dinamicas|segmentos)$/, "/admin/produtos"],
   [/^\/admin\/pedidos$/, "/admin"],
   [/^\/admin\/pedidos\/(?:novos|kanban|\d+)$/, "/admin/pedidos"],

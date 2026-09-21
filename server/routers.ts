@@ -378,6 +378,8 @@ export const appRouter = router({
             cardDescription: input.cardDescription?.trim() || null,
             templateId: input.templateId ?? null,
             isActive: true,
+            isFeatured: false,
+            featuredPosition: 0,
           } as any);
           
           const newProductId = resolveInsertedProductId(result);
@@ -395,6 +397,42 @@ export const appRouter = router({
           console.error('Error creating product:', error);
           throw new Error(`Erro ao criar produto: ${error instanceof Error ? error.message : 'Erro desconhecido'}`);
         }
+      }),
+    setProductFeatured: adminAnyProcedure
+      .input(z.object({ id: z.number().int().positive(), isFeatured: z.boolean() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Database not available" });
+
+        const [product] = await db.select({
+          id: products.id,
+          isActive: products.isActive,
+          isFeatured: products.isFeatured,
+        }).from(products).where(eq(products.id, input.id)).limit(1);
+        if (!product) throw new TRPCError({ code: "NOT_FOUND", message: "Produto não encontrado." });
+
+        if (input.isFeatured) {
+          if (!product.isActive) {
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Apenas produtos ativos podem ficar em destaque." });
+          }
+          if (!product.isFeatured) {
+            const featuredProducts = await db.select({ id: products.id })
+              .from(products)
+              .where(eq(products.isFeatured, true));
+            if (featuredProducts.length >= 12) {
+              throw new TRPCError({ code: "BAD_REQUEST", message: "Você pode manter no máximo 12 produtos em destaque." });
+            }
+            await db.update(products)
+              .set({ isFeatured: true, featuredPosition: featuredProducts.length + 1 })
+              .where(eq(products.id, input.id));
+          }
+        } else {
+          await db.update(products)
+            .set({ isFeatured: false, featuredPosition: 0 })
+            .where(eq(products.id, input.id));
+        }
+
+        return { success: true, isFeatured: input.isFeatured };
       }),
     getAllOrders: adminAnyProcedure.query(({ ctx }) => {
       requireOrderOperationalAccess(ctx);

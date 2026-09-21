@@ -381,6 +381,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         children: [
           { ...ADMIN_DASHBOARD_LINKS.products, icon: <LayoutDashboard className="w-4 h-4" />, badge: menuIndicators.products || undefined },
           { label: "Todos os Produtos", href: "/admin/produtos" },
+          { label: "Produtos em destaque", href: "/admin/produtos/destaques" },
           { label: "Novo Produto", href: "/admin/novo-produto" },
           { label: "Gabaritos", href: "/admin/configuracoes-site/gabaritos" },
           { label: "Prazos Padrão", href: "/admin/configuracoes-site/prazos-padrao" },

@@ -48,6 +48,8 @@ export const products = mysqlTable("products", {
   minHeight: decimal("minHeight", { precision: 10, scale: 2 }), // Altura mínima em metros
   maxHeight: decimal("maxHeight", { precision: 10, scale: 2 }), // Altura máxima em metros
   isActive: boolean("isActive").default(true).notNull(),
+  isFeatured: boolean("isFeatured").default(false).notNull(), // Exibe na seção Produtos em destaque da home
+  featuredPosition: int("featuredPosition").default(0).notNull(), // Ordem dos produtos destacados
   requiresAreaCalculation: boolean("requiresAreaCalculation").default(false).notNull(), // Para lona, adesivo, etc
   weight: decimal("weight", { precision: 8, scale: 3 }).default("0").notNull(), // Peso em kg
   height: decimal("height", { precision: 8, scale: 3 }).default("0").notNull(), // Altura em cm

@@ -4652,3 +4652,12 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Eliminar a duplicidade visual do CTA no mobile
 - [x] Reduzir a largura do botão mobile sem alterar o padrão visual
 - [x] Confirmar desktop, testes, TypeScript, build e captura mobile
+
+
+## Nova funcionalidade — Produtos em destaque
+- [x] Confirmar limite atual e migrar a vitrine para seleção administrativa explícita
+- [x] Adicionar persistência de destaque e limite máximo de 12 no servidor
+- [x] Criar página Produtos em destaque dentro do menu Produtos
+- [x] Atualizar a home para exibir somente os produtos selecionados, até 12
+- [x] Preservar os produtos atuais em destaque durante a migração
+- [x] Criar regressões e validar TypeScript, build, banco e interface
