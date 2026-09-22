@@ -579,7 +579,9 @@ export default function ProductDetail() {
   }, [selectedAttributes, productAttributes]);
 
   // ─── Auto-avanço: Medidas ──────────────────────────────────────────────
+  const DIMENSIONS_AUTO_ADVANCE_MS = 2000;
   const prevDimRef = useRef({ width: "", height: "" });
+  const dimensionsAdvanceTimerRef = useRef<ReturnType<typeof globalThis.setTimeout> | undefined>(undefined);
   useEffect(() => {
     const prev = prevDimRef.current;
     const w = dimWidth.trim();
@@ -587,11 +589,36 @@ export default function ProductDetail() {
     const wasEmpty = !prev.width || !prev.height;
     const nowFilled = w !== "" && h !== "" && parseFloat(w.replace(",", ".")) > 0 && parseFloat(h.replace(",", ".")) > 0;
     if (wasEmpty && nowFilled) {
-      // Avança automaticamente para o step de arquivo
-      setOpenSteps(prev => ({ ...prev, [dimStepIdx]: false, [fileStepIdx]: true }));
+      if (dimensionsAdvanceTimerRef.current) globalThis.clearTimeout(dimensionsAdvanceTimerRef.current);
+      dimensionsAdvanceTimerRef.current = globalThis.setTimeout(() => {
+        dimensionsAdvanceTimerRef.current = undefined;
+        setOpenSteps(prev => ({ ...prev, [dimStepIdx]: false, [fileStepIdx]: true }));
+      }, DIMENSIONS_AUTO_ADVANCE_MS);
     }
     prevDimRef.current = { width: w, height: h };
+    return () => {
+      if (dimensionsAdvanceTimerRef.current) {
+        globalThis.clearTimeout(dimensionsAdvanceTimerRef.current);
+        dimensionsAdvanceTimerRef.current = undefined;
+      }
+    };
   }, [dimWidth, dimHeight]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleDimensionKeyDown = (event: React.KeyboardEvent<HTMLInputElement>, field: "width" | "height") => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    if (field === "width") {
+      document.getElementById("product-dimension-height")?.focus();
+      return;
+    }
+    const width = parseFloat(dimWidth.replace(",", "."));
+    const height = parseFloat(dimHeight.replace(",", "."));
+    if (width > 0 && height > 0) {
+      if (dimensionsAdvanceTimerRef.current) globalThis.clearTimeout(dimensionsAdvanceTimerRef.current);
+      dimensionsAdvanceTimerRef.current = undefined;
+      setOpenSteps(prev => ({ ...prev, [dimStepIdx]: false, [fileStepIdx]: true }));
+    }
+  };
 
   // ─── Arquivo ─────────────────────────────────────────────────────────────
   const addArtFiles = async (selected: File[]) => {
@@ -1312,6 +1339,8 @@ export default function ProductDetail() {
                         min="0"
                         value={dimWidth}
                         onChange={e => setDimWidth(e.target.value)}
+                        onKeyDown={e => handleDimensionKeyDown(e, "width")}
+                        id="product-dimension-width"
                         className="font-semibold text-base h-12 border-gray-200"
                       />
                     </div>
@@ -1326,6 +1355,8 @@ export default function ProductDetail() {
                         min="0"
                         value={dimHeight}
                         onChange={e => setDimHeight(e.target.value)}
+                        onKeyDown={e => handleDimensionKeyDown(e, "height")}
+                        id="product-dimension-height"
                         className="font-semibold text-base h-12 border-gray-200"
                       />
                     </div>
@@ -1346,7 +1377,7 @@ export default function ProductDetail() {
                   {area > 0 && (
                     <div className="flex items-center gap-2 bg-green-50 border border-green-100 rounded-lg px-3 py-2">
                       <CheckCircle2 className="w-4 h-4 text-green-600 flex-shrink-0" />
-                      <p className="text-xs text-green-700">Medidas confirmadas — avançando automaticamente...</p>
+                      <p className="text-xs text-green-700">Medidas confirmadas — avançando em 2 segundos...</p>
                     </div>
                   )}
                 </div>

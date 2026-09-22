@@ -49,6 +49,18 @@ describe("layout do configurador de produto", () => {
     expect(source).toContain('<span className="block md:inline"> (metros)</span>');
   });
 
+  it("mantém tempo de edição de 2000 ms e permite avançar as medidas com Enter", () => {
+    const source = readFileSync(productDetailPath, "utf8");
+
+    expect(source).toContain("const DIMENSIONS_AUTO_ADVANCE_MS = 2000;");
+    expect(source).toContain("dimensionsAdvanceTimerRef");
+    expect(source).toContain('if (event.key !== "Enter") return;');
+    expect(source).toContain('field === "width"');
+    expect(source).toContain('id="product-dimension-width"');
+    expect(source).toContain('id="product-dimension-height"');
+    expect(source).toContain("Medidas confirmadas — avançando em 2 segundos...");
+  });
+
   it("mantém a miniatura ativa visível quando a imagem muda pelas setas", () => {
     const source = readFileSync(productDetailPath, "utf8");
 

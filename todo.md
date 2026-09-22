@@ -4701,3 +4701,11 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Persistir a ordem após soltar o produto em outra posição
 - [x] Manter remoção, seleção e limite de 12 funcionando
 - [x] Atualizar regressão, validar TypeScript, testes, build e interface
+
+
+## Ajuste — Avanço das medidas no configurador
+- [x] Localizar o temporizador e os campos de largura/altura do configurador
+- [x] Ajustar o avanço automático para 2000 ms
+- [x] Permitir avanço por Enter em todos os campos de medida
+- [x] Preservar validações, cálculos e edição manual
+- [x] Criar regressão e validar TypeScript, testes, build e interface
