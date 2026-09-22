@@ -4688,3 +4688,9 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Persistir a nova ordem no servidor com validação dos produtos selecionados
 - [x] Preservar seleção, limite de 12 e exibição pública
 - [x] Criar regressão e validar TypeScript, testes, build e interface
+
+
+## Refinamento — Dropdown de posição dos destaques
+- [x] Substituir as setas por um dropdown com a posição de cada produto
+- [x] Persistir a nova ordem ao selecionar outra posição
+- [x] Atualizar regressão, validar TypeScript, testes, build e interface
