@@ -41,8 +41,9 @@ describe("gestão de produtos em destaque", () => {
     expect(page).toContain("MAX_FEATURED_PRODUCTS = 12");
     expect(page).toContain("Adicionar produtos");
     expect(page).toContain("Retirar");
-    expect(page).toContain("moveFeaturedTo");
-    expect(page).toContain("Escolher posição de");
-    expect(page).toContain("Escolha a posição de cada produto no dropdown.");
+    expect(page).toContain("DndContext");
+    expect(page).toContain("SortableContext");
+    expect(page).toContain("Arraste pelo ícone ou use o teclado para reordenar.");
+    expect(page).toContain("useSortable");
   });
 });

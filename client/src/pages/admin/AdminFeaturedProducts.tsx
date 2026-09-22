@@ -1,6 +1,9 @@
 import { useMemo, useState } from "react";
-import { Check, Loader2, PackageOpen, Plus, Search, Star, X } from "lucide-react";
+import { Check, GripVertical, Loader2, PackageOpen, Plus, Search, Star, X } from "lucide-react";
 import { toast } from "sonner";
+import { DndContext, closestCenter, DragEndEvent, KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
+import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy, arrayMove } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import AdminLayout from "@/components/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,6 +11,29 @@ import { Input } from "@/components/ui/input";
 import { trpc } from "@/lib/trpc";
 
 const MAX_FEATURED_PRODUCTS = 12;
+
+function SortableFeaturedCard({ product, index, isSaving, onRemove }: { product: any; index: number; isSaving: boolean; onRemove: () => void }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: product.id });
+  const image = productImage(product);
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.55 : 1,
+    zIndex: isDragging ? 10 : undefined,
+  };
+
+  return (
+    <article ref={setNodeRef} style={style} className="flex items-center gap-3 rounded-2xl border border-pink-100 bg-pink-50/40 p-3 transition-shadow hover:shadow-sm">
+      <button type="button" {...attributes} {...listeners} className="flex shrink-0 cursor-grab items-center justify-center rounded-md p-1 text-slate-400 hover:bg-white hover:text-pink-600 active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300" title="Arrastar para reordenar" aria-label={`Reordenar produto ${product.name}`}>
+        <GripVertical className="h-5 w-5" aria-hidden="true" />
+      </button>
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-pink-600 text-xs font-bold text-white">{index + 1}</span>
+      <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white ring-1 ring-pink-100">{image ? <img src={image} alt="" className="h-full w-full object-cover" /> : <PackageOpen className="h-6 w-6 text-slate-300" aria-hidden="true" />}</div>
+      <div className="min-w-0 flex-1"><h3 className="truncate font-semibold text-slate-900">{product.name}</h3><p className="truncate text-xs text-slate-500">{product.segment || "Sem segmento"}</p></div>
+      <Button type="button" variant="ghost" size="icon" disabled={isSaving} onClick={onRemove} aria-label={`Retirar ${product.name} dos destaques`} className="shrink-0 text-slate-500 hover:bg-white hover:text-red-600"><X className="h-4 w-4" /></Button>
+    </article>
+  );
+}
 
 function productImage(product: any): string | null {
   if (typeof product.imageUrl === "string" && product.imageUrl.trim()) return product.imageUrl;
@@ -21,10 +47,15 @@ function productImage(product: any): string | null {
 
 export default function AdminFeaturedProducts() {
   const [search, setSearch] = useState("");
+  const [localFeaturedOrder, setLocalFeaturedOrder] = useState<number[] | null>(null);
   const utils = trpc.useUtils();
   const { data: products = [], isLoading } = trpc.products.getAll.useQuery(undefined, { staleTime: 30_000 });
   const setFeatured = trpc.admin.setProductFeatured.useMutation();
   const reorderFeatured = trpc.admin.reorderFeaturedProducts.useMutation();
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
 
   const selectedProducts = useMemo(
     () => [...(products as any[])]
@@ -32,6 +63,12 @@ export default function AdminFeaturedProducts() {
       .sort((a, b) => (Number(a.featuredPosition || 0) - Number(b.featuredPosition || 0)) || (a.id - b.id)),
     [products],
   );
+  const orderedSelectedProducts = useMemo(() => {
+    if (!localFeaturedOrder) return selectedProducts;
+    const byId = new Map(selectedProducts.map((product) => [product.id, product]));
+    const ordered = localFeaturedOrder.map((id) => byId.get(id)).filter(Boolean);
+    return [...ordered, ...selectedProducts.filter((product) => !localFeaturedOrder.includes(product.id))];
+  }, [localFeaturedOrder, selectedProducts]);
   const availableProducts = useMemo(() => {
     const normalized = search.trim().toLocaleLowerCase("pt-BR");
     return [...(products as any[])]
@@ -56,12 +93,14 @@ export default function AdminFeaturedProducts() {
     }
   };
 
-  const moveFeaturedTo = async (index: number, targetIndex: number) => {
-    if (targetIndex < 0 || targetIndex >= selectedProducts.length || targetIndex === index || reorderFeatured.isPending) return;
-
-    const reordered = [...selectedProducts];
-    const [movedProduct] = reordered.splice(index, 1);
-    reordered.splice(targetIndex, 0, movedProduct);
+  const handleDragEnd = async (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id || reorderFeatured.isPending) return;
+    const oldIndex = orderedSelectedProducts.findIndex((product) => product.id === active.id);
+    const newIndex = orderedSelectedProducts.findIndex((product) => product.id === over.id);
+    if (oldIndex < 0 || newIndex < 0) return;
+    const reordered = arrayMove(orderedSelectedProducts, oldIndex, newIndex);
+    setLocalFeaturedOrder(reordered.map((product) => product.id));
     try {
       await reorderFeatured.mutateAsync({ productIds: reordered.map((product) => product.id) });
       await utils.products.getAll.invalidate();
@@ -70,6 +109,7 @@ export default function AdminFeaturedProducts() {
         position: "top-right",
       });
     } catch (error) {
+      setLocalFeaturedOrder(null);
       toast.error("Não foi possível alterar a posição", {
         description: error instanceof Error ? error.message : "Tente novamente.",
         position: "top-right",
@@ -89,7 +129,7 @@ export default function AdminFeaturedProducts() {
             <div>
               <p className="text-sm font-semibold text-pink-600">Produtos</p>
               <h1 className="text-2xl font-bold text-slate-900">Produtos em destaque</h1>
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Escolha até 12 produtos para aparecerem na seção de destaque da página inicial. Use o dropdown para definir a ordem de exibição.</p>
+              <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Escolha até 12 produtos para aparecerem na seção de destaque da página inicial. Arraste pelo ícone para definir a ordem de exibição.</p>
             </div>
           </div>
           <div className="rounded-xl border border-pink-100 bg-white px-5 py-3 text-center shadow-sm">
@@ -101,29 +141,19 @@ export default function AdminFeaturedProducts() {
         <Card>
           <CardHeader>
               <CardTitle>Exibidos na página inicial</CardTitle>
-              <CardDescription>Escolha a posição de cada produto no dropdown. A alteração é salva imediatamente e não remove o produto do catálogo.</CardDescription>
+              <CardDescription>Arraste pelo ícone ou use o teclado para reordenar. A alteração é salva imediatamente e não remove o produto do catálogo.</CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading ? <div className="flex min-h-32 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-pink-600" /></div> : selectedProducts.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-10 text-center"><Star className="mx-auto h-8 w-8 text-pink-500" /><h2 className="mt-3 font-bold text-slate-900">Nenhum destaque selecionado</h2><p className="mt-1 text-sm text-slate-600">Use a lista abaixo para escolher os produtos da página inicial.</p></div>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {selectedProducts.map((product, index) => {
-                  const image = productImage(product);
-                  return <article key={product.id} className="flex items-center gap-3 rounded-2xl border border-pink-100 bg-pink-50/40 p-3">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-pink-600 text-xs font-bold text-white">{index + 1}</span>
-                    <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white ring-1 ring-pink-100">{image ? <img src={image} alt="" className="h-full w-full object-cover" /> : <PackageOpen className="h-6 w-6 text-slate-300" aria-hidden="true" />}</div>
-                    <div className="min-w-0 flex-1"><h3 className="truncate font-semibold text-slate-900">{product.name}</h3><p className="truncate text-xs text-slate-500">{product.segment || "Sem segmento"}</p></div>
-                    <label className="flex shrink-0 flex-col gap-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                      Posição
-                      <select value={index + 1} disabled={isSaving} onChange={(event) => void moveFeaturedTo(index, Number(event.target.value) - 1)} aria-label={`Escolher posição de ${product.name}`} className="h-8 rounded-lg border border-pink-200 bg-white px-2 text-sm font-bold normal-case tracking-normal text-pink-600 outline-none transition focus:border-pink-500 focus:ring-2 focus:ring-pink-100">
-                        {selectedProducts.map((_, position) => <option key={position + 1} value={position + 1}>{position + 1}</option>)}
-                      </select>
-                    </label>
-                    <Button type="button" variant="ghost" size="icon" disabled={isSaving} onClick={() => void changeFeatured(product.id, false)} aria-label={`Retirar ${product.name} dos destaques`} className="shrink-0 text-slate-500 hover:bg-white hover:text-red-600"><X className="h-4 w-4" /></Button>
-                  </article>;
-                })}
-              </div>
+              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={(event) => void handleDragEnd(event)}>
+                <SortableContext items={orderedSelectedProducts.map((product) => product.id)} strategy={verticalListSortingStrategy}>
+                  <div className="space-y-3">
+                    {orderedSelectedProducts.map((product, index) => <SortableFeaturedCard key={product.id} product={product} index={index} isSaving={isSaving} onRemove={() => void changeFeatured(product.id, false)} />)}
+                  </div>
+                </SortableContext>
+              </DndContext>
             )}
           </CardContent>
         </Card>

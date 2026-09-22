@@ -4694,3 +4694,10 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Substituir as setas por um dropdown com a posição de cada produto
 - [x] Persistir a nova ordem ao selecionar outra posição
 - [x] Atualizar regressão, validar TypeScript, testes, build e interface
+
+
+## Refinamento — Arrastar produtos em destaque
+- [x] Reutilizar o padrão de arrastar e soltar usado em Segmentos
+- [x] Persistir a ordem após soltar o produto em outra posição
+- [x] Manter remoção, seleção e limite de 12 funcionando
+- [x] Atualizar regressão, validar TypeScript, testes, build e interface
