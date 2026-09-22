@@ -4681,3 +4681,10 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Garantir identificador estável para prazos carregados na duplicação
 - [x] Evitar warning React sem alterar criação, edição ou ordenação dos prazos
 - [x] Criar regressão e validar TypeScript, testes, build e console
+
+
+## Nova funcionalidade — Ordenar produtos em destaque
+- [x] Adicionar controles para subir e descer produtos na vitrine administrativa
+- [x] Persistir a nova ordem no servidor com validação dos produtos selecionados
+- [x] Preservar seleção, limite de 12 e exibição pública
+- [x] Criar regressão e validar TypeScript, testes, build e interface

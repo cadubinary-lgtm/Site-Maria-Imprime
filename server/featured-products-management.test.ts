@@ -13,6 +13,10 @@ describe("gestão de produtos em destaque", () => {
     expect(schema).toContain('isFeatured: boolean("isFeatured").default(false).notNull()');
     expect(schema).toContain('featuredPosition: int("featuredPosition").default(0).notNull()');
     expect(router).toContain("setProductFeatured: adminAnyProcedure");
+    expect(router).toContain("reorderFeaturedProducts: adminAnyProcedure");
+    expect(router).toContain("A ordem deve conter todos os produtos que estão em destaque.");
+    expect(router).toContain("A ordem só pode incluir produtos que já estão em destaque.");
+    expect(router).toContain("featuredPosition: index + 1");
     expect(router).toContain("featuredProducts.length >= 12");
     expect(router).toContain("Você pode manter no máximo 12 produtos em destaque.");
     expect(router).toContain("featuredPosition: featuredProducts.length + 1");
@@ -37,5 +41,10 @@ describe("gestão de produtos em destaque", () => {
     expect(page).toContain("MAX_FEATURED_PRODUCTS = 12");
     expect(page).toContain("Adicionar produtos");
     expect(page).toContain("Retirar");
+    expect(page).toContain("moveFeatured");
+    expect(page).toContain('direction: "up" | "down"');
+    expect(page).toContain("Use as setas para definir a ordem de exibição.");
+    expect(page).toContain("para cima");
+    expect(page).toContain("para baixo");
   });
 });

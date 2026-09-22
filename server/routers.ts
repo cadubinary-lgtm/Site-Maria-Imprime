@@ -435,6 +435,40 @@ export const appRouter = router({
 
         return { success: true, isFeatured: input.isFeatured };
       }),
+    reorderFeaturedProducts: adminAnyProcedure
+      .input(z.object({ productIds: z.array(z.number().int().positive()).min(1).max(12) }))
+      .mutation(async ({ input }) => {
+        const uniqueProductIds = Array.from(new Set(input.productIds));
+        if (uniqueProductIds.length !== input.productIds.length) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "A lista de destaques não pode conter produtos repetidos." });
+        }
+
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Database not available" });
+
+        const featuredProducts = await db.select({
+          id: products.id,
+          isFeatured: products.isFeatured,
+        }).from(products).where(eq(products.isFeatured, true));
+        const featuredIds = new Set(featuredProducts.map((product) => product.id));
+        if (uniqueProductIds.length !== featuredProducts.length) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "A ordem deve conter todos os produtos que estão em destaque." });
+        }
+        if (uniqueProductIds.some((id) => !featuredIds.has(id))) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "A ordem só pode incluir produtos que já estão em destaque." });
+        }
+
+        await db.transaction(async (tx) => {
+          for (let index = 0; index < uniqueProductIds.length; index += 1) {
+            const productId = uniqueProductIds[index];
+            await tx.update(products)
+              .set({ featuredPosition: index + 1 })
+              .where(eq(products.id, productId));
+          }
+        });
+
+        return { success: true, productIds: uniqueProductIds };
+      }),
     getAllOrders: adminAnyProcedure.query(({ ctx }) => {
       requireOrderOperationalAccess(ctx);
       return getAllOrders();

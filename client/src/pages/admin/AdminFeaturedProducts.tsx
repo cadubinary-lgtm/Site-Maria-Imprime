@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, Loader2, PackageOpen, Plus, Search, Star, X } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Loader2, PackageOpen, Plus, Search, Star, X } from "lucide-react";
 import { toast } from "sonner";
 import AdminLayout from "@/components/AdminLayout";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,7 @@ export default function AdminFeaturedProducts() {
   const utils = trpc.useUtils();
   const { data: products = [], isLoading } = trpc.products.getAll.useQuery(undefined, { staleTime: 30_000 });
   const setFeatured = trpc.admin.setProductFeatured.useMutation();
+  const reorderFeatured = trpc.admin.reorderFeaturedProducts.useMutation();
 
   const selectedProducts = useMemo(
     () => [...(products as any[])]
@@ -55,7 +56,28 @@ export default function AdminFeaturedProducts() {
     }
   };
 
-  const isSaving = setFeatured.isPending;
+  const moveFeatured = async (index: number, direction: "up" | "down") => {
+    const nextIndex = direction === "up" ? index - 1 : index + 1;
+    if (nextIndex < 0 || nextIndex >= selectedProducts.length || reorderFeatured.isPending) return;
+
+    const reordered = [...selectedProducts];
+    [reordered[index], reordered[nextIndex]] = [reordered[nextIndex], reordered[index]];
+    try {
+      await reorderFeatured.mutateAsync({ productIds: reordered.map((product) => product.id) });
+      await utils.products.getAll.invalidate();
+      toast.success("Ordem dos destaques atualizada", {
+        description: "A nova posição já foi salva e será usada na página inicial.",
+        position: "top-right",
+      });
+    } catch (error) {
+      toast.error("Não foi possível alterar a posição", {
+        description: error instanceof Error ? error.message : "Tente novamente.",
+        position: "top-right",
+      });
+    }
+  };
+
+  const isSaving = setFeatured.isPending || reorderFeatured.isPending;
   const atLimit = selectedProducts.length >= MAX_FEATURED_PRODUCTS;
 
   return (
@@ -67,7 +89,7 @@ export default function AdminFeaturedProducts() {
             <div>
               <p className="text-sm font-semibold text-pink-600">Produtos</p>
               <h1 className="text-2xl font-bold text-slate-900">Produtos em destaque</h1>
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Escolha até 12 produtos para aparecerem na seção de destaque da página inicial. A ordem segue a sequência em que os produtos foram adicionados.</p>
+              <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Escolha até 12 produtos para aparecerem na seção de destaque da página inicial. Use as setas para definir a ordem de exibição.</p>
             </div>
           </div>
           <div className="rounded-xl border border-pink-100 bg-white px-5 py-3 text-center shadow-sm">
@@ -78,8 +100,8 @@ export default function AdminFeaturedProducts() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Exibidos na página inicial</CardTitle>
-            <CardDescription>Retire um produto a qualquer momento. A alteração é salva imediatamente e não remove o produto do catálogo.</CardDescription>
+              <CardTitle>Exibidos na página inicial</CardTitle>
+              <CardDescription>Use as setas para alterar a posição. A alteração é salva imediatamente e não remove o produto do catálogo.</CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading ? <div className="flex min-h-32 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-pink-600" /></div> : selectedProducts.length === 0 ? (
@@ -92,6 +114,14 @@ export default function AdminFeaturedProducts() {
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-pink-600 text-xs font-bold text-white">{index + 1}</span>
                     <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white ring-1 ring-pink-100">{image ? <img src={image} alt="" className="h-full w-full object-cover" /> : <PackageOpen className="h-6 w-6 text-slate-300" aria-hidden="true" />}</div>
                     <div className="min-w-0 flex-1"><h3 className="truncate font-semibold text-slate-900">{product.name}</h3><p className="truncate text-xs text-slate-500">{product.segment || "Sem segmento"}</p></div>
+                    <div className="flex shrink-0 flex-col gap-0.5">
+                      <Button type="button" variant="ghost" size="icon" disabled={isSaving || index === 0} onClick={() => void moveFeatured(index, "up")} aria-label={`Mover ${product.name} para cima`} className="h-7 w-7 text-slate-500 hover:bg-white hover:text-pink-600">
+                        <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                      <Button type="button" variant="ghost" size="icon" disabled={isSaving || index === selectedProducts.length - 1} onClick={() => void moveFeatured(index, "down")} aria-label={`Mover ${product.name} para baixo`} className="h-7 w-7 text-slate-500 hover:bg-white hover:text-pink-600">
+                        <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    </div>
                     <Button type="button" variant="ghost" size="icon" disabled={isSaving} onClick={() => void changeFeatured(product.id, false)} aria-label={`Retirar ${product.name} dos destaques`} className="shrink-0 text-slate-500 hover:bg-white hover:text-red-600"><X className="h-4 w-4" /></Button>
                   </article>;
                 })}
