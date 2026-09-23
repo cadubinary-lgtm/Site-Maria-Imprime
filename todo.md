@@ -4723,3 +4723,11 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Tornar a largura responsiva, preservando conforto em telas menores
 - [x] Criar regressão para evitar o retorno ao `max-w-5xl`
 - [x] Validar TypeScript, testes, build e conferência visual
+
+
+## Ajustes — Detalhe do pedido: WhatsApp, modelos e miniaturas
+- [x] Fazer a caixa de mensagem do WhatsApp crescer conforme o texto
+- [x] Adicionar exclusão segura de modelos salvos, com confirmação e feedback
+- [x] Exibir o número do pedido ao lado de Itens do Pedido
+- [x] Ampliar miniaturas de Arquivo do Cliente e Prévia da Arte para aproximadamente 90% da coluna
+- [x] Criar regressões e validar TypeScript, testes, build e interface

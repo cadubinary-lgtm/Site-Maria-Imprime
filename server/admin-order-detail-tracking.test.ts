@@ -10,6 +10,19 @@ describe("acompanhamento visual do pedido administrativo", () => {
     expect(source).not.toContain('max-w-5xl mx-auto px-4 space-y-6');
   });
 
+  it("mantém a mensagem WhatsApp visível, permite excluir modelos e identifica o pedido nos itens", () => {
+    expect(source).toContain('whatsappMessageRef.current');
+    expect(source).toContain('overflow-hidden rounded border border-green-200');
+    expect(source).toContain('Excluir modelo de mensagem?');
+    expect(source).toContain('localStorage.setItem("maria-imprime-whatsapp-templates", JSON.stringify(updated))');
+    expect(source).toContain('<span className="font-mono text-sm font-semibold text-gray-500">#{o.orderNumber}</span>');
+  });
+
+  it("usa miniaturas amplas nas colunas de arquivo e prévia", () => {
+    expect(source).toContain('w-[90%] max-w-[320px] aspect-[4/3]');
+    expect(source).toContain('w-[90%] max-w-[360px] aspect-[4/3] mx-auto');
+  });
+
   it("inclui Pronto para Entrega antes das etapas de despacho para pedidos com transportadora", () => {
     expect(source).toContain(': [...base, { key: "pronto_entrega" }, { key: "saiu_entrega" }, { key: "em_transporte" }, { key: "entregue" }]');
   });

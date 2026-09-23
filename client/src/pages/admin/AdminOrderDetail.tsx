@@ -13,6 +13,10 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from "@/components/ui/dialog";
 import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   Loader2, ChevronLeft, Package, User, DollarSign, Truck, CheckCircle2, Banknote, CreditCard, QrCode,
   Download, FileImage, Upload, Trash2, Eye, ImagePlus, X, Printer, FileText,
   Ruler, Layers, Weight, StickyNote, AlertCircle, Clock, CheckCircle, PlayCircle, ChevronDown,
@@ -246,8 +250,7 @@ function ItemFileColumn({
       {/* Miniatura */}
       {isImage ? (
         <div
-          className="relative group cursor-pointer rounded-lg overflow-hidden border border-gray-200 bg-gray-50"
-          style={{ width: 120, height: 90 }}
+          className="relative group cursor-pointer rounded-lg overflow-hidden border border-gray-200 bg-gray-50 w-[90%] max-w-[320px] aspect-[4/3]"
           onClick={() => onLightbox(artFileUrl)}
         >
           <img
@@ -261,8 +264,7 @@ function ItemFileColumn({
         </div>
       ) : isPdf ? (
         <div
-          className="flex flex-col items-center justify-center cursor-pointer rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 transition-colors"
-          style={{ width: 120, height: 90 }}
+          className="flex flex-col items-center justify-center cursor-pointer rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 transition-colors w-[90%] max-w-[320px] aspect-[4/3]"
           onClick={() => onLightbox(artFileUrl)}
         >
           <FileImage className="w-8 h-8 text-red-500 mb-1" />
@@ -270,8 +272,7 @@ function ItemFileColumn({
         </div>
       ) : (
         <div
-          className="flex flex-col items-center justify-center rounded-lg border border-gray-200 bg-gray-50"
-          style={{ width: 120, height: 90 }}
+          className="flex flex-col items-center justify-center rounded-lg border border-gray-200 bg-gray-50 w-[90%] max-w-[320px] aspect-[4/3]"
         >
           <span className={`text-xs font-bold px-2 py-1 rounded ${badgeColor}`}>{ext}</span>
           <p className="text-[10px] text-gray-500 mt-1">Arquivo</p>
@@ -371,7 +372,7 @@ function ArtPreviewColumn({
             <img
               src={URL.createObjectURL(pendingFile)}
               alt="Prévia da arte selecionada"
-              className="w-full max-h-64 object-contain rounded border border-pink-200 bg-white cursor-zoom-in hover:opacity-90 transition-opacity"
+              className="w-[90%] mx-auto max-h-64 object-contain rounded border border-pink-200 bg-white cursor-zoom-in hover:opacity-90 transition-opacity"
               onClick={() => setPendingLightbox(true)}
               title="Clique para ampliar em tela cheia"
             />
@@ -414,9 +415,9 @@ function ArtPreviewColumn({
           <p className="text-[10px]">Nenhuma prévia enviada</p>
         </div>
       ) : (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="grid grid-cols-1 gap-2">
           {previews.map((p: any) => (
-            <div key={p.id} className="relative group rounded overflow-hidden border border-gray-200" style={{ width: 56, height: 56 }}>
+            <div key={p.id} className="relative group rounded overflow-hidden border border-gray-200 w-[90%] max-w-[360px] aspect-[4/3] mx-auto">
               <img src={p.imageUrl} alt="Prévia" className="w-full h-full object-cover cursor-pointer" onClick={() => onLightbox(p.imageUrl)} />
               <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all flex items-center justify-center gap-0.5 opacity-0 group-hover:opacity-100">
                 <button className="w-5 h-5 bg-white rounded-full flex items-center justify-center" onClick={() => onLightbox(p.imageUrl)}>
@@ -478,9 +479,12 @@ function PreImpressaoColumn({
   const effectiveStatus = isCommercialLocked ? "aguardando_liberacao_comercial" : preProductionStatus;
   const [selected, setSelected] = useState(effectiveStatus);
   const [whatsappMessage, setWhatsappMessage] = useState(`Olá! Estamos entrando em contato referente ao pedido #${orderId} da Maria Imprime.`);
+  const whatsappMessageRef = useRef<HTMLTextAreaElement>(null);
   const [whatsappTemplates, setWhatsappTemplates] = useState<Array<{ name: string; message: string }>>(() => {
     try { return JSON.parse(localStorage.getItem("maria-imprime-whatsapp-templates") || "[]"); } catch { return []; }
   });
+  const [selectedWhatsAppTemplate, setSelectedWhatsAppTemplate] = useState("");
+  const [templateToDelete, setTemplateToDelete] = useState<number | null>(null);
   
   // ─── Sincronizar estado local com mudanças de orderStatus (reatividade em tempo real) ───
   useEffect(() => {
@@ -529,6 +533,13 @@ function PreImpressaoColumn({
     }
     setWhatsappMessage(base);
   }, [orderId, customerName, requireResend, sendProof, arteFinalAprovada]);
+
+  useEffect(() => {
+    const textarea = whatsappMessageRef.current;
+    if (!textarea) return;
+    textarea.style.height = "auto";
+    textarea.style.height = `${Math.max(textarea.scrollHeight, 72)}px`;
+  }, [whatsappMessage]);
 
   const mutation = trpc.admin.updatePreProductionStatus.useMutation({
     onSuccess: () => {
@@ -614,6 +625,15 @@ function PreImpressaoColumn({
     setWhatsappTemplates(updated);
     localStorage.setItem("maria-imprime-whatsapp-templates", JSON.stringify(updated));
     toast.success("Modelo de mensagem salvo.");
+  };
+  const deleteWhatsAppTemplate = () => {
+    if (templateToDelete === null) return;
+    const updated = whatsappTemplates.filter((_, index) => index !== templateToDelete);
+    setWhatsappTemplates(updated);
+    localStorage.setItem("maria-imprime-whatsapp-templates", JSON.stringify(updated));
+    setSelectedWhatsAppTemplate("");
+    setTemplateToDelete(null);
+    toast.success("Modelo de mensagem excluído.");
   };
 
   return (
@@ -801,17 +821,19 @@ function PreImpressaoColumn({
           Enviar pelo WhatsApp
         </Button>
         <textarea
+          ref={whatsappMessageRef}
           value={whatsappMessage}
           onChange={(event) => setWhatsappMessage(event.target.value)}
           rows={3}
           placeholder="Digite a mensagem para o cliente..."
-          className="w-full resize-none rounded border border-green-200 bg-green-50/40 p-2 text-xs text-gray-700 focus:outline-none focus:ring-1 focus:ring-green-400"
+          className="w-full min-h-[72px] resize-none overflow-hidden rounded border border-green-200 bg-green-50/40 p-2 text-xs text-gray-700 focus:outline-none focus:ring-1 focus:ring-green-400"
         />
         <div className="flex gap-2">
           <select
-            defaultValue=""
+            value={selectedWhatsAppTemplate}
             className="min-w-0 flex-1 rounded border border-green-200 bg-white px-2 text-xs text-gray-700"
             onChange={(event) => {
+              setSelectedWhatsAppTemplate(event.target.value);
               const model = whatsappTemplates[Number(event.target.value)];
               if (model) setWhatsappMessage(model.message);
             }}
@@ -819,6 +841,9 @@ function PreImpressaoColumn({
             <option value="">Usar modelo salvo...</option>
             {whatsappTemplates.map((model, index) => <option key={`${model.name}-${index}`} value={index}>{model.name}</option>)}
           </select>
+          <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-red-600 border-red-200 hover:bg-red-50" disabled={selectedWhatsAppTemplate === ""} onClick={() => setTemplateToDelete(Number(selectedWhatsAppTemplate))} aria-label="Excluir modelo selecionado">
+            <Trash2 className="w-3 h-3" />
+          </Button>
           <Button type="button" size="sm" variant="outline" className="h-7 border-green-200 text-green-700" onClick={saveWhatsAppTemplate}>Salvar modelo</Button>
         </div>
         {selectedPreviewUrl && (
@@ -829,6 +854,18 @@ function PreImpressaoColumn({
         )}
         </div>
       )}
+      <AlertDialog open={templateToDelete !== null} onOpenChange={(open) => { if (!open) setTemplateToDelete(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir modelo de mensagem?</AlertDialogTitle>
+            <AlertDialogDescription>O modelo selecionado será removido apenas da lista de modelos salvos neste navegador. Essa ação não altera pedidos nem mensagens já enviadas.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={deleteWhatsAppTemplate} className="bg-red-600 hover:bg-red-700">Excluir modelo</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {/* Nota visual para pedidos multi-item: o botão Produzir marca apenas este item */}
       {!isCommercialLocked && (totalItems ?? 1) > 1 && arteFinalAprovada && (
         <p className="text-[10px] text-green-700 italic mt-1">
@@ -1422,6 +1459,7 @@ export function OrderDetailContent({
             <div className="flex items-center gap-2">
               <Package className="w-5 h-5 text-gray-700" />
               <h2 className="text-lg font-bold text-gray-900">Itens do Pedido</h2>
+              <span className="font-mono text-sm font-semibold text-gray-500">#{o.orderNumber}</span>
               {o.items && <Badge variant="secondary">{o.items.length} {o.items.length === 1 ? "item" : "itens"}</Badge>}
             </div>
 
