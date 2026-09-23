@@ -4731,3 +4731,10 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Exibir o número do pedido ao lado de Itens do Pedido
 - [x] Ampliar miniaturas de Arquivo do Cliente e Prévia da Arte para aproximadamente 90% da coluna
 - [x] Criar regressões e validar TypeScript, testes, build e interface
+
+
+## Ajuste — Alinhamento das colunas do detalhe do pedido
+- [x] Criar caixas visuais consistentes para Especificações, Prévia da Arte e Pré-Impressão
+- [x] Alinhar o topo das três colunas e manter as imagens em colunas correspondentes
+- [x] Preservar fluxos operacionais, uploads, aprovações e controles existentes
+- [x] Criar regressão e validar TypeScript, testes, build e conferência visual

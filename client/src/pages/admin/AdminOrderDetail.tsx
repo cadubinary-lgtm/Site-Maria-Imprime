@@ -1550,12 +1550,12 @@ export function OrderDetailContent({
                     </div>
 
                     {/* Grid 3 colunas com divisores visuais — colapsável */}
-                    {isExpanded && <div className={`grid grid-cols-1 ${sellerMode ? "lg:grid-cols-2" : "lg:grid-cols-3"}`}>
+                    {isExpanded && <div className={`grid grid-cols-1 items-start gap-3 bg-gray-50/60 p-3 ${sellerMode ? "lg:grid-cols-2" : "lg:grid-cols-3"}`}>
 
                       {/* Col 1 — Especificações + Arquivo do Cliente */}
-                      <div className="lg:border-r border-gray-100">
+                      <div className="space-y-3">
                         {/* Especificações */}
-                        <div className="p-5 lg:border-b border-gray-100">
+                        <div className="min-h-[190px] rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                           <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-1.5 mb-3">
                             <Ruler className="w-3 h-3" /> Especificações
                           </p>
@@ -1577,7 +1577,7 @@ export function OrderDetailContent({
                         </div>
 
                         {/* Arquivo do Cliente */}
-                        <div className="p-5">
+                        <div className="min-h-[235px] rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                           <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-1.5 mb-3">
                             <FileImage className="w-3 h-3 text-blue-500" /> Arquivo do Cliente
                           </p>
@@ -1592,7 +1592,7 @@ export function OrderDetailContent({
                       </div>
 
                       {/* Col 2 — Prévia da Arte (operacional apenas para admin) */}
-                      {!sellerMode && <div className="lg:border-r border-gray-100">
+                      {!sellerMode && <div className="min-h-full overflow-hidden rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                         <ItemPreviewSection
                           orderId={orderId!}
                           orderItemId={item.id}
@@ -1612,17 +1612,19 @@ export function OrderDetailContent({
                       </div>}
 
                       {/* Col 3 — Pré-Impressão + Ação de Correção */}
-                      {!sellerMode && <ItemProductionSection
-                        orderId={orderId!}
-                        orderItemId={item.id}
-                        preProductionStatus={item.preProductionStatus || "liberado_analise"}
-                        orderStatus={o.status}
-                        totalItems={(o.items ?? []).length}
-                        pendingPreviewFile={pendingFiles.get(item.id) ?? null}
-                        pendingPreviewNotes={pendingNotes.get(item.id) ?? ""}
-                        onPreviewUploaded={() => { setPendingFile(item.id, null); setPendingNote(item.id, ""); }}
-                        onCollapseItem={() => collapseItem(i)}
-                      />}
+                      {!sellerMode && <div className="min-h-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+                        <ItemProductionSection
+                          orderId={orderId!}
+                          orderItemId={item.id}
+                          preProductionStatus={item.preProductionStatus || "liberado_analise"}
+                          orderStatus={o.status}
+                          totalItems={(o.items ?? []).length}
+                          pendingPreviewFile={pendingFiles.get(item.id) ?? null}
+                          pendingPreviewNotes={pendingNotes.get(item.id) ?? ""}
+                          onPreviewUploaded={() => { setPendingFile(item.id, null); setPendingNote(item.id, ""); }}
+                          onCollapseItem={() => collapseItem(i)}
+                        />
+                      </div>}
 
                     </div>}
                   </Card>

@@ -23,6 +23,14 @@ describe("acompanhamento visual do pedido administrativo", () => {
     expect(source).toContain('w-[90%] max-w-[360px] aspect-[4/3] mx-auto');
   });
 
+  it("organiza especificações, prévia e pré-impressão em painéis alinhados", () => {
+    expect(source).toContain('grid grid-cols-1 items-start gap-3 bg-gray-50/60 p-3');
+    expect(source).toContain('min-h-[190px] rounded-xl border border-gray-200 bg-white p-5 shadow-sm');
+    expect(source).toContain('min-h-[235px] rounded-xl border border-gray-200 bg-white p-5 shadow-sm');
+    expect(source).toContain('min-h-full overflow-hidden rounded-xl border border-gray-200 bg-white p-5 shadow-sm');
+    expect(source).toContain('min-h-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm');
+  });
+
   it("inclui Pronto para Entrega antes das etapas de despacho para pedidos com transportadora", () => {
     expect(source).toContain(': [...base, { key: "pronto_entrega" }, { key: "saiu_entrega" }, { key: "em_transporte" }, { key: "entregue" }]');
   });
