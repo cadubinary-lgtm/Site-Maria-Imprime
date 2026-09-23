@@ -4709,3 +4709,10 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Permitir avanço por Enter em todos os campos de medida
 - [x] Preservar validações, cálculos e edição manual
 - [x] Criar regressão e validar TypeScript, testes, build e interface
+
+
+## Ajuste — Resumo de status em Status de Produção
+- [x] Localizar o resumo usado em Pré-Impressão e a página Status de Produção
+- [x] Reutilizar contagens e status reais acima da barra de busca
+- [x] Preservar filtros, kanban, histórico e regras operacionais existentes
+- [x] Criar regressão e validar TypeScript, testes, build e interface

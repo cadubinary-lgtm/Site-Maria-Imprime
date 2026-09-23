@@ -23,4 +23,14 @@ describe("painel administrativo de status de produção", () => {
     expect(source).toContain('aria-busy={updateProductionMutation.isPending}');
     expect(source).toContain('aria-label={`Ver detalhes do pedido ${order.orderNumber}`}');
   });
+
+  it("exibe o resumo dos três status acima da barra de busca", () => {
+    expect(source).toContain('aria-label="Resumo dos status de produção"');
+    expect(source).toContain("const PRODUCTION_STATUS_STAGES = [");
+    expect(source).toContain('description: "Aguardando início da impressão"');
+    expect(source).toContain('description: "Aguardando acabamento"');
+    expect(source).toContain('description: "Conferência final em andamento"');
+    expect(source).toContain('href={`/admin/status-producao?status=${stage.key}`}');
+    expect(source.indexOf('aria-label="Resumo dos status de produção"')).toBeLessThan(source.indexOf('production-status-search'));
+  });
 });

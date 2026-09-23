@@ -26,6 +26,12 @@ const PRODUCTION_STATUS: Record<string, { label: string; color: string }> = {
   encerrado:              { label: "Encerrado",              color: "bg-slate-100 text-slate-700 border-slate-200" },
 };
 
+const PRODUCTION_STATUS_STAGES = [
+  { key: "pendente", label: "Pendente", description: "Aguardando início da impressão", color: "border-slate-200 bg-slate-50 text-slate-700" },
+  { key: "impresso", label: "Impresso", description: "Aguardando acabamento", color: "border-blue-200 bg-blue-50 text-blue-700" },
+  { key: "acabamento_finalizado", label: "Acabamento Finalizado", description: "Conferência final em andamento", color: "border-green-200 bg-green-50 text-green-700" },
+] as const;
+
 const normalizeProductionStatus = (status?: string | null) =>
   status === "pending" ? "pendente" : status || "pendente";
 
@@ -143,6 +149,32 @@ export default function AdminStatusProducao() {
             <span aria-live="polite">{filtered.length} pedido{filtered.length !== 1 ? "s" : ""}</span>
           </div>
         </div>
+
+        <Card className="border-slate-200 shadow-sm" aria-label="Resumo dos status de produção">
+          <CardContent className="p-4">
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <h2 className="text-base font-semibold text-gray-900">Status de Produção</h2>
+                <p className="mt-1 text-xs text-gray-500">Pedidos em produção organizados por etapa operacional.</p>
+              </div>
+              <span className="text-xs text-gray-500">{productionOrdersByStatus.pendente.length + productionOrdersByStatus.impresso.length + productionOrdersByStatus.acabamento_finalizado.length} pedidos</span>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {PRODUCTION_STATUS_STAGES.map((stage) => (
+                <Link
+                  key={stage.key}
+                  href={`/admin/status-producao?status=${stage.key}`}
+                  className={`rounded-xl border p-3 text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${stage.color}`}
+                  aria-label={`Filtrar ${productionOrdersByStatus[stage.key]?.length ?? 0} pedido(s) em ${stage.label}`}
+                >
+                  <p className="text-xs font-semibold">{stage.label}</p>
+                  <p className="mt-1 text-2xl font-bold">{productionOrdersByStatus[stage.key]?.length ?? 0}</p>
+                  <p className="mt-1 text-xs opacity-80">{stage.description}</p>
+                </Link>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Filtros */}
         <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
