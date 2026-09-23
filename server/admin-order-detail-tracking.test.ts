@@ -5,6 +5,11 @@ import { describe, expect, it } from "vitest";
 const source = readFileSync(resolve(import.meta.dirname, "../client/src/pages/admin/AdminOrderDetail.tsx"), "utf8");
 
 describe("acompanhamento visual do pedido administrativo", () => {
+  it("usa contêiner fluido e responsivo para aproveitar a área administrativa", () => {
+    expect(source).toContain('w-[94%] max-w-[1600px] mx-auto px-4 space-y-6');
+    expect(source).not.toContain('max-w-5xl mx-auto px-4 space-y-6');
+  });
+
   it("inclui Pronto para Entrega antes das etapas de despacho para pedidos com transportadora", () => {
     expect(source).toContain(': [...base, { key: "pronto_entrega" }, { key: "saiu_entrega" }, { key: "em_transporte" }, { key: "entregue" }]');
   });

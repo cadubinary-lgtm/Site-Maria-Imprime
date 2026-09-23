@@ -1226,7 +1226,7 @@ export function OrderDetailContent({
   return (
     <>
     <div className="min-h-screen bg-gray-50 py-8">
-        <div className="max-w-5xl mx-auto px-4 space-y-6">
+        <div className="w-[94%] max-w-[1600px] mx-auto px-4 space-y-6">
 
           {/* ── Header ── */}
           {!isProductionRole && <div>

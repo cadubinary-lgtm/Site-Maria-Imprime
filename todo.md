@@ -4716,3 +4716,10 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Reutilizar contagens e status reais acima da barra de busca
 - [x] Preservar filtros, kanban, histórico e regras operacionais existentes
 - [x] Criar regressão e validar TypeScript, testes, build e interface
+
+
+## Ajuste — Largura do detalhe do pedido no admin
+- [x] Ampliar o contêiner central sem alterar a estrutura ou lógica
+- [x] Tornar a largura responsiva, preservando conforto em telas menores
+- [x] Criar regressão para evitar o retorno ao `max-w-5xl`
+- [x] Validar TypeScript, testes, build e conferência visual
