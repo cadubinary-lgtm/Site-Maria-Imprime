@@ -4768,3 +4768,10 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Remover da exibição os cards Em operação e Para analisar sem alterar filtros ou regras de produção
 - [x] Separar corretamente Aguardando liberação de Atenção necessária
 - [x] Atualizar regressões, validar TypeScript, testes, build e interface
+
+
+## Ajuste — Indicadores de Pré-Impressão no Dashboard
+- [x] Reutilizar os indicadores oficiais Liberado para análise e Arte Final Aprovada
+- [x] Exibir os dois campos no Dashboard sem alterar a fila de cinco cards
+- [x] Preservar contagens, permissões e invalidações existentes
+- [x] Atualizar regressão, validar TypeScript, testes, build e checkpoint

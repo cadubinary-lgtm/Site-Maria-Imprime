@@ -26,6 +26,7 @@ const PRIORITY_PAGE_SIZE = 8;
 
 export default function ProductionDashboard() {
   const { data: orders = [], isLoading, isFetching, refetch } = trpc.admin.getAllOrders.useQuery();
+  const { data: prepressIndicators } = trpc.admin.getPrepressMenuIndicators.useQuery();
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [sort, setSort] = useState<ProductionDashboardSort>("newest");
@@ -148,6 +149,24 @@ export default function ProductionDashboard() {
                         <p className="text-lg font-semibold leading-none text-gray-900">{value}</p>
                         <p className="mt-1 truncate text-xs font-medium text-gray-700">{label}</p>
                         <p className="mt-0.5 truncate text-[11px] text-gray-500">{detail}</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </section>
+
+              <section className="grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="Status de Pré-Impressão">
+                {[
+                  { label: "Liberado para análise", value: prepressIndicators?.liberadoParaAnalise ?? 0, detail: "Aguardando análise da arte", tone: "text-pink-600" },
+                  { label: "Arte Final Aprovada", value: prepressIndicators?.arteFinalAprovada ?? 0, detail: "Pronta para iniciar a produção", tone: "text-indigo-600" },
+                ].map(({ label, value, detail, tone }) => (
+                  <Card key={label} className="border-gray-200">
+                    <CardContent className="flex items-center gap-3 p-3">
+                      <div className={`rounded-lg bg-gray-50 p-2 ${tone}`}><ClipboardCheck className="h-4 w-4" /></div>
+                      <div className="min-w-0">
+                        <p className="text-lg font-semibold leading-none text-gray-900">{value}</p>
+                        <p className="mt-1 text-xs font-medium text-gray-700">{label}</p>
+                        <p className="mt-0.5 text-[11px] text-gray-500">{detail}</p>
                       </div>
                     </CardContent>
                   </Card>
