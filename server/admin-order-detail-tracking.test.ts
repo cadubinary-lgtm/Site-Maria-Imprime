@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const source = readFileSync(resolve(import.meta.dirname, "../client/src/pages/admin/AdminOrderDetail.tsx"), "utf8");
+const routerSource = readFileSync(resolve(import.meta.dirname, "./routers.ts"), "utf8");
+const schemaSource = readFileSync(resolve(import.meta.dirname, "../drizzle/schema.ts"), "utf8");
 
 describe("acompanhamento visual do pedido administrativo", () => {
   it("usa contêiner fluido e responsivo para aproveitar a área administrativa", () => {
@@ -20,7 +22,18 @@ describe("acompanhamento visual do pedido administrativo", () => {
 
   it("usa miniaturas amplas nas colunas de arquivo e prévia", () => {
     expect(source).toContain('w-[90%] max-w-[320px] aspect-[4/3]');
-    expect(source).toContain('w-[90%] max-w-[360px] aspect-[4/3] mx-auto');
+    expect(source).toContain('w-[90%] max-w-[320px] mx-auto');
+    expect(source).toContain('border border-gray-200 bg-gray-50 w-full aspect-[4/3]');
+  });
+
+  it("identifica cada versão da prévia com status persistido", () => {
+    expect(schemaSource).toContain('status: varchar("status", { length: 64 }).default("enviada").notNull()');
+    expect(routerSource).toContain('status: z.string().max(64).optional()');
+    expect(routerSource).toContain('status: input.status ?? "enviada"');
+    expect(source).toContain('status: sendProof ? "aguardando_aprovacao" : requireResend ? "ajustes_solicitados" : "enviada"');
+    expect(source).toContain('status: "arte_final_aprovada"');
+    expect(source).toContain('ART_PREVIEW_STATUS_LABELS');
+    expect(source).toContain('Versão {previews.length - index}');
   });
 
   it("organiza especificações, prévia e pré-impressão em painéis alinhados", () => {

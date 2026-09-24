@@ -1410,6 +1410,7 @@ export const orderArtPreviews = mysqlTable("orderArtPreviews", {
   imageKey: varchar("imageKey", { length: 255 }).notNull(), // Chave no S3
   uploadedBy: int("uploadedBy"),          // ID do admin que fez o upload
   notes: text("notes"),                   // Observação opcional do admin
+  status: varchar("status", { length: 64 }).default("enviada").notNull(), // Estado desta versão da prévia
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });

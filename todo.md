@@ -4738,3 +4738,10 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Alinhar o topo das três colunas e manter as imagens em colunas correspondentes
 - [x] Preservar fluxos operacionais, uploads, aprovações e controles existentes
 - [x] Criar regressão e validar TypeScript, testes, build e conferência visual
+
+
+## Ajuste — Status e bordas das prévias de arte
+- [x] Padronizar a miniatura da Prévia da Arte com o Arquivo do Cliente
+- [x] Exibir status individual em cada versão da prévia
+- [x] Manter histórico de múltiplas prévias e ações existentes
+- [x] Criar regressão e validar TypeScript, testes, build e interface

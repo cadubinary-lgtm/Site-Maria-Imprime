@@ -1965,6 +1965,7 @@ export const appRouter = router({
         imageUrl: z.string(),
         imageKey: z.string(),
         notes: z.string().optional(),
+        status: z.string().max(64).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
         const db = await getDb();
@@ -1979,6 +1980,7 @@ export const appRouter = router({
           imageKey: input.imageKey,
           uploadedBy,
           notes: input.notes ?? null,
+          status: input.status ?? "enviada",
         });
         return { success: true };
       }),

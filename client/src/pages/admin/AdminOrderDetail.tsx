@@ -302,6 +302,29 @@ function ItemFileColumn({
   );
 }
 
+const ART_PREVIEW_STATUS_LABELS: Record<string, string> = {
+  enviada: "Enviada",
+  aguardando_aprovacao: "Aguardando aprovação",
+  ajustes_solicitados: "Ajustes solicitados",
+  arte_final_aprovada: "Arte final aprovada",
+  aprovada: "Aprovada",
+  rejeitada: "Rejeitada",
+};
+
+function getArtPreviewStatus(status?: string | null) {
+  const normalized = status || "enviada";
+  return {
+    label: ART_PREVIEW_STATUS_LABELS[normalized] ?? normalized.replaceAll("_", " "),
+    className: normalized === "arte_final_aprovada" || normalized === "aprovada"
+      ? "bg-green-100 text-green-700 border-green-200"
+      : normalized === "ajustes_solicitados" || normalized === "rejeitada"
+        ? "bg-amber-100 text-amber-700 border-amber-200"
+        : normalized === "aguardando_aprovacao"
+          ? "bg-blue-100 text-blue-700 border-blue-200"
+          : "bg-gray-100 text-gray-600 border-gray-200",
+  };
+}
+
 // ─── Coluna 3: Prévia da Arte (independente por item) ───────────────────────
 // pendingPreviewFile e pendingPreviewNotes são controlados pelo pai (ItemPreviewSection)
 // para que o botão "Enviar para o Cliente" possa disparar o upload junto com a ação de correção
@@ -415,20 +438,52 @@ function ArtPreviewColumn({
           <p className="text-[10px]">Nenhuma prévia enviada</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-2">
-          {previews.map((p: any) => (
-            <div key={p.id} className="relative group rounded overflow-hidden border border-gray-200 w-[90%] max-w-[360px] aspect-[4/3] mx-auto">
-              <img src={p.imageUrl} alt="Prévia" className="w-full h-full object-cover cursor-pointer" onClick={() => onLightbox(p.imageUrl)} />
-              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all flex items-center justify-center gap-0.5 opacity-0 group-hover:opacity-100">
-                <button className="w-5 h-5 bg-white rounded-full flex items-center justify-center" onClick={() => onLightbox(p.imageUrl)}>
-                  <Eye className="w-2.5 h-2.5 text-blue-600" />
-                </button>
-                <button className="w-5 h-5 bg-white rounded-full flex items-center justify-center" onClick={() => deletePreviewMutation.mutate({ previewId: p.id })}>
-                  <Trash2 className="w-2.5 h-2.5 text-red-500" />
-                </button>
+        <div className="grid grid-cols-1 gap-3">
+          {previews.map((p: any, index: number) => {
+            const previewStatus = getArtPreviewStatus(p.status);
+            return (
+              <div key={p.id} className="space-y-1.5 w-[90%] max-w-[320px] mx-auto">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">
+                    Versão {previews.length - index}
+                  </p>
+                  <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${previewStatus.className}`}>
+                    {previewStatus.label}
+                  </span>
+                </div>
+                <div className="relative group cursor-pointer rounded-lg overflow-hidden border border-gray-200 bg-gray-50 w-full aspect-[4/3]">
+                  <img
+                    src={p.imageUrl}
+                    alt={`Prévia da arte — versão ${previews.length - index}`}
+                    className="w-full h-full object-cover transition-transform group-hover:scale-105"
+                    onClick={() => onLightbox(p.imageUrl)}
+                  />
+                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
+                    <Eye className="w-5 h-5 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow" />
+                  </div>
+                  <div className="absolute bottom-1.5 right-1.5 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button
+                      type="button"
+                      aria-label={`Ver prévia da arte versão ${previews.length - index}`}
+                      className="w-7 h-7 bg-white rounded-full shadow flex items-center justify-center"
+                      onClick={() => onLightbox(p.imageUrl)}
+                    >
+                      <Eye className="w-3.5 h-3.5 text-blue-600" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Excluir prévia da arte versão ${previews.length - index}`}
+                      className="w-7 h-7 bg-white rounded-full shadow flex items-center justify-center"
+                      onClick={() => deletePreviewMutation.mutate({ previewId: p.id })}
+                    >
+                      <Trash2 className="w-3.5 h-3.5 text-red-500" />
+                    </button>
+                  </div>
+                </div>
+                {p.notes && <p className="text-[10px] text-gray-500 line-clamp-2">{p.notes}</p>}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
@@ -755,7 +810,8 @@ function PreImpressaoColumn({
                 // Salva a prévia no banco
                 await saveArtPreviewMutation.mutateAsync({
                   orderId, orderItemId, imageUrl: url, imageKey: key,
-                  notes: pendingPreviewNotes || undefined
+                  notes: pendingPreviewNotes || undefined,
+                  status: sendProof ? "aguardando_aprovacao" : requireResend ? "ajustes_solicitados" : "enviada",
                 });
                 onPreviewUploaded();
               }
@@ -910,7 +966,8 @@ function PreImpressaoColumn({
                       const { url, key } = await res.json();
                       await saveArtPreviewMutation.mutateAsync({
                         orderId, orderItemId, imageUrl: url, imageKey: key,
-                        notes: pendingPreviewNotes || undefined
+                        notes: pendingPreviewNotes || undefined,
+                        status: "arte_final_aprovada",
                       });
                       onPreviewUploaded();
                     }
