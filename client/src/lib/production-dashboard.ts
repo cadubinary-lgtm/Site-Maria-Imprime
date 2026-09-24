@@ -52,7 +52,8 @@ export function getProductionDashboardOverview<T extends ProductionDashboardOrde
     total: orders.length,
     inOperation: analysis + production,
     ready,
-    needsAttention: awaitingRelease + issues,
+    awaitingRelease,
+    needsAttention: issues,
   };
 }
 

@@ -1,4 +1,4 @@
-export type ProductionDashboardPeriod = "all" | "this_month" | "last_month" | "custom";
+export type ProductionDashboardPeriod = "all" | "today" | "this_month" | "last_month" | "custom";
 
 export type ProductionDashboardDateRange = {
   from?: Date;
@@ -23,6 +23,12 @@ export function getProductionDashboardDateRange(
     const from = toLocalDate(customFrom);
     const to = toLocalDate(customTo);
     if (to) to.setHours(23, 59, 59, 999);
+    return { from, to };
+  }
+
+  if (period === "today") {
+    const from = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const to = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
     return { from, to };
   }
 

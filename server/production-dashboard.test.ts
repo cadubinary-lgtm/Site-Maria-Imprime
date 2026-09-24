@@ -26,7 +26,7 @@ describe("dashboard de linha de produção", () => {
       { status: "pronto_entrega" },
       { status: "com_problemas" },
       { status: "pagamento_aprovado" },
-    ])).toEqual({ total: 5, inOperation: 3, ready: 1, needsAttention: 2 });
+    ])).toEqual({ total: 5, inOperation: 3, ready: 1, awaitingRelease: 1, needsAttention: 1 });
   });
 
   it("atualiza as filas separadas quando o pedido sai de análise para produção", () => {

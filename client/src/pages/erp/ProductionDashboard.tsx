@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { getProductionDashboardOverview, getProductionDashboardSummary, isProductionPriority } from "@/lib/production-dashboard";
+import { getProductionDashboardOverview, isProductionPriority } from "@/lib/production-dashboard";
 import { filterAndSortProductionOrders, type ProductionDashboardSort } from "@/lib/production-dashboard-filters";
 import { paginateProductionDashboardItems } from "@/lib/production-dashboard-pagination";
 import { getProductionDashboardDateRange, type ProductionDashboardPeriod } from "@/lib/production-dashboard-period";
@@ -22,7 +22,6 @@ const STATUS_LABELS: Record<string, string> = {
   pagamento_retirada: "Pagamento na retirada",
 };
 
-const LANE_ICONS = [ClipboardCheck, Printer, PackageCheck, AlertTriangle];
 const PRIORITY_PAGE_SIZE = 8;
 
 export default function ProductionDashboard() {
@@ -39,7 +38,6 @@ export default function ProductionDashboard() {
     () => filterAndSortProductionOrders(orders, { query, status: statusFilter, sort, ...dateRange }),
     [orders, query, statusFilter, sort, dateRange]
   );
-  const lanes = getProductionDashboardSummary(filteredOrders);
   const overview = getProductionDashboardOverview(filteredOrders);
   const priorityOrders = filteredOrders.filter((order) => isProductionPriority(order.status));
   const paginatedPriorityOrders = paginateProductionDashboardItems(priorityOrders, priorityPage, PRIORITY_PAGE_SIZE);
@@ -92,6 +90,7 @@ export default function ProductionDashboard() {
                     <CalendarDays className="h-4 w-4 shrink-0 text-pink-600" />
                     {([
                       ["all", "Todo período"],
+                      ["today", "Hoje"],
                       ["this_month", "Este mês"],
                       ["last_month", "Mês passado"],
                       ["custom", "Personalizado"],
@@ -134,12 +133,13 @@ export default function ProductionDashboard() {
                 <p className="mt-3 text-xs text-gray-500">{filteredOrders.length} pedido{filteredOrders.length !== 1 ? "s" : ""} encontrado{filteredOrders.length !== 1 ? "s" : ""}.</p>
               </section>
 
-              <section className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+              <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5" aria-label="Resumo operacional">
                 {[
-                  { label: "Total de itens", value: overview.total, detail: "No período selecionado", Icon: ClipboardCheck, tone: "text-gray-700" },
-                  { label: "Em operação", value: overview.inOperation, detail: "Análise e produção", Icon: Printer, tone: "text-blue-600" },
+                  { label: "Aguardando liberação", value: overview.awaitingRelease, detail: "Aguardando encaminhamento", Icon: AlertTriangle, tone: "text-amber-600" },
+                  { label: "Atenção necessária", value: overview.needsAttention, detail: "Pendências e problemas", Icon: AlertTriangle, tone: "text-orange-600" },
+                  { label: "Em produção", value: filteredOrders.filter((order) => order.status === "em_producao").length, detail: "Impressão e acabamento", Icon: Printer, tone: "text-blue-600" },
                   { label: "Prontos", value: overview.ready, detail: "Entrega ou retirada", Icon: PackageCheck, tone: "text-emerald-600" },
-                  { label: "Atenção necessária", value: overview.needsAttention, detail: "Pendências e liberações", Icon: AlertTriangle, tone: "text-amber-600" },
+                  { label: "Total de itens", value: overview.total, detail: "No período selecionado", Icon: ClipboardCheck, tone: "text-gray-700" },
                 ].map(({ label, value, detail, Icon, tone }) => (
                   <Card key={label} className="border-gray-200">
                     <CardContent className="flex items-center gap-3 p-3">
@@ -152,26 +152,6 @@ export default function ProductionDashboard() {
                     </CardContent>
                   </Card>
                 ))}
-              </section>
-
-              <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                {lanes.map((lane, index) => {
-                  const Icon = LANE_ICONS[index];
-                  return (
-                    <Link key={lane.id} href={lane.href} className="group">
-                      <Card className="h-full border-gray-200 transition-all hover:-translate-y-0.5 hover:border-pink-200 hover:shadow-sm">
-                        <CardContent className="p-4">
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="rounded-lg bg-pink-50 p-2 text-pink-600"><Icon className="h-4 w-4" /></div>
-                            <span className="text-2xl font-semibold leading-none text-gray-900">{lane.count}</span>
-                          </div>
-                          <p className="mt-3 text-sm font-semibold text-gray-800">{lane.label}</p>
-                          <p className="mt-1 text-xs leading-4 text-gray-500">{lane.description}</p>
-                        </CardContent>
-                      </Card>
-                    </Link>
-                  );
-                })}
               </section>
 
               <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
