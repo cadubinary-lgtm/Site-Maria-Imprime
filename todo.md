@@ -4745,3 +4745,11 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Exibir status individual em cada versão da prévia
 - [x] Manter histórico de múltiplas prévias e ações existentes
 - [x] Criar regressão e validar TypeScript, testes, build e interface
+
+
+## Ajuste — Prévia compacta no detalhe do pedido
+- [x] Reduzir em 50% a miniatura da prévia selecionada
+- [x] Reduzir em 50% as versões já enviadas
+- [x] Alinhar as imagens à esquerda do campo de envio rosa
+- [x] Preservar status, múltiplas versões, lightbox e ações existentes
+- [x] Atualizar regressão, validar TypeScript, testes, build e checkpoint

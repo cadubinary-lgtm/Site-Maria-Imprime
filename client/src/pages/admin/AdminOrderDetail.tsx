@@ -395,7 +395,7 @@ function ArtPreviewColumn({
             <img
               src={URL.createObjectURL(pendingFile)}
               alt="Prévia da arte selecionada"
-              className="w-[90%] mx-auto max-h-64 object-contain rounded border border-pink-200 bg-white cursor-zoom-in hover:opacity-90 transition-opacity"
+              className="w-[45%] max-w-[160px] ml-0 mr-auto max-h-32 object-contain rounded border border-pink-200 bg-white cursor-zoom-in hover:opacity-90 transition-opacity"
               onClick={() => setPendingLightbox(true)}
               title="Clique para ampliar em tela cheia"
             />
@@ -442,7 +442,7 @@ function ArtPreviewColumn({
           {previews.map((p: any, index: number) => {
             const previewStatus = getArtPreviewStatus(p.status);
             return (
-              <div key={p.id} className="space-y-1.5 w-[90%] max-w-[320px] mx-auto">
+              <div key={p.id} className="space-y-1.5 w-[45%] max-w-[160px] ml-0 mr-auto">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">
                     Versão {previews.length - index}
