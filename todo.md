@@ -4775,3 +4775,10 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Exibir os dois campos no Dashboard sem alterar a fila de cinco cards
 - [x] Preservar contagens, permissões e invalidações existentes
 - [x] Atualizar regressão, validar TypeScript, testes, build e checkpoint
+
+
+## Ajuste — Fila única com sete indicadores
+- [x] Incorporar Liberado para análise e Arte Final Aprovada à fila principal
+- [x] Aplicar a ordem Aguardando liberação, Liberado para análise, Atenção necessária, Arte Final Aprovada, Em produção, Prontos e Total de itens
+- [x] Remover a seção separada de Pré-Impressão sem alterar os dados
+- [x] Atualizar regressão, validar TypeScript, testes, build e checkpoint

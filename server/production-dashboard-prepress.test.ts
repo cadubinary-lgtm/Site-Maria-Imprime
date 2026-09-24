@@ -9,6 +9,8 @@ describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
     expect(source).toContain("trpc.admin.getPrepressMenuIndicators.useQuery()");
     expect(source).toContain("Liberado para análise");
     expect(source).toContain("Arte Final Aprovada");
-    expect(source).toContain('aria-label="Status de Pré-Impressão"');
+    expect(source).toContain('aria-label="Resumo operacional"');
+    expect(source).toContain("md:grid-cols-4 xl:grid-cols-7");
+    expect(source).not.toContain('aria-label="Status de Pré-Impressão"');
   });
 });
