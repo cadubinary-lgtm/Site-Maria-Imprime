@@ -438,11 +438,11 @@ function ArtPreviewColumn({
           <p className="text-[10px]">Nenhuma prévia enviada</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3">
+        <div className="grid grid-cols-3 gap-2">
           {previews.map((p: any, index: number) => {
             const previewStatus = getArtPreviewStatus(p.status);
             return (
-              <div key={p.id} className="space-y-1.5 w-[45%] max-w-[160px] ml-0 mr-auto">
+              <div key={p.id} className="min-w-0 space-y-1.5 w-full">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">
                     Versão {previews.length - index}

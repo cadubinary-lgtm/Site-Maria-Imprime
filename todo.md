@@ -4753,3 +4753,10 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Alinhar as imagens à esquerda do campo de envio rosa
 - [x] Preservar status, múltiplas versões, lightbox e ações existentes
 - [x] Atualizar regressão, validar TypeScript, testes, build e checkpoint
+
+
+## Ajuste — Galeria de prévias em três colunas
+- [x] Organizar as versões em grade de três imagens por linha
+- [x] Padronizar largura, espaçamento e alinhamento conforme a referência
+- [x] Preservar status, lightbox, exclusão, notas e múltiplas versões
+- [x] Atualizar regressão e validar TypeScript, testes, build e checkpoint

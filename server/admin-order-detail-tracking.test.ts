@@ -22,7 +22,8 @@ describe("acompanhamento visual do pedido administrativo", () => {
 
   it("usa miniaturas amplas nas colunas de arquivo e prévia", () => {
     expect(source).toContain('w-[45%] max-w-[160px] ml-0 mr-auto max-h-32');
-    expect(source).toContain('w-[45%] max-w-[160px] ml-0 mr-auto');
+    expect(source).toContain('grid grid-cols-3 gap-2');
+    expect(source).toContain('min-w-0 space-y-1.5 w-full');
     expect(source).toContain('border border-gray-200 bg-gray-50 w-full aspect-[4/3]');
   });
 
