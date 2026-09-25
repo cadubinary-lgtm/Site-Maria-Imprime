@@ -4782,3 +4782,10 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Aplicar a ordem Aguardando liberação, Liberado para análise, Atenção necessária, Arte Final Aprovada, Em produção, Prontos e Total de itens
 - [x] Remover a seção separada de Pré-Impressão sem alterar os dados
 - [x] Atualizar regressão, validar TypeScript, testes, build e checkpoint
+
+
+## Ajuste — Status de Produção no Dashboard
+- [x] Adicionar abaixo da fila principal o resumo Pendente, Impresso e Acabamento Finalizado
+- [x] Usar o productionStatus real dos pedidos em produção
+- [x] Preservar links, filtros e regras operacionais existentes
+- [x] Atualizar regressão, validar TypeScript, testes, build e checkpoint

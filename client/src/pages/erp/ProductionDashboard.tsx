@@ -23,6 +23,11 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const PRIORITY_PAGE_SIZE = 8;
+const PRODUCTION_STATUS_STAGES = [
+  { key: "pendente", label: "Pendente", description: "Aguardando início da impressão", color: "border-slate-200 bg-slate-50 text-slate-700", href: "/admin/status-producao?status=pendente" },
+  { key: "impresso", label: "Impresso", description: "Aguardando acabamento", color: "border-blue-200 bg-blue-50 text-blue-700", href: "/admin/status-producao?status=impresso" },
+  { key: "acabamento_finalizado", label: "Acabamento Finalizado", description: "Conferência final em andamento", color: "border-green-200 bg-green-50 text-green-700", href: "/admin/status-producao?status=acabamento_finalizado" },
+] as const;
 
 export default function ProductionDashboard() {
   const { data: orders = [], isLoading, isFetching, refetch } = trpc.admin.getAllOrders.useQuery();
@@ -40,6 +45,14 @@ export default function ProductionDashboard() {
     [orders, query, statusFilter, sort, dateRange]
   );
   const overview = getProductionDashboardOverview(filteredOrders);
+  const productionStatusSummary = useMemo(() => {
+    const counts = { pendente: 0, impresso: 0, acabamento_finalizado: 0 };
+    filteredOrders.filter((order) => order.status === "em_producao").forEach((order) => {
+      const stage = order.productionStatus === "pending" ? "pendente" : order.productionStatus || "pendente";
+      if (stage in counts) counts[stage as keyof typeof counts] += 1;
+    });
+    return counts;
+  }, [filteredOrders]);
   const priorityOrders = filteredOrders.filter((order) => isProductionPriority(order.status));
   const paginatedPriorityOrders = paginateProductionDashboardItems(priorityOrders, priorityPage, PRIORITY_PAGE_SIZE);
   const hasActiveFilters = query.length > 0 || statusFilter !== "all" || sort !== "newest" || period !== "all";
@@ -155,6 +168,25 @@ export default function ProductionDashboard() {
                     </CardContent>
                   </Card>
                 ))}
+              </section>
+
+              <section className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4" aria-label="Status de Produção">
+                <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-semibold text-gray-900">Status de Produção</h2>
+                    <p className="mt-1 text-xs text-gray-500">Pedidos em produção organizados por etapa operacional.</p>
+                  </div>
+                  <Link href="/admin/status-producao" className="text-xs font-medium text-pink-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300">Ver Status de Produção →</Link>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  {PRODUCTION_STATUS_STAGES.map((stage) => (
+                    <Link key={stage.key} href={stage.href} className={`rounded-xl border p-3 transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${stage.color}`} aria-label={`Ver ${productionStatusSummary[stage.key]} pedido(s) em ${stage.label}`}>
+                      <p className="text-xs font-semibold">{stage.label}</p>
+                      <p className="mt-1 text-2xl font-bold">{productionStatusSummary[stage.key]}</p>
+                      <p className="mt-1 text-xs opacity-80">{stage.description}</p>
+                    </Link>
+                  ))}
+                </div>
               </section>
 
               <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">

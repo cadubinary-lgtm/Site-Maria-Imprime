@@ -13,4 +13,13 @@ describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
     expect(source).toContain("md:grid-cols-4 xl:grid-cols-7");
     expect(source).not.toContain('aria-label="Status de Pré-Impressão"');
   });
+
+  it("exibe o resumo de Status de Produção abaixo da fila principal", () => {
+    expect(source).toContain("PRODUCTION_STATUS_STAGES");
+    expect(source).toContain('aria-label="Status de Produção"');
+    expect(source).toContain("productionStatusSummary");
+    expect(source).toContain("Pendente");
+    expect(source).toContain("Impresso");
+    expect(source).toContain("Acabamento Finalizado");
+  });
 });
