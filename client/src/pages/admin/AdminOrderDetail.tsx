@@ -140,9 +140,15 @@ function fileNameFromUrl(url: string): string {
   } catch { return "arquivo"; }
 }
 
+type SaveFilePickerWindow = Window & {
+  showSaveFilePicker?: (options: {
+    suggestedName: string;
+    types?: Array<{ description: string; accept: Record<string, string[]> }>;
+  }) => Promise<{ createWritable: () => Promise<{ write: (data: Blob) => Promise<void>; close: () => Promise<void> }> }>;
+};
 async function downloadFile(url: string, name: string, onLegacyError?: () => void) {
   try {
-    // Download via fetch + createObjectURL para forçar nome correto
+    // Busca o blob antes de abrir o seletor para garantir nome e conteúdo corretos.
     const resp = await fetch(url);
     if (!resp.ok) {
       // Se 403 em arquivo legado com espaços, acionar callback de toast
@@ -153,6 +159,23 @@ async function downloadFile(url: string, name: string, onLegacyError?: () => voi
       throw new Error(`HTTP ${resp.status}`);
     }
     const blob = await resp.blob();
+    const picker = (window as SaveFilePickerWindow).showSaveFilePicker;
+    if (picker) {
+      try {
+        const handle = await picker({
+          suggestedName: name,
+          types: [{ description: "Arquivo de arte", accept: { "application/octet-stream": ["." + (name.split(".").pop() || "file")] } }],
+        });
+        const writable = await handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        return;
+      } catch (pickerError) {
+        if (pickerError instanceof DOMException && pickerError.name === "AbortError") return;
+        console.warn("[downloadFile] File System Access indisponível:", pickerError);
+      }
+    }
+    // Fallback para navegadores sem showSaveFilePicker: mantém o nome sugerido.
     const objectUrl = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = objectUrl;
@@ -189,6 +212,10 @@ function ItemFileColumn({
   const logDownloadMutation = trpc.checkout.logArtDownload.useMutation({
     onSuccess: () => utils.checkout.getOrderItemLogs.invalidate({ orderItemId }),
   });
+  const downloadMetadataQuery = trpc.admin.getOrderItemDownloadMetadata.useQuery(
+    { orderId: orderId ?? 0, orderItemId: orderItemId ?? 0 },
+    { enabled: Boolean(orderId && orderItemId && artFileUrl), staleTime: 60_000 },
+  );
 
   // Buscar histórico de versões (logs de reenvio) para exibir versões anteriores
   // Usamos os logs do item para detectar reenvios — por simplicidade, o artFileUrl atual é sempre a versão mais recente
@@ -211,25 +238,33 @@ function ItemFileColumn({
   const storageKey = artFileUrl.replace('/manus-storage/', '');
   const isLegacyFile = storageKey.includes(' ');
 
-  function handleDownload() {
+  async function handleDownload() {
     // Registrar log de download quando status é nova_arte_reenviada
     if (isNewArt && orderItemId && orderId) {
       logDownloadMutation.mutate({ orderItemId, orderId });
     }
-    downloadFile(
-      artFileUrl!,
-      name,
-      isLegacyFile
-        ? () => toast.error(
-            'Arquivo legado inacessível',
-            {
-              description:
-                'Este arquivo foi enviado com espaços no nome e está inacessível devido a uma limitação do servidor. Utilize o botão "Solicitar Reenvio de Arte" para atualizar o arquivo com o cliente.',
-              duration: 8000,
-            }
-          )
-        : undefined
-    );
+    try {
+      const metadata = orderItemId && orderId
+        ? (downloadMetadataQuery.data ?? (await downloadMetadataQuery.refetch()).data)
+        : { downloadUrl: artFileUrl!, fileName: name };
+      if (!metadata) throw new Error("Não foi possível preparar o nome do arquivo");
+      await downloadFile(
+        metadata.downloadUrl,
+        metadata.fileName,
+        isLegacyFile
+          ? () => toast.error(
+              'Arquivo legado inacessível',
+              {
+                description:
+                  'Este arquivo foi enviado com espaços no nome e está inacessível devido a uma limitação do servidor. Utilize o botão "Solicitar Reenvio de Arte" para atualizar o arquivo com o cliente.',
+                duration: 8000,
+              }
+            )
+          : undefined
+      );
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível preparar o download");
+    }
   }
 
   return (

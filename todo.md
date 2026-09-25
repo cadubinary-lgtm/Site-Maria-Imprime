@@ -4789,3 +4789,11 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Usar o productionStatus real dos pedidos em produção
 - [x] Preservar links, filtros e regras operacionais existentes
 - [x] Atualizar regressão, validar TypeScript, testes, build e checkpoint
+
+## Nova funcionalidade — Download de arquivos para RIP
+- [x] Mapear o download atual e os dados do pedido/item
+- [x] Criar geração server-side do nome com pedido, medidas, material, acabamento, quantidade e nome original
+- [x] Normalizar separadores para hífens e preservar a extensão
+- [x] Integrar o botão Baixar à metadata do backend
+- [x] Usar janela Salvar Como quando suportada e fallback compatível nos demais navegadores
+- [x] Criar regressões e validar TypeScript, testes, build e diff

@@ -76,7 +76,7 @@ import {
   getEmailHistoryByOrderItem,
   addEmailToHistory,
 } from "./db";
-import { desc, inArray } from "drizzle-orm";
+import { desc, inArray, and } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { products, orders, orderItems, orderProductionStatusHistory, segments, sellers } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
@@ -108,6 +108,7 @@ import { productPaymentPricingRouter } from "./routers-product-payment-pricing";
 import { homeCarouselRouter } from "./homeCarouselRouter";
 import { globalDeliveryOptionsRouter } from "./globalDeliveryOptionsRouter";
 import { sellersRouter } from "./sellersRouter";
+import { buildRipDownloadName, originalFileNameFromUrl, parseItemAttributes } from "./rip-download";
 
 function requireOrderOperationalAccess(ctx: any) {
   if (ctx.adminUser?.role === "seller") {
@@ -542,6 +543,50 @@ export const appRouter = router({
           customerData = (customerRows[0] ?? [])[0] ?? null;
         }
         return { order, items, customerData };
+      }),
+    getOrderItemDownloadMetadata: adminAnyProcedure
+      .input(z.object({ orderId: z.number().int().positive(), orderItemId: z.number().int().positive() }))
+      .query(async ({ input, ctx }) => {
+        requireOrderOperationalAccess(ctx);
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
+        const [row] = await db.select({
+          orderId: orders.id,
+          orderItemId: orderItems.id,
+          artFileUrl: orderItems.artFileUrl,
+          productName: orderItems.productName,
+          quantity: orderItems.quantity,
+          customDimensions: orderItems.customDimensions,
+          selectedAttributes: orderItems.selectedAttributes,
+          variationSnapshot: orderItems.variationSnapshot,
+        })
+          .from(orders)
+          .innerJoin(orderItems, eq(orderItems.orderId, orders.id))
+          .where(and(eq(orders.id, input.orderId), eq(orderItems.id, input.orderItemId)))
+          .limit(1);
+        if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Arquivo do item não encontrado" });
+        if (!row.artFileUrl) throw new TRPCError({ code: "NOT_FOUND", message: "Este item não possui arquivo" });
+        const attributes = parseItemAttributes(row.selectedAttributes, row.variationSnapshot);
+        const variationValues = (() => {
+          try {
+            const variations = JSON.parse(row.variationSnapshot || "[]") as Array<{ name?: string; value?: string }>;
+            return variations
+              .filter((variation) => !String(variation.name || "").toLowerCase().includes("material"))
+              .map((variation) => variation.value)
+              .filter(Boolean)
+              .join("-");
+          } catch { return ""; }
+        })();
+        const originalFileName = originalFileNameFromUrl(row.artFileUrl);
+        const fileName = buildRipDownloadName({
+          orderId: row.orderId,
+          dimensions: row.customDimensions,
+          material: attributes.material || row.productName,
+          finish: variationValues || attributes.finish,
+          quantity: row.quantity,
+          originalFileName,
+        });
+        return { downloadUrl: row.artFileUrl, fileName, originalFileName };
       }),
     deleteOrder: adminAnyProcedure
       .input(z.object({ orderId: z.number() }))
