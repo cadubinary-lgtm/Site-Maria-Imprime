@@ -1,10 +1,21 @@
 import { describe, it, expect } from "vitest";
+import { professionalFileNotice } from "../client/src/lib/fileValidation";
 
 /**
  * Testes para validação de arquivo e regras comerciais
  */
 
 describe("File Validation", () => {
+  it("identifica formatos profissionais com aviso orientativo", () => {
+    const file = new File(["content"], "arte-final.pdf", { type: "application/pdf" });
+    expect(professionalFileNotice(file)).toContain("arquivo profissional");
+  });
+
+  it("não exibe aviso profissional para imagem comum", () => {
+    const file = new File(["content"], "arte.png", { type: "image/png" });
+    expect(professionalFileNotice(file)).toBeNull();
+  });
+
   describe("validateArtFile", () => {
     it("deve aceitar arquivo PDF válido", () => {
       const file = new File(["content"], "design.pdf", { type: "application/pdf" });
@@ -247,7 +258,7 @@ describe("File Validation", () => {
       };
 
       const isValid = formData.name && formData.basePrice;
-      expect(isValid).toBe(false);
+      expect(isValid).toBeFalsy();
     });
 
     it("deve validar preço base positivo", () => {

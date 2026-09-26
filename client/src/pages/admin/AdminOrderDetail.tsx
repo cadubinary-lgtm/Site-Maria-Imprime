@@ -216,6 +216,14 @@ function ItemFileColumn({
     { orderId: orderId ?? 0, orderItemId: orderItemId ?? 0 },
     { enabled: Boolean(orderId && orderItemId && artFileUrl), staleTime: 60_000 },
   );
+  const preflightQuery = trpc.web2print.preflight.useQuery(
+    { orderId: orderId ?? 0, orderItemId: orderItemId ?? 0 },
+    { enabled: Boolean(orderId && orderItemId && artFileUrl), staleTime: 60_000 },
+  );
+  const upscaleMutation = trpc.web2print.upscaleImage.useMutation({
+    onSuccess: (result) => toast.info(result.message),
+    onError: (error) => toast.error(error.message),
+  });
 
   // Buscar histórico de versões (logs de reenvio) para exibir versões anteriores
   // Usamos os logs do item para detectar reenvios — por simplicidade, o artFileUrl atual é sempre a versão mais recente
@@ -319,6 +327,27 @@ function ItemFileColumn({
         <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded flex-shrink-0 ${badgeColor}`}>{ext}</span>
         <p className="text-xs text-gray-700 truncate flex-1 max-w-[90px]" title={name}>{name}</p>
       </div>
+      {preflightQuery.data && (
+        <div className={`rounded-lg border px-2.5 py-2 text-[10px] ${preflightQuery.data.quality === "poor" ? "border-red-200 bg-red-50 text-red-700" : preflightQuery.data.quality === "medium" ? "border-amber-200 bg-amber-50 text-amber-700" : "border-blue-200 bg-blue-50 text-blue-700"}`}>
+          <p className="font-bold uppercase tracking-wide">Preflight técnico</p>
+          <p className="mt-0.5">{preflightQuery.data.dpi ? `${preflightQuery.data.dpi} DPI` : "Resolução não identificada"}{preflightQuery.data.widthPx ? ` · ${preflightQuery.data.widthPx} × ${preflightQuery.data.heightPx}px` : ""}</p>
+          <p className="mt-0.5">Cor: {preflightQuery.data.colorMode}</p>
+          {preflightQuery.data.issues.map((issue) => <p key={issue} className="mt-1 font-medium">• {issue}</p>)}
+          {preflightQuery.data.isProfessional && <p className="mt-1">Arquivo profissional detectado. A conferência final deve ser feita no RIP.</p>}
+          {preflightQuery.data.quality === "poor" && isImage && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="mt-2 h-7 w-full border-red-300 text-[10px] text-red-700 hover:bg-red-100"
+              disabled={upscaleMutation.isPending}
+              onClick={() => orderId && orderItemId && upscaleMutation.mutate({ orderId, orderItemId })}
+            >
+              {upscaleMutation.isPending ? "Enviando para IA..." : "Melhorar Resolução com IA"}
+            </Button>
+          )}
+        </div>
+      )}
       <div className="flex gap-1">
         {(isImage || isPdf) && (
           <Button variant="outline" size="sm" className="h-7 text-xs gap-1 px-2 text-blue-600 border-blue-200 hover:bg-blue-50"

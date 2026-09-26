@@ -31,6 +31,7 @@ import { PENDING_FIELDS_NOTICE_MOTION } from "@/lib/pending-fields-notice";
 import { formatProductionDeadlineSurcharge, getProductionDeadlineSurcharge } from "@/lib/production-deadline-pricing";
 import { getProductSeoMetadata, getProductSeoScript } from "@shared/productSeo";
 import { formatProductSpecificationItems } from "@/lib/product-specifications";
+import { analyzeImageQuality, professionalFileNotice, type ImageQualityResult } from "@/lib/fileValidation";
 
 // ─── Tipos de frete dinâmico ─────────────────────────────────────────────────
 interface ShippingQuote {
@@ -48,6 +49,8 @@ interface SelectedArtFile {
   id: string;
   file: File;
   preview: string | null;
+  quality?: ImageQualityResult | null;
+  professionalNotice?: string | null;
 }
 
 const ART_ALLOWED_EXTENSIONS = ["pdf", "ai", "cdr", "psd", "eps", "jpg", "jpeg", "png", "tiff", "tif", "svg"];
@@ -640,7 +643,16 @@ export default function ProductDetail() {
             reader.readAsDataURL(file);
           })
         : null;
-      return { id: `${file.name}-${file.size}-${file.lastModified}-${crypto.randomUUID()}`, file, preview };
+      const width = parseFloat(dimWidth.replace(",", ".")) || 0;
+      const height = parseFloat(dimHeight.replace(",", ".")) || 0;
+      const quality = await analyzeImageQuality(file, width * 100, height * 100);
+      return {
+        id: `${file.name}-${file.size}-${file.lastModified}-${crypto.randomUUID()}`,
+        file,
+        preview,
+        quality,
+        professionalNotice: professionalFileNotice(file),
+      };
     }));
     setArtFiles((current) => {
       const base = artUploadMode === "single" ? [] : current;
@@ -1478,6 +1490,15 @@ export default function ProductDetail() {
                               <p className="text-sm font-semibold text-green-800 truncate">{art.file.name}</p>
                               <p className="text-xs text-green-600 mt-0.5">{(art.file.size / 1024 / 1024).toFixed(2)} MB</p>
                               <div className="flex items-center gap-1 mt-1"><CheckCircle2 className="w-3.5 h-3.5 text-green-600" /><span className="text-xs text-green-700 font-medium">Arquivo selecionado</span></div>
+                              {art.quality && (
+                                <div className={`mt-2 rounded-lg border px-2 py-1.5 ${art.quality.level === "good" ? "border-green-200 bg-green-50 text-green-700" : art.quality.level === "medium" ? "border-amber-200 bg-amber-50 text-amber-700" : "border-red-200 bg-red-50 text-red-700"}`}>
+                                  <p className="text-[11px] font-semibold">{art.quality.level === "good" ? "● Alta resolução" : art.quality.level === "medium" ? "● Qualidade aceitável" : "● Baixa resolução"} · {art.quality.dpi} DPI</p>
+                                  <p className="text-[10px] leading-tight mt-0.5">{art.quality.message}</p>
+                                </div>
+                              )}
+                              {art.professionalNotice && (
+                                <p className="mt-2 rounded-lg border border-blue-200 bg-blue-50 px-2 py-1.5 text-[10px] leading-tight text-blue-700">{art.professionalNotice}</p>
+                              )}
                             </div>
                             <button type="button" onClick={() => removeArtFile(art.id)} className="text-gray-400 hover:text-red-500" aria-label={`Remover ${art.file.name}`}>✕</button>
                           </div>
