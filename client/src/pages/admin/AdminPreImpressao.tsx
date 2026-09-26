@@ -11,11 +11,12 @@ import { toast } from "sonner";
 import { ProductionQuickDetailsDialog } from "@/components/admin/ProductionQuickDetailsDialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
+import { ORDER_STATUS_COLORS, PRE_PRODUCTION_STATUS_COLORS } from "@/lib/statusStyles";
 
 const PRE_PRODUCTION_STATUS: Record<string, { label: string; color: string }> = {
-  liberado_analise: { label: "Aguardando Liberação", color: "bg-amber-100 text-amber-800 border-amber-200" },
-  arte_final_aprovada: { label: "Arte Final Aprovada", color: "bg-green-100 text-green-800 border-green-200" },
-  em_producao: { label: "Arte Final Aprovada", color: "bg-green-100 text-green-800 border-green-200" },
+  liberado_analise: { label: "Aguardando Liberação", color: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
+  arte_final_aprovada: { label: "Arte Final Aprovada", color: PRE_PRODUCTION_STATUS_COLORS.arte_final_aprovada },
+  em_producao: { label: "Arte Final Aprovada", color: PRE_PRODUCTION_STATUS_COLORS.arte_final_aprovada },
 };
 
 const PRODUCTION_DASHBOARD_STAGES = [
@@ -34,18 +35,6 @@ const ORDER_STATUS_LABEL: Record<string, string> = {
   pronto_retirada: "Pronto p/ Retirada",
   entregue: "Entregue",
   cancelado: "Cancelado",
-};
-
-const ORDER_STATUS_COLOR: Record<string, string> = {
-  pagamento_aprovado: "bg-pink-50 text-pink-700 border-pink-200",
-  pagamento_retirada: "bg-pink-50 text-pink-700 border-pink-200",
-  analisando: "bg-amber-50 text-amber-800 border-amber-200",
-  com_problemas: "bg-red-50 text-red-700 border-red-200",
-  em_producao: "bg-amber-50 text-amber-800 border-amber-200",
-  pronto_entrega: "bg-teal-50 text-teal-700 border-teal-200",
-  pronto_retirada: "bg-teal-50 text-teal-700 border-teal-200",
-  entregue: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  cancelado: "bg-red-50 text-red-700 border-red-200",
 };
 
 const fmtDate = (date: any) => date ? new Date(date).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" }) : "-";
@@ -268,7 +257,7 @@ export default function AdminPreImpressao() {
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <p className="font-semibold text-slate-900">#{order.orderNumber}</p>
-                            <Badge variant="outline" className={`text-xs ${ORDER_STATUS_COLOR[order.status] ?? "border-slate-200 bg-slate-50 text-slate-700"}`}>
+                            <Badge variant="outline" className={`text-xs ${ORDER_STATUS_COLORS[order.status] ?? "border-slate-200 bg-slate-50 text-slate-700"}`}>
                               {ORDER_STATUS_LABEL[order.status] ?? order.status}
                             </Badge>
                           </div>
@@ -315,7 +304,7 @@ export default function AdminPreImpressao() {
                       <div key={`history-${order.orderId ?? order.id}`} className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 px-3 py-2.5 text-sm transition-colors hover:bg-slate-50">
                         <span className="min-w-0 truncate font-medium text-slate-800">#{order.orderNumber} · {order.deliveryFullName || "Cliente não informado"}</span>
                         <div className="flex shrink-0 items-center gap-2">
-                          <Badge variant="outline" className={ORDER_STATUS_COLOR[order.status] ?? "border-slate-200 bg-slate-50 text-slate-700"}>{ORDER_STATUS_LABEL[order.status] ?? order.status}</Badge>
+                          <Badge variant="outline" className={ORDER_STATUS_COLORS[order.status] ?? "border-slate-200 bg-slate-50 text-slate-700"}>{ORDER_STATUS_LABEL[order.status] ?? order.status}</Badge>
                           {canDeleteHistory && (
                             <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0 text-red-500 hover:bg-red-50 hover:text-red-600" title={`Excluir permanentemente o pedido ${order.orderNumber}`} aria-label={`Excluir permanentemente o pedido ${order.orderNumber}`} onClick={() => setHistoryOrderToDelete(order)}>
                               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />

@@ -11,6 +11,7 @@ import { paginateProductionDashboardItems } from "@/lib/production-dashboard-pag
 import { getProductionDashboardDateRange, type ProductionDashboardPeriod } from "@/lib/production-dashboard-period";
 import { AlertTriangle, ArrowRight, CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Loader2, PackageCheck, Printer, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
 import { Link } from "wouter";
+import { ORDER_STATUS_COLORS, PRODUCTION_STATUS_COLORS } from "@/lib/statusStyles";
 
 const STATUS_LABELS: Record<string, string> = {
   analisando: "Analisando",
@@ -24,9 +25,9 @@ const STATUS_LABELS: Record<string, string> = {
 
 const PRIORITY_PAGE_SIZE = 8;
 const PRODUCTION_STATUS_STAGES = [
-  { key: "pendente", label: "Pendente", description: "Aguardando início da impressão", color: "border-slate-200 bg-slate-50 text-slate-700", href: "/admin/status-producao?status=pendente" },
-  { key: "impresso", label: "Impresso", description: "Aguardando acabamento", color: "border-blue-200 bg-blue-50 text-blue-700", href: "/admin/status-producao?status=impresso" },
-  { key: "acabamento_finalizado", label: "Acabamento Finalizado", description: "Conferência final em andamento", color: "border-green-200 bg-green-50 text-green-700", href: "/admin/status-producao?status=acabamento_finalizado" },
+  { key: "pendente", label: "Pendente", description: "Aguardando início da impressão", color: PRODUCTION_STATUS_COLORS.pendente, href: "/admin/status-producao?status=pendente" },
+  { key: "impresso", label: "Impresso", description: "Aguardando acabamento", color: PRODUCTION_STATUS_COLORS.impresso, href: "/admin/status-producao?status=impresso" },
+  { key: "acabamento_finalizado", label: "Acabamento Finalizado", description: "Conferência final em andamento", color: PRODUCTION_STATUS_COLORS.acabamento_finalizado, href: "/admin/status-producao?status=acabamento_finalizado" },
 ] as const;
 
 export default function ProductionDashboard() {
@@ -149,8 +150,8 @@ export default function ProductionDashboard() {
 
               <section className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7" aria-label="Resumo operacional">
                 {[
-                  { label: "Aguardando liberação", value: overview.awaitingRelease, detail: "Aguardando encaminhamento", Icon: AlertTriangle, tone: "text-amber-600" },
-                  { label: "Liberado para análise", value: prepressIndicators?.liberadoParaAnalise ?? 0, detail: "Aguardando análise da arte", Icon: ClipboardCheck, tone: "text-pink-600" },
+                  { label: "Aguardando liberação", value: overview.awaitingRelease, detail: "Aguardando encaminhamento", Icon: AlertTriangle, tone: "text-pink-600" },
+                  { label: "Liberado para análise", value: prepressIndicators?.liberadoParaAnalise ?? 0, detail: "Aguardando análise da arte", Icon: ClipboardCheck, tone: "text-amber-600" },
                   { label: "Atenção necessária", value: overview.needsAttention, detail: "Pendências e problemas", Icon: AlertTriangle, tone: "text-orange-600" },
                   { label: "Arte Final Aprovada", value: prepressIndicators?.arteFinalAprovada ?? 0, detail: "Pronta para iniciar a produção", Icon: ClipboardCheck, tone: "text-indigo-600" },
                   { label: "Em produção", value: filteredOrders.filter((order) => order.status === "em_producao").length, detail: "Impressão e acabamento", Icon: Printer, tone: "text-blue-600" },
@@ -209,7 +210,7 @@ export default function ProductionDashboard() {
                           <p className="mt-0.5 text-xs text-gray-500">Criado em {new Date(order.createdAt).toLocaleDateString("pt-BR")} · R$ {Number(order.totalPrice).toFixed(2).replace(".", ",")}</p>
                         </div>
                         <div className="flex items-center gap-2">
-                          <Badge variant="secondary" className="bg-gray-100 text-gray-700">{STATUS_LABELS[order.status] || order.status}</Badge>
+                          <Badge variant="secondary" className={ORDER_STATUS_COLORS[order.status] ?? "bg-gray-100 text-gray-700"}>{STATUS_LABELS[order.status] || order.status}</Badge>
                           <Link href={`/admin/pedidos/${order.id}`}>
                             <Button size="sm" variant="outline">Abrir pedido <ArrowRight className="ml-1 h-3.5 w-3.5" /></Button>
                           </Link>

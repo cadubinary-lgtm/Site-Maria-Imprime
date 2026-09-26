@@ -30,6 +30,7 @@ import { ShippingLabelViewer } from "@/components/orders/ShippingLabelViewer";
 import AdminLayout from "@/components/AdminLayout";
 import { getAdminMenuParentTarget } from "@/lib/adminNavigation";
 import { getOrderPaymentStage } from "@shared/order-payment-stage";
+import { PRE_PRODUCTION_STATUS_COLORS, PRODUCTION_STATUS_COLORS } from "@/lib/statusStyles";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -98,21 +99,21 @@ const STATUS_OPTIONS = Object.entries(ORDER_STATUS).filter(([value]) => value !=
 }));
 
 const PRODUCTION_TAGS: Record<string, { label: string; className: string }> = {
-  pendente: { label: "Pendente", className: "border-gray-200 bg-gray-100 text-gray-700" },
-  impresso: { label: "Impresso", className: "border-blue-200 bg-blue-50 text-blue-700" },
-  acabamento_finalizado: { label: "Acabamento Finalizado", className: "border-green-200 bg-green-50 text-green-700" },
-  encerrado: { label: "Encerrado", className: "border-slate-200 bg-slate-50 text-slate-600" },
+  pendente: { label: "Pendente", className: PRODUCTION_STATUS_COLORS.pendente },
+  impresso: { label: "Impresso", className: PRODUCTION_STATUS_COLORS.impresso },
+  acabamento_finalizado: { label: "Acabamento Finalizado", className: PRODUCTION_STATUS_COLORS.acabamento_finalizado },
+  encerrado: { label: "Encerrado", className: PRODUCTION_STATUS_COLORS.encerrado },
 };
 
 const PRE_PRODUCTION_OPTIONS = [
-  { value: "aguardando_liberacao_comercial", label: "Aguardando Liberação Comercial", icon: Clock, color: "bg-gray-100 text-gray-500" },
-  { value: "liberado_analise",              label: "Aguardando Liberação",           icon: Clock,       color: "bg-yellow-100 text-yellow-700" },
-  { value: "ajustar_arte",                  label: "Ajustar Arte",                   icon: AlertCircle, color: "bg-orange-100 text-orange-700" },
-  { value: "aguardando_reenvio_arquivo",    label: "Aguardando Reenvio do Arquivo",  icon: Clock,       color: "bg-red-100 text-red-700" },
-  { value: "aguardando_aprovacao_cliente",  label: "Aguardando Aprovação do Cliente", icon: Clock,       color: "bg-purple-100 text-purple-700" },
-  { value: "nova_arte_reenviada",           label: "Nova Arte Reenviada",             icon: AlertCircle, color: "bg-amber-100 text-amber-700" },
-  { value: "arte_final_aprovada",           label: "Arte Final Aprovada",             icon: CheckCircle, color: "bg-green-100 text-green-700" },
-  { value: "em_producao",                   label: "Em Produção",                      icon: CheckCircle, color: "bg-blue-100 text-blue-700" },
+  { value: "aguardando_liberacao_comercial", label: "Aguardando Liberação Comercial", icon: Clock, color: PRE_PRODUCTION_STATUS_COLORS.aguardando_liberacao_comercial },
+  { value: "liberado_analise",              label: "Aguardando Liberação",           icon: Clock, color: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
+  { value: "ajustar_arte",                  label: "Ajustar Arte",                   icon: AlertCircle, color: PRE_PRODUCTION_STATUS_COLORS.ajustar_arte },
+  { value: "aguardando_reenvio_arquivo",    label: "Aguardando Reenvio do Arquivo",  icon: Clock, color: PRE_PRODUCTION_STATUS_COLORS.aguardando_reenvio_arquivo },
+  { value: "aguardando_aprovacao_cliente",  label: "Aguardando Aprovação do Cliente", icon: Clock, color: PRE_PRODUCTION_STATUS_COLORS.aguardando_aprovacao_cliente },
+  { value: "nova_arte_reenviada",           label: "Nova Arte Reenviada",             icon: AlertCircle, color: PRE_PRODUCTION_STATUS_COLORS.nova_arte_reenviada },
+  { value: "arte_final_aprovada",           label: "Arte Final Aprovada",             icon: CheckCircle, color: PRE_PRODUCTION_STATUS_COLORS.arte_final_aprovada },
+  { value: "em_producao",                   label: "Em Produção",                      icon: CheckCircle, color: PRE_PRODUCTION_STATUS_COLORS.em_producao },
 ];
 
 const RECEIVED_PAYMENT_OPTIONS = [
@@ -1616,14 +1617,14 @@ export function OrderDetailContent({
                   ? "aguardando_liberacao_comercial"
                   : (item.preProductionStatus ?? "liberado_analise");
                 const itemStatusConfig: Record<string, { label: string; cls: string }> = {
-                  liberado_analise: { label: "Aguardando Liberação", cls: "bg-yellow-100 text-yellow-800" },
-                  aguardando_liberacao_comercial: { label: "Aguardando Liberação", cls: "bg-pink-100 text-pink-800" },
-                  ajustar_arte: { label: "Ajustar Arte", cls: "bg-orange-100 text-orange-800" },
-                  aguardando_reenvio_arquivo: { label: "Aguardando Reenvio", cls: "bg-orange-100 text-orange-800" },
-                  aguardando_aprovacao_cliente: { label: "Aguardando Aprovação", cls: "bg-purple-100 text-purple-800" },
-                  nova_arte_reenviada: { label: "Nova Arte Enviada", cls: "bg-indigo-100 text-indigo-800" },
-                  arte_final_aprovada: { label: "Arte Final Aprovada", cls: "bg-green-100 text-green-800" },
-                  em_producao: { label: "Em Produção", cls: "bg-blue-100 text-blue-800" },
+                  liberado_analise: { label: "Aguardando Liberação", cls: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
+                  aguardando_liberacao_comercial: { label: "Aguardando Liberação", cls: PRE_PRODUCTION_STATUS_COLORS.aguardando_liberacao_comercial },
+                  ajustar_arte: { label: "Ajustar Arte", cls: PRE_PRODUCTION_STATUS_COLORS.ajustar_arte },
+                  aguardando_reenvio_arquivo: { label: "Aguardando Reenvio", cls: PRE_PRODUCTION_STATUS_COLORS.aguardando_reenvio_arquivo },
+                  aguardando_aprovacao_cliente: { label: "Aguardando Aprovação", cls: PRE_PRODUCTION_STATUS_COLORS.aguardando_aprovacao_cliente },
+                  nova_arte_reenviada: { label: "Nova Arte Enviada", cls: PRE_PRODUCTION_STATUS_COLORS.nova_arte_reenviada },
+                  arte_final_aprovada: { label: "Arte Final Aprovada", cls: PRE_PRODUCTION_STATUS_COLORS.arte_final_aprovada },
+                  em_producao: { label: "Em Produção", cls: PRE_PRODUCTION_STATUS_COLORS.em_producao },
                 };
                 const statusBadge = itemStatusConfig[itemStatus] ?? { label: itemStatus, cls: "bg-gray-100 text-gray-700" };
 

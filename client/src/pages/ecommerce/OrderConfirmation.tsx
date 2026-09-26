@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { HOME_PRIMARY_ACTION_CLASS, HOME_SECONDARY_ACTION_CLASS } from "@/lib/homeActionStyles";
 import { getOrderPaymentStage } from "@shared/order-payment-stage";
+import { ORDER_STATUS_COLORS } from "@/lib/statusStyles";
 
 function getTimelineSteps(order: any) {
   const isPickup = order.shippingMethod === 'retirada' || order.shippingMethod === 'pickup' || !order.deliveryStreet;
@@ -87,6 +88,7 @@ export default function OrderConfirmation() {
     return idx >= 0 ? idx : 0;
   })();
   const isCancelled = order.status === "cancelado";
+  const currentStatusClass = ORDER_STATUS_COLORS[order.status] ?? "bg-gray-100 text-gray-700 border-gray-200";
   const trackUrl = order.guestToken
     ? `${window.location.origin}/pedido/acompanhar/${order.guestToken}`
     : null;
@@ -183,9 +185,9 @@ export default function OrderConfirmation() {
           </CardHeader>
           <CardContent>
             {/* Status Atual */}
-            <div className="mb-6 p-4 bg-pink-50 rounded-lg border border-pink-100" aria-live="polite">
-              <p className="text-sm text-pink-600 font-medium">Status atual</p>
-              <p className="text-lg font-bold text-pink-700">
+            <div className={`mb-6 rounded-lg border p-4 ${currentStatusClass}`} aria-live="polite">
+              <p className="text-sm font-medium opacity-80">Status atual</p>
+              <p className="text-lg font-bold">
                 {isCancelled ? "Cancelado" : STATUS_LABELS[order.status] || order.status}
               </p>
             </div>

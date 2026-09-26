@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/accordion";
 import { HOME_PRIMARY_ACTION_CLASS, HOME_SECONDARY_ACTION_CLASS } from "@/lib/homeActionStyles";
 import { getOrderPaymentStage } from "@shared/order-payment-stage";
+import { ORDER_STATUS_COLORS, ORDER_STATUS_SOLID_COLORS } from "@/lib/statusStyles";
 // ─── Prévia de Arte Aprovada por Item ───────────────────────────────────────────
 // Constrói a URL absoluta da imagem a partir de uma URL relativa ou absoluta,
 // garantindo que espaços e caracteres especiais sejam corretamente codificados.
@@ -713,6 +714,8 @@ export default function OrderDetailPage() {
   const order = (data as any)?.order ?? data as any;
   const items = (data as any)?.items ?? [];
   const isCancelled = order.status === "cancelado";
+  const currentStatusClass = ORDER_STATUS_COLORS[order.status] ?? "bg-gray-100 text-gray-700 border-gray-200";
+  const currentStatusSolidClass = ORDER_STATUS_SOLID_COLORS[order.status] ?? "bg-gray-600";
   const isPaymentConfirmed = ["pago", "approved"].includes(String(order.paymentStatus ?? "").toLowerCase())
     || order.status === "pagamento_aprovado";
   const STATUS_STEPS = getStatusSteps(order);
@@ -788,13 +791,13 @@ export default function OrderDetailPage() {
                 ) : (
                   <>
                     {/* Current status highlight */}
-                    <div className="flex items-center gap-3 p-3 bg-pink-50 rounded-lg border border-pink-200 mb-5" aria-live="polite">
-                      <div className="w-8 h-8 rounded-full bg-pink-600 flex items-center justify-center text-white flex-shrink-0">
+                    <div className={`mb-5 flex items-center gap-3 rounded-lg border p-3 ${currentStatusClass}`} aria-live="polite">
+                      <div className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-white ${currentStatusSolidClass}`}>
                         <CheckCircle2 className="h-4 w-4" />
                       </div>
                       <div>
-                        <p className="text-xs text-pink-600 font-medium">Status atual</p>
-                        <p className="font-bold text-pink-800">{STATUS_LABELS[order.status] ?? order.status}</p>
+                        <p className="text-xs font-medium opacity-80">Status atual</p>
+                        <p className="font-bold">{STATUS_LABELS[order.status] ?? order.status}</p>
                       </div>
                     </div>
 

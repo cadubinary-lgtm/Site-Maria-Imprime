@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { HOME_PRIMARY_ACTION_CLASS, HOME_SECONDARY_ACTION_CLASS } from "@/lib/homeActionStyles";
+import { ORDER_STATUS_COLORS } from "@/lib/statusStyles";
 import {
   LogOut,
   User,
@@ -60,20 +61,7 @@ const STATUS_LABELS: Record<string, string> = {
   cancelado:           "Cancelado",
 };
 
-const STATUS_COLORS: Record<string, string> = {
-  aguardando_pagamento: "bg-amber-100 text-amber-800",
-  pagamento_aprovado:  "bg-green-100 text-green-700",
-  pagamento_retirada:  "bg-blue-100 text-blue-700",
-  analisando:          "bg-orange-100 text-orange-700",
-  com_problemas:       "bg-red-100 text-red-700",
-  em_producao:         "bg-orange-100 text-orange-700",
-  pronto_entrega:      "bg-teal-100 text-teal-700",
-  pronto_retirada:     "bg-cyan-100 text-cyan-700",
-  saiu_entrega:        "bg-indigo-100 text-indigo-700",
-  em_transporte:       "bg-orange-100 text-orange-700",
-  entregue:            "bg-emerald-100 text-emerald-700",
-  cancelado:           "bg-red-100 text-red-700",
-};
+const STATUS_COLORS = ORDER_STATUS_COLORS;
 
 const EMPTY_FORM = {
   firstName: "",

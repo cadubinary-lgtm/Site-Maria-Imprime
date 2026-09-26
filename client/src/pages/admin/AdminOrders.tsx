@@ -13,21 +13,22 @@ import AdminAbandonedCarts from "./AdminAbandonedCarts";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { getPixExpirationState } from "@shared/pix-expiration";
 import { isNewOrderStatus } from "@/lib/newOrderStatus";
+import { ORDER_STATUS_COLORS } from "@/lib/statusStyles";
 
 // ─── Mapa de status operacionais ────────────────────────────────────────────
 export const ORDER_STATUS: Record<string, { label: string; color: string; icon: string }> = {
-  aguardando_pagamento: { label: "Aguardando Pagamento", color: "bg-amber-100 text-amber-800", icon: "⏳" },
-  pagamento_aprovado:  { label: "Pagamento Aprovado",      color: "bg-green-100 text-green-800",   icon: "💳" },
-  pagamento_retirada:  { label: "Pagamento na Retirada",   color: "bg-blue-100 text-blue-800",     icon: "🏪" },
-  analisando:          { label: "Analisando",              color: "bg-amber-100 text-amber-800", icon: "🔍" },
-  com_problemas:       { label: "Com Problemas",           color: "bg-red-100 text-red-800",       icon: "⚠️" },
-  em_producao:         { label: "Em Produção",             color: "bg-amber-100 text-amber-800", icon: "⚙️" },
-  pronto_entrega:      { label: "Pronto para Entrega",     color: "bg-teal-100 text-teal-800",     icon: "🚚" },
-  pronto_retirada:     { label: "Pronto para Retirada",    color: "bg-cyan-100 text-cyan-800",     icon: "🎁" },
-  saiu_entrega:        { label: "Saiu para Entrega",       color: "bg-indigo-100 text-indigo-800", icon: "🚚" },
-  em_transporte:       { label: "Em Transporte",           color: "bg-sky-100 text-sky-800",       icon: "🚛" },
-  entregue:            { label: "Entregue",                color: "bg-emerald-100 text-emerald-800",icon: "✔️" },
-  cancelado:           { label: "Cancelado",               color: "bg-red-100 text-red-800",       icon: "❌" },
+  aguardando_pagamento: { label: "Aguardando Pagamento", color: ORDER_STATUS_COLORS.aguardando_pagamento, icon: "⏳" },
+  pagamento_aprovado:  { label: "Pagamento Aprovado",      color: ORDER_STATUS_COLORS.pagamento_aprovado, icon: "💳" },
+  pagamento_retirada:  { label: "Pagamento na Retirada",   color: ORDER_STATUS_COLORS.pagamento_retirada, icon: "🏪" },
+  analisando:          { label: "Analisando",              color: ORDER_STATUS_COLORS.analisando, icon: "🔍" },
+  com_problemas:       { label: "Com Problemas",           color: ORDER_STATUS_COLORS.com_problemas, icon: "⚠️" },
+  em_producao:         { label: "Em Produção",             color: ORDER_STATUS_COLORS.em_producao, icon: "⚙️" },
+  pronto_entrega:      { label: "Pronto para Entrega",     color: ORDER_STATUS_COLORS.pronto_entrega, icon: "🚚" },
+  pronto_retirada:     { label: "Pronto para Retirada",    color: ORDER_STATUS_COLORS.pronto_retirada, icon: "🎁" },
+  saiu_entrega:        { label: "Saiu para Entrega",       color: ORDER_STATUS_COLORS.saiu_entrega, icon: "🚚" },
+  em_transporte:       { label: "Em Transporte",           color: ORDER_STATUS_COLORS.em_transporte, icon: "🚛" },
+  entregue:            { label: "Entregue",                color: ORDER_STATUS_COLORS.entregue, icon: "✔️" },
+  cancelado:           { label: "Cancelado",               color: ORDER_STATUS_COLORS.cancelado, icon: "❌" },
 };
 
 const PAYMENT_STATUS_LABELS: Record<string, { label: string; className: string }> = {

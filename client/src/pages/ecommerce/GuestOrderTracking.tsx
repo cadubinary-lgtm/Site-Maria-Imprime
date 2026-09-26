@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { HOME_PRIMARY_ACTION_CLASS, HOME_SECONDARY_ACTION_CLASS } from "@/lib/homeActionStyles";
+import { ORDER_STATUS_COLORS } from "@/lib/statusStyles";
 
 const STEPS_ENTREGA = [
   { key: "aguardando_pagamento", label: "Aguardando Pagamento", icon: Clock },
@@ -119,6 +120,7 @@ export default function GuestOrderTracking() {
   const timelineSteps = getTimelineSteps(order);
   const currentStepIndex = getStepIndex(timelineSteps, order.status);
   const isCancelled = order.status === "cancelado";
+  const currentStatusClass = ORDER_STATUS_COLORS[order.status] ?? "bg-gray-100 text-gray-700 border-gray-200";
 
   return (
     <div className="min-h-screen bg-gray-50 py-8">
@@ -143,9 +145,9 @@ export default function GuestOrderTracking() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="mb-6 p-4 bg-pink-50 rounded-lg border border-pink-100" aria-live="polite">
-              <p className="text-sm text-pink-600 font-medium">Status atual</p>
-              <p className="text-lg font-bold text-pink-700">
+            <div className={`mb-6 rounded-lg border p-4 ${currentStatusClass}`} aria-live="polite">
+              <p className="text-sm font-medium opacity-80">Status atual</p>
+              <p className="text-lg font-bold">
                 {isCancelled ? "Cancelado" : STATUS_LABELS[order.status] || order.status}
               </p>
             </div>

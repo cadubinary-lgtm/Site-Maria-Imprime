@@ -5,18 +5,20 @@ import { Loader2, Search, X, ChevronDown, GripVertical, ExternalLink, AlertTrian
 import { Link } from "wouter";
 import { toast } from "sonner";
 import { OrderDetailContent } from "./AdminOrderDetail";
+import { PRODUCTION_STATUS_COLORS } from "@/lib/statusStyles";
+import { ORDER_STATUS_COLORS } from "@/lib/statusStyles";
 
 // ─── Colunas do Kanban (fluxo de produção) ──────────────────────────────────
 const KANBAN_COLUMNS = [
-  { id: "pagamento_aprovado",  label: "Pagamento Aprovado",     icon: "💳", bg: "bg-gray-50",   border: "border-t-4 border-emerald-500",   badge: "bg-gray-200 text-gray-700",   header: "bg-white" },
-  { id: "pagamento_retirada",  label: "Pagamento na Retirada",  icon: "🏪", bg: "bg-gray-50",    border: "border-t-4 border-blue-500",    badge: "bg-gray-200 text-gray-700",    header: "bg-white" },
-  { id: "analisando",          label: "Analisando",             icon: "🔍", bg: "bg-gray-50",  border: "border-t-4 border-purple-500",  badge: "bg-gray-200 text-gray-700", header: "bg-white" },
-  { id: "com_problemas",       label: "Com Problemas",          icon: "⚠️", bg: "bg-gray-50",     border: "border-t-4 border-amber-500",     badge: "bg-gray-200 text-gray-700",      header: "bg-white" },
-  { id: "em_producao",         label: "Em Produção",            icon: "⚙️", bg: "bg-gray-50",  border: "border-t-4 border-pink-500",  badge: "bg-gray-200 text-gray-700", header: "bg-white" },
-  { id: "pronto_entrega",      label: "Pronto para Entrega",    icon: "🚚", bg: "bg-gray-50",    border: "border-t-4 border-cyan-500",    badge: "bg-gray-200 text-gray-700",    header: "bg-white" },
-  { id: "pronto_retirada",     label: "Pronto para Retirada",   icon: "🎁", bg: "bg-gray-50",    border: "border-t-4 border-indigo-500",    badge: "bg-gray-200 text-gray-700",    header: "bg-white" },
-  { id: "entregue",            label: "Entregue",               icon: "✔️", bg: "bg-gray-50", border: "border-t-4 border-emerald-500", badge: "bg-gray-200 text-gray-700",header: "bg-white" },
-  { id: "cancelado",           label: "Cancelado",              icon: "❌", bg: "bg-gray-50",     border: "border-t-4 border-gray-400",     badge: "bg-gray-200 text-gray-700",      header: "bg-white" },
+  { id: "pagamento_aprovado",  label: "Pagamento Aprovado",     icon: "💳", bg: "bg-gray-50", border: "border-t-4 border-emerald-500", badge: ORDER_STATUS_COLORS.pagamento_aprovado, header: "bg-white" },
+  { id: "pagamento_retirada",  label: "Pagamento na Retirada",  icon: "🏪", bg: "bg-gray-50", border: "border-t-4 border-blue-500", badge: ORDER_STATUS_COLORS.pagamento_retirada, header: "bg-white" },
+  { id: "analisando",          label: "Analisando",             icon: "🔍", bg: "bg-gray-50", border: "border-t-4 border-purple-500", badge: ORDER_STATUS_COLORS.analisando, header: "bg-white" },
+  { id: "com_problemas",       label: "Com Problemas",          icon: "⚠️", bg: "bg-gray-50", border: "border-t-4 border-amber-500", badge: ORDER_STATUS_COLORS.com_problemas, header: "bg-white" },
+  { id: "em_producao",         label: "Em Produção",            icon: "⚙️", bg: "bg-gray-50", border: "border-t-4 border-pink-500", badge: ORDER_STATUS_COLORS.em_producao, header: "bg-white" },
+  { id: "pronto_entrega",      label: "Pronto para Entrega",    icon: "🚚", bg: "bg-gray-50", border: "border-t-4 border-cyan-500", badge: ORDER_STATUS_COLORS.pronto_entrega, header: "bg-white" },
+  { id: "pronto_retirada",     label: "Pronto para Retirada",   icon: "🎁", bg: "bg-gray-50", border: "border-t-4 border-indigo-500", badge: ORDER_STATUS_COLORS.pronto_retirada, header: "bg-white" },
+  { id: "entregue",            label: "Entregue",               icon: "✔️", bg: "bg-gray-50", border: "border-t-4 border-emerald-500", badge: ORDER_STATUS_COLORS.entregue, header: "bg-white" },
+  { id: "cancelado",           label: "Cancelado",              icon: "❌", bg: "bg-gray-50", border: "border-t-4 border-gray-400", badge: ORDER_STATUS_COLORS.cancelado, header: "bg-white" },
 ];
 
 // Status seguintes para avançar o pedido (com_problemas não avança via botão genérico)
@@ -47,9 +49,9 @@ type Order = {
 type ArtState = "waiting" | "approved" | "refused" | "none";
 
 const PRODUCTION_TAGS: Record<string, { label: string; className: string }> = {
-  pendente: { label: "Produção: Pendente", className: "border-gray-200 bg-gray-100 text-gray-700" },
-  impresso: { label: "Produção: Impresso", className: "border-blue-200 bg-blue-50 text-blue-700" },
-  acabamento_finalizado: { label: "Produção: Acabamento Finalizado", className: "border-green-200 bg-green-50 text-green-700" },
+  pendente: { label: "Produção: Pendente", className: PRODUCTION_STATUS_COLORS.pendente },
+  impresso: { label: "Produção: Impresso", className: PRODUCTION_STATUS_COLORS.impresso },
+  acabamento_finalizado: { label: "Produção: Acabamento Finalizado", className: PRODUCTION_STATUS_COLORS.acabamento_finalizado },
 };
 
 // ─── Tag visual de estado da arte ────────────────────────────────────────────

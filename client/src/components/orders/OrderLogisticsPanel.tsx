@@ -7,7 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, Package, Truck, CheckCircle, AlertCircle, Clock, Layers } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from "sonner";
+import { PRE_PRODUCTION_STATUS_COLORS } from "@/lib/statusStyles";
 
 interface OrderLogisticsPanelProps {
   orderId: number;
@@ -51,8 +52,8 @@ export function OrderLogisticsPanel({
 
   // Opções de Pré-Impressão
   const preProductionStatusOptions = [
-    { value: 'liberado_analise',    label: 'Aguardando Liberação', icon: Clock,         color: 'bg-yellow-100 text-yellow-700' },
-    { value: 'arte_final_aprovada', label: 'Arte Final Aprovada',   icon: CheckCircle,   color: 'bg-green-100 text-green-700' },
+    { value: 'liberado_analise',    label: 'Aguardando Liberação', icon: Clock,         color: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
+    { value: 'arte_final_aprovada', label: 'Arte Final Aprovada',   icon: CheckCircle,   color: PRE_PRODUCTION_STATUS_COLORS.arte_final_aprovada },
   ];
 
   // Opções de Produção
