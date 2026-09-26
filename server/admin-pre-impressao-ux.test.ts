@@ -20,11 +20,11 @@ describe("painel administrativo de pré-impressão", () => {
     expect(source).toContain('aria-label="Carregando pedidos da pré-impressão"');
   });
 
-  it("nomeia a continuidade da arte sem exibir uma etapa comercial inexistente", () => {
+  it("nomeia a fila de arte como Aguardando Liberação", () => {
     expect(source).not.toContain("Aguardando Liberação Comercial");
-    expect(source).not.toContain('label="Aguardando liberação"');
+    expect(source).toContain('label: "Aguardando Liberação"');
     expect(source).not.toContain("awaitingRelease:");
-    expect(source).toContain('label="Liberado p/ Análise"');
+    expect(source).toContain('label="Aguardando Liberação"');
     expect(source).toContain('aria-label={`Ver detalhes do pedido ${order.orderNumber}`}');
     expect(source).toContain('aria-busy={deleteHistoryMutation.isPending}');
   });

@@ -328,7 +328,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           {
             label: "Pré-Impressão",
             children: [
-              { label: "Liberado para Análise", href: "/admin/pre-impressao?status=liberado_analise", badge: prepressIndicators?.liberadoParaAnalise || undefined },
+              { label: "Aguardando Liberação", href: "/admin/pre-impressao?status=liberado_analise", badge: prepressIndicators?.liberadoParaAnalise || undefined },
               { label: "Arte Final Aprovada", href: "/admin/pre-impressao?status=arte_final_aprovada", badge: prepressIndicators?.arteFinalAprovada || undefined },
             ],
           },

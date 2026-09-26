@@ -106,7 +106,7 @@ const PRODUCTION_TAGS: Record<string, { label: string; className: string }> = {
 
 const PRE_PRODUCTION_OPTIONS = [
   { value: "aguardando_liberacao_comercial", label: "Aguardando Liberação Comercial", icon: Clock, color: "bg-gray-100 text-gray-500" },
-  { value: "liberado_analise",              label: "Liberado para Análise",          icon: Clock,       color: "bg-yellow-100 text-yellow-700" },
+  { value: "liberado_analise",              label: "Aguardando Liberação",           icon: Clock,       color: "bg-yellow-100 text-yellow-700" },
   { value: "ajustar_arte",                  label: "Ajustar Arte",                   icon: AlertCircle, color: "bg-orange-100 text-orange-700" },
   { value: "aguardando_reenvio_arquivo",    label: "Aguardando Reenvio do Arquivo",  icon: Clock,       color: "bg-red-100 text-red-700" },
   { value: "aguardando_aprovacao_cliente",  label: "Aguardando Aprovação do Cliente", icon: Clock,       color: "bg-purple-100 text-purple-700" },
@@ -1616,7 +1616,7 @@ export function OrderDetailContent({
                   ? "aguardando_liberacao_comercial"
                   : (item.preProductionStatus ?? "liberado_analise");
                 const itemStatusConfig: Record<string, { label: string; cls: string }> = {
-                  liberado_analise: { label: "Liberado para Análise", cls: "bg-yellow-100 text-yellow-800" },
+                  liberado_analise: { label: "Aguardando Liberação", cls: "bg-yellow-100 text-yellow-800" },
                   aguardando_liberacao_comercial: { label: "Aguardando Liberação", cls: "bg-pink-100 text-pink-800" },
                   ajustar_arte: { label: "Ajustar Arte", cls: "bg-orange-100 text-orange-800" },
                   aguardando_reenvio_arquivo: { label: "Aguardando Reenvio", cls: "bg-orange-100 text-orange-800" },

@@ -51,7 +51,7 @@ export function OrderLogisticsPanel({
 
   // Opções de Pré-Impressão
   const preProductionStatusOptions = [
-    { value: 'liberado_analise',    label: 'Liberado para Análise', icon: Clock,         color: 'bg-yellow-100 text-yellow-700' },
+    { value: 'liberado_analise',    label: 'Aguardando Liberação', icon: Clock,         color: 'bg-yellow-100 text-yellow-700' },
     { value: 'arte_final_aprovada', label: 'Arte Final Aprovada',   icon: CheckCircle,   color: 'bg-green-100 text-green-700' },
   ];
 

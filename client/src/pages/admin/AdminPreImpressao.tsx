@@ -13,7 +13,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 
 const PRE_PRODUCTION_STATUS: Record<string, { label: string; color: string }> = {
-  liberado_analise: { label: "Liberado para Análise", color: "bg-amber-100 text-amber-800 border-amber-200" },
+  liberado_analise: { label: "Aguardando Liberação", color: "bg-amber-100 text-amber-800 border-amber-200" },
   arte_final_aprovada: { label: "Arte Final Aprovada", color: "bg-green-100 text-green-800 border-green-200" },
   em_producao: { label: "Arte Final Aprovada", color: "bg-green-100 text-green-800 border-green-200" },
 };
@@ -169,7 +169,7 @@ export default function AdminPreImpressao() {
 
           <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Indicadores da pré-impressão">
             <PrePressMetric label="Pedidos ativos" value={prePressSummary.active} description="Ainda na linha de pré-impressão" icon={Layers} tone="pink" />
-            <PrePressMetric label="Liberado p/ Análise" value={prePressSummary.inAnalysis} description="Prontos para revisão da arte" icon={CircleAlert} tone="slate" />
+            <PrePressMetric label="Aguardando Liberação" value={prePressSummary.inAnalysis} description="Aguardando liberação para revisão da arte" icon={CircleAlert} tone="slate" />
             <PrePressMetric label="Arte aprovada" value={prePressSummary.approved} description="Aguardando sequência operacional" icon={CheckCircle2} tone="green" />
           </section>
 
