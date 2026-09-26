@@ -4797,3 +4797,12 @@ Transformar atributos em um sistema global onde todos os produtos herdam atribut
 - [x] Integrar o botão Baixar à metadata do backend
 - [x] Usar janela Salvar Como quando suportada e fallback compatível nos demais navegadores
 - [x] Criar regressões e validar TypeScript, testes, build e diff
+
+
+## Engenharia de arquivos — fechamento do módulo
+- [x] Validação visual de resolução para JPEG e PNG no configurador
+- [x] Aviso profissional para PDF, CDR e PSD no upload
+- [x] Preflight administrativo com DPI, dimensões, proporção e alertas de cor
+- [x] Botão de Upscaling por IA preparado com variáveis seguras
+- [x] Download RIP com nome padronizado e Salvar Como
+- [x] TypeScript, 29 testes focados, build e diff check validados
