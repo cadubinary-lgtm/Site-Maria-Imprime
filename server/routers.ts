@@ -870,8 +870,8 @@ export const appRouter = router({
     // Use a procedure checkout.createOrder no router checkout para criar pedidos com status correto.
     // A nova procedure respeita o método de pagamento para definir o status inicial:
     // - pagamento_retirada para "Pagar na Retirada"
-    // - pagamento_aprovado para PIX/Cartão
-    // Sem transição automática para "analisando".
+    // - aguardando_pagamento para PIX/Cartão, até a confirmação real do provedor
+    // A liquidação aprovada encaminha o pedido para "analisando".
   }),
 
   // Variations - Procedimentos públicos para obter variações

@@ -400,6 +400,12 @@ export async function updateOrderStatus(orderId: number, status: string, notes?:
       updatedAt: new Date(),
     } as any)
     .where(eq(orders.id, orderId));
+  if (status === "analisando" && previousStatus !== "analisando") {
+    // A Pré-Impressão só pode ser liberada quando o pedido está em Analisando.
+    await db.update(orderItems)
+      .set({ preProductionStatus: "liberado_analise" } as any)
+      .where(eq(orderItems.orderId, orderId));
+  }
   // Registrar no histórico
   await db.insert(orderStatusHistory).values({
     orderId,
@@ -1678,11 +1684,12 @@ export async function createOrderFromCart(data: {
       const productIdVal = item.productId ? Number(item.productId) : null;
       const itemResult = await db.execute(
         sql`
-          INSERT INTO orderItems (orderId, productId, productName, quantity, priceAtOrder, selectedAttributes, variationSnapshot, customDimensions, artFileUrl, artFileUrls, notes, prazoName, prazoHours, urgencyRate, urgencyMultiplier, urgencyUnit, urgencySurcharge, forecastDate, forecastLabel, shippingMethod, shippingPrice, shippingLabel, cepDestino)
+          INSERT INTO orderItems (orderId, productId, productName, quantity, priceAtOrder, selectedAttributes, variationSnapshot, customDimensions, artFileUrl, artFileUrls, notes, prazoName, prazoHours, urgencyRate, urgencyMultiplier, urgencyUnit, urgencySurcharge, forecastDate, forecastLabel, shippingMethod, shippingPrice, shippingLabel, cepDestino, preProductionStatus)
           VALUES (${orderId}, ${productIdVal}, ${item.productName ?? 'Produto'}, ${item.quantity}, ${item.priceAtCart},
             ${item.selectedAttributes ?? null}, ${item.variationSnapshot ?? null}, ${item.customDimensions ?? null}, ${item.artFileUrl ?? null}, ${item.artFileUrls ?? null}, ${item.notes ?? null},
             ${item.prazoName ?? null}, ${item.prazoHours ?? 0}, ${item.urgencyRate ?? null}, ${item.urgencyMultiplier ?? null}, ${item.urgencyUnit ?? null}, ${item.urgencySurcharge ?? null}, ${item.forecastDate ?? null}, ${item.forecastLabel ?? null},
-            ${item.shippingMethod ?? null}, ${item.shippingPrice ?? 0}, ${item.shippingLabel ?? null}, ${item.cepDestino ?? null})
+            ${item.shippingMethod ?? null}, ${item.shippingPrice ?? 0}, ${item.shippingLabel ?? null}, ${item.cepDestino ?? null},
+            ${data.initialStatus === "analisando" ? "liberado_analise" : "aguardando_liberacao_comercial"})
         `
       );
       const itemInsertId = (itemResult as any)[0]?.insertId ?? (itemResult as any).insertId;

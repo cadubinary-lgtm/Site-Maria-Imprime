@@ -1612,7 +1612,9 @@ export function OrderDetailContent({
                   .map(([k, v]) => ({ name: k, value: String(v) }));
 
                 // Badge de status do item
-                const itemStatus = item.preProductionStatus ?? "liberado_analise";
+                const itemStatus = LOCKED_ORDER_STATUSES.includes(o.status ?? "")
+                  ? "aguardando_liberacao_comercial"
+                  : (item.preProductionStatus ?? "liberado_analise");
                 const itemStatusConfig: Record<string, { label: string; cls: string }> = {
                   liberado_analise: { label: "Liberado para Análise", cls: "bg-yellow-100 text-yellow-800" },
                   aguardando_liberacao_comercial: { label: "Aguardando Liberação", cls: "bg-pink-100 text-pink-800" },

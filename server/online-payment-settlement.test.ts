@@ -13,12 +13,14 @@ const checkoutPageSource = readFileSync(resolve(root, "client/src/pages/ecommerc
 const kanbanSource = readFileSync(resolve(root, "client/src/pages/admin/AdminKanban.tsx"), "utf8");
 
 describe("liquidação automática de pagamentos online", () => {
-  it("marca o pedido e o lançamento financeiro como pagos e libera somente pedidos que aguardavam pagamento", () => {
+  it("marca o pedido e o lançamento financeiro como pagos e encaminha a triagem para Analisando", () => {
     expect(settlementSource).toContain('paymentStatus: "pago"');
     expect(settlementSource).toContain('status: "pago"');
     expect(settlementSource).toContain('formaPagamento: input.paymentMethod');
-    expect(settlementSource).toContain('order.status === "aguardando_pagamento"');
-    expect(settlementSource).toContain('status: "pagamento_aprovado"');
+    expect(settlementSource).toContain('order.status === "aguardando_pagamento" || order.status === "pagamento_aprovado"');
+    expect(settlementSource).toContain('status: "analisando"');
+    expect(settlementSource).toContain('preProductionStatus: "liberado_analise"');
+    expect(settlementSource).toContain("orderItems.orderId");
   });
 
   it("sincroniza cartão imediato, polling Pix e webhook com a mesma liquidação", () => {
@@ -43,5 +45,17 @@ describe("liquidação automática de pagamentos online", () => {
     expect(checkoutPageSource).toContain("const clearPaidCart = trpc.cart.clear.useMutation()");
     expect(kanbanSource).toContain('order.paymentStatus === "pago"');
     expect(ordersListSource).toContain('label: "Aguardando Pagamento"');
+  });
+
+  it("não mostra liberação de pré-impressão enquanto o pedido estiver bloqueado", () => {
+    expect(orderDetailSource).toContain('LOCKED_ORDER_STATUSES.includes(o.status ?? "")');
+    expect(orderDetailSource).toContain('"aguardando_liberacao_comercial"');
+  });
+
+  it("garante que a transição manual para Analisando libere os itens", () => {
+    const dbSource = readFileSync(resolve(root, "server/db.ts"), "utf8");
+    expect(dbSource).toContain('status === "analisando" && previousStatus !== "analisando"');
+    expect(dbSource).toContain('.set({ preProductionStatus: "liberado_analise" } as any)');
+    expect(dbSource).toContain('data.initialStatus === "analisando" ? "liberado_analise" : "aguardando_liberacao_comercial"');
   });
 });

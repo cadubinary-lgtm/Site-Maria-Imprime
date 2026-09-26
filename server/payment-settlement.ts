@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { financeiro, orders } from "../drizzle/schema";
+import { financeiro, orderItems, orders } from "../drizzle/schema";
 import { ensurePaymentReceipt } from "./payment-receipts";
 
 export type ApprovedOnlinePaymentMethod = "pix" | "cartao_credito";
@@ -14,8 +14,8 @@ function mapShippingMethod(method: string | null): "retirada_loja" | "moto_expre
 }
 
 /**
- * Registra uma aprovação online sem alterar o estágio operacional já alcançado
- * pelo pedido. A mesma operação alimenta a visão de Contas Recebidas.
+ * Registra uma aprovação online e encaminha o pedido para a análise comercial.
+ * A mesma operação alimenta a visão de Contas Recebidas.
  */
 export async function settleApprovedOnlinePayment(
   db: any,
@@ -25,14 +25,23 @@ export async function settleApprovedOnlinePayment(
   if (!order) throw new Error("Pedido não encontrado para registrar o pagamento aprovado.");
 
   const paidAt = input.paidAt ?? Date.now();
+  // Corrige também o status legado pagamento_aprovado para não deixar pedidos
+  // presos entre o financeiro e a triagem da Pré-Impressão.
+  const shouldEnterAnalysis = order.status === "aguardando_pagamento" || order.status === "pagamento_aprovado";
   await db.update(orders)
     .set({
       paymentStatus: "pago",
       paymentMethod: input.paymentMethod,
-      ...(order.status === "aguardando_pagamento" ? { status: "pagamento_aprovado" } : {}),
+      ...(shouldEnterAnalysis ? { status: "analisando" } : {}),
       updatedAt: new Date(),
     })
     .where(eq(orders.id, input.orderId));
+  if (shouldEnterAnalysis) {
+    // A Pré-Impressão só é liberada depois que o pedido entra em Analisando.
+    await db.update(orderItems)
+      .set({ preProductionStatus: "liberado_analise" } as any)
+      .where(eq(orderItems.orderId, input.orderId));
+  }
 
   const [existingFinanceRecord] = await db.select({ id: financeiro.id })
     .from(financeiro)
