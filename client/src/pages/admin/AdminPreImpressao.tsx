@@ -278,7 +278,7 @@ export default function AdminPreImpressao() {
                         </div>
 
                         <Button variant="outline" size="sm" className="h-9 gap-1 border-pink-200 bg-white text-pink-700 hover:border-pink-300 hover:bg-pink-50 hover:text-pink-800" asChild>
-                          <Link href={`/admin/pedidos/${order.orderId ?? order.id}`} aria-label={`Ver detalhes do pedido ${order.orderNumber}`}>
+                          <Link href={`/admin/pedidos/${order.orderId ?? order.id}?view=production&from=pre-impressao`} aria-label={`Ver detalhes operacionais do pedido ${order.orderNumber}`}>
                             Detalhes
                             <ChevronRight className="h-3 w-3" aria-hidden="true" />
                           </Link>

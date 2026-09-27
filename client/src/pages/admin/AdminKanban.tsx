@@ -469,9 +469,9 @@ export default function AdminKanban() {
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 bg-gray-50 flex-shrink-0">
           <span className="text-sm font-semibold text-gray-700">Detalhes do Pedido</span>
           <div className="flex items-center gap-2">
-            <Link href={`/admin/pedidos/${selectedOrderId}?from=kanban`} className="flex items-center gap-1 text-xs text-pink-600 transition-colors hover:text-pink-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300">
+            <Link href={`/admin/pedidos/${selectedOrderId}?view=production&from=kanban`} className="flex items-center gap-1 text-xs text-pink-600 transition-colors hover:text-pink-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300">
               <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-              Abrir completo
+              Abrir detalhes operacionais
             </Link>
             <button
               type="button"
@@ -490,6 +490,7 @@ export default function AdminKanban() {
             orderId={selectedOrderId}
             backRoute="/admin/pedidos/kanban"
             backLabel="Voltar para Kanban"
+            productionOnly
           />
        </div>
       </aside>

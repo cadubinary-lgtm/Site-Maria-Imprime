@@ -287,7 +287,7 @@ export default function AdminStatusProducao() {
 
                       {/* Link para detalhes */}
                       <Button variant="outline" size="sm" className="gap-1 h-8 text-xs" asChild>
-                        <Link href={`/admin/pedidos/${order.orderId ?? order.id}`} aria-label={`Ver detalhes do pedido ${order.orderNumber}`}>
+                        <Link href={`/admin/pedidos/${order.orderId ?? order.id}?view=production&from=status-producao`} aria-label={`Ver detalhes operacionais do pedido ${order.orderNumber}`}>
                           Detalhes
                           <ChevronRight className="w-3 h-3" aria-hidden="true" />
                         </Link>

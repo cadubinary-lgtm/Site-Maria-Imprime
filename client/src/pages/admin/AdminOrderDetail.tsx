@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { useRoute, useLocation } from "wouter";
+import { useRoute, useLocation, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { Button } from "@/components/ui/button";
@@ -1180,17 +1180,106 @@ function ItemProductionSection({
   );
 }
 
+// ─── Visão compacta para operadores da Linha de Produção ────────────────────
+function ProductionOrderFocusedView({
+  order, orderId, backRoute, backLabel, pendingFiles, pendingNotes, setPendingFile,
+  setPendingNote, onLightbox,
+}: {
+  order: any;
+  orderId: number;
+  backRoute: string;
+  backLabel: string;
+  pendingFiles: Map<number, File>;
+  pendingNotes: Map<number, string>;
+  setPendingFile: (itemId: number, file: File | null) => void;
+  setPendingNote: (itemId: number, note: string) => void;
+  onLightbox: (url: string) => void;
+}) {
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const itemStatusConfig: Record<string, { label: string; cls: string }> = {
+    liberado_analise: { label: "Liberado para Análise", cls: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
+    aguardando_liberacao_comercial: { label: "Aguardando Liberação", cls: PRE_PRODUCTION_STATUS_COLORS.aguardando_liberacao_comercial },
+    ajustar_arte: { label: "Ajustar Arte", cls: PRE_PRODUCTION_STATUS_COLORS.ajustar_arte },
+    aguardando_reenvio_arquivo: { label: "Aguardando Reenvio", cls: PRE_PRODUCTION_STATUS_COLORS.aguardando_reenvio_arquivo },
+    aguardando_aprovacao_cliente: { label: "Aguardando Aprovação", cls: PRE_PRODUCTION_STATUS_COLORS.aguardando_aprovacao_cliente },
+    nova_arte_reenviada: { label: "Nova Arte Enviada", cls: PRE_PRODUCTION_STATUS_COLORS.nova_arte_reenviada },
+    arte_final_aprovada: { label: "Arte Final Aprovada", cls: PRE_PRODUCTION_STATUS_COLORS.arte_final_aprovada },
+    em_producao: { label: "Em Produção", cls: PRE_PRODUCTION_STATUS_COLORS.em_producao },
+  };
+  const currentOrderStatus = ORDER_STATUS[order.status] ?? ORDER_STATUS.analisando;
+
+  return (
+    <div className="min-h-screen bg-gray-50 py-5">
+      <div className="mx-auto w-[96%] max-w-[1600px] space-y-4 px-2 sm:px-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Button variant="ghost" size="sm" onClick={() => window.history.length > 1 ? window.history.back() : window.location.assign(backRoute)}>
+            <ChevronLeft className="mr-1 h-4 w-4" /> {backLabel}
+          </Button>
+          <div className="flex items-center gap-2">
+            <h1 className="font-mono text-lg font-bold text-slate-900">{order.orderNumber}</h1>
+            <Badge className={`${currentOrderStatus.color} text-xs`}>{currentOrderStatus.icon} {currentOrderStatus.label}</Badge>
+          </div>
+        </div>
+
+        <Card className="border-pink-100 shadow-sm">
+          <CardHeader className="border-b border-slate-100 py-3">
+            <CardTitle className="flex items-center gap-2 text-base"><Package className="h-4 w-4 text-pink-600" /> Itens para operação</CardTitle>
+            <p className="text-xs text-slate-500">Visualização operacional: arte, especificações e Pré-Impressão.</p>
+          </CardHeader>
+          <CardContent className="space-y-4 p-3 sm:p-4">
+            {(order.items ?? []).map((item: any, index: number) => {
+              const itemStatus = ["aguardando_pagamento", "pagamento_aprovado", "pagamento_retirada"].includes(order.status ?? "")
+                ? "aguardando_liberacao_comercial"
+                : (item.preProductionStatus ?? "liberado_analise");
+              const status = itemStatusConfig[itemStatus] ?? { label: itemStatus, cls: "bg-slate-100 text-slate-700" };
+              return (
+                <div key={item.id ?? index} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-4 py-3">
+                    <div className="flex items-center gap-2"><Package className="h-4 w-4 text-slate-400" /><span className="font-semibold text-slate-900">{item.productName || item.name || "Item do pedido"}</span><span className="text-xs text-slate-500">Qtd: {item.quantity ?? 1}</span></div>
+                    <Badge className={`border text-[10px] ${status.cls}`}>{status.label}</Badge>
+                  </div>
+                  <div className="grid gap-3 p-3 lg:grid-cols-3">
+                    <div className="rounded-xl border border-slate-200 bg-white p-4">
+                      <p className="mb-3 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400"><Ruler className="h-3 w-3" /> Especificações</p>
+                      <OrderItemSpecs customDimensions={item.customDimensions} variationSnapshot={item.variationSnapshot} selectedAttributes={item.selectedAttributes} notes={item.notes} prazoName={item.prazoName} urgencyRate={item.urgencyRate} urgencyMultiplier={item.urgencyMultiplier} urgencyUnit={item.urgencyUnit} urgencySurcharge={item.urgencySurcharge} quantity={item.quantity} />
+                    </div>
+                    <div className="rounded-xl border border-slate-200 bg-white p-4">
+                      <p className="mb-3 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-pink-600"><FileImage className="h-3 w-3" /> Arquivo do Cliente</p>
+                      <ItemFileColumn artFileUrl={item.artFileUrl} onLightbox={setLightboxUrl} preProductionStatus={itemStatus} orderItemId={item.id} orderId={orderId} />
+                    </div>
+                    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                      <ItemPreviewSection orderId={orderId} orderItemId={item.id} preProductionStatus={itemStatus} onLightbox={setLightboxUrl} orderStatus={order.status} onExternalFileChange={(file) => setPendingFile(item.id, file)} onExternalNotesChange={(notes) => setPendingNote(item.id, notes)} externalFile={pendingFiles.get(item.id) ?? null} />
+                      <div className="border-t border-slate-100 p-3">
+                        <ItemProductionSection orderId={orderId} orderItemId={item.id} preProductionStatus={itemStatus} orderStatus={order.status} totalItems={(order.items ?? []).length} pendingPreviewFile={pendingFiles.get(item.id) ?? null} pendingPreviewNotes={pendingNotes.get(item.id) ?? ""} onPreviewUploaded={() => { setPendingFile(item.id, null); setPendingNote(item.id, ""); }} onCollapseItem={() => undefined} />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
+      </div>
+      <Dialog open={Boolean(lightboxUrl)} onOpenChange={(open) => !open && setLightboxUrl(null)}>
+        <DialogContent className="max-w-5xl p-2"><DialogHeader><DialogTitle>Prévia da arte</DialogTitle></DialogHeader>{lightboxUrl && <img src={lightboxUrl} alt="Prévia ampliada da arte" className="max-h-[75vh] w-full object-contain" />}</DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
 // ─── Componente principal ────────────────────────────────────────────────────
 export function OrderDetailContent({
   orderId: externalOrderId,
   backRoute = "/admin/pedidos",
   backLabel = "Voltar para Pedidos",
   sellerMode = false,
+  productionOnly = false,
 }: {
   orderId: number | null;
   backRoute?: string;
   backLabel?: string;
   sellerMode?: boolean;
+  productionOnly?: boolean;
 }) {
   const [, setLocation] = useLocation();
   const orderId = externalOrderId;
@@ -1381,6 +1470,21 @@ export function OrderDetailContent({
   const isCancelled = o.status === "cancelado";
   if (newStatus === "" && o.status) setNewStatus(o.status);
 
+  if (productionOnly || isProductionRole) {
+    return (
+      <ProductionOrderFocusedView
+        order={o}
+        orderId={orderId!}
+        backRoute={backRoute}
+        backLabel={backLabel}
+        pendingFiles={pendingFiles}
+        pendingNotes={pendingNotes}
+        setPendingFile={setPendingFile}
+        setPendingNote={setPendingNote}
+        onLightbox={setLightboxUrl}
+      />
+    );
+  }
 
   return (
     <>
@@ -2153,11 +2257,13 @@ export function OrderDetailContent({
 
 export default function AdminOrderDetail() {
   const [, params] = useRoute("/admin/pedidos/:id");
+  const search = useSearch();
   const orderId = params?.id ? parseInt(params.id) : null;
   const { path: backRoute, label: backLabel } = getAdminMenuParentTarget(`/admin/pedidos/${orderId ?? "0"}`);
+  const productionOnly = new URLSearchParams(search).get("view") === "production";
   return (
     <AdminLayout>
-      <OrderDetailContent orderId={orderId} backRoute={backRoute} backLabel={backLabel} />
+      <OrderDetailContent orderId={orderId} backRoute={backRoute} backLabel={backLabel} productionOnly={productionOnly} />
     </AdminLayout>
   );
 }

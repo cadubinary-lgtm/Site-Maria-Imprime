@@ -211,7 +211,7 @@ export default function ProductionDashboard() {
                         </div>
                         <div className="flex items-center gap-2">
                           <Badge variant="secondary" className={ORDER_STATUS_COLORS[order.status] ?? "bg-gray-100 text-gray-700"}>{STATUS_LABELS[order.status] || order.status}</Badge>
-                          <Link href={`/admin/pedidos/${order.id}`}>
+                          <Link href={`/admin/pedidos/${order.id}?view=production&from=dashboard-producao`}>
                             <Button size="sm" variant="outline">Abrir pedido <ArrowRight className="ml-1 h-3.5 w-3.5" /></Button>
                           </Link>
                         </div>
