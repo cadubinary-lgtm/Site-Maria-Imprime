@@ -39,6 +39,7 @@ describe("painel administrativo de pré-impressão", () => {
 
   it("classifica pedidos em produção somente como Arte Final Aprovada", () => {
     expect(source).toContain('const getEffectivePreProductionStatus = (order: any) =>');
+    expect(source).toContain('if (isNewOrderStatus(order.status)) return "aguardando_liberacao_comercial";');
     expect(source).toContain('order.status === "analisando" && order.preProductionStatus === "aguardando_liberacao_comercial"');
     expect(source).toContain('const currentPreStatus = getEffectivePreProductionStatus(order);');
     expect(source).toContain('!["pronto_entrega", "pronto_retirada", "entregue", "cancelado"].includes(order.status)');

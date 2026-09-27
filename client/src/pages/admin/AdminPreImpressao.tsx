@@ -12,6 +12,7 @@ import { ProductionQuickDetailsDialog } from "@/components/admin/ProductionQuick
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { ORDER_STATUS_COLORS, PRE_PRODUCTION_STATUS_COLORS } from "@/lib/statusStyles";
+import { isNewOrderStatus } from "@/lib/newOrderStatus";
 
 const PRE_PRODUCTION_STATUS: Record<string, { label: string; color: string }> = {
   aguardando_liberacao_comercial: { label: "Aguardando Liberação", color: PRE_PRODUCTION_STATUS_COLORS.aguardando_liberacao_comercial },
@@ -41,6 +42,7 @@ const ORDER_STATUS_LABEL: Record<string, string> = {
 const fmtDate = (date: any) => date ? new Date(date).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" }) : "-";
 const fmtTime = (date: any) => date ? new Date(date).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "-";
 const getEffectivePreProductionStatus = (order: any) => {
+  if (isNewOrderStatus(order.status)) return "aguardando_liberacao_comercial";
   if (order.status === "em_producao") return "em_producao";
   if (order.status === "analisando" && order.preProductionStatus === "aguardando_liberacao_comercial") return "liberado_analise";
   return order.preProductionStatus || "liberado_analise";
@@ -104,7 +106,7 @@ export default function AdminPreImpressao() {
   }, [activeOrders, filterStatus, search]);
 
   const preProductionOrdersByStatus = useMemo(() => ({
-    aguardando_liberacao_comercial: activeOrders.filter((order) => order.status !== "em_producao" && (order.preProductionStatus || "aguardando_liberacao_comercial") === "aguardando_liberacao_comercial"),
+    aguardando_liberacao_comercial: activeOrders.filter((order) => getEffectivePreProductionStatus(order) === "aguardando_liberacao_comercial"),
     liberado_analise: activeOrders.filter((order) => getEffectivePreProductionStatus(order) === "liberado_analise"),
     arte_final_aprovada: activeOrders.filter((order) => ["arte_final_aprovada", "em_producao"].includes(getEffectivePreProductionStatus(order))),
   }) as Record<string, any[]>, [activeOrders]);

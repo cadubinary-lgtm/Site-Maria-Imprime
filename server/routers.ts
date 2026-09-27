@@ -502,8 +502,8 @@ export const appRouter = router({
       );
 
       return {
-        aguardandoLiberacaoComercial: activePrepressItems.filter((item) => item.orderStatus !== "analisando" && item.preProductionStatus === "aguardando_liberacao_comercial").length,
-        liberadoParaAnalise: activePrepressItems.filter((item) => item.preProductionStatus === "liberado_analise" || (item.orderStatus === "analisando" && item.preProductionStatus === "aguardando_liberacao_comercial")).length,
+        aguardandoLiberacaoComercial: activePrepressItems.filter((item) => ["pagamento_aprovado", "pagamento_retirada"].includes(item.orderStatus ?? "") || (item.orderStatus !== "analisando" && item.preProductionStatus === "aguardando_liberacao_comercial")).length,
+        liberadoParaAnalise: activePrepressItems.filter((item) => !["pagamento_aprovado", "pagamento_retirada"].includes(item.orderStatus ?? "") && (item.preProductionStatus === "liberado_analise" || (item.orderStatus === "analisando" && item.preProductionStatus === "aguardando_liberacao_comercial"))).length,
         arteFinalAprovada: activePrepressItems.filter((item) => item.preProductionStatus === "arte_final_aprovada").length,
       };
     }),

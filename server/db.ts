@@ -391,17 +391,23 @@ export async function updateOrderStatus(orderId: number, status: string, notes?:
   const previousStatus = currentOrder?.status ?? null;
   const enteredProduction = status === "em_producao" && previousStatus !== "em_producao";
   const exitedProduction = Boolean(previousStatus === "em_producao" && PRODUCTION_TERMINAL_ORDER_STATUSES.has(status));
+  const isNewOrderStatus = status === "pagamento_aprovado" || status === "pagamento_retirada";
   // Atualizar status do pedido
   await db.update(orders)
     .set({
       status: status as any,
+      ...(isNewOrderStatus ? { preProductionStatus: "aguardando_liberacao_comercial" } : {}),
       ...(status === "analisando" ? { preProductionStatus: "liberado_analise" } : {}),
       ...(enteredProduction ? { productionStatus: "pendente" } : {}),
       ...(exitedProduction ? { productionStatus: null } : {}),
       updatedAt: new Date(),
     } as any)
     .where(eq(orders.id, orderId));
-  if (status === "analisando" && previousStatus !== "analisando") {
+  if (isNewOrderStatus) {
+    await db.update(orderItems)
+      .set({ preProductionStatus: "aguardando_liberacao_comercial" } as any)
+      .where(eq(orderItems.orderId, orderId));
+  } else if (status === "analisando" && previousStatus !== "analisando") {
     // A Pré-Impressão só pode ser liberada quando o pedido está em Analisando.
     await db.update(orderItems)
       .set({ preProductionStatus: "liberado_analise" } as any)

@@ -55,6 +55,9 @@ describe("liquidação automática de pagamentos online", () => {
 
   it("garante que a transição manual para Analisando libere os itens", () => {
     const dbSource = readFileSync(resolve(root, "server/db.ts"), "utf8");
+    expect(dbSource).toContain('const isNewOrderStatus = status === "pagamento_aprovado" || status === "pagamento_retirada";');
+    expect(dbSource).toContain('...(isNewOrderStatus ? { preProductionStatus: "aguardando_liberacao_comercial" } : {})');
+    expect(dbSource).toContain('.set({ preProductionStatus: "aguardando_liberacao_comercial" } as any)');
     expect(dbSource).toContain('status === "analisando" && previousStatus !== "analisando"');
     expect(dbSource).toContain('...(status === "analisando" ? { preProductionStatus: "liberado_analise" } : {})');
     expect(dbSource).toContain('.set({ preProductionStatus: "liberado_analise" } as any)');
