@@ -19,6 +19,7 @@ describe("liquidação automática de pagamentos online", () => {
     expect(settlementSource).toContain('formaPagamento: input.paymentMethod');
     expect(settlementSource).toContain('order.status === "aguardando_pagamento" || order.status === "pagamento_aprovado"');
     expect(settlementSource).toContain('status: "analisando"');
+    expect(settlementSource).toContain('...(shouldEnterAnalysis ? { preProductionStatus: "liberado_analise" } : {})');
     expect(settlementSource).toContain('preProductionStatus: "liberado_analise"');
     expect(settlementSource).toContain("orderItems.orderId");
   });
@@ -55,6 +56,7 @@ describe("liquidação automática de pagamentos online", () => {
   it("garante que a transição manual para Analisando libere os itens", () => {
     const dbSource = readFileSync(resolve(root, "server/db.ts"), "utf8");
     expect(dbSource).toContain('status === "analisando" && previousStatus !== "analisando"');
+    expect(dbSource).toContain('...(status === "analisando" ? { preProductionStatus: "liberado_analise" } : {})');
     expect(dbSource).toContain('.set({ preProductionStatus: "liberado_analise" } as any)');
     expect(dbSource).toContain('data.initialStatus === "analisando" ? "liberado_analise" : "aguardando_liberacao_comercial"');
   });

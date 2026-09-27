@@ -395,6 +395,7 @@ export async function updateOrderStatus(orderId: number, status: string, notes?:
   await db.update(orders)
     .set({
       status: status as any,
+      ...(status === "analisando" ? { preProductionStatus: "liberado_analise" } : {}),
       ...(enteredProduction ? { productionStatus: "pendente" } : {}),
       ...(exitedProduction ? { productionStatus: null } : {}),
       updatedAt: new Date(),

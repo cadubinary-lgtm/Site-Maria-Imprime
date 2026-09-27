@@ -14,7 +14,8 @@ import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { ORDER_STATUS_COLORS, PRE_PRODUCTION_STATUS_COLORS } from "@/lib/statusStyles";
 
 const PRE_PRODUCTION_STATUS: Record<string, { label: string; color: string }> = {
-  liberado_analise: { label: "Aguardando Liberação", color: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
+  aguardando_liberacao_comercial: { label: "Aguardando Liberação", color: PRE_PRODUCTION_STATUS_COLORS.aguardando_liberacao_comercial },
+  liberado_analise: { label: "Liberado para Análise", color: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
   arte_final_aprovada: { label: "Arte Final Aprovada", color: PRE_PRODUCTION_STATUS_COLORS.arte_final_aprovada },
   em_producao: { label: "Arte Final Aprovada", color: PRE_PRODUCTION_STATUS_COLORS.arte_final_aprovada },
 };
@@ -39,6 +40,11 @@ const ORDER_STATUS_LABEL: Record<string, string> = {
 
 const fmtDate = (date: any) => date ? new Date(date).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" }) : "-";
 const fmtTime = (date: any) => date ? new Date(date).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "-";
+const getEffectivePreProductionStatus = (order: any) => {
+  if (order.status === "em_producao") return "em_producao";
+  if (order.status === "analisando" && order.preProductionStatus === "aguardando_liberacao_comercial") return "liberado_analise";
+  return order.preProductionStatus || "liberado_analise";
+};
 
 export default function AdminPreImpressao() {
   const searchStr = useSearch();
@@ -81,9 +87,7 @@ export default function AdminPreImpressao() {
   const filtered = useMemo(() => {
     return activeOrders
       .filter((order) => {
-        const effectivePreProductionStatus = order.status === "em_producao"
-          ? "em_producao"
-          : (order.preProductionStatus || "liberado_analise");
+        const effectivePreProductionStatus = getEffectivePreProductionStatus(order);
         const isApprovedOrProducing = ["arte_final_aprovada", "em_producao"].includes(effectivePreProductionStatus);
         const matchesStatus = filterStatus === "todos"
           ? true
@@ -100,14 +104,15 @@ export default function AdminPreImpressao() {
   }, [activeOrders, filterStatus, search]);
 
   const preProductionOrdersByStatus = useMemo(() => ({
-    liberado_analise: activeOrders.filter((order) => order.status !== "em_producao" && (order.preProductionStatus || "liberado_analise") === "liberado_analise"),
-    arte_final_aprovada: activeOrders.filter((order) => order.status === "em_producao" || ["arte_final_aprovada", "em_producao"].includes(order.preProductionStatus || "")),
+    aguardando_liberacao_comercial: activeOrders.filter((order) => order.status !== "em_producao" && (order.preProductionStatus || "aguardando_liberacao_comercial") === "aguardando_liberacao_comercial"),
+    liberado_analise: activeOrders.filter((order) => getEffectivePreProductionStatus(order) === "liberado_analise"),
+    arte_final_aprovada: activeOrders.filter((order) => ["arte_final_aprovada", "em_producao"].includes(getEffectivePreProductionStatus(order))),
   }) as Record<string, any[]>, [activeOrders]);
 
   const prePressSummary = useMemo(() => ({
     active: activeOrders.length,
-    inAnalysis: activeOrders.filter((order) => order.status !== "em_producao" && (order.preProductionStatus || "liberado_analise") === "liberado_analise").length,
-    approved: activeOrders.filter((order) => order.status === "em_producao" || ["arte_final_aprovada", "em_producao"].includes(order.preProductionStatus || "")).length,
+    inAnalysis: activeOrders.filter((order) => getEffectivePreProductionStatus(order) === "liberado_analise").length,
+    approved: activeOrders.filter((order) => ["arte_final_aprovada", "em_producao"].includes(getEffectivePreProductionStatus(order))).length,
   }), [activeOrders]);
 
   const productionSummary = useMemo(() => {
@@ -158,7 +163,7 @@ export default function AdminPreImpressao() {
 
           <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Indicadores da pré-impressão">
             <PrePressMetric label="Pedidos ativos" value={prePressSummary.active} description="Ainda na linha de pré-impressão" icon={Layers} tone="pink" />
-            <PrePressMetric label="Aguardando Liberação" value={prePressSummary.inAnalysis} description="Aguardando liberação para revisão da arte" icon={CircleAlert} tone="slate" />
+            <PrePressMetric label="Liberado para Análise" value={prePressSummary.inAnalysis} description="Aguardando revisão da arte" icon={CircleAlert} tone="amber" />
             <PrePressMetric label="Arte aprovada" value={prePressSummary.approved} description="Aguardando sequência operacional" icon={CheckCircle2} tone="green" />
           </section>
 
@@ -198,7 +203,7 @@ export default function AdminPreImpressao() {
                 <div className="flex flex-col gap-2">
                   <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Etapa da arte</span>
                   <div className="flex flex-wrap items-center gap-2">
-                    {["todos", "liberado_analise", "arte_final_aprovada"].map((status) => (
+                    {["todos", "aguardando_liberacao_comercial", "liberado_analise", "arte_final_aprovada"].map((status) => (
                       <div key={status} className="flex items-center gap-1">
                         <button
                           type="button"
@@ -248,7 +253,7 @@ export default function AdminPreImpressao() {
           ) : (
             <section className="space-y-3" aria-label="Pedidos ativos de pré-impressão">
               {filtered.map((order: any) => {
-                const currentPreStatus = order.status === "em_producao" ? "em_producao" : (order.preProductionStatus || "liberado_analise");
+                const currentPreStatus = getEffectivePreProductionStatus(order);
                 const statusConfig = PRE_PRODUCTION_STATUS[currentPreStatus];
                 return (
                   <Card key={order.orderId ?? order.id} className="border-slate-200 bg-white transition-shadow hover:shadow-md">

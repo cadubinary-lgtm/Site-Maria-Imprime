@@ -33,6 +33,7 @@ export async function settleApprovedOnlinePayment(
       paymentStatus: "pago",
       paymentMethod: input.paymentMethod,
       ...(shouldEnterAnalysis ? { status: "analisando" } : {}),
+      ...(shouldEnterAnalysis ? { preProductionStatus: "liberado_analise" } : {}),
       updatedAt: new Date(),
     })
     .where(eq(orders.id, input.orderId));

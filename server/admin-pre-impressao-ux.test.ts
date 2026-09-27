@@ -20,11 +20,12 @@ describe("painel administrativo de pré-impressão", () => {
     expect(source).toContain('aria-label="Carregando pedidos da pré-impressão"');
   });
 
-  it("nomeia a fila de arte como Aguardando Liberação", () => {
-    expect(source).not.toContain("Aguardando Liberação Comercial");
+  it("distingue a fila comercial da fila liberada para análise", () => {
+    expect(source).toContain('aguardando_liberacao_comercial: { label: "Aguardando Liberação"');
+    expect(source).toContain('liberado_analise: { label: "Liberado para Análise"');
     expect(source).toContain('label: "Aguardando Liberação"');
     expect(source).not.toContain("awaitingRelease:");
-    expect(source).toContain('label="Aguardando Liberação"');
+    expect(source).toContain('label="Liberado para Análise"');
     expect(source).toContain('aria-label={`Ver detalhes do pedido ${order.orderNumber}`}');
     expect(source).toContain('aria-busy={deleteHistoryMutation.isPending}');
   });
@@ -37,9 +38,9 @@ describe("painel administrativo de pré-impressão", () => {
   });
 
   it("classifica pedidos em produção somente como Arte Final Aprovada", () => {
-    expect(source).toContain('const effectivePreProductionStatus = order.status === "em_producao"');
-    expect(source).toContain('order.status !== "em_producao" && (order.preProductionStatus || "liberado_analise") === "liberado_analise"');
-    expect(source).toContain('const currentPreStatus = order.status === "em_producao" ? "em_producao"');
+    expect(source).toContain('const getEffectivePreProductionStatus = (order: any) =>');
+    expect(source).toContain('order.status === "analisando" && order.preProductionStatus === "aguardando_liberacao_comercial"');
+    expect(source).toContain('const currentPreStatus = getEffectivePreProductionStatus(order);');
     expect(source).toContain('!["pronto_entrega", "pronto_retirada", "entregue", "cancelado"].includes(order.status)');
   });
 

@@ -106,8 +106,8 @@ const PRODUCTION_TAGS: Record<string, { label: string; className: string }> = {
 };
 
 const PRE_PRODUCTION_OPTIONS = [
-  { value: "aguardando_liberacao_comercial", label: "Aguardando Liberação Comercial", icon: Clock, color: PRE_PRODUCTION_STATUS_COLORS.aguardando_liberacao_comercial },
-  { value: "liberado_analise",              label: "Aguardando Liberação",           icon: Clock, color: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
+  { value: "aguardando_liberacao_comercial", label: "Aguardando Liberação", icon: Clock, color: PRE_PRODUCTION_STATUS_COLORS.aguardando_liberacao_comercial },
+  { value: "liberado_analise",              label: "Liberado para Análise",         icon: Clock, color: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
   { value: "ajustar_arte",                  label: "Ajustar Arte",                   icon: AlertCircle, color: PRE_PRODUCTION_STATUS_COLORS.ajustar_arte },
   { value: "aguardando_reenvio_arquivo",    label: "Aguardando Reenvio do Arquivo",  icon: Clock, color: PRE_PRODUCTION_STATUS_COLORS.aguardando_reenvio_arquivo },
   { value: "aguardando_aprovacao_cliente",  label: "Aguardando Aprovação do Cliente", icon: Clock, color: PRE_PRODUCTION_STATUS_COLORS.aguardando_aprovacao_cliente },
@@ -1617,7 +1617,7 @@ export function OrderDetailContent({
                   ? "aguardando_liberacao_comercial"
                   : (item.preProductionStatus ?? "liberado_analise");
                 const itemStatusConfig: Record<string, { label: string; cls: string }> = {
-                  liberado_analise: { label: "Aguardando Liberação", cls: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
+                  liberado_analise: { label: "Liberado para Análise", cls: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
                   aguardando_liberacao_comercial: { label: "Aguardando Liberação", cls: PRE_PRODUCTION_STATUS_COLORS.aguardando_liberacao_comercial },
                   ajustar_arte: { label: "Ajustar Arte", cls: PRE_PRODUCTION_STATUS_COLORS.ajustar_arte },
                   aguardando_reenvio_arquivo: { label: "Aguardando Reenvio", cls: PRE_PRODUCTION_STATUS_COLORS.aguardando_reenvio_arquivo },
