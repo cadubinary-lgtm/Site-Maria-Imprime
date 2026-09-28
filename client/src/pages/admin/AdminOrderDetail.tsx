@@ -1238,20 +1238,22 @@ function ProductionOrderFocusedView({
                     <div className="flex items-center gap-2"><Package className="h-4 w-4 text-slate-400" /><span className="font-semibold text-slate-900">{item.productName || item.name || "Item do pedido"}</span><span className="text-xs text-slate-500">Qtd: {item.quantity ?? 1}</span></div>
                     <Badge className={`border text-[10px] ${status.cls}`}>{status.label}</Badge>
                   </div>
-                  <div className="grid gap-3 p-3 lg:grid-cols-3">
-                    <div className="rounded-xl border border-slate-200 bg-white p-4">
-                      <p className="mb-3 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400"><Ruler className="h-3 w-3" /> Especificações</p>
-                      <OrderItemSpecs customDimensions={item.customDimensions} variationSnapshot={item.variationSnapshot} selectedAttributes={item.selectedAttributes} notes={item.notes} prazoName={item.prazoName} urgencyRate={item.urgencyRate} urgencyMultiplier={item.urgencyMultiplier} urgencyUnit={item.urgencyUnit} urgencySurcharge={item.urgencySurcharge} quantity={item.quantity} />
-                    </div>
-                    <div className="rounded-xl border border-slate-200 bg-white p-4">
-                      <p className="mb-3 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-pink-600"><FileImage className="h-3 w-3" /> Arquivo do Cliente</p>
-                      <ItemFileColumn artFileUrl={item.artFileUrl} onLightbox={setLightboxUrl} preProductionStatus={itemStatus} orderItemId={item.id} orderId={orderId} />
-                    </div>
-                    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-                      <ItemPreviewSection orderId={orderId} orderItemId={item.id} preProductionStatus={itemStatus} onLightbox={setLightboxUrl} orderStatus={order.status} onExternalFileChange={(file) => setPendingFile(item.id, file)} onExternalNotesChange={(notes) => setPendingNote(item.id, notes)} externalFile={pendingFiles.get(item.id) ?? null} />
-                      <div className="border-t border-slate-100 p-3">
-                        <ItemProductionSection orderId={orderId} orderItemId={item.id} preProductionStatus={itemStatus} orderStatus={order.status} totalItems={(order.items ?? []).length} pendingPreviewFile={pendingFiles.get(item.id) ?? null} pendingPreviewNotes={pendingNotes.get(item.id) ?? ""} onPreviewUploaded={() => { setPendingFile(item.id, null); setPendingNote(item.id, ""); }} onCollapseItem={() => undefined} />
+                  <div className="grid grid-cols-1 items-start gap-3 bg-gray-50/60 p-3 lg:grid-cols-3">
+                    <div className="space-y-3">
+                      <div className="min-h-[190px] rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                        <p className="mb-3 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400"><Ruler className="h-3 w-3" /> Especificações</p>
+                        <OrderItemSpecs customDimensions={item.customDimensions} variationSnapshot={item.variationSnapshot} selectedAttributes={item.selectedAttributes} notes={item.notes} prazoName={item.prazoName} urgencyRate={item.urgencyRate} urgencyMultiplier={item.urgencyMultiplier} urgencyUnit={item.urgencyUnit} urgencySurcharge={item.urgencySurcharge} quantity={item.quantity} />
                       </div>
+                      <div className="min-h-[235px] rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                        <p className="mb-3 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400"><FileImage className="h-3 w-3 text-blue-500" /> Arquivo do Cliente</p>
+                        <ItemFileColumn artFileUrl={item.artFileUrl} onLightbox={setLightboxUrl} preProductionStatus={itemStatus} orderItemId={item.id} orderId={orderId} />
+                      </div>
+                    </div>
+                    <div className="min-h-full overflow-hidden rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                      <ItemPreviewSection orderId={orderId} orderItemId={item.id} preProductionStatus={itemStatus} onLightbox={setLightboxUrl} orderStatus={order.status} onExternalFileChange={(file) => setPendingFile(item.id, file)} onExternalNotesChange={(notes) => setPendingNote(item.id, notes)} externalFile={pendingFiles.get(item.id) ?? null} />
+                    </div>
+                    <div className="min-h-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+                      <ItemProductionSection orderId={orderId} orderItemId={item.id} preProductionStatus={itemStatus} orderStatus={order.status} totalItems={(order.items ?? []).length} pendingPreviewFile={pendingFiles.get(item.id) ?? null} pendingPreviewNotes={pendingNotes.get(item.id) ?? ""} onPreviewUploaded={() => { setPendingFile(item.id, null); setPendingNote(item.id, ""); }} onCollapseItem={() => undefined} />
                     </div>
                   </div>
                 </div>

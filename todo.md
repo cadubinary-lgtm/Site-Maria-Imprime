@@ -9,3 +9,9 @@ A suíte completa `pnpm test` foi executada. Os testes focados desta alteração
 - [x] Aplicar modo aos links de Pré-Impressão, Status, Dashboard e Kanban
 - [x] Preservar visão completa comercial/admin
 - [x] Criar regressão, validar TypeScript e build; checkpoint pendente
+
+
+## Correção — Ordem dos painéis operacionais
+- [x] Restaurar Especificações e Arquivo do Cliente na coluna esquerda
+- [x] Manter Prévia da Arte no centro e Pré-Impressão à direita
+- [x] Validar regressão, TypeScript, build e diff

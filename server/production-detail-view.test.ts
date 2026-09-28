@@ -13,6 +13,18 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
     expect(source).toContain("Resumo financeiro");
   });
 
+  it("preserva a ordem visual original dos painéis operacionais", () => {
+    const source = read("client/src/pages/admin/AdminOrderDetail.tsx");
+    const specs = source.indexOf("Especificações</p>");
+    const clientFile = source.indexOf("Arquivo do Cliente</p>");
+    const preview = source.indexOf("<ItemPreviewSection");
+    const prepress = source.indexOf("<ItemProductionSection");
+    expect(specs).toBeGreaterThan(-1);
+    expect(clientFile).toBeGreaterThan(specs);
+    expect(preview).toBeGreaterThan(clientFile);
+    expect(prepress).toBeGreaterThan(preview);
+  });
+
   it("marca os acessos da linha de produção com view=production", () => {
     for (const path of [
       "client/src/pages/admin/AdminPreImpressao.tsx",
