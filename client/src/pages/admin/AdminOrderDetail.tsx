@@ -406,6 +406,7 @@ function ArtPreviewColumn({
   const fileRef = useRef<HTMLInputElement>(null);
   const dropZoneRef = useRef<HTMLDivElement>(null);
   const [pendingLightbox, setPendingLightbox] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
 
   const deletePreviewMutation = trpc.checkout.deleteArtPreview.useMutation({
     onSuccess: () => { onRefresh(); toast.success("Prévia removida"); },
@@ -416,6 +417,20 @@ function ArtPreviewColumn({
     const file = e.target.files?.[0] ?? null;
     onPendingFileChange(file);
     if (fileRef.current) fileRef.current.value = "";
+  };
+
+  const acceptDroppedFile = (file: File | null) => {
+    if (!file || !file.type.startsWith("image/")) {
+      toast.error("Selecione uma imagem JPG, PNG, WEBP ou GIF.");
+      return;
+    }
+    onPendingFileChange(file);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    acceptDroppedFile(e.dataTransfer.files?.[0] ?? null);
   };
 
   const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
@@ -440,20 +455,33 @@ function ArtPreviewColumn({
       {/* Upload — seleção local ou Ctrl+V; envio acontece via "Enviar para o Cliente" */}
       <div
         ref={dropZoneRef}
-        className="bg-orange-50 rounded-lg border border-orange-200 p-2.5 space-y-2 focus-within:ring-2 focus-within:ring-orange-400 focus-within:ring-offset-1"
+        className={`rounded-lg border p-2 transition-colors focus-within:ring-2 focus-within:ring-orange-400 focus-within:ring-offset-1 ${isDragging ? "border-pink-400 bg-pink-50" : "border-orange-200 bg-orange-50"}`}
         onPaste={handlePaste}
+        onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={handleDrop}
         tabIndex={0}
-        title="Cole uma imagem aqui com Ctrl+V ou clique em Selecionar"
+        title="Arraste uma imagem, clique em Anexar ou cole com Ctrl+V"
       >
-        <p className="text-[10px] font-semibold text-orange-800 uppercase tracking-wide">Enviar prévia</p>
-        <Textarea
-          placeholder="Clique aqui e cole o print (Ctrl + V)"
-          value={pendingNotes}
-          onChange={(e) => onPendingNotesChange(e.target.value)}
-          rows={2}
-          className="bg-white text-xs py-1.5 w-full resize-none"
-        />
         <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={handleFileSelect} aria-label="Selecionar prévia da arte" />
+        {!pendingFile && (
+          <div className="flex items-center gap-2">
+            <Button type="button" size="sm" className="h-7 shrink-0 gap-1 bg-pink-600 px-2.5 text-xs hover:bg-pink-700" onClick={() => fileRef.current?.click()}>
+              <Upload className="h-3 w-3" aria-hidden="true" /> Anexar
+            </Button>
+            <div className="min-w-0 flex-1">
+              <Textarea
+                placeholder="Arraste, solte ou cole uma imagem (Ctrl + V)"
+                value={pendingNotes}
+                onChange={(e) => onPendingNotesChange(e.target.value)}
+                rows={1}
+                className="h-7 min-h-7 resize-none bg-white py-1 text-[11px]"
+                aria-label="Observação da prévia e área para Ctrl V"
+              />
+              <p className="mt-0.5 truncate text-[9px] text-gray-400">JPG/PNG · até 10MB · arraste a imagem para cá</p>
+            </div>
+          </div>
+        )}
         
         {pendingFile && (
           <div className="space-y-2">
@@ -475,16 +503,6 @@ function ArtPreviewColumn({
           </div>
         )}
         
-        {!pendingFile && (
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <Button type="button" size="sm" className="h-7 text-xs bg-pink-600 hover:bg-pink-700 gap-1 px-2.5"
-              onClick={() => fileRef.current?.click()}>
-              <Upload className="w-3 h-3" aria-hidden="true" />
-              Selecionar
-            </Button>
-            <p className="text-[10px] text-gray-400">JPG/PNG · 10MB · ou <kbd className="bg-pink-50 border border-pink-200 rounded px-0.5 font-mono text-[9px]">Ctrl+V</kbd></p>
-          </div>
-        )}
         {pendingFile && (
           <p className="text-[10px] text-orange-600 font-medium">
             {selectedStatus === "arte_final_aprovada"

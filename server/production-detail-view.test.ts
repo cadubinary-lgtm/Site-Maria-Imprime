@@ -44,4 +44,13 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
     expect(source).toContain("event.stopPropagation();");
     expect(source).not.toContain("text-blue-600\" />");
   });
+
+  it("mantém o envio compacto com seleção, arrastar e soltar e Ctrl V", () => {
+    const source = read("client/src/pages/admin/AdminOrderDetail.tsx");
+    expect(source).toContain("onDragOver");
+    expect(source).toContain("onDrop={handleDrop}");
+    expect(source).toContain("onPaste={handlePaste}");
+    expect(source).toContain("Arraste, solte ou cole uma imagem (Ctrl + V)");
+    expect(source).toContain("aria-label=\"Selecionar prévia da arte\"");
+  });
 });

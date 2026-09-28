@@ -22,3 +22,9 @@ A suíte completa `pnpm test` foi executada. Os testes focados desta alteração
 - [x] Tornar a miniatura inteira clicável
 - [x] Remover olho azul e preservar lixeira
 - [x] Validar teste, TypeScript, build e checkpoint
+
+
+## Otimização — Envio de Prévia
+- [x] Compactar a zona rosa de envio
+- [x] Preservar seleção, Drag & Drop e Ctrl + V
+- [x] Validar teste, TypeScript, build e checkpoint
