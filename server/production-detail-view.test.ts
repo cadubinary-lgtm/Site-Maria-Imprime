@@ -35,4 +35,13 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
       expect(read(path), path).toContain("view=production");
     }
   });
+
+  it("mantém versão e status na mesma linha e abre a miniatura por clique", () => {
+    const source = read("client/src/pages/admin/AdminOrderDetail.tsx");
+    expect(source).toContain("flex items-center gap-1.5 whitespace-nowrap overflow-x-auto");
+    expect(source).toContain("aria-label={`Abrir prévia da arte versão");
+    expect(source).toContain("onClick={() => onLightbox(p.imageUrl)}");
+    expect(source).toContain("event.stopPropagation();");
+    expect(source).not.toContain("text-blue-600\" />");
+  });
 });

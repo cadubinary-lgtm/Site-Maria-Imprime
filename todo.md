@@ -15,3 +15,10 @@ A suíte completa `pnpm test` foi executada. Os testes focados desta alteração
 - [x] Restaurar Especificações e Arquivo do Cliente na coluna esquerda
 - [x] Manter Prévia da Arte no centro e Pré-Impressão à direita
 - [x] Validar regressão, TypeScript, build e diff
+
+
+## Correção — Prévia da Arte
+- [x] Alinhar versão e status na mesma linha
+- [x] Tornar a miniatura inteira clicável
+- [x] Remover olho azul e preservar lixeira
+- [x] Validar teste, TypeScript, build e checkpoint

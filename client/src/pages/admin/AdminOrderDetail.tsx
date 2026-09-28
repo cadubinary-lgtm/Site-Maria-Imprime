@@ -508,20 +508,28 @@ function ArtPreviewColumn({
             const previewStatus = getArtPreviewStatus(p.status);
             return (
               <div key={p.id} className="min-w-0 space-y-1.5 w-full">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">
+                <div className="flex items-center gap-1.5 whitespace-nowrap overflow-x-auto">
+                  <p className="shrink-0 text-[10px] font-semibold text-gray-500 uppercase tracking-wide">
                     Versão {previews.length - index}
                   </p>
-                  <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${previewStatus.className}`}>
+                  <span className={`shrink-0 rounded border px-1.5 py-0.5 text-[9px] font-semibold ${previewStatus.className}`}>
                     {previewStatus.label}
                   </span>
                 </div>
-                <div className="relative group cursor-pointer rounded-lg overflow-hidden border border-gray-200 bg-gray-50 w-full aspect-[4/3]">
+                <div
+                  className="relative group cursor-pointer rounded-lg overflow-hidden border border-gray-200 bg-gray-50 w-full aspect-[4/3]"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Abrir prévia da arte versão ${previews.length - index}`}
+                  onClick={() => onLightbox(p.imageUrl)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") onLightbox(p.imageUrl);
+                  }}
+                >
                   <img
                     src={p.imageUrl}
                     alt={`Prévia da arte — versão ${previews.length - index}`}
                     className="w-full h-full object-cover transition-transform group-hover:scale-105"
-                    onClick={() => onLightbox(p.imageUrl)}
                   />
                   <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
                     <Eye className="w-5 h-5 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow" />
@@ -529,17 +537,12 @@ function ArtPreviewColumn({
                   <div className="absolute bottom-1.5 right-1.5 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                     <button
                       type="button"
-                      aria-label={`Ver prévia da arte versão ${previews.length - index}`}
-                      className="w-7 h-7 bg-white rounded-full shadow flex items-center justify-center"
-                      onClick={() => onLightbox(p.imageUrl)}
-                    >
-                      <Eye className="w-3.5 h-3.5 text-blue-600" />
-                    </button>
-                    <button
-                      type="button"
                       aria-label={`Excluir prévia da arte versão ${previews.length - index}`}
                       className="w-7 h-7 bg-white rounded-full shadow flex items-center justify-center"
-                      onClick={() => deletePreviewMutation.mutate({ previewId: p.id })}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        deletePreviewMutation.mutate({ previewId: p.id });
+                      }}
                     >
                       <Trash2 className="w-3.5 h-3.5 text-red-500" />
                     </button>
