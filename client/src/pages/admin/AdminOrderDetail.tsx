@@ -522,13 +522,13 @@ function ArtPreviewColumn({
         </div>
       ) : (
         <div className="grid grid-cols-3 gap-2">
-          {previews.map((p: any, index: number) => {
+          {[...previews].reverse().map((p: any, index: number) => {
             const previewStatus = getArtPreviewStatus(p.status);
             return (
               <div key={p.id} className="min-w-0 space-y-1.5 w-full">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <p className="shrink-0 text-[10px] font-semibold text-gray-500 uppercase tracking-wide">
-                    Versão {previews.length - index}
+                    Versão {index + 1}
                   </p>
                   <span className={`shrink-0 rounded border px-1.5 py-0.5 text-[9px] font-semibold ${previewStatus.className}`}>
                     {previewStatus.label}
@@ -538,7 +538,7 @@ function ArtPreviewColumn({
                   className="relative group cursor-pointer rounded-lg overflow-hidden border border-gray-200 bg-gray-50 w-full aspect-[4/3]"
                   role="button"
                   tabIndex={0}
-                  aria-label={`Abrir prévia da arte versão ${previews.length - index}`}
+                  aria-label={`Abrir prévia da arte versão ${index + 1}`}
                   onClick={() => onLightbox(p.imageUrl)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter" || event.key === " ") onLightbox(p.imageUrl);
@@ -546,7 +546,7 @@ function ArtPreviewColumn({
                 >
                   <img
                     src={p.imageUrl}
-                    alt={`Prévia da arte — versão ${previews.length - index}`}
+                    alt={`Prévia da arte — versão ${index + 1}`}
                     className="w-full h-full object-cover transition-transform group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
@@ -555,7 +555,7 @@ function ArtPreviewColumn({
                   <div className="absolute bottom-1.5 right-1.5 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                     <button
                       type="button"
-                      aria-label={`Excluir prévia da arte versão ${previews.length - index}`}
+                      aria-label={`Excluir prévia da arte versão ${index + 1}`}
                       className="w-7 h-7 bg-white rounded-full shadow flex items-center justify-center"
                       onClick={(event) => {
                         event.stopPropagation();
@@ -796,7 +796,7 @@ function PreImpressaoColumn({
   };
 
   return (
-    <div className="border-t border-gray-100 pt-3 space-y-2">
+    <div className="flex flex-col border-t border-gray-100 pt-3 space-y-2">
       <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide flex items-center gap-1">
         <Layers className="w-3 h-3 text-pink-600" aria-hidden="true" /> Pré-Impressão
       </p>
@@ -830,7 +830,7 @@ function PreImpressaoColumn({
       </div>
 
       {/* Ações de Correção — ocultas quando arte está aprovada ou pedido bloqueado comercialmente */}
-      {isCommercialLocked ? null : <div className="bg-blue-50 rounded-lg border border-blue-200 p-2.5 space-y-2 mt-2">
+      {isCommercialLocked ? null : <div className="order-2 bg-blue-50 rounded-lg border border-blue-200 p-2.5 space-y-2 mt-2">
         <p className="text-[10px] font-semibold text-blue-800 uppercase tracking-wide">Ação de Correção</p>
         <div className="space-y-1.5">
           <label className="flex items-start gap-2 cursor-pointer">
@@ -944,7 +944,7 @@ function PreImpressaoColumn({
 
       {/* ── Bloco fixo: Arte Final Aprovada + Produzir ── */}
       {!isCommercialLocked && (
-        <div className="space-y-2 pt-2 border-t border-gray-100 mt-2">
+        <div className="order-1 space-y-2 pt-2 border-t border-gray-100 mt-2">
         <div className="flex items-center justify-between gap-2">
           <label className="flex items-center gap-2 cursor-pointer select-none">
             <input

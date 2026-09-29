@@ -38,6 +38,8 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
 
   it("mantém versão e status na mesma linha e abre a miniatura por clique", () => {
     const source = read("client/src/pages/admin/AdminOrderDetail.tsx");
+    expect(source).toContain("[...previews].reverse().map");
+    expect(source).toContain("Versão {index + 1}");
     expect(source).toContain("flex flex-wrap items-center gap-1.5");
     expect(source).not.toContain("whitespace-nowrap overflow-x-auto");
     expect(source).toContain("aria-label={`Abrir prévia da arte versão");
@@ -54,6 +56,18 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
     expect(component).toContain("Enviou exigência pelo WhatsApp");
     expect(router).toContain("details: details2");
     expect(router).toContain("logOrderItemCommunication: adminAnyProcedure");
+  });
+
+  it("mantém aprovação final acima da ação de correção", () => {
+    const source = read("client/src/pages/admin/AdminOrderDetail.tsx");
+    const approval = source.indexOf("order-1 space-y-2 pt-2 border-t border-gray-100");
+    const correction = source.indexOf("order-2 bg-blue-50 rounded-lg border border-blue-200");
+    expect(approval).toBeGreaterThan(-1);
+    expect(correction).toBeGreaterThan(-1);
+    expect(source).toContain("flex flex-col border-t border-gray-100 pt-3 space-y-2");
+    expect(approval).not.toBe(correction);
+    expect(source).toContain("Arte Final Aprovada");
+    expect(source).toContain('"▶ Produzir"');
   });
 
   it("mantém o envio compacto com seleção, arrastar e soltar e Ctrl V", () => {
