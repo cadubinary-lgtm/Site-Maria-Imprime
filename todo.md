@@ -28,3 +28,10 @@ A suíte completa `pnpm test` foi executada. Os testes focados desta alteração
 - [x] Compactar a zona rosa de envio
 - [x] Preservar seleção, Drag & Drop e Ctrl + V
 - [x] Validar teste, TypeScript, build e checkpoint
+
+
+## Correção — Status fixo e histórico de exigências
+- [x] Remover rolagem horizontal da linha de versão/status
+- [x] Registrar exigências escritas e de modelos no histórico
+- [x] Exibir exigências no histórico da Pré-Impressão
+- [x] Validar teste, TypeScript, build e checkpoint pendente

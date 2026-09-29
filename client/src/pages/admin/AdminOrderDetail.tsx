@@ -526,7 +526,7 @@ function ArtPreviewColumn({
             const previewStatus = getArtPreviewStatus(p.status);
             return (
               <div key={p.id} className="min-w-0 space-y-1.5 w-full">
-                <div className="flex items-center gap-1.5 whitespace-nowrap overflow-x-auto">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <p className="shrink-0 text-[10px] font-semibold text-gray-500 uppercase tracking-wide">
                     Versão {previews.length - index}
                   </p>
@@ -727,6 +727,8 @@ function PreImpressaoColumn({
     onError: () => toast.error("Erro ao enviar para o cliente"),
   });
 
+  const logCommunicationMutation = trpc.checkout.logOrderItemCommunication.useMutation();
+
   const saveArtPreviewMutation = trpc.checkout.saveArtPreview.useMutation();
 
   const current = PRE_PRODUCTION_OPTIONS.find(o => o.value === selected);
@@ -750,10 +752,26 @@ function PreImpressaoColumn({
     }
   };
 
-  const handleWhatsAppContact = () => {
+  const handleWhatsAppContact = async () => {
     if (!whatsappMessage.trim()) {
       toast.error("Digite uma mensagem antes de enviar pelo WhatsApp.");
       return;
+    }
+    const selectedTemplate = selectedWhatsAppTemplate !== ""
+      ? whatsappTemplates[Number(selectedWhatsAppTemplate)]?.name
+      : undefined;
+    try {
+      await logCommunicationMutation.mutateAsync({
+        orderId,
+        orderItemId,
+        details: whatsappMessage.trim(),
+        action: selectedTemplate
+          ? `Enviou exigência pelo WhatsApp usando o modelo "${selectedTemplate}"`
+          : "Enviou exigência pelo WhatsApp",
+      });
+      await utils.checkout.getOrderItemLogs.invalidate({ orderItemId });
+    } catch {
+      toast.error("Não foi possível registrar a exigência no histórico.");
     }
     window.open(`https://wa.me/?text=${encodeURIComponent(whatsappMessage.trim())}`, "_blank", "noopener,noreferrer");
     toast.success("Mensagem de WhatsApp preparada para o pedido.");
@@ -1086,11 +1104,16 @@ function PreImpressaoColumn({
               return (
                 <div key={log.id} className="flex items-start gap-1.5 text-[10px] text-gray-600">
                   <span className="mt-0.5 w-1.5 h-1.5 rounded-full bg-orange-400 flex-shrink-0" />
-                  <span>
+                  <div>
                     <span className="font-medium text-gray-400">[{dateStr} - {timeStr}]</span>{" "}
                     <span className="font-semibold text-gray-700">{log.operatorName ?? "Operador"}</span>{" "}
                     <span className="text-gray-600">{log.action}</span>
-                  </span>
+                    {log.details && (
+                      <p className="mt-1 whitespace-pre-wrap rounded border border-gray-100 bg-gray-50 px-2 py-1 text-[10px] leading-relaxed text-gray-600">
+                        {log.details}
+                      </p>
+                    )}
+                  </div>
                 </div>
               );
             })}

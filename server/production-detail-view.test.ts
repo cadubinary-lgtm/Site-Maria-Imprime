@@ -38,11 +38,22 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
 
   it("mantém versão e status na mesma linha e abre a miniatura por clique", () => {
     const source = read("client/src/pages/admin/AdminOrderDetail.tsx");
-    expect(source).toContain("flex items-center gap-1.5 whitespace-nowrap overflow-x-auto");
+    expect(source).toContain("flex flex-wrap items-center gap-1.5");
+    expect(source).not.toContain("whitespace-nowrap overflow-x-auto");
     expect(source).toContain("aria-label={`Abrir prévia da arte versão");
     expect(source).toContain("onClick={() => onLightbox(p.imageUrl)}");
     expect(source).toContain("event.stopPropagation();");
     expect(source).not.toContain("text-blue-600\" />");
+  });
+
+  it("exibe e persiste as exigências completas no histórico", () => {
+    const component = read("client/src/pages/admin/AdminOrderDetail.tsx");
+    const router = read("server/routers.ts");
+    expect(component).toContain("log.details");
+    expect(component).toContain("logOrderItemCommunication");
+    expect(component).toContain("Enviou exigência pelo WhatsApp");
+    expect(router).toContain("details: details2");
+    expect(router).toContain("logOrderItemCommunication: adminAnyProcedure");
   });
 
   it("mantém o envio compacto com seleção, arrastar e soltar e Ctrl V", () => {

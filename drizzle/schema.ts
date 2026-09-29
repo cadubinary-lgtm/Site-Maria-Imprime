@@ -2003,6 +2003,7 @@ export const orderItemLogs = mysqlTable("orderItemLogs", {
   orderItemId: int("orderItemId").notNull(),
   orderId: int("orderId").notNull(),
   action: varchar("action", { length: 200 }).notNull(), // ex: "Enviou prova para aprovação", "Exigiu reenvio de arte", "Iniciou produção"
+  details: text("details"), // texto completo da exigência/mensagem enviada ao cliente
   operatorName: varchar("operatorName", { length: 150 }),
   createdAt: bigint("createdAt", { mode: "number" }).notNull(),
 });

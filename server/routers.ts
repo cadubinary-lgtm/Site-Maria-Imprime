@@ -2056,6 +2056,29 @@ export const appRouter = router({
         return logs;
       }),
 
+    // ── Histórico de comunicações e exigências enviadas pelo operador ─────────────
+    logOrderItemCommunication: adminAnyProcedure
+      .input(z.object({
+        orderId: z.number(),
+        orderItemId: z.number(),
+        details: z.string().min(1),
+        action: z.string().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
+        const { orderItemLogs: orderItemLogsT } = await import("../drizzle/schema.js");
+        await db.insert(orderItemLogsT).values({
+          orderId: input.orderId,
+          orderItemId: input.orderItemId,
+          action: input.action?.trim() || "Enviou exigência ao cliente",
+          details: input.details.trim(),
+          operatorName: (ctx as any).adminUser?.name ?? "Operador",
+          createdAt: Date.now(),
+        } as any);
+        return { success: true };
+      }),
+
     // ── Registrar log de download de arte pelo operador ────────────────────────────────────────────────────────────────────────
     logArtDownload: adminAnyProcedure
       .input(z.object({ orderItemId: z.number(), orderId: z.number() }))
@@ -2212,11 +2235,16 @@ export const appRouter = router({
           const actionLabel2 = input.requireClientResend
             ? "Exigiu reenvio de arte"
             : (input.sendProofForApproval ? "Enviou prova para aprovação" : "Atualizou ação de correção");
+          const details2 = [
+            input.operatorNote?.trim() ? `Mensagem ao cliente:\n${input.operatorNote.trim()}` : null,
+            input.termText?.trim() ? `Termo de responsabilidade:\n${input.termText.trim()}` : null,
+          ].filter(Boolean).join("\n\n") || null;
           if (item?.orderId) {
             await db.insert(orderItemLogsT2).values({
               orderItemId: input.orderItemId,
               orderId: item.orderId,
               action: actionLabel2,
+              details: details2,
               operatorName: operatorName2,
               createdAt: Date.now(),
             } as any);
