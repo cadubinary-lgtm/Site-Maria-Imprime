@@ -1,7 +1,8 @@
 
 
-## Ajuste — Ordem das versões e aprovação final
-- [x] Exibir as versões da Prévia da Arte em ordem crescente, começando pela versão 1
-- [x] Colocar Arte Final Aprovada e Produzir acima de Ação de Correção
-- [x] Preservar uploads, status, aprovação e produção
-- [x] Validar regressão, TypeScript, build e checkpoint pendente
+## Ajuste — Ordem dos campos da Pré-Impressão conforme referência
+- [x] Organizar status e seletor no topo
+- [x] Exibir Arte Final Aprovada e Produzir antes de Ação de Correção
+- [x] Posicionar mensagem, modelos e WhatsApp após a ação de correção
+- [x] Manter Histórico por último
+- [x] Validar regressão, TypeScript e build; checkpoint pendente

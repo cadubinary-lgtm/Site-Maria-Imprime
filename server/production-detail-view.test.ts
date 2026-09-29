@@ -62,10 +62,18 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
     const source = read("client/src/pages/admin/AdminOrderDetail.tsx");
     const approval = source.indexOf("order-1 space-y-2 pt-2 border-t border-gray-100");
     const correction = source.indexOf("order-2 bg-blue-50 rounded-lg border border-blue-200");
+    const communication = source.indexOf("order-3 space-y-2 mt-2");
+    const history = source.indexOf("order-5 mt-3 pt-3 border-t border-gray-100");
     expect(approval).toBeGreaterThan(-1);
     expect(correction).toBeGreaterThan(-1);
+    expect(communication).toBeGreaterThan(-1);
+    expect(history).toBeGreaterThan(-1);
     expect(source).toContain("flex flex-col border-t border-gray-100 pt-3 space-y-2");
     expect(approval).not.toBe(correction);
+    expect(source).toContain('className="order-1 space-y-2 pt-2 border-t border-gray-100 mt-2"');
+    expect(source).toContain('className="order-2 bg-blue-50 rounded-lg border border-blue-200 p-2.5 space-y-2 mt-2"');
+    expect(source).toContain('onClick={handleWhatsAppContact}');
+    expect(source).toContain('className="order-5 mt-3 pt-3 border-t border-gray-100"');
     expect(source).toContain("Arte Final Aprovada");
     expect(source).toContain('"▶ Produzir"');
   });

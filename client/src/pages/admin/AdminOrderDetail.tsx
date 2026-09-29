@@ -942,6 +942,47 @@ function PreImpressaoColumn({
         </Button>
       </div>}
 
+      {/* Comunicação com o cliente: permanece após a ação de correção */}
+      {!isCommercialLocked && (
+        <div className="order-3 space-y-2 mt-2">
+          <textarea
+            ref={whatsappMessageRef}
+            value={whatsappMessage}
+            onChange={(event) => setWhatsappMessage(event.target.value)}
+            rows={3}
+            placeholder="Digite a mensagem para o cliente..."
+            className="w-full min-h-[72px] resize-none overflow-hidden rounded border border-green-200 bg-green-50/40 p-2 text-xs text-gray-700 focus:outline-none focus:ring-1 focus:ring-green-400"
+          />
+          <div className="flex gap-2">
+            <select
+              value={selectedWhatsAppTemplate}
+              className="min-w-0 flex-1 rounded border border-green-200 bg-white px-2 text-xs text-gray-700"
+              onChange={(event) => {
+                setSelectedWhatsAppTemplate(event.target.value);
+                const model = whatsappTemplates[Number(event.target.value)];
+                if (model) setWhatsappMessage(model.message);
+              }}
+            >
+              <option value="">Usar modelo salvo...</option>
+              {whatsappTemplates.map((model, index) => <option key={`${model.name}-${index}`} value={index}>{model.name}</option>)}
+            </select>
+            <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-red-600 border-red-200 hover:bg-red-50" disabled={selectedWhatsAppTemplate === ""} onClick={() => setTemplateToDelete(Number(selectedWhatsAppTemplate))} aria-label="Excluir modelo selecionado">
+              <Trash2 className="w-3 h-3" />
+            </Button>
+            <Button type="button" size="sm" variant="outline" className="h-7 border-green-200 text-green-700" onClick={saveWhatsAppTemplate}>Salvar modelo</Button>
+          </div>
+          <Button size="sm" variant="outline" className="w-full h-7 border-green-200 text-green-700 hover:bg-green-50" onClick={handleWhatsAppContact}>
+            Enviar pelo WhatsApp
+          </Button>
+          {selectedPreviewUrl && (
+            <div className="flex items-center gap-2 rounded border border-green-100 bg-green-50/30 p-2">
+              <img src={selectedPreviewUrl} alt="Prévia selecionada" className="h-12 w-12 rounded object-cover border border-green-200" />
+              <span className="text-[10px] text-green-700">Prévia selecionada para conferência antes do contato.</span>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* ── Bloco fixo: Arte Final Aprovada + Produzir ── */}
       {!isCommercialLocked && (
         <div className="order-1 space-y-2 pt-2 border-t border-gray-100 mt-2">
@@ -977,41 +1018,6 @@ function PreImpressaoColumn({
             {productionMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : "▶ Produzir"}
           </Button>
         </div>
-        <Button size="sm" variant="outline" className="w-full h-7 mt-2 border-green-200 text-green-700 hover:bg-green-50" onClick={handleWhatsAppContact}>
-          Enviar pelo WhatsApp
-        </Button>
-        <textarea
-          ref={whatsappMessageRef}
-          value={whatsappMessage}
-          onChange={(event) => setWhatsappMessage(event.target.value)}
-          rows={3}
-          placeholder="Digite a mensagem para o cliente..."
-          className="w-full min-h-[72px] resize-none overflow-hidden rounded border border-green-200 bg-green-50/40 p-2 text-xs text-gray-700 focus:outline-none focus:ring-1 focus:ring-green-400"
-        />
-        <div className="flex gap-2">
-          <select
-            value={selectedWhatsAppTemplate}
-            className="min-w-0 flex-1 rounded border border-green-200 bg-white px-2 text-xs text-gray-700"
-            onChange={(event) => {
-              setSelectedWhatsAppTemplate(event.target.value);
-              const model = whatsappTemplates[Number(event.target.value)];
-              if (model) setWhatsappMessage(model.message);
-            }}
-          >
-            <option value="">Usar modelo salvo...</option>
-            {whatsappTemplates.map((model, index) => <option key={`${model.name}-${index}`} value={index}>{model.name}</option>)}
-          </select>
-          <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-red-600 border-red-200 hover:bg-red-50" disabled={selectedWhatsAppTemplate === ""} onClick={() => setTemplateToDelete(Number(selectedWhatsAppTemplate))} aria-label="Excluir modelo selecionado">
-            <Trash2 className="w-3 h-3" />
-          </Button>
-          <Button type="button" size="sm" variant="outline" className="h-7 border-green-200 text-green-700" onClick={saveWhatsAppTemplate}>Salvar modelo</Button>
-        </div>
-        {selectedPreviewUrl && (
-          <div className="flex items-center gap-2 rounded border border-green-100 bg-green-50/30 p-2">
-            <img src={selectedPreviewUrl} alt="Prévia selecionada" className="h-12 w-12 rounded object-cover border border-green-200" />
-            <span className="text-[10px] text-green-700">Prévia selecionada para conferência antes do contato.</span>
-          </div>
-        )}
         </div>
       )}
       <AlertDialog open={templateToDelete !== null} onOpenChange={(open) => { if (!open) setTemplateToDelete(null); }}>
@@ -1028,7 +1034,7 @@ function PreImpressaoColumn({
       </AlertDialog>
       {/* Nota visual para pedidos multi-item: o botão Produzir marca apenas este item */}
       {!isCommercialLocked && (totalItems ?? 1) > 1 && arteFinalAprovada && (
-        <p className="text-[10px] text-green-700 italic mt-1">
+        <p className="order-4 text-[10px] text-green-700 italic mt-1">
           ✅ Item aprovado. Use o botão "Enviar para Produção" abaixo para liberar todos os itens.
         </p>
       )}
@@ -1092,7 +1098,7 @@ function PreImpressaoColumn({
 
       {/* Linha do tempo de logs do item */}
       {itemLogs.length > 0 && (
-        <div className="mt-3 pt-3 border-t border-gray-100">
+        <div className="order-5 mt-3 pt-3 border-t border-gray-100">
           <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2 flex items-center gap-1">
             <Clock className="w-3 h-3" /> Histórico
           </p>
