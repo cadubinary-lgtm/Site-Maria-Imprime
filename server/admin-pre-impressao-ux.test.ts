@@ -22,11 +22,11 @@ describe("painel administrativo de pré-impressão", () => {
 
   it("distingue a fila comercial da fila liberada para análise", () => {
     expect(source).toContain('aguardando_liberacao_comercial: { label: "Aguardando Liberação"');
-    expect(source).toContain('liberado_analise: { label: "Liberado para Análise"');
+    expect(source).toContain('liberado_analise: { label: "Analisando"');
     expect(source).toContain('label: "Aguardando Liberação"');
     expect(source).not.toContain("awaitingRelease:");
-    expect(source).toContain('label="Liberado para Análise"');
-    expect(source).toContain('aria-label={`Ver detalhes do pedido ${order.orderNumber}`}');
+    expect(source).toContain('label: "Analisando"');
+    expect(source).toContain('aria-label={`Ver detalhes operacionais do pedido ${order.orderNumber}`}');
     expect(source).toContain('aria-busy={deleteHistoryMutation.isPending}');
   });
 

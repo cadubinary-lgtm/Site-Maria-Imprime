@@ -72,7 +72,8 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
     expect(approval).not.toBe(correction);
     expect(source).toContain('className="order-1 space-y-2 pt-2 border-t border-gray-100 mt-2"');
     expect(source).toContain('className="order-2 bg-blue-50 rounded-lg border border-blue-200 p-2.5 space-y-2 mt-2"');
-    expect(source).toContain('onClick={handleWhatsAppContact}');
+    expect(source).toContain('await handleWhatsAppContact();');
+    expect(source).not.toContain('Enviar pelo WhatsApp');
     expect(source).toContain('className="order-5 mt-3 pt-3 border-t border-gray-100"');
     expect(source).toContain("Arte Final Aprovada");
     expect(source).toContain('"▶ Produzir"');
@@ -85,5 +86,17 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
     expect(source).toContain("onPaste={handlePaste}");
     expect(source).toContain("Arraste, solte ou cole uma imagem (Ctrl + V)");
     expect(source).toContain("aria-label=\"Selecionar prévia da arte\"");
+  });
+
+  it("mantém a nomenclatura operacional, motivos rápidos e mensagem dinâmica", () => {
+    const source = read("client/src/pages/admin/AdminOrderDetail.tsx");
+    expect(source).toContain('label: "Analisando"');
+    expect(source).toContain('label: "Ajuste Interno (Designer)"');
+    expect(source).toContain('label: "Aguardando Reenvio do Cliente"');
+    expect(source).toContain("Motivo do ajuste (atalhos rápidos):");
+    expect(source).toContain("Texto incorreto");
+    expect(source).toContain("Imagem com baixa resolução");
+    expect(source).toContain("Mensagem para o cliente");
+    expect(source).toContain("await handleWhatsAppContact();");
   });
 });

@@ -16,7 +16,7 @@ import { isNewOrderStatus } from "@/lib/newOrderStatus";
 
 const PRE_PRODUCTION_STATUS: Record<string, { label: string; color: string }> = {
   aguardando_liberacao_comercial: { label: "Aguardando Liberação", color: PRE_PRODUCTION_STATUS_COLORS.aguardando_liberacao_comercial },
-  liberado_analise: { label: "Liberado para Análise", color: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
+  liberado_analise: { label: "Analisando", color: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
   arte_final_aprovada: { label: "Arte Final Aprovada", color: PRE_PRODUCTION_STATUS_COLORS.arte_final_aprovada },
   em_producao: { label: "Arte Final Aprovada", color: PRE_PRODUCTION_STATUS_COLORS.arte_final_aprovada },
 };

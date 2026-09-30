@@ -10,7 +10,7 @@ describe("badges da linha de produção", () => {
   it("mostra contagens específicas nos subitens de Pré-Impressão", () => {
     expect(source).toContain("trpc.admin.getPrepressMenuIndicators.useQuery");
     expect(source).toContain('label: "Aguardando Liberação", href: "/admin/pre-impressao?status=aguardando_liberacao_comercial", badge: prepressIndicators?.aguardandoLiberacaoComercial || undefined');
-    expect(source).toContain('label: "Liberado para Análise", href: "/admin/pre-impressao?status=liberado_analise", badge: prepressIndicators?.liberadoParaAnalise || undefined');
+    expect(source).toContain('label: "Analisando", href: "/admin/pre-impressao?status=liberado_analise", badge: prepressIndicators?.liberadoParaAnalise || undefined');
     expect(source).toContain('label: "Arte Final Aprovada", href: "/admin/pre-impressao?status=arte_final_aprovada", badge: prepressIndicators?.arteFinalAprovada || undefined');
     expect(source).not.toContain('label: "Pré-Impressão",\n            badge:');
     expect(source).toContain('label: "Status de Produção",\n            children:');

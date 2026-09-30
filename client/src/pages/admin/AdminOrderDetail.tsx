@@ -107,11 +107,11 @@ const PRODUCTION_TAGS: Record<string, { label: string; className: string }> = {
 
 const PRE_PRODUCTION_OPTIONS = [
   { value: "aguardando_liberacao_comercial", label: "Aguardando Liberação", icon: Clock, color: PRE_PRODUCTION_STATUS_COLORS.aguardando_liberacao_comercial },
-  { value: "liberado_analise",              label: "Liberado para Análise",         icon: Clock, color: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
-  { value: "ajustar_arte",                  label: "Ajustar Arte",                   icon: AlertCircle, color: PRE_PRODUCTION_STATUS_COLORS.ajustar_arte },
-  { value: "aguardando_reenvio_arquivo",    label: "Aguardando Reenvio do Arquivo",  icon: Clock, color: PRE_PRODUCTION_STATUS_COLORS.aguardando_reenvio_arquivo },
+  { value: "liberado_analise",              label: "Analisando",                    icon: Clock, color: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
+  { value: "ajustar_arte",                  label: "Ajuste Interno (Designer)",      icon: AlertCircle, color: PRE_PRODUCTION_STATUS_COLORS.ajustar_arte },
+  { value: "aguardando_reenvio_arquivo",    label: "Aguardando Reenvio do Cliente",  icon: Clock, color: PRE_PRODUCTION_STATUS_COLORS.aguardando_reenvio_arquivo },
   { value: "aguardando_aprovacao_cliente",  label: "Aguardando Aprovação do Cliente", icon: Clock, color: PRE_PRODUCTION_STATUS_COLORS.aguardando_aprovacao_cliente },
-  { value: "nova_arte_reenviada",           label: "Nova Arte Reenviada",             icon: AlertCircle, color: PRE_PRODUCTION_STATUS_COLORS.nova_arte_reenviada },
+  { value: "nova_arte_reenviada",           label: "Nova Arte Recebida",             icon: AlertCircle, color: PRE_PRODUCTION_STATUS_COLORS.nova_arte_reenviada },
   { value: "arte_final_aprovada",           label: "Arte Final Aprovada",             icon: CheckCircle, color: PRE_PRODUCTION_STATUS_COLORS.arte_final_aprovada },
   { value: "em_producao",                   label: "Em Produção",                      icon: CheckCircle, color: PRE_PRODUCTION_STATUS_COLORS.em_producao },
 ];
@@ -661,11 +661,13 @@ function PreImpressaoColumn({
   useEffect(() => {
     const base = `Olá, ${customerName}! Estamos entrando em contato referente ao pedido #${orderId} da Maria Imprime.`;
     if (requireResend) {
-      setWhatsappMessage(`${base}\n\nIdentificamos que a arte precisa de ajuste. Por favor, envie novamente o arquivo corrigido para continuarmos a produção.`);
+      const reason = operatorNote.trim() || "Identificamos que a arte precisa de ajuste";
+      setWhatsappMessage(`${base}\n\n${reason}. Por favor, envie novamente o arquivo corrigido para continuarmos a produção.`);
       return;
     }
     if (sendProof) {
-      setWhatsappMessage(`${base}\n\nEnviamos a prévia da sua arte para aprovação. Por favor, confira cuidadosamente todas as informações e responda confirmando a aprovação ou informando os ajustes necessários.`);
+      const note = operatorNote.trim() ? `\n\nObservação do designer: ${operatorNote.trim()}` : "";
+      setWhatsappMessage(`${base}\n\nEnviamos a prévia da sua arte para aprovação. Por favor, confira cuidadosamente todas as informações e responda confirmando a aprovação ou informando os ajustes necessários.${note}`);
       return;
     }
     if (arteFinalAprovada) {
@@ -673,7 +675,7 @@ function PreImpressaoColumn({
       return;
     }
     setWhatsappMessage(base);
-  }, [orderId, customerName, requireResend, sendProof, arteFinalAprovada]);
+  }, [orderId, customerName, requireResend, sendProof, arteFinalAprovada, operatorNote]);
 
   useEffect(() => {
     const textarea = whatsappMessageRef.current;
@@ -831,7 +833,7 @@ function PreImpressaoColumn({
 
       {/* Ações de Correção — ocultas quando arte está aprovada ou pedido bloqueado comercialmente */}
       {isCommercialLocked ? null : <div className="order-2 bg-blue-50 rounded-lg border border-blue-200 p-2.5 space-y-2 mt-2">
-        <p className="text-[10px] font-semibold text-blue-800 uppercase tracking-wide">Ação de Correção</p>
+        <p className="text-[10px] font-semibold text-blue-800 uppercase tracking-wide">Ajuste Interno (Designer)</p>
         <div className="space-y-1.5">
           <label className="flex items-start gap-2 cursor-pointer">
             <input
@@ -857,6 +859,26 @@ function PreImpressaoColumn({
               <p className="text-[10px] text-gray-500">Termo de responsabilidade será preenchido</p>
             </div>
           </label>
+        </div>
+
+        <div className="space-y-1">
+          <p className="text-[10px] font-medium text-blue-800">Motivo do ajuste (atalhos rápidos):</p>
+          <div className="flex flex-wrap gap-1.5">
+            {["Texto incorreto", "Imagem com baixa resolução", "Medida incorreta", "Cor divergente", "Sangria insuficiente", "Outro ajuste"].map((reason) => (
+              <button
+                key={reason}
+                type="button"
+                className="rounded-full border border-blue-200 bg-white px-2 py-1 text-[10px] text-blue-700 transition hover:border-blue-400 hover:bg-blue-100"
+                onClick={() => {
+                  setRequireResend(true);
+                  setSendProof(false);
+                  setOperatorNote((currentNote) => currentNote ? `${currentNote}; ${reason}` : reason);
+                }}
+              >
+                {reason}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Campo 1 — Mensagem personalizada para o cliente */}
@@ -930,6 +952,8 @@ function PreImpressaoColumn({
               // Atualiza automaticamente o status de pré-impressão com base na ação selecionada
               const autoStatus = requireResend ? "aguardando_reenvio_arquivo" : "aguardando_aprovacao_cliente";
               await mutation.mutateAsync({ orderItemId, preProductionStatus: autoStatus as any });
+              // O mesmo envio também prepara o contato no WhatsApp e deixa a exigência registrada no histórico.
+              await handleWhatsAppContact();
             } catch (err: any) {
               toast.error(err?.message || "Erro ao enviar para o cliente");
             } finally {
@@ -971,9 +995,6 @@ function PreImpressaoColumn({
             </Button>
             <Button type="button" size="sm" variant="outline" className="h-7 border-green-200 text-green-700" onClick={saveWhatsAppTemplate}>Salvar modelo</Button>
           </div>
-          <Button size="sm" variant="outline" className="w-full h-7 border-green-200 text-green-700 hover:bg-green-50" onClick={handleWhatsAppContact}>
-            Enviar pelo WhatsApp
-          </Button>
           {selectedPreviewUrl && (
             <div className="flex items-center gap-2 rounded border border-green-100 bg-green-50/30 p-2">
               <img src={selectedPreviewUrl} alt="Prévia selecionada" className="h-12 w-12 rounded object-cover border border-green-200" />
@@ -1247,12 +1268,12 @@ function ProductionOrderFocusedView({
 }) {
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const itemStatusConfig: Record<string, { label: string; cls: string }> = {
-    liberado_analise: { label: "Liberado para Análise", cls: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
+    liberado_analise: { label: "Analisando", cls: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
     aguardando_liberacao_comercial: { label: "Aguardando Liberação", cls: PRE_PRODUCTION_STATUS_COLORS.aguardando_liberacao_comercial },
-    ajustar_arte: { label: "Ajustar Arte", cls: PRE_PRODUCTION_STATUS_COLORS.ajustar_arte },
-    aguardando_reenvio_arquivo: { label: "Aguardando Reenvio", cls: PRE_PRODUCTION_STATUS_COLORS.aguardando_reenvio_arquivo },
+    ajustar_arte: { label: "Ajuste Interno (Designer)", cls: PRE_PRODUCTION_STATUS_COLORS.ajustar_arte },
+    aguardando_reenvio_arquivo: { label: "Aguardando Reenvio do Cliente", cls: PRE_PRODUCTION_STATUS_COLORS.aguardando_reenvio_arquivo },
     aguardando_aprovacao_cliente: { label: "Aguardando Aprovação", cls: PRE_PRODUCTION_STATUS_COLORS.aguardando_aprovacao_cliente },
-    nova_arte_reenviada: { label: "Nova Arte Enviada", cls: PRE_PRODUCTION_STATUS_COLORS.nova_arte_reenviada },
+    nova_arte_reenviada: { label: "Nova Arte Recebida", cls: PRE_PRODUCTION_STATUS_COLORS.nova_arte_reenviada },
     arte_final_aprovada: { label: "Arte Final Aprovada", cls: PRE_PRODUCTION_STATUS_COLORS.arte_final_aprovada },
     em_producao: { label: "Em Produção", cls: PRE_PRODUCTION_STATUS_COLORS.em_producao },
   };
@@ -1773,12 +1794,12 @@ export function OrderDetailContent({
                   ? "aguardando_liberacao_comercial"
                   : (item.preProductionStatus ?? "liberado_analise");
                 const itemStatusConfig: Record<string, { label: string; cls: string }> = {
-                  liberado_analise: { label: "Liberado para Análise", cls: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
+                  liberado_analise: { label: "Analisando", cls: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
                   aguardando_liberacao_comercial: { label: "Aguardando Liberação", cls: PRE_PRODUCTION_STATUS_COLORS.aguardando_liberacao_comercial },
-                  ajustar_arte: { label: "Ajustar Arte", cls: PRE_PRODUCTION_STATUS_COLORS.ajustar_arte },
-                  aguardando_reenvio_arquivo: { label: "Aguardando Reenvio", cls: PRE_PRODUCTION_STATUS_COLORS.aguardando_reenvio_arquivo },
+                  ajustar_arte: { label: "Ajuste Interno (Designer)", cls: PRE_PRODUCTION_STATUS_COLORS.ajustar_arte },
+                  aguardando_reenvio_arquivo: { label: "Aguardando Reenvio do Cliente", cls: PRE_PRODUCTION_STATUS_COLORS.aguardando_reenvio_arquivo },
                   aguardando_aprovacao_cliente: { label: "Aguardando Aprovação", cls: PRE_PRODUCTION_STATUS_COLORS.aguardando_aprovacao_cliente },
-                  nova_arte_reenviada: { label: "Nova Arte Enviada", cls: PRE_PRODUCTION_STATUS_COLORS.nova_arte_reenviada },
+                  nova_arte_reenviada: { label: "Nova Arte Recebida", cls: PRE_PRODUCTION_STATUS_COLORS.nova_arte_reenviada },
                   arte_final_aprovada: { label: "Arte Final Aprovada", cls: PRE_PRODUCTION_STATUS_COLORS.arte_final_aprovada },
                   em_producao: { label: "Em Produção", cls: PRE_PRODUCTION_STATUS_COLORS.em_producao },
                 };
