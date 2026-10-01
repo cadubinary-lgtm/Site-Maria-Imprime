@@ -20,3 +20,10 @@
 - [x] Manter a taxa única global e refletir a atualização entre as telas
 - [x] Cobrir a interação em regressão e validar TypeScript/build
 - [x] Criar checkpoint WebDev do Acréscimo Cartão editável
+
+## Ajuste — Campo neutro de Acréscimo Cartão
+- [x] Remover destaque visual, botão e texto auxiliar do campo
+- [x] Salvar exclusivamente ao pressionar Enter
+- [x] Padronizar altura e aparência com Pix e Revendedor
+- [x] Atualizar regressão, validar TypeScript/build
+- [ ] Criar checkpoint WebDev do campo neutro de Acréscimo Cartão

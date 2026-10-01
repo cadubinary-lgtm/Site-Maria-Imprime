@@ -8,13 +8,17 @@ const newProductSource = readFileSync(resolve(root, "client/src/pages/admin/Admi
 const productsSource = readFileSync(resolve(root, "client/src/pages/admin/AdminProducts.tsx"), "utf8");
 
 describe("Acréscimo Cartão global", () => {
-  it("permite editar e salvar uma única taxa global", () => {
+  it("permite editar uma única taxa global e salvar somente por Enter", () => {
     expect(fieldSource).toContain("Acréscimo Cartão (%)");
     expect(fieldSource).toContain('inputMode="decimal"');
     expect(fieldSource).toContain("trpc.cardPricing.update.useMutation");
     expect(fieldSource).toContain("utils.cardPricing.getAdmin.invalidate()");
     expect(fieldSource).toContain("utils.cardPricing.getPublic.invalidate()");
-    expect(fieldSource).toContain("Acréscimo do cartão atualizado");
+    expect(fieldSource).toContain('event.key === "Enter"');
+    expect(fieldSource).not.toContain("Salvar acréscimo");
+    expect(fieldSource).not.toContain("Aplicado sobre o preço Pix ou de revenda.");
+    expect(fieldSource).not.toContain("border-pink");
+    expect(fieldSource).not.toContain("bg-pink");
   });
 
   it("usa o mesmo campo editável em novo produto, edição e preço rápido", () => {

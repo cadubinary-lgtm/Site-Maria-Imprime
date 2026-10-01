@@ -633,7 +633,7 @@ export default function AdminProducts() {
               </span>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2">
-              <GlobalCardSurchargeField id="global-card-fee" className="min-w-[19rem]" compact />
+              <GlobalCardSurchargeField id="global-card-fee" className="min-w-[12rem]" />
               {selectedProducts.size > 0 && (
                 <Button variant="destructive" onClick={handleDeleteMultiple} disabled={deleteMultipleProductsMutation.isPending}>
                   <Trash2 className="w-4 h-4 mr-2" />
