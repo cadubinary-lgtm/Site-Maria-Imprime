@@ -1,6 +1,7 @@
-import { router, publicProcedure, protectedProcedure } from "./_core/trpc";
+import { router, publicProcedure } from "./_core/trpc";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { adminOrManusAuthProcedure } from "./routers-admin-auth";
 import {
   getGlobalVariationTypesByScope,
   createVariationTypeWithScope,
@@ -17,9 +18,13 @@ import {
   syncGlobalVariationName,
 } from "./db";
 
-const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
-  if (!ctx.user || ctx.user.role !== "admin") {
-    throw new TRPCError({ code: "FORBIDDEN", message: "Admin access required" });
+// O site oficial autentica o painel via cookie admin_session, enquanto o
+// preview do Manus usa OAuth. As mutações precisam aceitar os dois contextos,
+// mas continuam restritas aos perfis admin e superadmin.
+const adminProcedure = adminOrManusAuthProcedure.use(({ ctx, next }) => {
+  const role = (ctx as any).adminUser?.role;
+  if (role !== "admin" && role !== "superadmin") {
+    throw new TRPCError({ code: "FORBIDDEN", message: "Acesso restrito a administradores" });
   }
   return next({ ctx });
 });

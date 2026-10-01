@@ -33,3 +33,8 @@
 - [x] Garantir Analisando correto e Arte Final Aprovada sem falso positivo
 - [x] Revalidar atualização após alterações de status
 - [x] Atualizar testes, validar e criar checkpoint
+
+## Correção — Exclusão de variação de Comunicação Visual
+- [x] Identificar a causa do erro ao excluir tipo de variação e opções vinculadas
+- [x] Corrigir backend/frontend preservando confirmação e demais fluxos
+- [x] Criar regressão, validar TypeScript/build e criar checkpoint
