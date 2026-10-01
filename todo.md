@@ -26,4 +26,4 @@
 - [x] Salvar exclusivamente ao pressionar Enter
 - [x] Padronizar altura e aparência com Pix e Revendedor
 - [x] Atualizar regressão, validar TypeScript/build
-- [ ] Criar checkpoint WebDev do campo neutro de Acréscimo Cartão
+- [x] Criar checkpoint WebDev do campo neutro de Acréscimo Cartão
