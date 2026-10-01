@@ -17,7 +17,7 @@
 
 
 ## Seleção múltipla — Modelos de mensagem
-- [ ] Exibir checkbox ao lado de cada modelo
-- [ ] Permitir selecionar e excluir vários modelos
-- [ ] Preservar edição, salvamento e persistência
-- [ ] Atualizar testes, validar e criar checkpoint
+- [x] Exibir checkbox ao lado de cada modelo
+- [x] Permitir selecionar e excluir vários modelos
+- [x] Preservar edição, salvamento e persistência
+- [x] Atualizar testes, validar e criar checkpoint
