@@ -19,6 +19,7 @@ import { ProductLogisticsTab } from "@/components/products/ProductLogisticsTab";
 import { ProductImageUploader } from "@/components/products/ProductImageUploader";
 import MultiSegmentSelector from "@/components/MultiSegmentSelector";
 import { DeliveryOptionsManager, type DeliveryOptionData } from "@/components/products/DeliveryOptionsManager";
+import { GlobalCardSurchargeField } from "@/components/products/GlobalCardSurchargeField";
 import { EDIT_PRODUCT_MODAL_LAYOUT, PRODUCT_FORM_PANEL } from "@/lib/new-product-layout";
 import { getCardDescriptionLines, PRODUCT_CARD_DESCRIPTION_LINE_MAX_LENGTH, updateCardDescriptionLine } from "@/lib/product-card-description";
 import { createProductEditSignature, hasUnsavedProductChanges, shouldInitializeProductEditSession } from "@/lib/product-edit-guard";
@@ -59,7 +60,6 @@ export default function AdminProducts() {
   const [selectedProducts, setSelectedProducts] = useState<Set<number>>(new Set());
   const [productToDelete, setProductToDelete] = useState<any | null>(null);
   const [isBulkDeleteConfirmOpen, setIsBulkDeleteConfirmOpen] = useState(false);
-  const [cardFeePercentage, setCardFeePercentage] = useState("");
   const [editForm, setEditForm] = useState({
     name: "",
     description: "",
@@ -129,11 +129,6 @@ export default function AdminProducts() {
   const deleteMultipleProductsMutation = trpc.admin.deleteMultipleProducts.useMutation({
     onSuccess: () => { utils.products.getAll.invalidate(); },
   });
-  const updateCardPricingMutation = trpc.cardPricing.update.useMutation();
-
-  useEffect(() => {
-    if (cardPricing) setCardFeePercentage(String(cardPricing.cardFeePercentage ?? 0).replace(".", ","));
-  }, [cardPricing]);
 
   useEffect(() => {
     if (highlightedProductId === null) return;
@@ -506,21 +501,6 @@ export default function AdminProducts() {
   };
 
 
-  const handleSaveCardPricing = async () => {
-    const value = Number(cardFeePercentage.replace(",", "."));
-    if (!Number.isFinite(value) || value < 0 || value > 100) {
-      toast.error("Informe uma porcentagem entre 0% e 100%.");
-      return;
-    }
-    try {
-      await updateCardPricingMutation.mutateAsync({ cardFeePercentage: value });
-      await utils.cardPricing.getAdmin.invalidate();
-      await utils.cardPricing.getPublic.invalidate();
-      toast.success("Taxa global do cartão atualizada", { description: `Cartão: ${value.toLocaleString("pt-BR", { maximumFractionDigits: 3 })}% sobre o Pix ou revendedor.` });
-    } catch {
-      toast.error("Não foi possível salvar a taxa global do cartão.");
-    }
-  };
   const handleConfirmDelete = async () => {
     if (!productToDelete) return;
     const productId = productToDelete.id;
@@ -653,9 +633,7 @@ export default function AdminProducts() {
               </span>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2">
-              <label className="text-sm font-medium text-gray-700" htmlFor="global-card-fee">Taxa do cartão (%)</label>
-              <Input id="global-card-fee" className="h-9 w-28 bg-white" inputMode="decimal" value={cardFeePercentage} onChange={(event) => setCardFeePercentage(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void handleSaveCardPricing(); }} placeholder="0,00" />
-              <Button type="button" className="bg-pink-600 hover:bg-pink-700" onClick={() => void handleSaveCardPricing()} disabled={updateCardPricingMutation.isPending}>{updateCardPricingMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Salvar taxa</Button>
+              <GlobalCardSurchargeField id="global-card-fee" className="min-w-[19rem]" compact />
               {selectedProducts.size > 0 && (
                 <Button variant="destructive" onClick={handleDeleteMultiple} disabled={deleteMultipleProductsMutation.isPending}>
                   <Trash2 className="w-4 h-4 mr-2" />
@@ -848,10 +826,7 @@ export default function AdminProducts() {
                               </div>
                             )}
                             {((editForm as any).calculationType === "unidade" || (editForm as any).calculationType === "pacote") && (
-                              <div className={`${EDIT_PRODUCT_MODAL_LAYOUT.price} rounded-md border border-pink-100 bg-pink-50/60 px-3 py-2`}>
-                                <p className="text-sm font-medium text-gray-800">Cartão calculado globalmente</p>
-                                <p className="mt-1 text-xs leading-relaxed text-gray-600">Preço Pix + <strong>{globalCardFeePercentage.toLocaleString("pt-BR", { maximumFractionDigits: 3 })}%</strong>.</p>
-                              </div>
+                              <GlobalCardSurchargeField id="edit-card-surcharge" className={EDIT_PRODUCT_MODAL_LAYOUT.price} />
                             )}
                             {((editForm as any).calculationType === "unidade" || (editForm as any).calculationType === "pacote") && (
                               <div className={EDIT_PRODUCT_MODAL_LAYOUT.price}>
@@ -869,10 +844,7 @@ export default function AdminProducts() {
                                 </Label>
                                 <Input id="edit-pixPricePerM2" type="text" inputMode="decimal" value={(editForm as any).pixPricePerM2 || DEFAULT_BRL_PRICE} onChange={(e) => { setEditForm({ ...editForm, pixPricePerM2: e.target.value, pricePerM2: e.target.value } as any); scheduleProductPriceAutoAdvance(e.currentTarget); }} onBlur={() => finalizeEditPrice("pixPricePerM2")} placeholder="0,00" />
                               </div>
-                              <div className="sm:col-span-1 xl:col-span-2 rounded-md border border-pink-100 bg-pink-50/60 px-3 py-2">
-                                <p className="text-sm font-medium text-gray-800">Cartão calculado globalmente</p>
-                                <p className="mt-1 text-xs leading-relaxed text-gray-600">Preço Pix + <strong>{globalCardFeePercentage.toLocaleString("pt-BR", { maximumFractionDigits: 3 })}%</strong>.</p>
-                              </div>
+                              <GlobalCardSurchargeField id="edit-card-surcharge-measure" className="sm:col-span-1 xl:col-span-2" />
                               <div className="sm:col-span-1 xl:col-span-2">
                                 <Label htmlFor="edit-resellerPricePerM2">
                                   {(editForm as any).calculationType === "metro_linear" ? "Preço Revendedor por Metro Linear (R$)" : "Preço Revendedor por m² (R$)"}
@@ -1144,10 +1116,7 @@ export default function AdminProducts() {
                           placeholder="0,00"
                         />
                       </div>
-                      <div className="min-w-0 rounded-md border border-pink-100 bg-pink-50/60 px-3 py-2">
-                        <p className="text-sm font-semibold text-gray-900">Cartão calculado globalmente</p>
-                        <p className="mt-1 text-xs leading-relaxed text-gray-600">Preço Pix + <strong>{globalCardFeePercentage.toLocaleString("pt-BR", { maximumFractionDigits: 3 })}%</strong>.</p>
-                      </div>
+                      <GlobalCardSurchargeField id={`quick-card-surcharge-${product.id}`} className="min-w-0" />
                       <div className="min-w-0">
                         <Label htmlFor={`quick-reseller-${product.id}`} className="text-sm font-semibold text-gray-900">
                           {quickCalculationType === "m2"

@@ -14,6 +14,7 @@ describe("preços por forma de pagamento", () => {
   it("remove os campos fixos de cartão do cadastro, edição e preço rápido", () => {
     const newProduct = readFileSync(resolve(root, "client/src/pages/admin/AdminNewProduct.tsx"), "utf8");
     const editProduct = readFileSync(resolve(root, "client/src/pages/admin/AdminProducts.tsx"), "utf8");
+    const surchargeField = readFileSync(resolve(root, "client/src/components/products/GlobalCardSurchargeField.tsx"), "utf8");
 
     expect(newProduct).toContain("Preço via Pix (R$) *");
     expect(editProduct).toContain("Preço via Pix (R$)");
@@ -21,9 +22,10 @@ describe("preços por forma de pagamento", () => {
     expect(newProduct).not.toContain("Preço via Cartão");
     expect(editProduct).not.toContain("Preço via Cartão");
     expect(editProduct).not.toContain("quickCardPrice");
-    expect(editProduct).toContain("Taxa do cartão (%)");
-    expect(newProduct).toContain("Cartão calculado globalmente");
-    expect(editProduct).toContain("Cartão calculado globalmente");
+    expect(newProduct).toContain("GlobalCardSurchargeField");
+    expect(editProduct).toContain("GlobalCardSurchargeField");
+    expect(surchargeField).toContain("Acréscimo Cartão (%)");
+    expect(surchargeField).toContain("trpc.cardPricing.update.useMutation");
   });
 
   it("exibe as formas de pagamento e usa a porcentagem global no checkout", () => {

@@ -14,6 +14,7 @@ import { useLocation } from "wouter";
 import MultiSegmentSelector from "@/components/MultiSegmentSelector";
 import { DeliveryOptionsManager, type DeliveryOptionData } from "@/components/products/DeliveryOptionsManager";
 import { ProductImageUploader } from "@/components/products/ProductImageUploader";
+import { GlobalCardSurchargeField } from "@/components/products/GlobalCardSurchargeField";
 import { EDIT_PRODUCT_MODAL_LAYOUT, NEW_PRODUCT_FIELD_LAYOUT, PRODUCT_FORM_PANEL } from "@/lib/new-product-layout";
 import { getLegacySegmentFromSelection } from "@/lib/new-product-segment";
 import { getCardDescriptionLines, PRODUCT_CARD_DESCRIPTION_LINE_MAX_LENGTH, updateCardDescriptionLine } from "@/lib/product-card-description";
@@ -98,7 +99,6 @@ export default function AdminNewProduct() {
   const { data: segmentsData } = trpc.segments.getAll.useQuery();
   const { data: carriersData } = trpc.logistics.carriers.list.useQuery();
   const { data: templatesData = [] } = trpc.printTemplates.listAdmin.useQuery();
-  const { data: cardPricing } = trpc.cardPricing.getAdmin.useQuery();
   const { data: duplicateSourceProduct, isLoading: isDuplicateSourceLoading } = trpc.products.getById.useQuery(
     { id: duplicateProductId || 0 },
     { enabled: duplicateProductId !== null },
@@ -601,10 +601,7 @@ export default function AdminNewProduct() {
                   </div>
                 )}
                 {(createForm.calculationType === "unidade" || createForm.calculationType === "pacote") && (
-                  <div className={`${EDIT_PRODUCT_MODAL_LAYOUT.price} rounded-md border border-pink-100 bg-pink-50/60 px-3 py-2`}>
-                    <p className="text-sm font-medium text-gray-800">Cartão calculado globalmente</p>
-                    <p className="mt-1 text-xs leading-relaxed text-gray-600">O valor será o preço Pix acrescido de <strong>{Number(cardPricing?.cardFeePercentage ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 3 })}%</strong>.</p>
-                  </div>
+                  <GlobalCardSurchargeField id="create-card-surcharge" className={EDIT_PRODUCT_MODAL_LAYOUT.price} />
                 )}
                 {(createForm.calculationType === "unidade" || createForm.calculationType === "pacote") && (
                   <div className={EDIT_PRODUCT_MODAL_LAYOUT.price}>
@@ -622,10 +619,7 @@ export default function AdminNewProduct() {
                       </Label>
                       <Input id="create-pixPricePerM2" type="text" inputMode="decimal" value={createForm.pixPricePerM2} onChange={(e) => { setCreateForm({ ...createForm, pixPricePerM2: e.target.value, pricePerM2: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} onBlur={() => finalizeCreatePrice("pixPricePerM2", true)} placeholder="0,00" />
                     </div>
-                    <div className="sm:col-span-1 xl:col-span-2 rounded-md border border-pink-100 bg-pink-50/60 px-3 py-2">
-                      <p className="text-sm font-medium text-gray-800">Cartão calculado globalmente</p>
-                      <p className="mt-1 text-xs leading-relaxed text-gray-600">A taxa de <strong>{Number(cardPricing?.cardFeePercentage ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 3 })}%</strong> será aplicada sobre este preço Pix.</p>
-                    </div>
+                    <GlobalCardSurchargeField id="create-card-surcharge-measure" className="sm:col-span-1 xl:col-span-2" />
 	                    <div className="sm:col-span-1 xl:col-span-2">
 	                      <Label htmlFor="create-resellerPricePerM2">
 	                        {createForm.calculationType === "metro_linear" ? "Preço Revendedor por Metro Linear (R$)" : "Preço Revendedor por m² (R$)"}

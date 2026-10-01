@@ -13,3 +13,10 @@
 - [x] Atualizar os valores administrativos exibidos para usar a taxa global
 - [x] Cobrir a ausência dos campos legados em regressão e validar build/checkpoint
 - [x] Criar checkpoint WebDev desta correção dos formulários de cartão global
+
+## Ajuste — Acréscimo Cartão editável
+- [x] Renomear os painéis de taxa para Acréscimo Cartão
+- [x] Permitir editar e salvar a taxa global diretamente em Novo Produto, Editar e Preço rápido
+- [x] Manter a taxa única global e refletir a atualização entre as telas
+- [x] Cobrir a interação em regressão e validar TypeScript/build
+- [ ] Criar checkpoint WebDev do Acréscimo Cartão editável

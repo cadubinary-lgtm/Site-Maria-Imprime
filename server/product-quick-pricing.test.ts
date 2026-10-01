@@ -14,7 +14,7 @@ describe("preço rápido de produtos", () => {
     expect(source).toContain("resellerPricePerM2: measureBased ? (hasResellerPrice ? normalizedResellerPrice : \"\")");
     expect(source).toContain("Preço via Pix por m² (R$)");
     expect(source).toContain("Preço Revendedor por m² (R$)");
-    expect(source).toContain("Cartão calculado globalmente");
+    expect(source).toContain("GlobalCardSurchargeField id={`quick-card-surcharge-${product.id}`}");
     expect(source).not.toContain("quickCardPrice");
   });
 });
