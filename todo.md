@@ -27,3 +27,9 @@
 - [x] Remover somente o erro correspondente ao desmarcar
 - [x] Preservar os demais erros marcados, mensagem-base e termo de aprovação
 - [x] Revalidar build e criar checkpoint
+
+## Correção — Indicadores de Pré-Impressão
+- [x] Alinhar contagens da sidebar ao status efetivo exibido na listagem
+- [x] Garantir Analisando correto e Arte Final Aprovada sem falso positivo
+- [x] Revalidar atualização após alterações de status
+- [x] Atualizar testes, validar e criar checkpoint

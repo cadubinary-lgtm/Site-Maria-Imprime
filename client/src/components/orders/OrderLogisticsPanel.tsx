@@ -35,6 +35,7 @@ export function OrderLogisticsPanel({
     onSuccess: () => {
       toast.success('Status de pré-impressão atualizado!');
       utils.checkout.getAllOrders.invalidate();
+      utils.admin.getPrepressMenuIndicators.invalidate();
     },
     onError: () => toast.error('Erro ao atualizar status de pré-impressão'),
   });
@@ -43,6 +44,7 @@ export function OrderLogisticsPanel({
     onSuccess: () => {
       toast.success('Status de produção atualizado!');
       utils.checkout.getAllOrders.invalidate();
+      utils.admin.getPrepressMenuIndicators.invalidate();
     },
     onError: () => toast.error('Erro ao atualizar status de produção'),
   });

@@ -479,32 +479,44 @@ export const appRouter = router({
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Database not available" });
 
-      const itemRows = await db
+      // A tela de Pré-Impressão exibe um cartão por pedido e usa o status
+      // efetivo do pedido. Contar orderItems aqui fazia um pedido ainda em
+      // Analisando receber badge de Arte Final Aprovada quando apenas um de
+      // seus itens já estava aprovado.
+      const orderRows = await db
         .select({
           orderStatus: orders.status,
-          preProductionStatus: orderItems.preProductionStatus,
+          paymentStatus: orders.paymentStatus,
+          preProductionStatus: orders.preProductionStatus,
         })
-        .from(orderItems)
-        .innerJoin(orders, eq(orderItems.orderId, orders.id));
+        .from(orders);
 
       const completedOrderStatuses = new Set([
-        "em_producao",
         "pronto_entrega",
         "pronto_retirada",
-        "saiu_entrega",
-        "em_transporte",
         "entregue",
         "cancelado",
       ]);
-      const activePrepressItems = itemRows.filter((item) =>
-        !completedOrderStatuses.has(item.orderStatus ?? "")
-        && item.preProductionStatus !== "em_producao"
+      const activePrepressOrders = orderRows.filter((order) =>
+        order.paymentStatus === "pago"
+        && !completedOrderStatuses.has(order.orderStatus ?? "")
       );
 
+      const effectiveStatus = (order: typeof orderRows[number]) => {
+        if (["pagamento_aprovado", "pagamento_retirada"].includes(order.orderStatus ?? "")) {
+          return "aguardando_liberacao_comercial";
+        }
+        if (order.orderStatus === "em_producao") return "em_producao";
+        if (order.orderStatus === "analisando" && order.preProductionStatus === "aguardando_liberacao_comercial") {
+          return "liberado_analise";
+        }
+        return order.preProductionStatus || "liberado_analise";
+      };
+
       return {
-        aguardandoLiberacaoComercial: activePrepressItems.filter((item) => ["pagamento_aprovado", "pagamento_retirada"].includes(item.orderStatus ?? "") || (item.orderStatus !== "analisando" && item.preProductionStatus === "aguardando_liberacao_comercial")).length,
-        liberadoParaAnalise: activePrepressItems.filter((item) => !["pagamento_aprovado", "pagamento_retirada"].includes(item.orderStatus ?? "") && (item.preProductionStatus === "liberado_analise" || (item.orderStatus === "analisando" && item.preProductionStatus === "aguardando_liberacao_comercial"))).length,
-        arteFinalAprovada: activePrepressItems.filter((item) => item.preProductionStatus === "arte_final_aprovada").length,
+        aguardandoLiberacaoComercial: activePrepressOrders.filter((order) => effectiveStatus(order) === "aguardando_liberacao_comercial").length,
+        liberadoParaAnalise: activePrepressOrders.filter((order) => effectiveStatus(order) === "liberado_analise").length,
+        arteFinalAprovada: activePrepressOrders.filter((order) => ["arte_final_aprovada", "em_producao"].includes(effectiveStatus(order))).length,
       };
     }),
     getOrderWithItems: adminAnyProcedure

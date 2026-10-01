@@ -18,14 +18,15 @@ describe("badges da linha de produção", () => {
     expect(source).toContain('{ ...ADMIN_DASHBOARD_LINKS.production, icon: <LayoutDashboard className="w-4 h-4" /> },');
   });
 
-  it("exclui itens e pedidos em produção das contagens de Pré-Impressão", () => {
+  it("conta pedidos ativos pelo status efetivo exibido na Pré-Impressão", () => {
     expect(routerSource).toContain("getPrepressMenuIndicators: adminAnyProcedure.query");
-    expect(routerSource).toContain(".innerJoin(orders, eq(orderItems.orderId, orders.id))");
-    expect(routerSource).toContain('"em_producao"');
-    expect(routerSource).toContain('item.preProductionStatus !== "em_producao"');
-    expect(routerSource).toContain('item.preProductionStatus === "liberado_analise"');
-    expect(routerSource).toContain('item.preProductionStatus === "aguardando_liberacao_comercial"');
-    expect(routerSource).toContain('item.preProductionStatus === "arte_final_aprovada"');
+    expect(routerSource).toContain("paymentStatus: orders.paymentStatus");
+    expect(routerSource).toContain("const activePrepressOrders = orderRows.filter");
+    expect(routerSource).toContain("const effectiveStatus");
+    expect(routerSource).toContain('order.orderStatus === "analisando"');
+    expect(routerSource).toContain('effectiveStatus(order) === "liberado_analise"');
+    expect(routerSource).toContain("effectiveStatus(order))).length");
+    expect(routerSource).not.toContain("const activePrepressItems = itemRows.filter");
   });
 
   it("atualiza os indicadores ao alterar a pré-impressão, iniciar produção ou mudar o pedido", () => {

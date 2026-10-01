@@ -282,7 +282,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const { data: orders } = trpc.admin.getAllOrders.useQuery();
   const { data: prepressIndicators } = trpc.admin.getPrepressMenuIndicators.useQuery(undefined, {
-    staleTime: 15 * 1000,
+    staleTime: 5 * 1000,
+    refetchInterval: 10 * 1000,
+    refetchOnWindowFocus: true,
   });
   const { data: products } = trpc.products.getAll.useQuery(undefined, {
     staleTime: 5 * 60 * 1000,
