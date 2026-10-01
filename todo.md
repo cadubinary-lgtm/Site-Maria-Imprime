@@ -31,4 +31,4 @@
 ## Correção — Fundo do Acréscimo Cartão
 - [x] Aplicar fundo branco ao campo sem alterar valor, cálculo ou salvamento
 - [x] Cobrir a aparência em regressão e validar TypeScript/build
-- [ ] Criar checkpoint WebDev do fundo branco do Acréscimo Cartão
+- [x] Criar checkpoint WebDev do fundo branco do Acréscimo Cartão
