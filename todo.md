@@ -19,4 +19,4 @@
 - [x] Permitir editar e salvar a taxa global diretamente em Novo Produto, Editar e Preço rápido
 - [x] Manter a taxa única global e refletir a atualização entre as telas
 - [x] Cobrir a interação em regressão e validar TypeScript/build
-- [ ] Criar checkpoint WebDev do Acréscimo Cartão editável
+- [x] Criar checkpoint WebDev do Acréscimo Cartão editável
