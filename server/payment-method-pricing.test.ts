@@ -15,8 +15,8 @@ describe("preços por forma de pagamento", () => {
       calculationType: "m2",
     });
 
-    expect(prices.pix).toMatchObject({ value: 70, label: "R$ 70.00/m²" });
-    expect(prices.card).toMatchObject({ value: 75, label: "R$ 75.00/m²" });
+    expect(prices.pix).toMatchObject({ value: 70, label: "R$ 70,00/m²" });
+    expect(prices.card).toMatchObject({ value: 75, label: "R$ 75,00/m²" });
   });
 
   it("oferece no Admin campos independentes de Pix e cartão", () => {
@@ -31,7 +31,7 @@ describe("preços por forma de pagamento", () => {
     expect(editProduct).toContain("Preço via Cartão por m² (R$)");
   });
 
-  it("exibe os dois valores no configurador e usa o snapshot correto no checkout", () => {
+  it("exibe as formas de pagamento e usa a porcentagem global no checkout", () => {
     const productDetail = readFileSync(resolve(root, "client/src/pages/ecommerce/ProductDetail.tsx"), "utf8");
     const checkout = readFileSync(resolve(root, "client/src/pages/ecommerce/CheckoutPage.tsx"), "utf8");
     const routers = readFileSync(resolve(root, "server/routers.ts"), "utf8");
@@ -46,13 +46,14 @@ describe("preços por forma de pagamento", () => {
     expect(productDetail).toContain("cardPriceAtCart: cardEffectivePrice");
     expect(productDetail).toContain('role="radiogroup" aria-label="Forma de pagamento"');
     expect(checkout).toContain('paymentMethod === "cartao"');
-    expect(checkout).toContain("item.cardPriceAtCart ?? item.priceAtCart");
+    expect(checkout).toContain("calculateCardPriceFromBase");
     expect(checkout).toContain('cartItems[0]?.selectedPaymentMethod === "cartao" ? "cartao" : "pix"');
     expect(routers).toContain('selectedPaymentMethod: z.enum(["pix", "cartao"]).optional().default("pix")');
     expect(db).toContain('selectedPaymentMethod?: "pix" | "cartao"');
     expect(schema).toContain('selectedPaymentMethod: varchar("selectedPaymentMethod", { length: 20 }).default("pix")');
     expect(routers).toContain('input.paymentMethod === "cartao_credito"');
-    expect(routers).toContain("item.cardPriceAtCart ?? item.priceAtCart");
+    expect(routers).toContain("getGlobalCardFeePercentage");
+    expect(routers).toContain("calculateCardPriceFromBase");
   });
 
   it("usa uma nomenclatura de cartão inclusiva em todos os fluxos visíveis", () => {

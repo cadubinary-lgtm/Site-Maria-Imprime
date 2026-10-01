@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
+import { calculateCardPriceFromBase } from "@/lib/cardPricing";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -171,6 +172,7 @@ export default function CheckoutPage() {
     { enabled: !!pixData?.paymentId && pixPolling, refetchInterval: 5000 }
   );
   const trpcUtils = trpc.useUtils();
+  const { data: cardPricing } = trpc.cardPricing.getPublic.useQuery();
 
   useEffect(() => {
     if (paymentMethod || !cartItems?.length) return;
@@ -227,9 +229,12 @@ export default function CheckoutPage() {
     if (addressState) setStateUF(addressState);
   }, [customerProfile, isSellerCheckout]);
 
-  const getSelectedItemUnitPrice = (item: any) => paymentMethod === "cartao"
-      ? Number(item.cardPriceAtCart ?? item.priceAtCart)
-      : Number(item.pixPriceAtCart ?? item.priceAtCart);
+  const getSelectedItemUnitPrice = (item: any) => {
+    const pixOrResellerBase = Number(item.pixPriceAtCart ?? item.priceAtCart) || 0;
+    return paymentMethod === "cartao"
+      ? calculateCardPriceFromBase(pixOrResellerBase, Number(cardPricing?.cardFeePercentage ?? 0))
+      : pixOrResellerBase;
+  };
 
   const subtotal = cartItems?.reduce(
     (sum: number, item: any) => sum + getSelectedItemUnitPrice(item) * item.quantity,

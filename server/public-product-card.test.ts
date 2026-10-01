@@ -26,7 +26,7 @@ describe("cards públicos informativos", () => {
     expect(publicCardSource).toContain("product-card-pix-price");
     expect(publicCardSource).toContain("product-card-card-price");
     expect(publicCardSource).toContain("formatPriceAmount(paymentPrices.pix.value)");
-    expect(publicCardSource).toContain("formatPriceAmount(paymentPrices.card.value)");
+    expect(publicCardSource).toContain("formatPriceAmount(globalCardPrice)");
     expect(publicCardSource).toContain('className="product-card-currency"');
     expect(publicCardSource).toContain('className="sr-only"');
     expect(publicCardSource).toContain("product-card-pix-caption");
@@ -48,7 +48,7 @@ describe("cards públicos informativos", () => {
     expect(publicCardSource.match(/whitespace-nowrap text-\[clamp\(0\.9375rem,1\.7vw,1\.1875rem\)\]/g)).toHaveLength(2);
     expect(publicCardSource).toContain('relative z-10 min-w-0 border-l border-gray-200 bg-white pl-2');
     expect(publicCardSource).toContain('formatCurrency(paymentPrices.pix.value)');
-    expect(publicCardSource).toContain('formatCurrency(paymentPrices.card.value)');
+    expect(publicCardSource).toContain('formatCurrency(globalCardPrice)');
     expect(publicCardSource).toContain('>no Pix</p>');
     expect(publicCardSource.match(/text-\[7px\] font-bold uppercase tracking-wide/g)).toHaveLength(2);
     expect(publicCardSource).toContain('isReseller ? "Preço revendedor" : "A partir de"');

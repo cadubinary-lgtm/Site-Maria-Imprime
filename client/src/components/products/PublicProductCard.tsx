@@ -4,6 +4,8 @@ import { getProductPaymentPrices, type ProductPriceAudience } from "@/lib/produc
 import { getVisibleCardDescriptionLines } from "@/lib/product-card-description";
 import { Award, Box, ImageOff, Store, Tag, Zap } from "lucide-react";
 import { Link } from "wouter";
+import { trpc } from "@/lib/trpc";
+import { calculateCardPriceFromBase } from "@/lib/cardPricing";
 
 type ProductCardData = {
   id: number;
@@ -59,6 +61,8 @@ function parseSpecifications(specifications?: string | null): RealSpecification[
 
 export function PublicProductCard({ product, priceAudience = "final" }: { product: ProductCardData; priceAudience?: ProductPriceAudience }) {
   const paymentPrices = getProductPaymentPrices(product, priceAudience);
+  const { data: cardPricing } = trpc.cardPricing.getPublic.useQuery();
+  const globalCardPrice = calculateCardPriceFromBase(paymentPrices.pix.value, Number(cardPricing?.cardFeePercentage ?? 0));
   const specifications = parseSpecifications(product.specifications);
   const isReseller = priceAudience === "reseller";
   const cardDescriptionLines = getVisibleCardDescriptionLines(product.cardDescription);
@@ -124,8 +128,8 @@ export function PublicProductCard({ product, priceAudience = "final" }: { produc
             <div className="relative z-10 min-w-0 border-l border-gray-200 bg-white pl-2">
               <p className="text-[7px] font-bold uppercase tracking-wide text-gray-400">A partir de</p>
               <p className="product-card-card-price mt-0.5 whitespace-nowrap text-[clamp(0.9375rem,1.7vw,1.1875rem)] font-bold leading-none text-gray-500">
-                <span aria-hidden="true"><span className="product-card-currency">R$</span>{formatPriceAmount(paymentPrices.card.value)}</span>
-                <span className="sr-only">{formatCurrency(paymentPrices.card.value)}</span>
+                <span aria-hidden="true"><span className="product-card-currency">R$</span>{formatPriceAmount(globalCardPrice)}</span>
+                <span className="sr-only">{formatCurrency(globalCardPrice)}</span>
               </p>
               <p className="product-card-card-caption mt-px text-[10px] font-medium leading-none text-gray-500">no Cartão</p>
             </div>

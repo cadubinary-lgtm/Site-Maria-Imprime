@@ -25,6 +25,7 @@ import { useCompanySettings } from "@/hooks/useCompanySettings";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
 import { getProductPaymentPrices } from "@/lib/productPrice";
+import { calculateCardPriceFromBase } from "@/lib/cardPricing";
 import { getOrderTotal, getShippingSummary } from "@/lib/shipping-summary";
 import { getProductRatingDisplay } from "@/lib/product-rating";
 import { PENDING_FIELDS_NOTICE_MOTION } from "@/lib/pending-fields-notice";
@@ -181,13 +182,13 @@ export default function ProductDetail() {
   const { data: productTemplate } = trpc.printTemplates.getPublicForProduct.useQuery(
     { productId: productId || 0 }, { enabled: !!productId }
   );
+  const { data: cardPricing } = trpc.cardPricing.getPublic.useQuery();
   const priceAudience = customer?.priceTier === "reseller" ? "reseller" : "final";
   const paymentProductPrices = useMemo(
     () => product ? getProductPaymentPrices(product as any, priceAudience) : { pix: { value: 0, label: "R$ 0.00", suffix: "" }, card: { value: 0, label: "R$ 0.00", suffix: "" } },
     [product, priceAudience],
   );
   const commercialProductPrice = paymentProductPrices.pix.value;
-  const commercialCardPrice = paymentProductPrices.card.value;
   const productRating = useMemo(
     () => getProductRatingDisplay({ rating: (product as any)?.rating, reviewCount: (product as any)?.reviewCount }),
     [product],
@@ -447,15 +448,7 @@ export default function ProductDetail() {
 
   const shippingSummary = getShippingSummary({ selectedShipping, shippingCalculated });
   const fretePrice = shippingSummary.amount;
-  const paymentPriceMultiplier = useMemo(() => {
-    if (isM2) return billedArea > 0 ? billedArea : 1;
-    if (isMetroLinear) {
-      const linearMeters = parseFloat(dimWidth.replace(",", ".")) || 0;
-      return linearMeters > 0 ? linearMeters : 1;
-    }
-    return 1;
-  }, [billedArea, dimWidth, isM2, isMetroLinear]);
-  const cardEffectivePrice = Math.max(0, effectivePrice + (commercialCardPrice - commercialProductPrice) * paymentPriceMultiplier);
+  const cardEffectivePrice = calculateCardPriceFromBase(effectivePrice, Number(cardPricing?.cardFeePercentage ?? 0));
   const cardSubtotal = cardEffectivePrice * quantity;
   const cardTotal = getOrderTotal(cardSubtotal, fretePrice);
   const selectedUnitPrice = selectedPaymentMethod === "cartao" ? cardEffectivePrice : effectivePrice;

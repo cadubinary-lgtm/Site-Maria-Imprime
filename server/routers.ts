@@ -105,6 +105,7 @@ import { abandonedCartsRouter } from "./abandonedCartsRouter";
 import { preImpressaoHistoryRouter } from "./preImpressaoHistoryRouter";
 import { ordersTrashRouter } from "./ordersTrashRouter";
 import { productPaymentPricingRouter } from "./routers-product-payment-pricing";
+import { cardPricingRouter } from "./routers-card-pricing";
 import { homeCarouselRouter } from "./homeCarouselRouter";
 import { globalDeliveryOptionsRouter } from "./globalDeliveryOptionsRouter";
 import { sellersRouter } from "./sellersRouter";
@@ -117,6 +118,7 @@ function requireOrderOperationalAccess(ctx: any) {
 }
 import { authenticateAdminRequest } from "./admin-auth";
 import { ensureSellerCommissionForOrder } from "./sellerCommissionService";
+import { calculateCardPriceFromBase, getGlobalCardFeePercentage } from "./card-pricing";
 
 /** Resolve exclusivamente a sessão comercial ativa, sem aceitar vendedor informado pelo navegador. */
 async function getCheckoutSeller(req: ExpressRequest): Promise<{ id: number; name: string; allowStorePickupPayment: boolean } | null> {
@@ -166,6 +168,7 @@ export const appRouter = router({
   preImpressaoHistory: preImpressaoHistoryRouter,
   ordersTrash: ordersTrashRouter,
   productPaymentPricing: productPaymentPricingRouter,
+  cardPricing: cardPricingRouter,
   homeCarousel: homeCarouselRouter,
   globalDeliveryOptions: globalDeliveryOptionsRouter,
   sellers: sellersRouter,
@@ -1540,10 +1543,12 @@ export const appRouter = router({
 
         // 2. Calcular total com o snapshot correspondente à forma de pagamento escolhida.
         const isCardPayment = input.paymentMethod === "cartao_credito";
+        const cardFeePercentage = isCardPayment ? await getGlobalCardFeePercentage() : 0;
         const subtotal = cartItems.reduce((sum: number, item: any) => {
+          const pixOrResellerBase = parseFloat(item.pixPriceAtCart ?? item.priceAtCart) || 0;
           const selectedPrice = isCardPayment
-            ? parseFloat(item.cardPriceAtCart ?? item.priceAtCart)
-            : parseFloat(item.pixPriceAtCart ?? item.priceAtCart);
+            ? calculateCardPriceFromBase(pixOrResellerBase, cardFeePercentage)
+            : pixOrResellerBase;
           return sum + (selectedPrice * item.quantity);
         }, 0);
         const shippingPrice = cartItems[0]?.shippingPrice ? parseFloat(cartItems[0].shippingPrice) : 0;
@@ -1689,9 +1694,10 @@ export const appRouter = router({
             productId: item.productId,
             productName: item.productName ?? "Produto",
             quantity: item.quantity,
-            priceAtCart: isCardPayment
-              ? parseFloat(item.cardPriceAtCart ?? item.priceAtCart)
-              : parseFloat(item.pixPriceAtCart ?? item.priceAtCart),
+            priceAtCart: (() => {
+              const base = parseFloat(item.pixPriceAtCart ?? item.priceAtCart) || 0;
+              return isCardPayment ? calculateCardPriceFromBase(base, cardFeePercentage) : base;
+            })(),
             selectedAttributes: item.selectedAttributes ?? undefined,
             variationSnapshot: item.variationSnapshot ?? undefined,
             customDimensions: item.customDimensions ?? undefined,

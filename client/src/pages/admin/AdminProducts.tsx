@@ -62,6 +62,7 @@ export default function AdminProducts() {
   const [isPixDiscountRemovalConfirmOpen, setIsPixDiscountRemovalConfirmOpen] = useState(false);
   const [productToDelete, setProductToDelete] = useState<any | null>(null);
   const [isBulkDeleteConfirmOpen, setIsBulkDeleteConfirmOpen] = useState(false);
+  const [cardFeePercentage, setCardFeePercentage] = useState("");
   const [editForm, setEditForm] = useState({
     name: "",
     description: "",
@@ -105,6 +106,7 @@ export default function AdminProducts() {
   );
   const { data: carriersData } = trpc.logistics.carriers.list.useQuery();
   const { data: templatesData = [] } = trpc.printTemplates.listAdmin.useQuery();
+  const { data: cardPricing } = trpc.cardPricing.getAdmin.useQuery();
 
   const adminSegments = useMemo(() => {
     if (!availableSegments || availableSegments.length === 0) return [];
@@ -131,6 +133,11 @@ export default function AdminProducts() {
   });
   const applyPixDiscountMutation = trpc.productPaymentPricing.applyPixDiscount.useMutation();
   const removePixDiscountMutation = trpc.productPaymentPricing.removePixDiscount.useMutation();
+  const updateCardPricingMutation = trpc.cardPricing.update.useMutation();
+
+  useEffect(() => {
+    if (cardPricing) setCardFeePercentage(String(cardPricing.cardFeePercentage ?? 0).replace(".", ","));
+  }, [cardPricing]);
 
   useEffect(() => {
     if (highlightedProductId === null) return;
@@ -560,6 +567,21 @@ export default function AdminProducts() {
     }
   };
 
+  const handleSaveCardPricing = async () => {
+    const value = Number(cardFeePercentage.replace(",", "."));
+    if (!Number.isFinite(value) || value < 0 || value > 100) {
+      toast.error("Informe uma porcentagem entre 0% e 100%.");
+      return;
+    }
+    try {
+      await updateCardPricingMutation.mutateAsync({ cardFeePercentage: value });
+      await utils.cardPricing.getAdmin.invalidate();
+      await utils.cardPricing.getPublic.invalidate();
+      toast.success("Taxa global do cartão atualizada", { description: `Cartão: ${value.toLocaleString("pt-BR", { maximumFractionDigits: 3 })}% sobre o Pix ou revendedor.` });
+    } catch {
+      toast.error("Não foi possível salvar a taxa global do cartão.");
+    }
+  };
   const handleConfirmDelete = async () => {
     if (!productToDelete) return;
     const productId = productToDelete.id;
@@ -604,8 +626,24 @@ export default function AdminProducts() {
           >
             <Plus className="w-4 h-4 mr-2" /> Novo Produto
           </Button>
-                </div>
+        </div>
       </div>
+      <Card className="border-pink-100 bg-pink-50/40 shadow-sm">
+        <CardContent className="flex flex-col gap-4 p-4 md:flex-row md:items-end md:justify-between">
+          <div>
+            <h2 className="font-semibold text-gray-900">Cálculo global do cartão</h2>
+            <p className="mt-1 max-w-2xl text-sm text-gray-600">A taxa é aplicada sobre o valor acumulado do pedido. Para cliente final usa o preço Pix; para revendedor usa o preço de revenda. Os campos antigos de cartão ficam preservados apenas como histórico.</p>
+          </div>
+          <div className="flex items-end gap-2">
+            <label className="grid gap-1 text-sm font-medium text-gray-700" htmlFor="global-card-fee">Percentual</label>
+            <div className="flex items-center gap-2">
+              <Input id="global-card-fee" className="w-28 bg-white" inputMode="decimal" value={cardFeePercentage} onChange={(event) => setCardFeePercentage(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void handleSaveCardPricing(); }} placeholder="0,00" />
+              <span className="pb-2 text-sm font-semibold text-gray-600">%</span>
+              <Button type="button" className="bg-pink-600 hover:bg-pink-700" onClick={() => void handleSaveCardPricing()} disabled={updateCardPricingMutation.isPending}>{updateCardPricingMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Salvar taxa"}</Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[12.5rem_minmax(0,1fr)]">
         <aside className="xl:sticky xl:top-4 xl:self-start">
           <Card className="border-gray-200 shadow-sm">
