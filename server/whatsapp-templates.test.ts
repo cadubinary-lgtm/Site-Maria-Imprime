@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_WHATSAPP_TEMPLATES,
   deleteWhatsAppTemplate,
+  deleteWhatsAppTemplates,
   loadWhatsAppTemplates,
   saveWhatsAppTemplate,
 } from "../client/src/lib/whatsappTemplates";
@@ -32,5 +33,14 @@ describe("persistência dos modelos da mensagem verde", () => {
     deleteWhatsAppTemplate(storage, saved, customIndex);
 
     expect(loadWhatsAppTemplates(storage).some((model) => model.name === custom.name)).toBe(false);
+  });
+
+  it("remove em conjunto os modelos marcados e preserva os demais após recarregar", () => {
+    const storage = new MemoryStorage();
+    const initial = loadWhatsAppTemplates(storage);
+    const updated = deleteWhatsAppTemplates(storage, initial, [0, 1]);
+
+    expect(updated.map((model) => model.name)).toEqual(["Proporção Errada"]);
+    expect(loadWhatsAppTemplates(storage).map((model) => model.name)).toEqual(["Proporção Errada"]);
   });
 });

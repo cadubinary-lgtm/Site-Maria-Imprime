@@ -32,7 +32,7 @@ import { getAdminMenuParentTarget } from "@/lib/adminNavigation";
 import { getOrderPaymentStage } from "@shared/order-payment-stage";
 import { PRE_PRODUCTION_STATUS_COLORS, PRODUCTION_STATUS_COLORS } from "@/lib/statusStyles";
 import {
-  deleteWhatsAppTemplate as deletePersistedWhatsAppTemplate,
+  deleteWhatsAppTemplates as deletePersistedWhatsAppTemplates,
   loadWhatsAppTemplates,
   saveWhatsAppTemplate as savePersistedWhatsAppTemplate,
 } from "@/lib/whatsappTemplates";
@@ -630,7 +630,8 @@ function PreImpressaoColumn({
     return loadWhatsAppTemplates(window.localStorage);
   });
   const [selectedWhatsAppTemplate, setSelectedWhatsAppTemplate] = useState("");
-  const [templateToDelete, setTemplateToDelete] = useState<number | null>(null);
+  const [selectedTemplateIndexes, setSelectedTemplateIndexes] = useState<number[]>([]);
+  const [confirmTemplateDeletion, setConfirmTemplateDeletion] = useState(false);
   
   // ─── Sincronizar estado local com mudanças de orderStatus (reatividade em tempo real) ───
   useEffect(() => {
@@ -782,12 +783,25 @@ function PreImpressaoColumn({
     toast.success("Modelo de mensagem salvo.");
   };
   const deleteWhatsAppTemplate = () => {
-    if (templateToDelete === null) return;
-    const updated = deletePersistedWhatsAppTemplate(window.localStorage, whatsappTemplates, templateToDelete);
+    if (selectedTemplateIndexes.length === 0) return;
+    const updated = deletePersistedWhatsAppTemplates(window.localStorage, whatsappTemplates, selectedTemplateIndexes);
     setWhatsappTemplates(updated);
     setSelectedWhatsAppTemplate("");
-    setTemplateToDelete(null);
+    setSelectedTemplateIndexes([]);
+    setConfirmTemplateDeletion(false);
     toast.success("Modelo de mensagem excluído.");
+  };
+
+  const applyWhatsAppTemplate = (index: number) => {
+    setSelectedWhatsAppTemplate(String(index));
+    const model = whatsappTemplates[index];
+    if (!model) return;
+    setWhatsappMessage((currentMessage) => {
+      const termStart = currentMessage.indexOf("\n\nLayout para aprovação!");
+      const mainMessage = termStart >= 0 ? currentMessage.slice(0, termStart) : currentMessage;
+      const term = termStart >= 0 ? currentMessage.slice(termStart) : "";
+      return `${mainMessage.trim()}\n\n${model.message.trim()}${term}`;
+    });
   };
 
   return (
@@ -920,27 +934,30 @@ function PreImpressaoColumn({
             placeholder="Digite a mensagem para o cliente..."
             className="w-full min-h-[72px] resize-none overflow-hidden rounded border border-green-200 bg-green-50/40 p-2 text-xs text-gray-700 focus:outline-none focus:ring-1 focus:ring-green-400"
           />
+          <div className="space-y-1.5 rounded border border-green-200 bg-white p-1.5">
+            <div className="flex items-center justify-between px-1">
+              <span className="text-[10px] font-medium text-gray-500">Modelos salvos</span>
+              <span className="text-[9px] text-gray-400">Marque para excluir</span>
+            </div>
+            {whatsappTemplates.length === 0 ? (
+              <p className="px-1 py-1 text-[10px] text-gray-400">Nenhum modelo salvo.</p>
+            ) : whatsappTemplates.map((model, index) => (
+              <div key={`${model.name}-${index}`} className="flex items-center gap-1.5 rounded px-1 py-0.5 hover:bg-green-50">
+                <input
+                  type="checkbox"
+                  checked={selectedTemplateIndexes.includes(index)}
+                  onChange={() => setSelectedTemplateIndexes((current) => current.includes(index) ? current.filter((item) => item !== index) : [...current, index])}
+                  aria-label={`Selecionar modelo ${model.name} para exclusão`}
+                  className="h-3.5 w-3.5 accent-red-600"
+                />
+                <button type="button" className={`min-w-0 flex-1 truncate text-left text-[10px] ${selectedWhatsAppTemplate === String(index) ? "font-semibold text-green-700" : "text-gray-700"}`} onClick={() => applyWhatsAppTemplate(index)} title="Aplicar modelo na mensagem">
+                  {model.name}
+                </button>
+              </div>
+            ))}
+          </div>
           <div className="flex gap-2">
-            <select
-              value={selectedWhatsAppTemplate}
-              className="min-w-0 flex-1 rounded border border-green-200 bg-white px-2 text-xs text-gray-700"
-              onChange={(event) => {
-                setSelectedWhatsAppTemplate(event.target.value);
-                const model = whatsappTemplates[Number(event.target.value)];
-                if (model) {
-                  setWhatsappMessage((currentMessage) => {
-                    const termStart = currentMessage.indexOf("\n\nLayout para aprovação!");
-                    const mainMessage = termStart >= 0 ? currentMessage.slice(0, termStart) : currentMessage;
-                    const term = termStart >= 0 ? currentMessage.slice(termStart) : "";
-                    return `${mainMessage.trim()}\n\n${model.message.trim()}${term}`;
-                  });
-                }
-              }}
-            >
-              <option value="">Usar modelo salvo...</option>
-              {whatsappTemplates.map((model, index) => <option key={`${model.name}-${index}`} value={index}>{model.name}</option>)}
-            </select>
-            <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-red-600 border-red-200 hover:bg-red-50" disabled={selectedWhatsAppTemplate === ""} onClick={() => setTemplateToDelete(Number(selectedWhatsAppTemplate))} aria-label="Excluir modelo selecionado">
+            <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-red-600 border-red-200 hover:bg-red-50" disabled={selectedTemplateIndexes.length === 0} onClick={() => setConfirmTemplateDeletion(true)} aria-label="Excluir modelos selecionados">
               <Trash2 className="w-3 h-3" />
             </Button>
             <Button type="button" size="sm" variant="outline" className="h-7 border-green-200 text-green-700" onClick={saveWhatsAppTemplate}>Salvar modelo</Button>
@@ -991,11 +1008,11 @@ function PreImpressaoColumn({
         </div>
         </div>
       )}
-      <AlertDialog open={templateToDelete !== null} onOpenChange={(open) => { if (!open) setTemplateToDelete(null); }}>
+      <AlertDialog open={confirmTemplateDeletion} onOpenChange={setConfirmTemplateDeletion}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir modelo de mensagem?</AlertDialogTitle>
-            <AlertDialogDescription>O modelo selecionado será removido apenas da lista de modelos salvos neste navegador. Essa ação não altera pedidos nem mensagens já enviadas.</AlertDialogDescription>
+            <AlertDialogDescription>{selectedTemplateIndexes.length === 1 ? "O modelo selecionado será removido" : `${selectedTemplateIndexes.length} modelos serão removidos`} apenas da lista salva neste navegador. Essa ação não altera pedidos nem mensagens já enviadas.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>

@@ -40,13 +40,20 @@ export function saveWhatsAppTemplate(storage: StorageLike, templates: WhatsAppTe
 }
 
 export function deleteWhatsAppTemplate(storage: StorageLike, templates: WhatsAppTemplate[], index: number): WhatsAppTemplate[] {
-  const deletedTemplate = templates[index];
-  const updated = templates.filter((_, templateIndex) => templateIndex !== index);
+  return deleteWhatsAppTemplates(storage, templates, [index]);
+}
+
+export function deleteWhatsAppTemplates(storage: StorageLike, templates: WhatsAppTemplate[], indexes: number[]): WhatsAppTemplate[] {
+  const indexSet = new Set(indexes);
+  const deletedTemplates = templates.filter((_, index) => indexSet.has(index));
+  const updated = templates.filter((_, index) => !indexSet.has(index));
   storage.setItem(WHATSAPP_TEMPLATES_KEY, JSON.stringify(updated));
-  if (deletedTemplate && DEFAULT_WHATSAPP_TEMPLATES.some((model) => model.name === deletedTemplate.name)) {
-    const deleted = readArray(storage, DELETED_WHATSAPP_TEMPLATES_KEY);
-    if (!deleted.includes(deletedTemplate.name)) deleted.push(deletedTemplate.name);
-    storage.setItem(DELETED_WHATSAPP_TEMPLATES_KEY, JSON.stringify(deleted));
+  const deleted = readArray(storage, DELETED_WHATSAPP_TEMPLATES_KEY);
+  for (const deletedTemplate of deletedTemplates) {
+    if (deletedTemplate && DEFAULT_WHATSAPP_TEMPLATES.some((model) => model.name === deletedTemplate.name) && !deleted.includes(deletedTemplate.name)) {
+      deleted.push(deletedTemplate.name);
+    }
   }
+  storage.setItem(DELETED_WHATSAPP_TEMPLATES_KEY, JSON.stringify(deleted));
   return updated;
 }
