@@ -21,3 +21,9 @@
 - [x] Permitir selecionar e excluir vários modelos
 - [x] Preservar edição, salvamento e persistência
 - [x] Atualizar testes, validar e criar checkpoint
+
+## Comportamento acumulativo — Caixa verde
+- [x] Injetar o texto de cada erro ao marcar sua caixinha
+- [x] Remover somente o erro correspondente ao desmarcar
+- [x] Preservar os demais erros marcados, mensagem-base e termo de aprovação
+- [x] Revalidar build e criar checkpoint

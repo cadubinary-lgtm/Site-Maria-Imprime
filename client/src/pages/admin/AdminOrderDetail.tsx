@@ -630,7 +630,7 @@ function PreImpressaoColumn({
     return loadWhatsAppTemplates(window.localStorage);
   });
   const [selectedWhatsAppTemplate, setSelectedWhatsAppTemplate] = useState("");
-  const [selectedTemplateIndexes, setSelectedTemplateIndexes] = useState<number[]>([]);
+  const [activeTemplateIndexes, setActiveTemplateIndexes] = useState<number[]>([]);
   const [confirmTemplateDeletion, setConfirmTemplateDeletion] = useState(false);
   
   // ─── Sincronizar estado local com mudanças de orderStatus (reatividade em tempo real) ───
@@ -664,6 +664,7 @@ function PreImpressaoColumn({
 
   useEffect(() => {
     const base = `Olá, ${customerName}! Estamos entrando em contato referente ao pedido #${orderId} da Maria Imprime.`;
+    setActiveTemplateIndexes([]);
     if (requireResend) {
       setWhatsappMessage(`${base}\n\nIdentificamos que a arte precisa de ajuste. Por favor, envie novamente o arquivo corrigido para continuarmos a produção.`);
       return;
@@ -783,24 +784,36 @@ function PreImpressaoColumn({
     toast.success("Modelo de mensagem salvo.");
   };
   const deleteWhatsAppTemplate = () => {
-    if (selectedTemplateIndexes.length === 0) return;
-    const updated = deletePersistedWhatsAppTemplates(window.localStorage, whatsappTemplates, selectedTemplateIndexes);
+    if (activeTemplateIndexes.length === 0) return;
+    const updated = deletePersistedWhatsAppTemplates(window.localStorage, whatsappTemplates, activeTemplateIndexes);
     setWhatsappTemplates(updated);
     setSelectedWhatsAppTemplate("");
-    setSelectedTemplateIndexes([]);
+    setActiveTemplateIndexes([]);
     setConfirmTemplateDeletion(false);
     toast.success("Modelo de mensagem excluído.");
   };
 
-  const applyWhatsAppTemplate = (index: number) => {
-    setSelectedWhatsAppTemplate(String(index));
-    const model = whatsappTemplates[index];
-    if (!model) return;
-    setWhatsappMessage((currentMessage) => {
-      const termStart = currentMessage.indexOf("\n\nLayout para aprovação!");
-      const mainMessage = termStart >= 0 ? currentMessage.slice(0, termStart) : currentMessage;
-      const term = termStart >= 0 ? currentMessage.slice(termStart) : "";
-      return `${mainMessage.trim()}\n\n${model.message.trim()}${term}`;
+  const toggleWhatsAppTemplate = (index: number, checked: boolean) => {
+    setActiveTemplateIndexes((currentIndexes) => {
+      const nextIndexes = checked
+        ? [...currentIndexes, index]
+        : currentIndexes.filter((item) => item !== index);
+      setSelectedWhatsAppTemplate(checked ? String(index) : nextIndexes.length ? String(nextIndexes[nextIndexes.length - 1]) : "");
+      setWhatsappMessage((currentMessage) => {
+        const currentBlocks = currentIndexes
+          .map((item) => whatsappTemplates[item]?.message.trim())
+          .filter(Boolean) as string[];
+        const withoutCurrentBlocks = currentBlocks.reduce((message, block) => message.split(block).join(""), currentMessage)
+          .replace(/\n{3,}/g, "\n\n").trim();
+        const nextBlocks = nextIndexes
+          .map((item) => whatsappTemplates[item]?.message.trim())
+          .filter(Boolean) as string[];
+        const termStart = withoutCurrentBlocks.indexOf("\n\nLayout para aprovação!");
+        const mainMessage = termStart >= 0 ? withoutCurrentBlocks.slice(0, termStart).trim() : withoutCurrentBlocks;
+        const term = termStart >= 0 ? withoutCurrentBlocks.slice(termStart).trim() : "";
+        return [mainMessage, ...nextBlocks, term].filter(Boolean).join("\n\n");
+      });
+      return nextIndexes;
     });
   };
 
@@ -937,7 +950,7 @@ function PreImpressaoColumn({
           <div className="space-y-1.5 rounded border border-green-200 bg-white p-1.5">
             <div className="flex items-center justify-between px-1">
               <span className="text-[10px] font-medium text-gray-500">Modelos salvos</span>
-              <span className="text-[9px] text-gray-400">Marque para excluir</span>
+              <span className="text-[9px] text-gray-400">Marque para adicionar</span>
             </div>
             {whatsappTemplates.length === 0 ? (
               <p className="px-1 py-1 text-[10px] text-gray-400">Nenhum modelo salvo.</p>
@@ -945,19 +958,19 @@ function PreImpressaoColumn({
               <div key={`${model.name}-${index}`} className="flex items-center gap-1.5 rounded px-1 py-0.5 hover:bg-green-50">
                 <input
                   type="checkbox"
-                  checked={selectedTemplateIndexes.includes(index)}
-                  onChange={() => setSelectedTemplateIndexes((current) => current.includes(index) ? current.filter((item) => item !== index) : [...current, index])}
-                  aria-label={`Selecionar modelo ${model.name} para exclusão`}
-                  className="h-3.5 w-3.5 accent-red-600"
+                  checked={activeTemplateIndexes.includes(index)}
+                  onChange={(event) => toggleWhatsAppTemplate(index, event.target.checked)}
+                  aria-label={`${activeTemplateIndexes.includes(index) ? "Remover" : "Adicionar"} erro ${model.name} na mensagem`}
+                  className="h-3.5 w-3.5 accent-green-600"
                 />
-                <button type="button" className={`min-w-0 flex-1 truncate text-left text-[10px] ${selectedWhatsAppTemplate === String(index) ? "font-semibold text-green-700" : "text-gray-700"}`} onClick={() => applyWhatsAppTemplate(index)} title="Aplicar modelo na mensagem">
+                <span className={`min-w-0 flex-1 truncate text-left text-[10px] ${activeTemplateIndexes.includes(index) ? "font-semibold text-green-700" : "text-gray-700"}`}>
                   {model.name}
-                </button>
+                </span>
               </div>
             ))}
           </div>
           <div className="flex gap-2">
-            <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-red-600 border-red-200 hover:bg-red-50" disabled={selectedTemplateIndexes.length === 0} onClick={() => setConfirmTemplateDeletion(true)} aria-label="Excluir modelos selecionados">
+            <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-red-600 border-red-200 hover:bg-red-50" disabled={activeTemplateIndexes.length === 0} onClick={() => setConfirmTemplateDeletion(true)} aria-label="Excluir modelos marcados">
               <Trash2 className="w-3 h-3" />
             </Button>
             <Button type="button" size="sm" variant="outline" className="h-7 border-green-200 text-green-700" onClick={saveWhatsAppTemplate}>Salvar modelo</Button>
@@ -1012,7 +1025,7 @@ function PreImpressaoColumn({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir modelo de mensagem?</AlertDialogTitle>
-            <AlertDialogDescription>{selectedTemplateIndexes.length === 1 ? "O modelo selecionado será removido" : `${selectedTemplateIndexes.length} modelos serão removidos`} apenas da lista salva neste navegador. Essa ação não altera pedidos nem mensagens já enviadas.</AlertDialogDescription>
+            <AlertDialogDescription>{activeTemplateIndexes.length === 1 ? "O modelo marcado será removido" : `${activeTemplateIndexes.length} modelos serão removidos`} apenas da lista salva neste navegador. Essa ação não altera pedidos nem mensagens já enviadas.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
