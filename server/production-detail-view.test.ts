@@ -88,15 +88,21 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
     expect(source).toContain("aria-label=\"Selecionar prévia da arte\"");
   });
 
-  it("mantém a nomenclatura operacional, motivos rápidos e mensagem dinâmica", () => {
+  it("mantém a nomenclatura operacional e concentra a mensagem na caixa verde", () => {
     const source = read("client/src/pages/admin/AdminOrderDetail.tsx");
     expect(source).toContain('label: "Analisando"');
     expect(source).toContain('label: "Ajuste Interno (Designer)"');
     expect(source).toContain('label: "Aguardando Reenvio do Cliente"');
-    expect(source).toContain("Motivo do ajuste (atalhos rápidos):");
-    expect(source).toContain("Texto incorreto");
-    expect(source).toContain("Imagem com baixa resolução");
-    expect(source).toContain("Mensagem para o cliente");
+    const templates = read("client/src/lib/whatsappTemplates.ts");
+    expect(templates).toContain('name: "Baixa Resolução"');
+    expect(templates).toContain('name: "Sangria Incorreta"');
+    expect(templates).toContain('name: "Proporção Errada"');
+    expect(templates).toContain("DELETED_WHATSAPP_TEMPLATES_KEY");
+    expect(templates).toContain("export function deleteWhatsAppTemplate");
+    expect(source).toContain("bg-green-50/40");
+    expect(source).toContain("value={whatsappMessage}");
+    expect(source).not.toContain("Motivo do ajuste (atalhos rápidos):");
+    expect(source).not.toContain("Descreva o problema para o cliente:");
     expect(source).toContain("await handleWhatsAppContact();");
   });
 });

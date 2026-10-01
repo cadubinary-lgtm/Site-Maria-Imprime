@@ -31,6 +31,11 @@ import AdminLayout from "@/components/AdminLayout";
 import { getAdminMenuParentTarget } from "@/lib/adminNavigation";
 import { getOrderPaymentStage } from "@shared/order-payment-stage";
 import { PRE_PRODUCTION_STATUS_COLORS, PRODUCTION_STATUS_COLORS } from "@/lib/statusStyles";
+import {
+  deleteWhatsAppTemplate as deletePersistedWhatsAppTemplate,
+  loadWhatsAppTemplates,
+  saveWhatsAppTemplate as savePersistedWhatsAppTemplate,
+} from "@/lib/whatsappTemplates";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -622,7 +627,7 @@ function PreImpressaoColumn({
   const [whatsappMessage, setWhatsappMessage] = useState(`Olá! Estamos entrando em contato referente ao pedido #${orderId} da Maria Imprime.`);
   const whatsappMessageRef = useRef<HTMLTextAreaElement>(null);
   const [whatsappTemplates, setWhatsappTemplates] = useState<Array<{ name: string; message: string }>>(() => {
-    try { return JSON.parse(localStorage.getItem("maria-imprime-whatsapp-templates") || "[]"); } catch { return []; }
+    return loadWhatsAppTemplates(window.localStorage);
   });
   const [selectedWhatsAppTemplate, setSelectedWhatsAppTemplate] = useState("");
   const [templateToDelete, setTemplateToDelete] = useState<number | null>(null);
@@ -638,8 +643,6 @@ function PreImpressaoColumn({
   const handleSelectedChange = (v: string) => { setSelected(v); onSelectedStatusChange?.(v); };
   const [requireResend, setRequireResend] = useState(false);
   const [sendProof, setSendProof] = useState(false);
-  const [operatorNote, setOperatorNote] = useState("");
-  const [termText, setTermText] = useState(PROOF_TERM);
   const [isSendingToClient, setIsSendingToClient] = useState(false);
   const [showProductionConfirm, setShowProductionConfirm] = useState(false);
   const [arteFinalAprovada, setArteFinalAprovada] = useState(preProductionStatus === "arte_final_aprovada");
@@ -661,13 +664,11 @@ function PreImpressaoColumn({
   useEffect(() => {
     const base = `Olá, ${customerName}! Estamos entrando em contato referente ao pedido #${orderId} da Maria Imprime.`;
     if (requireResend) {
-      const reason = operatorNote.trim() || "Identificamos que a arte precisa de ajuste";
-      setWhatsappMessage(`${base}\n\n${reason}. Por favor, envie novamente o arquivo corrigido para continuarmos a produção.`);
+      setWhatsappMessage(`${base}\n\nIdentificamos que a arte precisa de ajuste. Por favor, envie novamente o arquivo corrigido para continuarmos a produção.`);
       return;
     }
     if (sendProof) {
-      const note = operatorNote.trim() ? `\n\nObservação do designer: ${operatorNote.trim()}` : "";
-      setWhatsappMessage(`${base}\n\nEnviamos a prévia da sua arte para aprovação. Por favor, confira cuidadosamente todas as informações e responda confirmando a aprovação ou informando os ajustes necessários.${note}`);
+      setWhatsappMessage(`${base}\n\nEnviamos a prévia da sua arte para aprovação. Por favor, confira cuidadosamente todas as informações e responda confirmando a aprovação ou informando os ajustes necessários.\n\n${PROOF_TERM}`);
       return;
     }
     if (arteFinalAprovada) {
@@ -675,7 +676,7 @@ function PreImpressaoColumn({
       return;
     }
     setWhatsappMessage(base);
-  }, [orderId, customerName, requireResend, sendProof, arteFinalAprovada, operatorNote]);
+  }, [orderId, customerName, requireResend, sendProof, arteFinalAprovada]);
 
   useEffect(() => {
     const textarea = whatsappMessageRef.current;
@@ -720,8 +721,6 @@ function PreImpressaoColumn({
       // Resetar checkboxes e nota após envio bem-sucedido
       setRequireResend(false);
       setSendProof(false);
-      setOperatorNote("");
-      setTermText(PROOF_TERM);
       utils.checkout.getOrderById.invalidate({ id: orderId });
       utils.checkout.getItemCorrectionAction.invalidate({ orderItemId });
       utils.checkout.getOrderItemLogs.invalidate({ orderItemId });
@@ -739,7 +738,6 @@ function PreImpressaoColumn({
     setRequireResend(checked);
     if (checked) {
       setSendProof(false);
-      setOperatorNote(""); // Limpa para o operador descrever o problema
     }
   };
 
@@ -747,10 +745,6 @@ function PreImpressaoColumn({
     setSendProof(checked);
     if (checked) {
       setRequireResend(false);
-      setOperatorNote(""); // Mensagem personalizada inicia vazia
-      setTermText(PROOF_TERM); // Termo já vem preenchido com o texto oficial
-    } else {
-      setOperatorNote("");
     }
   };
 
@@ -782,16 +776,15 @@ function PreImpressaoColumn({
   const saveWhatsAppTemplate = () => {
     const name = window.prompt("Nome do novo modelo de mensagem:");
     if (!name?.trim() || !whatsappMessage.trim()) return;
-    const updated = [...whatsappTemplates, { name: name.trim(), message: whatsappMessage.trim() }];
+    const normalizedName = name.trim();
+    const updated = savePersistedWhatsAppTemplate(window.localStorage, whatsappTemplates, { name: normalizedName, message: whatsappMessage.trim() });
     setWhatsappTemplates(updated);
-    localStorage.setItem("maria-imprime-whatsapp-templates", JSON.stringify(updated));
     toast.success("Modelo de mensagem salvo.");
   };
   const deleteWhatsAppTemplate = () => {
     if (templateToDelete === null) return;
-    const updated = whatsappTemplates.filter((_, index) => index !== templateToDelete);
+    const updated = deletePersistedWhatsAppTemplate(window.localStorage, whatsappTemplates, templateToDelete);
     setWhatsappTemplates(updated);
-    localStorage.setItem("maria-imprime-whatsapp-templates", JSON.stringify(updated));
     setSelectedWhatsAppTemplate("");
     setTemplateToDelete(null);
     toast.success("Modelo de mensagem excluído.");
@@ -844,7 +837,7 @@ function PreImpressaoColumn({
             />
             <div>
               <p className="text-xs font-medium text-gray-800">Exigir Reenvio do Cliente</p>
-              <p className="text-[10px] text-gray-500">Descreva o problema no campo abaixo</p>
+              <p className="text-[10px] text-gray-500">A mensagem será preparada na caixa verde abaixo</p>
             </div>
           </label>
           <label className="flex items-start gap-2 cursor-pointer">
@@ -856,70 +849,16 @@ function PreImpressaoColumn({
             />
             <div>
               <p className="text-xs font-medium text-gray-800">Enviar Prova para Aprovação</p>
-              <p className="text-[10px] text-gray-500">Termo de responsabilidade será preenchido</p>
+              <p className="text-[10px] text-gray-500">A mensagem e o termo ficam editáveis na caixa verde</p>
             </div>
           </label>
         </div>
-
-        <div className="space-y-1">
-          <p className="text-[10px] font-medium text-blue-800">Motivo do ajuste (atalhos rápidos):</p>
-          <div className="flex flex-wrap gap-1.5">
-            {["Texto incorreto", "Imagem com baixa resolução", "Medida incorreta", "Cor divergente", "Sangria insuficiente", "Outro ajuste"].map((reason) => (
-              <button
-                key={reason}
-                type="button"
-                className="rounded-full border border-blue-200 bg-white px-2 py-1 text-[10px] text-blue-700 transition hover:border-blue-400 hover:bg-blue-100"
-                onClick={() => {
-                  setRequireResend(true);
-                  setSendProof(false);
-                  setOperatorNote((currentNote) => currentNote ? `${currentNote}; ${reason}` : reason);
-                }}
-              >
-                {reason}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Campo 1 — Mensagem personalizada para o cliente */}
-        {(requireResend || sendProof) && (
-          <div className="space-y-1">
-            <p className="text-[10px] font-medium text-gray-700">
-              {requireResend ? "Descreva o problema para o cliente:" : "Mensagem para o cliente (editável):"}
-            </p>
-            <textarea
-              value={operatorNote}
-              onChange={(e) => setOperatorNote(e.target.value)}
-              placeholder="Digite um recado personalizado para o cliente..."
-              rows={3}
-              className="w-full text-xs border border-blue-200 rounded p-1.5 resize-none bg-white focus:outline-none focus:ring-1 focus:ring-blue-400"
-            />
-          </div>
-        )}
-
-        {/* Campo 2 — Termo de Responsabilidade editável (só aparece ao enviar prova) */}
-        {sendProof && (
-          <div className="space-y-1">
-            <p className="text-[10px] font-medium text-gray-700">Termo de Responsabilidade (editável):</p>
-            <textarea
-              value={termText}
-              onChange={(e) => setTermText(e.target.value)}
-              rows={5}
-              className="w-full text-xs border border-blue-200 rounded p-1.5 resize-none bg-white focus:outline-none focus:ring-1 focus:ring-blue-400"
-            />
-          </div>
-        )}
 
         <Button
           size="sm"
           className="w-full h-7 text-xs bg-blue-600 hover:bg-blue-700"
           disabled={isSendingToClient || correctionMutation.isPending || (!requireResend && !sendProof)}
           onClick={async () => {
-            // Validação: se o status exigir observação obrigatória, verifica se está preenchida
-            if ((selected === "liberado_analise" || selected === "ajustar_arte") && !operatorNote.trim()) {
-              toast.error("A observação é obrigatória para este status");
-              return;
-            }
             setIsSendingToClient(true);
             try {
               // Se há prévia pendente para upload, faz o upload primeiro
@@ -942,12 +881,16 @@ function PreImpressaoColumn({
                 onPreviewUploaded();
               }
               // Dispara a ação de correção
+              const fullMessage = whatsappMessage.trim();
+              const termStart = sendProof ? fullMessage.indexOf("Layout para aprovação!") : -1;
+              const messageForLog = termStart >= 0 ? fullMessage.slice(0, termStart).trim() : fullMessage;
+              const termForLog = termStart >= 0 ? fullMessage.slice(termStart).trim() : undefined;
               await correctionMutation.mutateAsync({
                 orderItemId,
                 requireClientResend: requireResend,
                 sendProofForApproval: sendProof,
-                operatorNote: operatorNote.trim() || undefined,
-                termText: sendProof ? (termText.trim() || undefined) : undefined,
+                operatorNote: messageForLog || undefined,
+                termText: termForLog,
               });
               // Atualiza automaticamente o status de pré-impressão com base na ação selecionada
               const autoStatus = requireResend ? "aguardando_reenvio_arquivo" : "aguardando_aprovacao_cliente";
@@ -984,7 +927,14 @@ function PreImpressaoColumn({
               onChange={(event) => {
                 setSelectedWhatsAppTemplate(event.target.value);
                 const model = whatsappTemplates[Number(event.target.value)];
-                if (model) setWhatsappMessage(model.message);
+                if (model) {
+                  setWhatsappMessage((currentMessage) => {
+                    const termStart = currentMessage.indexOf("\n\nLayout para aprovação!");
+                    const mainMessage = termStart >= 0 ? currentMessage.slice(0, termStart) : currentMessage;
+                    const term = termStart >= 0 ? currentMessage.slice(termStart) : "";
+                    return `${mainMessage.trim()}\n\n${model.message.trim()}${term}`;
+                  });
+                }
               }}
             >
               <option value="">Usar modelo salvo...</option>
