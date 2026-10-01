@@ -14,11 +14,13 @@ describe("Acréscimo Cartão global", () => {
     expect(fieldSource).toContain("trpc.cardPricing.update.useMutation");
     expect(fieldSource).toContain("utils.cardPricing.getAdmin.invalidate()");
     expect(fieldSource).toContain("utils.cardPricing.getPublic.invalidate()");
+    expect(fieldSource).toContain("setPercentage(String(cardPricing.cardFeePercentage ?? 0).replace(\".\", \",\"))");
     expect(fieldSource).toContain('event.key === "Enter"');
     expect(fieldSource).not.toContain("Salvar acréscimo");
     expect(fieldSource).not.toContain("Aplicado sobre o preço Pix ou de revenda.");
     expect(fieldSource).not.toContain("border-pink");
     expect(fieldSource).not.toContain("bg-pink");
+    expect(fieldSource).toContain('className="bg-white"');
   });
 
   it("usa o mesmo campo editável em novo produto, edição e preço rápido", () => {

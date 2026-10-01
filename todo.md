@@ -27,3 +27,8 @@
 - [x] Padronizar altura e aparência com Pix e Revendedor
 - [x] Atualizar regressão, validar TypeScript/build
 - [x] Criar checkpoint WebDev do campo neutro de Acréscimo Cartão
+
+## Correção — Fundo do Acréscimo Cartão
+- [x] Aplicar fundo branco ao campo sem alterar valor, cálculo ou salvamento
+- [x] Cobrir a aparência em regressão e validar TypeScript/build
+- [ ] Criar checkpoint WebDev do fundo branco do Acréscimo Cartão

@@ -65,6 +65,7 @@ export function GlobalCardSurchargeField({
         disabled={isLoading || updateCardPricingMutation.isPending}
         placeholder="0,00"
         aria-label="Acréscimo global do cartão em porcentagem"
+        className="bg-white"
       />
     </div>
   );
