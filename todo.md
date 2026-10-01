@@ -6,3 +6,10 @@
 - [x] Aplicar migration segura no banco e cobrir a fórmula com testes
 - [x] Validar TypeScript, regressões focadas, build e diff
 - [x] Criar checkpoint WebDev
+
+## Correção — Remover valor fixo de cartão dos produtos
+- [x] Substituir os campos fixos por taxa percentual global em Novo Produto, Editar e Preço rápido
+- [x] Remover validações e payloads que dependem do preço fixo por produto
+- [x] Atualizar os valores administrativos exibidos para usar a taxa global
+- [x] Cobrir a ausência dos campos legados em regressão e validar build/checkpoint
+- [ ] Criar checkpoint WebDev desta correção dos formulários de cartão global

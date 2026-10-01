@@ -25,6 +25,7 @@ import { createProductEditSignature, hasUnsavedProductChanges, shouldInitializeP
 import { getProductEditDraftKey, parseProductEditDraft, serializeProductEditDraft } from "@/lib/product-edit-draft";
 import { formatProductPriceInput, normalizeProductPriceInput, parseProductPriceInput } from "@/lib/product-price-input";
 import { scheduleProductPriceAutoAdvance } from "@/lib/product-price-auto-advance";
+import { calculateCardPriceFromBase } from "@/lib/cardPricing";
 
 type EditPriceField = "price" | "pixPrice" | "cardPrice" | "resellerPrice" | "pricePerM2" | "pixPricePerM2" | "cardPricePerM2" | "resellerPricePerM2";
 const DEFAULT_BRL_PRICE = "0,00";
@@ -51,15 +52,11 @@ export default function AdminProducts() {
   const editAutoSaveTimerRef = useRef<number | null>(null);
   const [quickEditingId, setQuickEditingId] = useState<number | null>(null);
   const [quickPixPrice, setQuickPixPrice] = useState("");
-  const [quickCardPrice, setQuickCardPrice] = useState("");
   const [quickResellerPrice, setQuickResellerPrice] = useState("");
   const [quickCalculationType, setQuickCalculationType] = useState("unidade");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSegmentId, setSelectedSegmentId] = useState<number | null>(null);
   const [selectedProducts, setSelectedProducts] = useState<Set<number>>(new Set());
-  const [pixDiscountPercent, setPixDiscountPercent] = useState("");
-  const [isPixDiscountConfirmOpen, setIsPixDiscountConfirmOpen] = useState(false);
-  const [isPixDiscountRemovalConfirmOpen, setIsPixDiscountRemovalConfirmOpen] = useState(false);
   const [productToDelete, setProductToDelete] = useState<any | null>(null);
   const [isBulkDeleteConfirmOpen, setIsBulkDeleteConfirmOpen] = useState(false);
   const [cardFeePercentage, setCardFeePercentage] = useState("");
@@ -107,6 +104,7 @@ export default function AdminProducts() {
   const { data: carriersData } = trpc.logistics.carriers.list.useQuery();
   const { data: templatesData = [] } = trpc.printTemplates.listAdmin.useQuery();
   const { data: cardPricing } = trpc.cardPricing.getAdmin.useQuery();
+  const globalCardFeePercentage = Number(cardPricing?.cardFeePercentage ?? 0);
 
   const adminSegments = useMemo(() => {
     if (!availableSegments || availableSegments.length === 0) return [];
@@ -131,8 +129,6 @@ export default function AdminProducts() {
   const deleteMultipleProductsMutation = trpc.admin.deleteMultipleProducts.useMutation({
     onSuccess: () => { utils.products.getAll.invalidate(); },
   });
-  const applyPixDiscountMutation = trpc.productPaymentPricing.applyPixDiscount.useMutation();
-  const removePixDiscountMutation = trpc.productPaymentPricing.removePixDiscount.useMutation();
   const updateCardPricingMutation = trpc.cardPricing.update.useMutation();
 
   useEffect(() => {
@@ -222,12 +218,10 @@ export default function AdminProducts() {
   const isEditFormReadyForAutoSave = useCallback(() => {
     if (!editForm.name.trim()) return false;
     const measureBased = isMeasureBased(editForm.calculationType);
-    if (!measureBased) {
-      return parseProductPriceInput(editForm.pixPrice) > 0 && parseProductPriceInput(editForm.cardPrice) > 0;
-    }
+    if (!measureBased) return parseProductPriceInput(editForm.pixPrice) > 0;
     const widthValid = parseFloat(editForm.minWidth) > 0 && parseFloat(editForm.maxWidth) > parseFloat(editForm.minWidth);
     const heightValid = parseFloat(editForm.minHeight) > 0 && parseFloat(editForm.maxHeight) > parseFloat(editForm.minHeight);
-    return parseProductPriceInput(editForm.pixPricePerM2) > 0 && parseProductPriceInput(editForm.cardPricePerM2) > 0 && widthValid && heightValid;
+    return parseProductPriceInput(editForm.pixPricePerM2) > 0 && widthValid && heightValid;
   }, [editForm]);
 
   // ─── Editar produto ───────────────────────────────────────────────────────
@@ -255,7 +249,7 @@ export default function AdminProducts() {
       description: product.description || "",
       price: toBrazilianEditPrice(product.price),
       pixPrice: toBrazilianEditPrice(product.pixPrice ?? product.price),
-      cardPrice: toBrazilianEditPrice(product.cardPrice ?? product.price),
+      cardPrice: toBrazilianEditPrice(product.pixPrice ?? product.price),
       resellerPrice: toBrazilianEditPrice(product.resellerPrice),
       imageUrl: product.imageUrl || "",
       imageKey: product.imageKey || "",
@@ -264,7 +258,7 @@ export default function AdminProducts() {
       calculationType: product.calculationType || "unidade",
       pricePerM2: toBrazilianEditPrice(product.pricePerM2),
       pixPricePerM2: toBrazilianEditPrice(product.pixPricePerM2 ?? product.pricePerM2),
-      cardPricePerM2: toBrazilianEditPrice(product.cardPricePerM2 ?? product.pricePerM2),
+      cardPricePerM2: toBrazilianEditPrice(product.pixPricePerM2 ?? product.pricePerM2),
       resellerPricePerM2: toBrazilianEditPrice(product.resellerPricePerM2),
       minWidth: product.minWidth ? product.minWidth.toString() : "",
       maxWidth: product.maxWidth ? product.maxWidth.toString() : "",
@@ -323,7 +317,6 @@ export default function AdminProducts() {
     setQuickEditingId(product.id);
     setQuickCalculationType(calculationType);
     setQuickPixPrice(toBrazilianEditPrice(measureBased ? product.pixPricePerM2 ?? product.pricePerM2 : product.pixPrice ?? product.price));
-    setQuickCardPrice(toBrazilianEditPrice(measureBased ? product.cardPricePerM2 ?? product.pricePerM2 : product.cardPrice ?? product.price));
     setQuickResellerPrice(toBrazilianEditPrice(measureBased ? product.resellerPricePerM2 : product.resellerPrice));
   };
 
@@ -338,19 +331,13 @@ export default function AdminProducts() {
   const handleQuickPricingSave = async (product: any) => {
     const normalizePrice = (value: string) => normalizeProductPriceInput(value);
     const normalizedPixPrice = normalizePrice(quickPixPrice);
-    const normalizedCardPrice = normalizePrice(quickCardPrice);
     const normalizedResellerPrice = normalizePrice(quickResellerPrice);
     const numericPixPrice = Number.parseFloat(normalizedPixPrice);
-    const numericCardPrice = Number.parseFloat(normalizedCardPrice);
     const numericResellerPrice = normalizedResellerPrice ? Number.parseFloat(normalizedResellerPrice) : 0;
     const hasResellerPrice = Number.isFinite(numericResellerPrice) && numericResellerPrice > 0;
 
     if (!Number.isFinite(numericPixPrice) || numericPixPrice <= 0) {
       toast.error("Informe um preço via Pix maior que R$ 0,00");
-      return;
-    }
-    if (!Number.isFinite(numericCardPrice) || numericCardPrice <= 0) {
-      toast.error("Informe um preço via cartão maior que R$ 0,00");
       return;
     }
     if (!Number.isFinite(numericResellerPrice) || numericResellerPrice < 0) {
@@ -366,14 +353,14 @@ export default function AdminProducts() {
         description: product.description || undefined,
         price: measureBased ? String(product.price ?? "0") : normalizedPixPrice,
         pixPrice: measureBased ? String(product.pixPrice ?? product.price ?? "0") : normalizedPixPrice,
-        cardPrice: measureBased ? String(product.cardPrice ?? product.price ?? "0") : normalizedCardPrice,
+        cardPrice: measureBased ? undefined : normalizedPixPrice,
         resellerPrice: measureBased ? undefined : (hasResellerPrice ? normalizedResellerPrice : ""),
         segment: product.segment || "geral",
         imageUrl: product.imageUrl || undefined,
         calculationType: quickCalculationType as "m2" | "metro_linear" | "pacote" | "unidade",
         pricePerM2: measureBased ? normalizedPixPrice : undefined,
         pixPricePerM2: measureBased ? normalizedPixPrice : undefined,
-        cardPricePerM2: measureBased ? normalizedCardPrice : undefined,
+        cardPricePerM2: measureBased ? normalizedPixPrice : undefined,
         resellerPricePerM2: measureBased ? (hasResellerPrice ? normalizedResellerPrice : "") : undefined,
       });
       await utils.products.getAll.invalidate();
@@ -395,12 +382,10 @@ export default function AdminProducts() {
     if (!editForm.name.trim()) { toast.error("Nome do produto é obrigatório"); return; }
     if ((editForm as any).calculationType !== "m2" && (editForm as any).calculationType !== "metro_linear") {
       if (!(editForm as any).pixPrice || parseProductPriceInput((editForm as any).pixPrice) <= 0) { toast.error("Preço via Pix é obrigatório e deve ser maior que 0"); return; }
-      if (!(editForm as any).cardPrice || parseProductPriceInput((editForm as any).cardPrice) <= 0) { toast.error("Preço via cartão é obrigatório e deve ser maior que 0"); return; }
     }
 
     if (isMeasureBased((editForm as any).calculationType)) {
       if (!(editForm as any).pixPricePerM2 || parseProductPriceInput((editForm as any).pixPricePerM2) <= 0) { toast.error(`Preço via Pix por ${(editForm as any).calculationType === "metro_linear" ? "metro linear" : "m²"} é obrigatório`); return; }
-      if (!(editForm as any).cardPricePerM2 || parseProductPriceInput((editForm as any).cardPricePerM2) <= 0) { toast.error(`Preço via cartão por ${(editForm as any).calculationType === "metro_linear" ? "metro linear" : "m²"} é obrigatório`); return; }
       if (!(editForm as any).minWidth || parseFloat((editForm as any).minWidth) <= 0) { toast.error("Largura mínima é obrigatória"); return; }
       if (!(editForm as any).maxWidth || parseFloat((editForm as any).maxWidth) <= 0) { toast.error("Largura máxima é obrigatória"); return; }
       if (!(editForm as any).minHeight || parseFloat((editForm as any).minHeight) <= 0) { toast.error("Altura mínima é obrigatória"); return; }
@@ -417,7 +402,7 @@ export default function AdminProducts() {
         description: editForm.description,
         price: normalizeProductPriceInput(isMeasureBased((editForm as any).calculationType) ? editForm.price : (editForm as any).pixPrice),
         pixPrice: normalizeProductPriceInput((editForm as any).pixPrice),
-        cardPrice: normalizeProductPriceInput((editForm as any).cardPrice),
+        cardPrice: normalizeProductPriceInput((editForm as any).pixPrice),
         resellerPrice: normalizeProductPriceInput((editForm as any).resellerPrice),
         segment: editForm.segment || "geral",
         imageUrl: editForm.imageUrl,
@@ -426,7 +411,7 @@ export default function AdminProducts() {
         calculationType: (editForm as any).calculationType,
         pricePerM2: isMeasureBased((editForm as any).calculationType) ? normalizeProductPriceInput((editForm as any).pixPricePerM2) : undefined,
         pixPricePerM2: isMeasureBased((editForm as any).calculationType) ? normalizeProductPriceInput((editForm as any).pixPricePerM2) : undefined,
-        cardPricePerM2: isMeasureBased((editForm as any).calculationType) ? normalizeProductPriceInput((editForm as any).cardPricePerM2) : undefined,
+        cardPricePerM2: isMeasureBased((editForm as any).calculationType) ? normalizeProductPriceInput((editForm as any).pixPricePerM2) : undefined,
         resellerPricePerM2: isMeasureBased((editForm as any).calculationType) ? normalizeProductPriceInput((editForm as any).resellerPricePerM2) || "" : undefined,
         minWidth: isMeasureBased((editForm as any).calculationType) ? (editForm as any).minWidth : undefined,
         maxWidth: isMeasureBased((editForm as any).calculationType) ? (editForm as any).maxWidth : undefined,
@@ -520,52 +505,6 @@ export default function AdminProducts() {
     } catch (error) { toast.error("Erro ao remover produtos"); }
   };
 
-  const handleOpenPixDiscountConfirm = () => {
-    const parsedPercent = Number(pixDiscountPercent.replace(",", "."));
-    if (!Number.isFinite(parsedPercent) || parsedPercent < 0 || parsedPercent >= 100) {
-      toast.error("Informe um percentual entre 0% e 99,99%");
-      return;
-    }
-    setIsPixDiscountConfirmOpen(true);
-  };
-
-  const handleApplyPixDiscount = async () => {
-    const parsedPercent = Number(pixDiscountPercent.replace(",", "."));
-    try {
-      const result = await applyPixDiscountMutation.mutateAsync({
-        discountPercent: parsedPercent,
-        productIds: selectedProducts.size > 0 ? Array.from(selectedProducts) : undefined,
-      });
-      await utils.products.getAll.invalidate();
-      await refetch();
-      toast.success("Desconto Pix aplicado", {
-        description: `${result.updatedCount} produto(s) atualizado(s) com ${result.discountPercent}% de desconto sobre o valor do cartão.`,
-        position: "top-right",
-      });
-      setIsPixDiscountConfirmOpen(false);
-      setSelectedProducts(new Set());
-    } catch (error) {
-      toast.error("Não foi possível aplicar o desconto Pix", { position: "top-right" });
-    }
-  };
-
-  const handleRemovePixDiscount = async () => {
-    try {
-      const result = await removePixDiscountMutation.mutateAsync({
-        productIds: selectedProducts.size > 0 ? Array.from(selectedProducts) : undefined,
-      });
-      await utils.products.getAll.invalidate();
-      await refetch();
-      toast.success("Aplicação do Pix removida", {
-        description: `O valor Pix de ${result.updatedCount} produto(s) voltará a seguir o valor de cartão configurado.`,
-        position: "top-right",
-      });
-      setIsPixDiscountRemovalConfirmOpen(false);
-      setSelectedProducts(new Set());
-    } catch (error) {
-      toast.error("Não foi possível remover a aplicação do Pix", { position: "top-right" });
-    }
-  };
 
   const handleSaveCardPricing = async () => {
     const value = Number(cardFeePercentage.replace(",", "."));
@@ -628,22 +567,6 @@ export default function AdminProducts() {
           </Button>
         </div>
       </div>
-      <Card className="border-pink-100 bg-pink-50/40 shadow-sm">
-        <CardContent className="flex flex-col gap-4 p-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <h2 className="font-semibold text-gray-900">Cálculo global do cartão</h2>
-            <p className="mt-1 max-w-2xl text-sm text-gray-600">A taxa é aplicada sobre o valor acumulado do pedido. Para cliente final usa o preço Pix; para revendedor usa o preço de revenda. Os campos antigos de cartão ficam preservados apenas como histórico.</p>
-          </div>
-          <div className="flex items-end gap-2">
-            <label className="grid gap-1 text-sm font-medium text-gray-700" htmlFor="global-card-fee">Percentual</label>
-            <div className="flex items-center gap-2">
-              <Input id="global-card-fee" className="w-28 bg-white" inputMode="decimal" value={cardFeePercentage} onChange={(event) => setCardFeePercentage(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void handleSaveCardPricing(); }} placeholder="0,00" />
-              <span className="pb-2 text-sm font-semibold text-gray-600">%</span>
-              <Button type="button" className="bg-pink-600 hover:bg-pink-700" onClick={() => void handleSaveCardPricing()} disabled={updateCardPricingMutation.isPending}>{updateCardPricingMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Salvar taxa"}</Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[12.5rem_minmax(0,1fr)]">
         <aside className="xl:sticky xl:top-4 xl:self-start">
           <Card className="border-gray-200 shadow-sm">
@@ -730,30 +653,9 @@ export default function AdminProducts() {
               </span>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2">
-              <Input
-                type="number"
-                min="0"
-                max="99.99"
-                step="0.01"
-                value={pixDiscountPercent}
-                onChange={(event) => setPixDiscountPercent(event.target.value)}
-                placeholder="Desconto Pix (%)"
-                className="h-9 w-36 bg-white"
-                aria-label="Percentual padrão de desconto no Pix"
-              />
-              <Button variant="outline" onClick={handleOpenPixDiscountConfirm} disabled={applyPixDiscountMutation.isPending}>
-                {applyPixDiscountMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                Aplicar no Pix
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => setIsPixDiscountRemovalConfirmOpen(true)}
-                disabled={removePixDiscountMutation.isPending}
-                className="border-gray-200 text-gray-500 hover:border-pink-200 hover:bg-pink-50 hover:text-pink-600"
-              >
-                {removePixDiscountMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
-                {removePixDiscountMutation.isPending ? "Removendo..." : "Remover aplicação do Pix"}
-              </Button>
+              <label className="text-sm font-medium text-gray-700" htmlFor="global-card-fee">Taxa do cartão (%)</label>
+              <Input id="global-card-fee" className="h-9 w-28 bg-white" inputMode="decimal" value={cardFeePercentage} onChange={(event) => setCardFeePercentage(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void handleSaveCardPricing(); }} placeholder="0,00" />
+              <Button type="button" className="bg-pink-600 hover:bg-pink-700" onClick={() => void handleSaveCardPricing()} disabled={updateCardPricingMutation.isPending}>{updateCardPricingMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Salvar taxa</Button>
               {selectedProducts.size > 0 && (
                 <Button variant="destructive" onClick={handleDeleteMultiple} disabled={deleteMultipleProductsMutation.isPending}>
                   <Trash2 className="w-4 h-4 mr-2" />
@@ -789,6 +691,8 @@ export default function AdminProducts() {
           {filteredProducts.map((product: any) => {
             const isRecentlyCreated = recentlyCreatedProductId === product.id;
             const paymentPrices = getProductPaymentPrices(product);
+            const globalCardPrice = calculateCardPriceFromBase(paymentPrices.pix.value, globalCardFeePercentage);
+            const globalCardPriceLabel = globalCardPrice.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) + paymentPrices.pix.suffix;
             const resellerPrice = getProductPrice(product, "reseller");
             return (
             <Card key={product.id} className={`${selectedProducts.has(product.id) ? "border-pink-500 bg-pink-50" : ""} ${isRecentlyCreated ? "relative border-pink-400 bg-pink-50/70 ring-1 ring-pink-200" : ""}`} style={{paddingBottom: '0px', paddingTop: '0px'}}>
@@ -832,7 +736,7 @@ export default function AdminProducts() {
                       </span>
                       <span className="inline-flex items-baseline gap-1.5 text-blue-700">
                         <span className="font-medium text-gray-500">Cartão</span>
-                        <strong className="text-sm">{paymentPrices.card.label}</strong>
+                        <strong className="text-sm">{globalCardPriceLabel}</strong>
                       </span>
                       <span className="inline-flex items-baseline gap-1.5 text-violet-700">
                         <span className="font-medium text-gray-500">Revendedor</span>
@@ -944,9 +848,9 @@ export default function AdminProducts() {
                               </div>
                             )}
                             {((editForm as any).calculationType === "unidade" || (editForm as any).calculationType === "pacote") && (
-                              <div className={EDIT_PRODUCT_MODAL_LAYOUT.price}>
-                                <Label htmlFor="edit-cardPrice">Preço via Cartão (R$)</Label>
-                                <Input id="edit-cardPrice" type="text" inputMode="decimal" value={(editForm as any).cardPrice} onChange={(e) => { setEditForm({ ...editForm, cardPrice: e.target.value } as any); scheduleProductPriceAutoAdvance(e.currentTarget); }} onBlur={() => finalizeEditPrice("cardPrice")} placeholder="0,00" />
+                              <div className={`${EDIT_PRODUCT_MODAL_LAYOUT.price} rounded-md border border-pink-100 bg-pink-50/60 px-3 py-2`}>
+                                <p className="text-sm font-medium text-gray-800">Cartão calculado globalmente</p>
+                                <p className="mt-1 text-xs leading-relaxed text-gray-600">Preço Pix + <strong>{globalCardFeePercentage.toLocaleString("pt-BR", { maximumFractionDigits: 3 })}%</strong>.</p>
                               </div>
                             )}
                             {((editForm as any).calculationType === "unidade" || (editForm as any).calculationType === "pacote") && (
@@ -965,11 +869,9 @@ export default function AdminProducts() {
                                 </Label>
                                 <Input id="edit-pixPricePerM2" type="text" inputMode="decimal" value={(editForm as any).pixPricePerM2 || DEFAULT_BRL_PRICE} onChange={(e) => { setEditForm({ ...editForm, pixPricePerM2: e.target.value, pricePerM2: e.target.value } as any); scheduleProductPriceAutoAdvance(e.currentTarget); }} onBlur={() => finalizeEditPrice("pixPricePerM2")} placeholder="0,00" />
                               </div>
-                              <div className="sm:col-span-1 xl:col-span-2">
-                                <Label htmlFor="edit-cardPricePerM2">
-                                  {(editForm as any).calculationType === "metro_linear" ? "Preço via Cartão por Metro Linear (R$)" : "Preço via Cartão por m² (R$)"}
-                                </Label>
-                                <Input id="edit-cardPricePerM2" type="text" inputMode="decimal" value={(editForm as any).cardPricePerM2 || DEFAULT_BRL_PRICE} onChange={(e) => { setEditForm({ ...editForm, cardPricePerM2: e.target.value } as any); scheduleProductPriceAutoAdvance(e.currentTarget); }} onBlur={() => finalizeEditPrice("cardPricePerM2")} placeholder="0,00" />
+                              <div className="sm:col-span-1 xl:col-span-2 rounded-md border border-pink-100 bg-pink-50/60 px-3 py-2">
+                                <p className="text-sm font-medium text-gray-800">Cartão calculado globalmente</p>
+                                <p className="mt-1 text-xs leading-relaxed text-gray-600">Preço Pix + <strong>{globalCardFeePercentage.toLocaleString("pt-BR", { maximumFractionDigits: 3 })}%</strong>.</p>
                               </div>
                               <div className="sm:col-span-1 xl:col-span-2">
                                 <Label htmlFor="edit-resellerPricePerM2">
@@ -1242,27 +1144,9 @@ export default function AdminProducts() {
                           placeholder="0,00"
                         />
                       </div>
-                      <div className="min-w-0">
-                        <Label htmlFor={`quick-card-${product.id}`} className="text-sm font-semibold text-gray-900">
-                          {quickCalculationType === "m2"
-                            ? "Preço via Cartão por m² (R$)"
-                            : quickCalculationType === "metro_linear"
-                              ? "Preço via Cartão por metro linear (R$)"
-                              : "Preço via Cartão (R$)"}
-                        </Label>
-                        <Input
-                          type="text"
-                          inputMode="decimal"
-                          id={`quick-card-${product.id}`}
-                          value={quickCardPrice}
-                          onChange={(event) => { setQuickCardPrice(event.target.value); scheduleProductPriceAutoAdvance(event.currentTarget); }}
-                          onBlur={() => setQuickCardPrice(toBrazilianEditPrice(quickCardPrice))}
-                          onKeyDown={(event) => {
-                            if (event.key === "Enter") handleQuickPricingSave(product);
-                          }}
-                          className="mt-1 bg-white"
-                          placeholder="0,00"
-                        />
+                      <div className="min-w-0 rounded-md border border-pink-100 bg-pink-50/60 px-3 py-2">
+                        <p className="text-sm font-semibold text-gray-900">Cartão calculado globalmente</p>
+                        <p className="mt-1 text-xs leading-relaxed text-gray-600">Preço Pix + <strong>{globalCardFeePercentage.toLocaleString("pt-BR", { maximumFractionDigits: 3 })}%</strong>.</p>
                       </div>
                       <div className="min-w-0">
                         <Label htmlFor={`quick-reseller-${product.id}`} className="text-sm font-semibold text-gray-900">
@@ -1315,44 +1199,6 @@ export default function AdminProducts() {
       )}
         </div>
       </div>
-
-      <AlertDialog open={isPixDiscountConfirmOpen} onOpenChange={setIsPixDiscountConfirmOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Aplicar desconto padrão no Pix?</AlertDialogTitle>
-            <AlertDialogDescription>
-              O sistema calculará {pixDiscountPercent || "0"}% de desconto sobre o preço de cartão e atualizará o preço Pix de {selectedProducts.size > 0 ? `${selectedProducts.size} produto(s) selecionado(s)` : "todos os produtos ativos"}. Os preços de cartão e de revenda não serão alterados.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={applyPixDiscountMutation.isPending}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={(event) => { event.preventDefault(); handleApplyPixDiscount(); }} disabled={applyPixDiscountMutation.isPending}>
-              {applyPixDiscountMutation.isPending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Aplicando...</> : "Confirmar desconto"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog open={isPixDiscountRemovalConfirmOpen} onOpenChange={setIsPixDiscountRemovalConfirmOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remover aplicação do Pix?</AlertDialogTitle>
-            <AlertDialogDescription>
-              O preço Pix de {selectedProducts.size > 0 ? `${selectedProducts.size} produto(s) selecionado(s)` : "todos os produtos ativos"} voltará a seguir o valor de cartão configurado. Os preços de cartão e de revenda não serão alterados.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={removePixDiscountMutation.isPending}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(event) => { event.preventDefault(); handleRemovePixDiscount(); }}
-              disabled={removePixDiscountMutation.isPending}
-              className="bg-pink-600 hover:bg-pink-700"
-            >
-              {removePixDiscountMutation.isPending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Removendo...</> : <><Trash2 className="mr-2 h-4 w-4" />Remover aplicação</>}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
 
       <AlertDialog open={Boolean(productToDelete)} onOpenChange={(open) => !open && setProductToDelete(null)}>
         <AlertDialogContent>

@@ -1,34 +1,29 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { getProductPaymentPrices } from "../client/src/lib/productPrice";
+import { calculateCardPriceFromBase } from "../client/src/lib/cardPricing";
 
 const root = resolve(import.meta.dirname, "..");
 
 describe("preços por forma de pagamento", () => {
-  it("mantém Pix e cartão independentes, inclusive em produtos por medida", () => {
-    const prices = getProductPaymentPrices({
-      price: "0",
-      pricePerM2: "75.00",
-      pixPricePerM2: "70.00",
-      cardPricePerM2: "75.00",
-      calculationType: "m2",
-    });
-
-    expect(prices.pix).toMatchObject({ value: 70, label: "R$ 70,00/m²" });
-    expect(prices.card).toMatchObject({ value: 75, label: "R$ 75,00/m²" });
+  it("calcula cartão pela porcentagem global sobre a base Pix ou revendedor", () => {
+    expect(calculateCardPriceFromBase(70, 10)).toBe(77);
+    expect(calculateCardPriceFromBase(54, 10)).toBe(59.4);
   });
 
-  it("oferece no Admin campos independentes de Pix e cartão", () => {
+  it("remove os campos fixos de cartão do cadastro, edição e preço rápido", () => {
     const newProduct = readFileSync(resolve(root, "client/src/pages/admin/AdminNewProduct.tsx"), "utf8");
     const editProduct = readFileSync(resolve(root, "client/src/pages/admin/AdminProducts.tsx"), "utf8");
 
     expect(newProduct).toContain("Preço via Pix (R$) *");
-    expect(newProduct).toContain("Preço via Cartão (R$) *");
     expect(editProduct).toContain("Preço via Pix (R$)");
-    expect(editProduct).toContain("Preço via Cartão (R$)");
     expect(newProduct).toContain("Preço via Pix por m² (R$)");
-    expect(editProduct).toContain("Preço via Cartão por m² (R$)");
+    expect(newProduct).not.toContain("Preço via Cartão");
+    expect(editProduct).not.toContain("Preço via Cartão");
+    expect(editProduct).not.toContain("quickCardPrice");
+    expect(editProduct).toContain("Taxa do cartão (%)");
+    expect(newProduct).toContain("Cartão calculado globalmente");
+    expect(editProduct).toContain("Cartão calculado globalmente");
   });
 
   it("exibe as formas de pagamento e usa a porcentagem global no checkout", () => {

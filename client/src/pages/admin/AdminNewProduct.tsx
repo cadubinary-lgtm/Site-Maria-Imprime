@@ -49,7 +49,6 @@ const getInitialCreateForm = () => ({
   description: "",
   price: DEFAULT_BRL_PRICE,
   pixPrice: DEFAULT_BRL_PRICE,
-  cardPrice: DEFAULT_BRL_PRICE,
   resellerPrice: DEFAULT_BRL_PRICE,
   segment: "",
   imageUrl: "",
@@ -58,7 +57,6 @@ const getInitialCreateForm = () => ({
   calculationType: "unidade",
   pricePerM2: DEFAULT_BRL_PRICE,
   pixPricePerM2: DEFAULT_BRL_PRICE,
-  cardPricePerM2: DEFAULT_BRL_PRICE,
   resellerPricePerM2: DEFAULT_BRL_PRICE,
   minWidth: "",
   maxWidth: "",
@@ -72,7 +70,7 @@ const getInitialCreateForm = () => ({
   templateId: null as number | null,
 });
 
-type CreatePriceField = "price" | "pixPrice" | "cardPrice" | "resellerPrice" | "pricePerM2" | "pixPricePerM2" | "cardPricePerM2" | "resellerPricePerM2";
+type CreatePriceField = "price" | "pixPrice" | "resellerPrice" | "pricePerM2" | "pixPricePerM2" | "resellerPricePerM2";
 
 export default function AdminNewProduct() {
   const [location, navigate] = useLocation();
@@ -100,6 +98,7 @@ export default function AdminNewProduct() {
   const { data: segmentsData } = trpc.segments.getAll.useQuery();
   const { data: carriersData } = trpc.logistics.carriers.list.useQuery();
   const { data: templatesData = [] } = trpc.printTemplates.listAdmin.useQuery();
+  const { data: cardPricing } = trpc.cardPricing.getAdmin.useQuery();
   const { data: duplicateSourceProduct, isLoading: isDuplicateSourceLoading } = trpc.products.getById.useQuery(
     { id: duplicateProductId || 0 },
     { enabled: duplicateProductId !== null },
@@ -131,11 +130,9 @@ export default function AdminNewProduct() {
             ...draft.createForm,
             price: toBrazilianPriceInput(draft.createForm.price),
             pixPrice: toBrazilianPriceInput(draft.createForm.pixPrice),
-            cardPrice: toBrazilianPriceInput(draft.createForm.cardPrice),
             resellerPrice: toBrazilianPriceInput(draft.createForm.resellerPrice),
             pricePerM2: toBrazilianPriceInput(draft.createForm.pricePerM2),
             pixPricePerM2: toBrazilianPriceInput(draft.createForm.pixPricePerM2),
-            cardPricePerM2: toBrazilianPriceInput(draft.createForm.cardPricePerM2),
             resellerPricePerM2: toBrazilianPriceInput(draft.createForm.resellerPricePerM2),
           }));
           if (draft.createLogistics) setCreateLogistics((current) => ({ ...current, ...draft.createLogistics }));
@@ -184,7 +181,6 @@ export default function AdminNewProduct() {
       description: source.description || "",
       price: toBrazilianPriceInput(source.price),
       pixPrice: toBrazilianPriceInput(source.pixPrice ?? source.price),
-      cardPrice: toBrazilianPriceInput(source.cardPrice ?? source.price),
       resellerPrice: toBrazilianPriceInput(source.resellerPrice),
       segment: source.segment || "geral",
       imageUrl: source.imageUrl || "",
@@ -193,7 +189,6 @@ export default function AdminNewProduct() {
       calculationType: source.calculationType || "unidade",
       pricePerM2: toBrazilianPriceInput(source.pricePerM2),
       pixPricePerM2: toBrazilianPriceInput(source.pixPricePerM2 ?? source.pricePerM2),
-      cardPricePerM2: toBrazilianPriceInput(source.cardPricePerM2 ?? source.pricePerM2),
       resellerPricePerM2: toBrazilianPriceInput(source.resellerPricePerM2),
       minWidth: toInputValue(source.minWidth),
       maxWidth: toInputValue(source.maxWidth),
@@ -255,9 +250,8 @@ export default function AdminNewProduct() {
   const isCreateFormReadyForAutoSave = useCallback(() => {
     if (!createForm.name.trim()) return false;
     const isMeasureBased = createForm.calculationType === "m2" || createForm.calculationType === "metro_linear";
-    if (!isMeasureBased) return parseProductPriceInput(createForm.pixPrice) > 0 && parseProductPriceInput(createForm.cardPrice) > 0;
+    if (!isMeasureBased) return parseProductPriceInput(createForm.pixPrice) > 0;
     return parseProductPriceInput(createForm.pixPricePerM2) > 0
-      && parseProductPriceInput(createForm.cardPricePerM2) > 0
       && parseFloat(createForm.minWidth) > 0
       && parseFloat(createForm.maxWidth) > parseFloat(createForm.minWidth)
       && parseFloat(createForm.minHeight) > 0
@@ -267,10 +261,8 @@ export default function AdminNewProduct() {
   const getCreatePayload = useCallback(() => {
     const isMeasureBased = createForm.calculationType === "m2" || createForm.calculationType === "metro_linear";
     const pixPrice = normalizeProductPriceInput(createForm.pixPrice);
-    const cardPrice = normalizeProductPriceInput(createForm.cardPrice);
     const resellerPrice = normalizeProductPriceInput(createForm.resellerPrice);
     const pixPricePerM2 = normalizeProductPriceInput(createForm.pixPricePerM2);
-    const cardPricePerM2 = normalizeProductPriceInput(createForm.cardPricePerM2);
     const resellerPricePerM2 = normalizeProductPriceInput(createForm.resellerPricePerM2);
     const hasResellerPrice = parseProductPriceInput(createForm.resellerPrice) > 0;
     const hasResellerPricePerM2 = parseProductPriceInput(createForm.resellerPricePerM2) > 0;
@@ -279,7 +271,7 @@ export default function AdminNewProduct() {
       description: createForm.description,
       price: isMeasureBased ? (normalizeProductPriceInput(createForm.price) || pixPricePerM2) : pixPrice,
       pixPrice,
-      cardPrice,
+      cardPrice: pixPrice,
       resellerPrice: hasResellerPrice ? resellerPrice : undefined,
       segment: createForm.segment?.trim() || "geral",
       imageUrl: createForm.imageUrl,
@@ -288,7 +280,7 @@ export default function AdminNewProduct() {
       calculationType: createForm.calculationType as "m2" | "metro_linear" | "pacote" | "unidade",
       pricePerM2: isMeasureBased ? pixPricePerM2 : undefined,
       pixPricePerM2: isMeasureBased ? pixPricePerM2 : undefined,
-      cardPricePerM2: isMeasureBased ? cardPricePerM2 : undefined,
+      cardPricePerM2: isMeasureBased ? pixPricePerM2 : undefined,
       resellerPricePerM2: isMeasureBased && hasResellerPricePerM2 ? resellerPricePerM2 : undefined,
       minWidth: isMeasureBased ? createForm.minWidth : undefined,
       maxWidth: isMeasureBased ? createForm.maxWidth : undefined,
@@ -516,7 +508,7 @@ export default function AdminNewProduct() {
                 {autoSaveState === "saving" ? (autoCreatedProductId ? "Salvando automaticamente..." : "Criando produto...") : autoSaveState === "saved" ? "Salvo automaticamente" : autoSaveState === "error" ? "Falha ao salvar: rascunho preservado" : autoCreatedProductId ? "Aguardando dados obrigatórios" : "Pronto para criar"}
               </span>
             )}
-            {!autoCreatedProductId && (createForm.name.trim() || createForm.description.trim() || createForm.pixPrice || createForm.cardPrice || createForm.pixPricePerM2 || createForm.cardPricePerM2 || createForm.imageUrl || createForm.galleryUrls.length > 0 || createForm.segmentIds.length > 0 || createForm.specifications.length > 0 || createForm.tags.length > 0 || createForm.cardDescription.trim() || createLogistics.weight || createLogistics.width || createLogistics.height || createLogistics.length || createLogistics.allowedCarrierIds.length > 0 || createDeliveryOptions.length > 0) && (
+            {!autoCreatedProductId && (createForm.name.trim() || createForm.description.trim() || createForm.pixPrice || createForm.pixPricePerM2 || createForm.imageUrl || createForm.galleryUrls.length > 0 || createForm.segmentIds.length > 0 || createForm.specifications.length > 0 || createForm.tags.length > 0 || createForm.cardDescription.trim() || createLogistics.weight || createLogistics.width || createLogistics.height || createLogistics.length || createLogistics.allowedCarrierIds.length > 0 || createDeliveryOptions.length > 0) && (
               <Button
                 type="button"
                 variant="outline"
@@ -609,9 +601,9 @@ export default function AdminNewProduct() {
                   </div>
                 )}
                 {(createForm.calculationType === "unidade" || createForm.calculationType === "pacote") && (
-                  <div className={EDIT_PRODUCT_MODAL_LAYOUT.price}>
-                    <Label htmlFor="create-cardPrice">Preço via Cartão (R$) *</Label>
-                    <Input id="create-cardPrice" type="text" inputMode="decimal" value={createForm.cardPrice} onChange={(e) => { setCreateForm({ ...createForm, cardPrice: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} onBlur={() => finalizeCreatePrice("cardPrice")} placeholder="0,00" required />
+                  <div className={`${EDIT_PRODUCT_MODAL_LAYOUT.price} rounded-md border border-pink-100 bg-pink-50/60 px-3 py-2`}>
+                    <p className="text-sm font-medium text-gray-800">Cartão calculado globalmente</p>
+                    <p className="mt-1 text-xs leading-relaxed text-gray-600">O valor será o preço Pix acrescido de <strong>{Number(cardPricing?.cardFeePercentage ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 3 })}%</strong>.</p>
                   </div>
                 )}
                 {(createForm.calculationType === "unidade" || createForm.calculationType === "pacote") && (
@@ -630,11 +622,9 @@ export default function AdminNewProduct() {
                       </Label>
                       <Input id="create-pixPricePerM2" type="text" inputMode="decimal" value={createForm.pixPricePerM2} onChange={(e) => { setCreateForm({ ...createForm, pixPricePerM2: e.target.value, pricePerM2: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} onBlur={() => finalizeCreatePrice("pixPricePerM2", true)} placeholder="0,00" />
                     </div>
-                    <div className="sm:col-span-1 xl:col-span-2">
-                      <Label htmlFor="create-cardPricePerM2">
-                        {createForm.calculationType === "metro_linear" ? "Preço via Cartão por Metro Linear (R$)" : "Preço via Cartão por m² (R$)"}
-                      </Label>
-                      <Input id="create-cardPricePerM2" type="text" inputMode="decimal" value={createForm.cardPricePerM2} onChange={(e) => { setCreateForm({ ...createForm, cardPricePerM2: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} onBlur={() => finalizeCreatePrice("cardPricePerM2")} placeholder="0,00" />
+                    <div className="sm:col-span-1 xl:col-span-2 rounded-md border border-pink-100 bg-pink-50/60 px-3 py-2">
+                      <p className="text-sm font-medium text-gray-800">Cartão calculado globalmente</p>
+                      <p className="mt-1 text-xs leading-relaxed text-gray-600">A taxa de <strong>{Number(cardPricing?.cardFeePercentage ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 3 })}%</strong> será aplicada sobre este preço Pix.</p>
                     </div>
 	                    <div className="sm:col-span-1 xl:col-span-2">
 	                      <Label htmlFor="create-resellerPricePerM2">
