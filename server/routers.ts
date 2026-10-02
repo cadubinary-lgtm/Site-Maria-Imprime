@@ -110,7 +110,7 @@ import { expeditionRouter } from "./expeditionRouter";
 import { homeCarouselRouter } from "./homeCarouselRouter";
 import { globalDeliveryOptionsRouter } from "./globalDeliveryOptionsRouter";
 import { sellersRouter } from "./sellersRouter";
-import { buildRipDownloadName, originalFileNameFromUrl, parseItemAttributes } from "./rip-download";
+import { buildRipDownloadName, getProductRipFallback, originalFileNameFromUrl, parseItemAttributes } from "./rip-download";
 
 function requireOrderOperationalAccess(ctx: any) {
   if (ctx.adminUser?.role === "seller") {
@@ -587,22 +587,16 @@ export const appRouter = router({
         if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Arquivo do item não encontrado" });
         if (!row.artFileUrl) throw new TRPCError({ code: "NOT_FOUND", message: "Este item não possui arquivo" });
         const attributes = parseItemAttributes(row.selectedAttributes, row.variationSnapshot);
-        const variationValues = (() => {
-          try {
-            const variations = JSON.parse(row.variationSnapshot || "[]") as Array<{ name?: string; value?: string }>;
-            return variations
-              .filter((variation) => !String(variation.name || "").toLowerCase().includes("material"))
-              .map((variation) => variation.value)
-              .filter(Boolean)
-              .join("-");
-          } catch { return ""; }
-        })();
+        const productFallback = getProductRipFallback(row.productName);
         const originalFileName = originalFileNameFromUrl(row.artFileUrl);
         const fileName = buildRipDownloadName({
           orderId: row.orderNumber || row.orderId,
           dimensions: row.customDimensions,
-          material: attributes.material || row.productName,
-          finish: variationValues || attributes.finish,
+          material: attributes.material || productFallback.material,
+          orientation: attributes.orientation,
+          colors: attributes.colors,
+          coverage: attributes.coverage || productFallback.coverage,
+          finish: attributes.finish,
           quantity: row.quantity,
           originalFileName,
         });
