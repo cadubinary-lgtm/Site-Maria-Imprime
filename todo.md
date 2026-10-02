@@ -6,4 +6,4 @@
 - [x] Remover regras por material, medidas, acabamento e nome original do cliente
 - [x] Cobrir cartão, lona e fallback de quantidade com regressões
 - [x] Validar TypeScript, build e diff
-- [ ] Criar checkpoint WebDev
+- [x] Criar checkpoint WebDev
