@@ -35,9 +35,21 @@ describe("painel administrativo de pré-impressão", () => {
     expect(source).toContain('nova_arte_reenviada: { label: "Nova Arte Recebida"');
     expect(indicatorsSource).toContain('if (order.hasNewArtReceived) return "nova_arte_reenviada";');
     expect(source).toContain('getEffectivePrepressStatus(order) === "nova_arte_reenviada"');
-    expect(source).toContain('"nova_arte_reenviada", "arte_final_aprovada"');
+    expect(source).toContain('"nova_arte_reenviada", "em_revisao", "arte_final_aprovada"');
     expect(source).toContain("Nova arte recebida para revisão");
     expect(source).toContain("Revisar arte");
+  });
+
+  it("permite marcar a nova arte como Em revisão diretamente no card", () => {
+    const routerSource = readFileSync(resolve(import.meta.dirname, "../server/routers.ts"), "utf8");
+    expect(routerSource).toContain('"nova_arte_reenviada", "em_revisao", "em_producao"');
+    expect(source).toContain('preProductionStatus: "em_revisao"');
+    expect(source).toContain("Marcar em revisão");
+    expect(source).toContain("markInReviewMutation.isPending");
+    expect(source).toContain("artReviewItems");
+    expect(source).toContain("utils.checkout.getOrderById.invalidate({ id: result.orderId })");
+    expect(source).toContain("orderId: order.orderId ?? order.id");
+    expect(indicatorsSource).toContain('if (order.hasArtInReview) return "em_revisao";');
   });
 
   it("organiza indicadores e oferece uma forma explícita de limpar filtros", () => {

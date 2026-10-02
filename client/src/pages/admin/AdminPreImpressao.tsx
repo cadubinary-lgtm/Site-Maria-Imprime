@@ -19,6 +19,7 @@ const PRE_PRODUCTION_STATUS: Record<string, { label: string; color: string }> = 
   aguardando_liberacao_comercial: { label: "Aguardando Liberação", color: PRE_PRODUCTION_STATUS_COLORS.aguardando_liberacao_comercial },
   liberado_analise: { label: "Analisando", color: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
   nova_arte_reenviada: { label: "Nova Arte Recebida", color: PRE_PRODUCTION_STATUS_COLORS.nova_arte_reenviada },
+  em_revisao: { label: "Em revisão", color: PRE_PRODUCTION_STATUS_COLORS.em_revisao },
   arte_final_aprovada: { label: "Arte Final Aprovada", color: PRE_PRODUCTION_STATUS_COLORS.arte_final_aprovada },
   em_producao: { label: "Arte Final Aprovada", color: PRE_PRODUCTION_STATUS_COLORS.arte_final_aprovada },
 };
@@ -83,6 +84,19 @@ export default function AdminPreImpressao() {
     onError: (error) => toast.error(error.message || "Não foi possível excluir o registro histórico."),
   });
 
+  const markInReviewMutation = trpc.admin.updatePreProductionStatus.useMutation({
+    onSuccess: async (result) => {
+      toast.success("Nova arte marcada como Em revisão.", { id: "prepress-mark-in-review" });
+      const invalidations = [
+        utils.admin.getAllOrders.invalidate(),
+        utils.admin.getPrepressMenuIndicators.invalidate(),
+      ];
+      if (result.orderId) invalidations.push(utils.checkout.getOrderById.invalidate({ id: result.orderId }));
+      await Promise.all(invalidations);
+    },
+    onError: (error) => toast.error(error.message || "Não foi possível marcar a arte como Em revisão."),
+  });
+
   const activeOrders = useMemo(() => (allOrders as any[]).filter(isActivePrepressOrder), [allOrders]);
 
   const filtered = useMemo(() => {
@@ -108,6 +122,7 @@ export default function AdminPreImpressao() {
     aguardando_liberacao_comercial: activeOrders.filter((order) => getEffectivePrepressStatus(order) === "aguardando_liberacao_comercial"),
     liberado_analise: activeOrders.filter((order) => getEffectivePrepressStatus(order) === "liberado_analise"),
     nova_arte_reenviada: activeOrders.filter((order) => getEffectivePrepressStatus(order) === "nova_arte_reenviada"),
+    em_revisao: activeOrders.filter((order) => getEffectivePrepressStatus(order) === "em_revisao"),
     arte_final_aprovada: activeOrders.filter((order) => ["arte_final_aprovada", "em_producao"].includes(getEffectivePrepressStatus(order))),
   }) as Record<string, any[]>, [activeOrders]);
 
@@ -211,7 +226,7 @@ export default function AdminPreImpressao() {
                 <div className="flex flex-col gap-2">
                   <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Etapa da arte</span>
                   <div className="flex flex-wrap items-center gap-2">
-                    {["todos", "aguardando_liberacao_comercial", "liberado_analise", "nova_arte_reenviada", "arte_final_aprovada"].map((status) => (
+                    {["todos", "aguardando_liberacao_comercial", "liberado_analise", "nova_arte_reenviada", "em_revisao", "arte_final_aprovada"].map((status) => (
                       <div key={status} className="flex items-center gap-1">
                         <button
                           type="button"
@@ -264,6 +279,8 @@ export default function AdminPreImpressao() {
                 const currentPreStatus = getEffectivePrepressStatus(order);
                 const statusConfig = PRE_PRODUCTION_STATUS[currentPreStatus];
                 const resentItems = order.newArtReceivedItems ?? [];
+                const reviewItems = order.artReviewItems ?? [];
+                const workflowItems = currentPreStatus === "em_revisao" ? reviewItems : resentItems;
                 return (
                   <Card key={order.orderId ?? order.id} className="border-slate-200 bg-white transition-shadow hover:shadow-md">
                     <CardContent className="p-4 sm:p-5">
@@ -277,10 +294,10 @@ export default function AdminPreImpressao() {
                           </div>
                           <p className="mt-1.5 text-sm font-medium text-slate-700">{order.deliveryFullName || "Cliente não informado"}</p>
                           <p className="mt-1 text-xs text-slate-500">{order.deliveryPhone || "Telefone não informado"} <span aria-hidden="true">•</span> criado em {fmtDate(order.createdAt)} às {fmtTime(order.createdAt)}</p>
-                          {currentPreStatus === "nova_arte_reenviada" && (
-                            <div className="mt-3 space-y-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3" aria-label={`Nova arte recebida do pedido ${order.orderNumber}`}>
-                              <p className="text-[11px] font-bold uppercase tracking-wide text-amber-800">Nova arte recebida para revisão</p>
-                              {resentItems.map((item: any) => {
+                          {(currentPreStatus === "nova_arte_reenviada" || currentPreStatus === "em_revisao") && (
+                            <div className={`mt-3 space-y-2 rounded-xl border p-3 ${currentPreStatus === "em_revisao" ? "border-blue-200 bg-blue-50/70" : "border-amber-200 bg-amber-50/70"}`} aria-label={`${currentPreStatus === "em_revisao" ? "Arte em revisão" : "Nova arte recebida"} do pedido ${order.orderNumber}`}>
+                              <p className={`text-[11px] font-bold uppercase tracking-wide ${currentPreStatus === "em_revisao" ? "text-blue-800" : "text-amber-800"}`}>{currentPreStatus === "em_revisao" ? "Arte em revisão" : "Nova arte recebida para revisão"}</p>
+                              {workflowItems.map((item: any) => {
                                 const fileUrl = item.artFileUrl as string | null | undefined;
                                 const fileName = fileUrl?.split("/").pop()?.split("?")[0] || "Arquivo reenviado";
                                 const isImage = Boolean(fileUrl && /\.(png|jpe?g|webp|gif|svg)$/i.test(fileUrl));
@@ -288,7 +305,10 @@ export default function AdminPreImpressao() {
                                   <div key={item.id} className="flex items-center gap-3 rounded-lg border border-amber-100 bg-white p-2">
                                     {isImage && fileUrl ? <img src={fileUrl} alt={`Nova arte de ${item.productName || "item"}`} className="h-12 w-12 rounded-md border border-slate-200 object-cover" /> : <div className="flex h-12 w-12 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-[10px] font-bold uppercase text-slate-500">Arte</div>}
                                     <div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold text-slate-700">{item.productName || "Item do pedido"}</p><p className="truncate text-[11px] text-slate-500" title={fileName}>{fileName}</p></div>
-                                    {fileUrl && <a href={fileUrl} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-md border border-amber-300 px-2 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-100">Revisar arte</a>}
+                                    <div className="flex shrink-0 items-center gap-2">
+                                      {fileUrl && <a href={fileUrl} target="_blank" rel="noopener noreferrer" className="rounded-md border border-amber-300 px-2 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-100">Revisar arte</a>}
+                                      {currentPreStatus === "nova_arte_reenviada" && <Button type="button" size="sm" className="h-7 bg-blue-600 px-2 text-[11px] hover:bg-blue-700" disabled={markInReviewMutation.isPending} onClick={() => markInReviewMutation.mutate({ orderId: order.orderId ?? order.id, orderItemId: item.id, preProductionStatus: "em_revisao" })}>{markInReviewMutation.isPending ? "Salvando..." : "Marcar em revisão"}</Button>}
+                                    </div>
                                   </div>
                                 );
                               })}

@@ -354,19 +354,29 @@ export async function getAllOrders() {
         preProductionStatus: orderItems.preProductionStatus,
       })
       .from(orderItems)
-      .where(eq(orderItems.preProductionStatus, "nova_arte_reenviada")),
+      .where(inArray(orderItems.preProductionStatus, ["nova_arte_reenviada", "em_revisao"])),
   ]);
 
   const newArtByOrder = new Map<number, typeof newArtItems>();
+  const reviewByOrder = new Map<number, typeof newArtItems>();
   for (const item of newArtItems) {
     const current = newArtByOrder.get(item.orderId) ?? [];
-    current.push(item);
-    newArtByOrder.set(item.orderId, current);
+    if (item.preProductionStatus === "nova_arte_reenviada") {
+      current.push(item);
+      newArtByOrder.set(item.orderId, current);
+    }
+    if (item.preProductionStatus === "em_revisao") {
+      const reviewItems = reviewByOrder.get(item.orderId) ?? [];
+      reviewItems.push(item);
+      reviewByOrder.set(item.orderId, reviewItems);
+    }
   }
   return result.map((order) => ({
     ...order,
     newArtReceivedItems: newArtByOrder.get(order.id) ?? [],
+    artReviewItems: reviewByOrder.get(order.id) ?? [],
     hasNewArtReceived: newArtByOrder.has(order.id),
+    hasArtInReview: reviewByOrder.has(order.id),
   }));
 }
 
