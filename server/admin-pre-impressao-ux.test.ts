@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const source = readFileSync(resolve(import.meta.dirname, "../client/src/pages/admin/AdminPreImpressao.tsx"), "utf8");
+const detailSource = readFileSync(resolve(import.meta.dirname, "../client/src/pages/admin/AdminOrderDetail.tsx"), "utf8");
 const indicatorsSource = readFileSync(resolve(import.meta.dirname, "../client/src/lib/prepressIndicators.ts"), "utf8");
 
 describe("painel administrativo de pré-impressão", () => {
@@ -36,8 +37,11 @@ describe("painel administrativo de pré-impressão", () => {
     expect(indicatorsSource).toContain('if (order.hasNewArtReceived) return "nova_arte_reenviada";');
     expect(source).toContain('getEffectivePrepressStatus(order) === "nova_arte_reenviada"');
     expect(source).toContain('"nova_arte_reenviada", "arte_final_aprovada"');
-    expect(source).toContain("Nova arte recebida para revisão");
-    expect(source).toContain("Revisar arte");
+    expect(source).toContain('aria-label={`Arquivo reenviado do pedido ${order.orderNumber}`}');
+    expect(source).not.toContain("Nova arte recebida para revisão");
+    expect(source).not.toContain(">Revisar arte</a>");
+    expect(detailSource).toContain("ItemFileColumn");
+    expect(detailSource).toContain('"Baixar"');
   });
 
   it("organiza indicadores e oferece uma forma explícita de limpar filtros", () => {

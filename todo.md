@@ -1,7 +1,6 @@
 
-## Complemento — Fila Nova Arte Recebida
-- [x] Derivar badge lateral, abas e lista da mesma base enriquecida de pedidos
-- [x] Exibir no card o arquivo/arte reenviada com acesso direto para revisão
-- [x] Validar dados reais e a interface administrativa disponível
-- [x] Revalidar TypeScript, testes focados, build, diff e preview
-- [x] Criar checkpoint WebDev
+## Ajuste visual — Remover bloco amarelo da Nova Arte Recebida
+- [x] Remover somente o contêiner amarelo e o título do destaque
+- [x] Preservar miniatura e nome do arquivo; confirmar download em Detalhes
+- [x] Atualizar regressão e validar TypeScript, 17 testes, build, preview e diff
+- [ ] Criar checkpoint WebDev

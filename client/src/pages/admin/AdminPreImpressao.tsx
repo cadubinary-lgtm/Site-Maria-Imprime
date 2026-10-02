@@ -278,17 +278,15 @@ export default function AdminPreImpressao() {
                           <p className="mt-1.5 text-sm font-medium text-slate-700">{order.deliveryFullName || "Cliente não informado"}</p>
                           <p className="mt-1 text-xs text-slate-500">{order.deliveryPhone || "Telefone não informado"} <span aria-hidden="true">•</span> criado em {fmtDate(order.createdAt)} às {fmtTime(order.createdAt)}</p>
                           {currentPreStatus === "nova_arte_reenviada" && (
-                            <div className="mt-3 space-y-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3" aria-label={`Nova arte recebida do pedido ${order.orderNumber}`}>
-                              <p className="text-[11px] font-bold uppercase tracking-wide text-amber-800">Nova arte recebida para revisão</p>
+                            <div className="mt-3 space-y-2" aria-label={`Arquivo reenviado do pedido ${order.orderNumber}`}>
                               {resentItems.map((item: any) => {
                                 const fileUrl = item.artFileUrl as string | null | undefined;
                                 const fileName = fileUrl?.split("/").pop()?.split("?")[0] || "Arquivo reenviado";
                                 const isImage = Boolean(fileUrl && /\.(png|jpe?g|webp|gif|svg)$/i.test(fileUrl));
                                 return (
-                                  <div key={item.id} className="flex items-center gap-3 rounded-lg border border-amber-100 bg-white p-2">
+                                  <div key={item.id} className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-2">
                                     {isImage && fileUrl ? <img src={fileUrl} alt={`Nova arte de ${item.productName || "item"}`} className="h-12 w-12 rounded-md border border-slate-200 object-cover" /> : <div className="flex h-12 w-12 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-[10px] font-bold uppercase text-slate-500">Arte</div>}
                                     <div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold text-slate-700">{item.productName || "Item do pedido"}</p><p className="truncate text-[11px] text-slate-500" title={fileName}>{fileName}</p></div>
-                                    {fileUrl && <a href={fileUrl} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-md border border-amber-300 px-2 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-100">Revisar arte</a>}
                                   </div>
                                 );
                               })}
