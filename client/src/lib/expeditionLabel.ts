@@ -19,6 +19,7 @@ export type ExpeditionItem = {
   variationSnapshot?: string | null;
   itemShippingLabel?: string | null;
   expeditionStatus?: string | null;
+  etiquetaImpressa?: boolean | null;
   labelPrintCount?: number | null;
 };
 

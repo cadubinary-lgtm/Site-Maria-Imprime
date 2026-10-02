@@ -1,8 +1,9 @@
 
-## Correção — Pré-Impressão e download RIP
-- [x] Exibir pedidos em Analisando na Pré-Impressão mesmo quando o pagamento na retirada estiver pendente
-- [x] Sincronizar os badges laterais com a mesma regra de elegibilidade
-- [x] Usar o número visível do pedido no nome RIP do arquivo
-- [x] Preservar a abertura imediata de Salvar como antes da busca do arquivo
-- [x] Cobrir ambas as correções com regressões, validar e build
-- [x] Criar checkpoint WebDev
+## Entrega — Controle de impressão de etiquetas
+- [x] Adicionar `etiqueta_impressa` persistente e migrar registros já impressos
+- [x] Marcar individualmente e em lote somente após a geração bem-sucedida do PDF
+- [x] Filtrar Acabamento Finalizado por Pendentes de Etiqueta ou Já Impressos
+- [x] Manter reimpressão nos itens já impressos, incluindo contador histórico
+- [x] Cobrir filtros e persistência com regressões automatizadas
+- [x] Validar TypeScript, migration, build e diff
+- [ ] Criar checkpoint WebDev

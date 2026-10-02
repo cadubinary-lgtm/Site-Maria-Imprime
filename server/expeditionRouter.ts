@@ -43,6 +43,7 @@ export const expeditionRouter = router({
       .select({
         expeditionId: orderItemExpeditions.id,
         expeditionStatus: orderItemExpeditions.status,
+        etiquetaImpressa: orderItemExpeditions.etiquetaImpressa,
         labelPrintCount: orderItemExpeditions.labelPrintCount,
         labelLastPrintedAt: orderItemExpeditions.labelLastPrintedAt,
         expeditionUpdatedAt: orderItemExpeditions.updatedAt,
@@ -84,6 +85,7 @@ export const expeditionRouter = router({
         .select({
           expeditionId: orderItemExpeditions.id,
           expeditionStatus: orderItemExpeditions.status,
+          etiquetaImpressa: orderItemExpeditions.etiquetaImpressa,
           labelPrintCount: orderItemExpeditions.labelPrintCount,
           orderId: orders.id,
           orderNumber: orders.orderNumber,
@@ -143,11 +145,13 @@ export const expeditionRouter = router({
         orderId: item.orderId,
         orderItemId: item.id,
         status: "aguardando_expedicao",
+        etiquetaImpressa: true,
         labelPrintCount: 1,
         labelLastPrintedAt: now,
       } as any).onDuplicateKeyUpdate({
         set: {
           labelPrintCount: sql`${orderItemExpeditions.labelPrintCount} + 1`,
+          etiquetaImpressa: true,
           labelLastPrintedAt: now,
           updatedAt: now,
         } as any,
@@ -189,11 +193,13 @@ export const expeditionRouter = router({
             orderId: item.orderId,
             orderItemId: item.id,
             status: "aguardando_expedicao",
+            etiquetaImpressa: true,
             labelPrintCount: 1,
             labelLastPrintedAt: now,
           } as any).onDuplicateKeyUpdate({
             set: {
               labelPrintCount: sql`${orderItemExpeditions.labelPrintCount} + 1`,
+              etiquetaImpressa: true,
               labelLastPrintedAt: now,
               updatedAt: now,
             } as any,

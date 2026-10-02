@@ -60,4 +60,24 @@ describe("módulo de expedição por QR Code", () => {
     expect(bulkButtonSource).toContain("Imprimir Etiquetas Selecionadas");
     expect(bulkButtonSource).toContain("markLabelsPrinted");
   });
+
+  it("controla a etiqueta impressa e separa a fila pendente da reimpressão", () => {
+    const schemaSource = projectFile("drizzle/schema.ts");
+    const routerSource = projectFile("server/expeditionRouter.ts");
+    const productionScreenSource = projectFile("client/src/pages/admin/AdminStatusProducao.tsx");
+    const singleButtonSource = projectFile("client/src/components/expedition/ThermalLabelButton.tsx");
+    const bulkButtonSource = projectFile("client/src/components/expedition/BulkThermalLabelsButton.tsx");
+
+    expect(schemaSource).toContain('etiquetaImpressa: boolean("etiqueta_impressa").default(false).notNull()');
+    expect(routerSource).toContain("etiquetaImpressa: orderItemExpeditions.etiquetaImpressa");
+    expect(routerSource).toContain("etiquetaImpressa: true");
+    expect(productionScreenSource).toContain('useState<"pending" | "printed">("pending")');
+    expect(productionScreenSource).toContain("Pendentes de Etiqueta");
+    expect(productionScreenSource).toContain("Já Impressos");
+    expect(productionScreenSource).toContain("visibleExpeditionItems");
+    expect(singleButtonSource).toContain("await markLabelPrinted.mutateAsync");
+    expect(singleButtonSource).toContain("Reimprimir Etiqueta");
+    expect(bulkButtonSource).toContain("await markLabelsPrinted.mutateAsync");
+    expect(bulkButtonSource).toContain("Reimprimir Etiquetas Selecionadas");
+  });
 });

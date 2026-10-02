@@ -415,6 +415,7 @@ export const orderItemExpeditions = mysqlTable("orderItemExpeditions", {
   status: mysqlEnum("status", ["aguardando_expedicao", "pronto_retirada", "em_transporte", "entregue"])
     .default("aguardando_expedicao")
     .notNull(),
+  etiquetaImpressa: boolean("etiqueta_impressa").default(false).notNull(),
   labelPrintCount: int("labelPrintCount").default(0).notNull(),
   labelLastPrintedAt: timestamp("labelLastPrintedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),

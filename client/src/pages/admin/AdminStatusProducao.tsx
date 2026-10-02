@@ -65,6 +65,7 @@ export default function AdminStatusProducao() {
   const [historyEntryToDelete, setHistoryEntryToDelete] = useState<any | null>(null);
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
   const [selectedExpeditionItemIds, setSelectedExpeditionItemIds] = useState<Set<number>>(() => new Set());
+  const [labelPrintFilter, setLabelPrintFilter] = useState<"pending" | "printed">("pending");
   const { adminUser } = useAdminAuth();
   const canDeleteHistory = adminUser?.role === "admin" || adminUser?.role === "superadmin";
 
@@ -76,7 +77,7 @@ export default function AdminStatusProducao() {
 
   const { data: allOrders = [], isLoading } = trpc.checkout.getAllOrders.useQuery();
   const { data: productionHistory = [], isLoading: isLoadingHistory } = trpc.admin.getProductionStatusHistory.useQuery();
-  const { data: expeditionItems = [] } = trpc.expedition.listReadyItems.useQuery();
+  const { data: expeditionItems = [], isLoading: isLoadingExpeditionItems } = trpc.expedition.listReadyItems.useQuery();
 
   const updateProductionMutation = trpc.admin.updateProductionStatus.useMutation({
     onSuccess: async (_data, variables) => {
@@ -126,24 +127,44 @@ export default function AdminStatusProducao() {
     } as Record<string, any[]>;
   }, [allOrders]);
 
+  const finishedOrderIds = useMemo(() => new Set(
+    filtered
+      .filter((order: any) => normalizeProductionStatus(order.productionStatus) === "acabamento_finalizado")
+      .map((order: any) => order.orderId ?? order.id),
+  ), [filtered]);
+
+  const finishedExpeditionItems = useMemo(
+    () => expeditionItems.filter((item) => finishedOrderIds.has(item.orderId)),
+    [expeditionItems, finishedOrderIds],
+  );
+
+  const pendingLabelCount = useMemo(
+    () => finishedExpeditionItems.filter((item) => !item.etiquetaImpressa).length,
+    [finishedExpeditionItems],
+  );
+  const printedLabelCount = useMemo(
+    () => finishedExpeditionItems.filter((item) => Boolean(item.etiquetaImpressa)).length,
+    [finishedExpeditionItems],
+  );
+
+  const visibleExpeditionItems = useMemo(
+    () => finishedExpeditionItems.filter((item) => labelPrintFilter === "pending" ? !item.etiquetaImpressa : Boolean(item.etiquetaImpressa)),
+    [finishedExpeditionItems, labelPrintFilter],
+  );
+
   const expeditionItemsByOrderId = useMemo(() => {
     const grouped = new Map<number, typeof expeditionItems>();
-    expeditionItems.forEach((item) => {
+    visibleExpeditionItems.forEach((item) => {
       const current = grouped.get(item.orderId) ?? [];
       current.push(item);
       grouped.set(item.orderId, current);
     });
     return grouped;
-  }, [expeditionItems]);
+  }, [visibleExpeditionItems]);
 
   const selectableExpeditionItems = useMemo(() => {
-    const finishedOrderIds = new Set(
-      filtered
-        .filter((order: any) => normalizeProductionStatus(order.productionStatus) === "acabamento_finalizado")
-        .map((order: any) => order.orderId ?? order.id),
-    );
-    return expeditionItems.filter((item) => finishedOrderIds.has(item.orderId));
-  }, [expeditionItems, filtered]);
+    return visibleExpeditionItems;
+  }, [visibleExpeditionItems]);
 
   const selectableItemIdsKey = useMemo(
     () => selectableExpeditionItems.map((item) => item.orderItemId).sort((a, b) => a - b).join(","),
@@ -280,6 +301,37 @@ export default function AdminStatusProducao() {
           </div>
         </div>
 
+        {(filterStatus === "acabamento_finalizado" || finishedExpeditionItems.length > 0) && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm" aria-label="Filtro de impressão de etiquetas">
+            <div>
+              <p className="text-sm font-semibold text-slate-800">Etiquetas de expedição</p>
+              <p className="mt-0.5 text-xs text-slate-500">A fila padrão mostra somente os produtos que ainda precisam de etiqueta.</p>
+            </div>
+            <div className="flex items-center gap-2" role="group" aria-label="Estado de impressão da etiqueta">
+              <Button
+                type="button"
+                size="sm"
+                variant={labelPrintFilter === "pending" ? "default" : "outline"}
+                className={labelPrintFilter === "pending" ? "bg-pink-600 hover:bg-pink-700" : ""}
+                onClick={() => setLabelPrintFilter("pending")}
+                aria-pressed={labelPrintFilter === "pending"}
+              >
+                Pendentes de Etiqueta ({pendingLabelCount})
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={labelPrintFilter === "printed" ? "default" : "outline"}
+                className={labelPrintFilter === "printed" ? "bg-pink-600 hover:bg-pink-700" : ""}
+                onClick={() => setLabelPrintFilter("printed")}
+                aria-pressed={labelPrintFilter === "printed"}
+              >
+                Já Impressos ({printedLabelCount})
+              </Button>
+            </div>
+          </div>
+        )}
+
         {/* Seleção e impressão consolidada da expedição */}
         {selectableExpeditionItems.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm" aria-label="Impressão em lote de etiquetas">
@@ -384,10 +436,11 @@ export default function AdminStatusProducao() {
                                 aria-label={`Selecionar ${item.productName || `item ${item.orderItemId}`} para impressão em lote`}
                               />
                               <label htmlFor={`select-expedition-item-${item.orderItemId}`} className="max-w-[220px] cursor-pointer truncate text-xs font-medium text-slate-700">{item.productName || `Item #${item.orderItemId}`}</label>
+                              {item.etiquetaImpressa && <Badge variant="outline" className="border-slate-300 bg-white text-[10px] text-slate-600">Impressa · {item.labelPrintCount ?? 0}x</Badge>}
                               <ThermalLabelButton item={item} compact />
                             </div>
                           )) : (
-                            <span className="text-xs text-slate-500">Preparando itens de expedição…</span>
+                            <span className="text-xs text-slate-500">{isLoadingExpeditionItems ? "Preparando itens de expedição…" : labelPrintFilter === "pending" ? "Todos os produtos finalizados já possuem etiqueta impressa." : "Nenhuma etiqueta impressa encontrada."}</span>
                           )}
                         </div>
                       </div>
