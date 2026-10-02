@@ -86,10 +86,7 @@ function fitText(doc: jsPDF, text: string, maxWidth: number, maxLines: number) {
   return doc.splitTextToSize(text, maxWidth).slice(0, maxLines);
 }
 
-/** Gera uma visualização PDF no tamanho térmico 100 x 50 mm. */
-export async function openThermalLabelPdf(item: ExpeditionItem, trackingUrl: string) {
-  const preview = window.open("", "_blank");
-  const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: [100, 50] });
+async function addThermalLabelPage(pdf: jsPDF, item: ExpeditionItem, trackingUrl: string) {
   const specs = getExpeditionSpecifications(item);
   const clientName = safeText(item.deliveryFullName || item.guestName, "Cliente não informado");
   const qrCode = await QRCode.toDataURL(trackingUrl, {
@@ -133,7 +130,9 @@ export async function openThermalLabelPdf(item: ExpeditionItem, trackingUrl: str
   pdf.setTextColor(75, 85, 99);
   pdf.text("Escaneie para atualizar", 74, 36);
   pdf.text("a expedição", 74, 39);
+}
 
+function openPdfPreview(pdf: jsPDF, preview: Window | null) {
   const blob = pdf.output("blob");
   const pdfUrl = URL.createObjectURL(blob);
   if (preview) {
@@ -146,4 +145,38 @@ export async function openThermalLabelPdf(item: ExpeditionItem, trackingUrl: str
     anchor.click();
   }
   window.setTimeout(() => URL.revokeObjectURL(pdfUrl), 60_000);
+}
+
+/** Gera uma visualização PDF no tamanho térmico 100 x 50 mm. */
+export async function openThermalLabelPdf(item: ExpeditionItem, trackingUrl: string) {
+  const preview = window.open("", "_blank");
+  const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: [100, 50] });
+  await addThermalLabelPage(pdf, item, trackingUrl);
+  openPdfPreview(pdf, preview);
+}
+
+/**
+ * Compila etiquetas sequenciais no mesmo PDF. Cada página mantém o padrão
+ * térmico de 100 x 50 mm e o QR Code próprio do item físico.
+ */
+export async function openConsolidatedThermalLabelsPdf(
+  items: ExpeditionItem[],
+  getTrackingUrl: (item: ExpeditionItem) => string,
+) {
+  if (items.length === 0) {
+    throw new Error("Selecione ao menos um produto para imprimir as etiquetas.");
+  }
+
+  const preview = window.open("", "_blank");
+  const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: [100, 50] });
+  pdf.setProperties({ title: `Etiquetas de expedição — ${items.length} item(ns)` });
+
+  for (let index = 0; index < items.length; index += 1) {
+    const item = items[index];
+    if (!item) continue;
+    if (index > 0) pdf.addPage([100, 50], "landscape");
+    await addThermalLabelPage(pdf, item, getTrackingUrl(item));
+  }
+
+  openPdfPreview(pdf, preview);
 }

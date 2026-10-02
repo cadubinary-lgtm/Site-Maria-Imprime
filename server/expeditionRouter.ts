@@ -155,6 +155,54 @@ export const expeditionRouter = router({
       return { success: true };
     }),
 
+  markLabelsPrinted: adminOrManusAuthProcedure
+    .input(z.object({ orderItemIds: z.array(z.number().int().positive()).min(1) }))
+    .mutation(async ({ input, ctx }) => {
+      requireOperationalAccess(ctx);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível" });
+
+      const orderItemIds = Array.from(new Set(input.orderItemIds));
+      const items = await db.select({
+        id: orderItems.id,
+        orderId: orderItems.orderId,
+        expeditionId: orderItemExpeditions.id,
+        orderStatus: orders.status,
+        productionStatus: orders.productionStatus,
+      }).from(orderItems)
+        .innerJoin(orders, eq(orders.id, orderItems.orderId))
+        .leftJoin(orderItemExpeditions, eq(orderItemExpeditions.orderItemId, orderItems.id))
+        .where(inArray(orderItems.id, orderItemIds));
+
+      if (items.length !== orderItemIds.length) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Um ou mais itens selecionados não foram encontrados." });
+      }
+      const unavailableItem = items.find((item) => !item.expeditionId && !(item.orderStatus === "em_producao" && item.productionStatus === "acabamento_finalizado"));
+      if (unavailableItem) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Um ou mais itens selecionados não estão disponíveis para expedição." });
+      }
+
+      const now = new Date();
+      await db.transaction(async (tx) => {
+        for (const item of items) {
+          await tx.insert(orderItemExpeditions).values({
+            orderId: item.orderId,
+            orderItemId: item.id,
+            status: "aguardando_expedicao",
+            labelPrintCount: 1,
+            labelLastPrintedAt: now,
+          } as any).onDuplicateKeyUpdate({
+            set: {
+              labelPrintCount: sql`${orderItemExpeditions.labelPrintCount} + 1`,
+              labelLastPrintedAt: now,
+              updatedAt: now,
+            } as any,
+          });
+        }
+      });
+      return { success: true, printedCount: items.length };
+    }),
+
   updateTrackingStatus: adminOrManusAuthProcedure
     .input(z.object({
       orderItemId: z.number().int().positive(),

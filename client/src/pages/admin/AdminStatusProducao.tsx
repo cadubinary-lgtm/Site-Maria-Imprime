@@ -18,6 +18,8 @@ import { Search, ChevronDown, ChevronRight, Printer, Loader2, Trash2 } from "luc
 import { toast } from "sonner";
 import { ProductionQuickDetailsDialog } from "@/components/admin/ProductionQuickDetailsDialog";
 import { ThermalLabelButton } from "@/components/expedition/ThermalLabelButton";
+import { BulkThermalLabelsButton } from "@/components/expedition/BulkThermalLabelsButton";
+import { Checkbox } from "@/components/ui/checkbox";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
 const PRODUCTION_STATUS: Record<string, { label: string; color: string }> = {
@@ -62,6 +64,7 @@ export default function AdminStatusProducao() {
   const [quickDetailsStatus, setQuickDetailsStatus] = useState<string | null>(null);
   const [historyEntryToDelete, setHistoryEntryToDelete] = useState<any | null>(null);
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
+  const [selectedExpeditionItemIds, setSelectedExpeditionItemIds] = useState<Set<number>>(() => new Set());
   const { adminUser } = useAdminAuth();
   const canDeleteHistory = adminUser?.role === "admin" || adminUser?.role === "superadmin";
 
@@ -132,6 +135,48 @@ export default function AdminStatusProducao() {
     });
     return grouped;
   }, [expeditionItems]);
+
+  const selectableExpeditionItems = useMemo(() => {
+    const finishedOrderIds = new Set(
+      filtered
+        .filter((order: any) => normalizeProductionStatus(order.productionStatus) === "acabamento_finalizado")
+        .map((order: any) => order.orderId ?? order.id),
+    );
+    return expeditionItems.filter((item) => finishedOrderIds.has(item.orderId));
+  }, [expeditionItems, filtered]);
+
+  const selectableItemIdsKey = useMemo(
+    () => selectableExpeditionItems.map((item) => item.orderItemId).sort((a, b) => a - b).join(","),
+    [selectableExpeditionItems],
+  );
+
+  useEffect(() => {
+    const selectableIds = new Set(selectableExpeditionItems.map((item) => item.orderItemId));
+    setSelectedExpeditionItemIds((previous) => {
+      const next = new Set(Array.from(previous).filter((itemId) => selectableIds.has(itemId)));
+      return next.size === previous.size ? previous : next;
+    });
+  }, [selectableExpeditionItems, selectableItemIdsKey]);
+
+  const selectedExpeditionItems = useMemo(
+    () => selectableExpeditionItems.filter((item) => selectedExpeditionItemIds.has(item.orderItemId)),
+    [selectableExpeditionItems, selectedExpeditionItemIds],
+  );
+  const isAllExpeditionItemsSelected = selectableExpeditionItems.length > 0 && selectedExpeditionItems.length === selectableExpeditionItems.length;
+  const isSomeExpeditionItemsSelected = selectedExpeditionItems.length > 0 && !isAllExpeditionItemsSelected;
+
+  const toggleExpeditionItem = (itemId: number, checked: boolean) => {
+    setSelectedExpeditionItemIds((previous) => {
+      const next = new Set(previous);
+      if (checked) next.add(itemId);
+      else next.delete(itemId);
+      return next;
+    });
+  };
+
+  const toggleAllExpeditionItems = (checked: boolean) => {
+    setSelectedExpeditionItemIds(checked ? new Set(selectableExpeditionItems.map((item) => item.orderItemId)) : new Set());
+  };
 
   if (isLoading) {
     return (
@@ -235,6 +280,25 @@ export default function AdminStatusProducao() {
           </div>
         </div>
 
+        {/* Seleção e impressão consolidada da expedição */}
+        {selectableExpeditionItems.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm" aria-label="Impressão em lote de etiquetas">
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="select-all-expedition-labels"
+                checked={isAllExpeditionItemsSelected ? true : isSomeExpeditionItemsSelected ? "indeterminate" : false}
+                onCheckedChange={(checked) => toggleAllExpeditionItems(Boolean(checked))}
+                aria-label="Selecionar todos os produtos finalizados para impressão"
+              />
+              <label htmlFor="select-all-expedition-labels" className="cursor-pointer text-sm font-medium text-slate-800">
+                Selecionar todos os produtos finalizados
+              </label>
+              <span className="text-xs text-slate-500">{selectedExpeditionItems.length} de {selectableExpeditionItems.length} selecionado{selectableExpeditionItems.length !== 1 ? "s" : ""}</span>
+            </div>
+            <BulkThermalLabelsButton items={selectedExpeditionItems} />
+          </div>
+        )}
+
         {/* Lista */}
         {filtered.length === 0 ? (
           <Card>
@@ -313,7 +377,13 @@ export default function AdminStatusProducao() {
                         <div className="flex flex-wrap gap-2">
                           {itemsReadyForExpedition.length > 0 ? itemsReadyForExpedition.map((item) => (
                             <div key={item.orderItemId} className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5">
-                              <span className="max-w-[220px] truncate text-xs font-medium text-slate-700">{item.productName || `Item #${item.orderItemId}`}</span>
+                              <Checkbox
+                                id={`select-expedition-item-${item.orderItemId}`}
+                                checked={selectedExpeditionItemIds.has(item.orderItemId)}
+                                onCheckedChange={(checked) => toggleExpeditionItem(item.orderItemId, Boolean(checked))}
+                                aria-label={`Selecionar ${item.productName || `item ${item.orderItemId}`} para impressão em lote`}
+                              />
+                              <label htmlFor={`select-expedition-item-${item.orderItemId}`} className="max-w-[220px] cursor-pointer truncate text-xs font-medium text-slate-700">{item.productName || `Item #${item.orderItemId}`}</label>
                               <ThermalLabelButton item={item} compact />
                             </div>
                           )) : (

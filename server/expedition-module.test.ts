@@ -44,4 +44,20 @@ describe("módulo de expedição por QR Code", () => {
     expect(productionRouterSource).toContain('status: "aguardando_expedicao"');
     expect(productionRouterSource).not.toContain("const finalStatus = isPickup ?");
   });
+
+  it("permite selecionar itens e compilar um único PDF térmico de etiquetas", () => {
+    const routerSource = projectFile("server/expeditionRouter.ts");
+    const labelSource = projectFile("client/src/lib/expeditionLabel.ts");
+    const productionScreenSource = projectFile("client/src/pages/admin/AdminStatusProducao.tsx");
+    const bulkButtonSource = projectFile("client/src/components/expedition/BulkThermalLabelsButton.tsx");
+
+    expect(routerSource).toContain("markLabelsPrinted");
+    expect(routerSource).toContain("orderItemIds: z.array");
+    expect(labelSource).toContain("openConsolidatedThermalLabelsPdf");
+    expect(labelSource).toContain('pdf.addPage([100, 50], "landscape")');
+    expect(productionScreenSource).toContain("select-all-expedition-labels");
+    expect(productionScreenSource).toContain("selectedExpeditionItemIds");
+    expect(bulkButtonSource).toContain("Imprimir Etiquetas Selecionadas");
+    expect(bulkButtonSource).toContain("markLabelsPrinted");
+  });
 });
