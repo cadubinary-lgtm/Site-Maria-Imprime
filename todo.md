@@ -5,4 +5,4 @@
 - [x] Registrar as etiquetas selecionadas como impressas e atualizar a fila
 - [x] Cobrir seleção e PDF consolidado com regressões automatizadas
 - [x] Validar TypeScript, build e diff
-- [ ] Criar checkpoint WebDev
+- [x] Criar checkpoint WebDev
