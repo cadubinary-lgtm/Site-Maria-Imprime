@@ -7,4 +7,4 @@
 - [x] Sincronizar Pronto para Retirada, Em Transporte e Entregue no banco e histórico
 - [x] Aplicar a migration não destrutiva `orderItemExpeditions` no banco
 - [x] Validar TypeScript, 14 regressões focadas, build e diff
-- [ ] Criar checkpoint WebDev
+- [x] Criar checkpoint WebDev
