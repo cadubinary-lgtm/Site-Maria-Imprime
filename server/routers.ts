@@ -110,7 +110,7 @@ import { expeditionRouter } from "./expeditionRouter";
 import { homeCarouselRouter } from "./homeCarouselRouter";
 import { globalDeliveryOptionsRouter } from "./globalDeliveryOptionsRouter";
 import { sellersRouter } from "./sellersRouter";
-import { buildRipDownloadName, getSequentialRipDetails, originalFileNameFromUrl } from "./rip-download";
+import { buildRipDownloadName, getRipDownloadDetails, originalFileNameFromUrl } from "./rip-download";
 
 function requireOrderOperationalAccess(ctx: any) {
   if (ctx.adminUser?.role === "seller") {
@@ -586,8 +586,9 @@ export const appRouter = router({
           .limit(1);
         if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Arquivo do item não encontrado" });
         if (!row.artFileUrl) throw new TRPCError({ code: "NOT_FOUND", message: "Este item não possui arquivo" });
-        const sequentialDetails = getSequentialRipDetails({
+        const ripDetails = getRipDownloadDetails({
           productName: row.productName,
+          customDimensions: row.customDimensions,
           selectedAttributes: row.selectedAttributes,
           variationSnapshot: row.variationSnapshot,
           itemQuantity: row.quantity,
@@ -595,10 +596,12 @@ export const appRouter = router({
         const originalFileName = originalFileNameFromUrl(row.artFileUrl);
         const fileName = buildRipDownloadName({
           orderId: row.orderNumber || row.orderId,
-          productName: sequentialDetails.productName,
-          option: sequentialDetails.option,
-          quantity: sequentialDetails.quantity,
+          productName: ripDetails.productName,
+          dimensions: ripDetails.dimensions,
+          specificationParts: ripDetails.specificationParts,
+          quantity: ripDetails.quantity,
           originalFileName,
+          sourceUrl: row.artFileUrl,
         });
         return { downloadUrl: row.artFileUrl, fileName, originalFileName };
       }),

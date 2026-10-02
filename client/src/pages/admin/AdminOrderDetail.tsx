@@ -146,6 +146,14 @@ function fileNameFromUrl(url: string): string {
   } catch { return "arquivo"; }
 }
 
+/** O backend sugere o nome RIP; este fallback impede downloads legados sem extensão. */
+function ensureDownloadExtension(fileName: string, sourceUrl: string): string {
+  if (/\.[a-z0-9]{1,12}$/i.test(fileName)) return fileName;
+  const sourceName = fileNameFromUrl(sourceUrl);
+  const extension = sourceName.match(/\.[a-z0-9]{1,12}$/i)?.[0]?.toLowerCase() ?? ".bin";
+  return `${fileName}${extension}`;
+}
+
 type SaveFilePickerWindow = Window & {
   showSaveFilePicker?: (options: {
     suggestedName: string;
@@ -272,9 +280,10 @@ function ItemFileColumn({
       if (!metadata) {
         throw new Error("Preparando o nome RIP do arquivo. Aguarde um instante e tente novamente.");
       }
+      const fileName = ensureDownloadExtension(metadata.fileName, artFileUrl!);
       await downloadFile(
         metadata.downloadUrl,
-        metadata.fileName,
+        fileName,
         isLegacyFile
           ? () => toast.error(
               'Arquivo legado inacessível',
