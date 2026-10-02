@@ -4,4 +4,4 @@
 - [x] Reutilizar a mesma contagem de Aguardando Encaminhamento do Dashboard de Produção
 - [x] Cobrir a consistência visual e de dados com regressão
 - [x] Validar TypeScript, build e diff
-- [ ] Criar checkpoint WebDev
+- [x] Criar checkpoint WebDev
