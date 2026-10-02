@@ -6,4 +6,4 @@
 - [x] Manter reimpressão nos itens já impressos, incluindo contador histórico
 - [x] Cobrir filtros e persistência com regressões automatizadas
 - [x] Validar TypeScript, migration, build e diff
-- [ ] Criar checkpoint WebDev
+- [x] Criar checkpoint WebDev
