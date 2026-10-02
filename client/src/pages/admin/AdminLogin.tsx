@@ -19,6 +19,8 @@ import { Eye, EyeOff, Lock, Mail, AlertCircle, Loader2 } from "lucide-react";
 export default function AdminLogin() {
   const [, navigate] = useLocation();
   const { adminUser, isLoading, login, isLoggingIn, loginError } = useAdminAuth();
+  const requestedReturn = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("retorno") : null;
+  const returnPath = requestedReturn?.startsWith("/expedicao/rastreio/") ? requestedReturn : null;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -31,11 +33,15 @@ export default function AdminLogin() {
         navigate("/vendedor");
         return;
       }
+      if (returnPath) {
+        navigate(returnPath);
+        return;
+      }
       // Buscar permissões para redirecionar corretamente
       // (superadmin → /admin, operador restrito → primeira rota permitida)
       navigate("/admin"); // será substituído abaixo via myPermissions
     }
-  }, [adminUser, isLoading, navigate]);
+  }, [adminUser, isLoading, navigate, returnPath]);
 
   // Buscar permissões do operador logado para redirecionamento inteligente
   const { data: myPermissions } = trpc.adminAuth.myPermissions.useQuery(undefined, {
@@ -50,10 +56,14 @@ export default function AdminLogin() {
         navigate("/vendedor");
         return;
       }
+      if (returnPath) {
+        navigate(returnPath);
+        return;
+      }
       const route = getDefaultAdminRoute(adminUser.role, myPermissions);
       navigate(route);
     }
-  }, [adminUser, isLoading, myPermissions, navigate]);
+  }, [adminUser, isLoading, myPermissions, navigate, returnPath]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -72,6 +82,10 @@ export default function AdminLogin() {
       const result = await login(email, password);
       if (result.admin.role === "seller") {
         navigate("/vendedor");
+        return;
+      }
+      if (returnPath) {
+        navigate(returnPath);
         return;
       }
       // Redirecionar para /admin temporariamente; o useEffect acima vai corrigir

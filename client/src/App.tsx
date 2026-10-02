@@ -44,6 +44,7 @@ import MyAccountPage from "./pages/cliente/MyAccountPage";
 import MyOrdersPage from "./pages/cliente/MyOrdersPage";
 import OrderDetailPage from "./pages/cliente/OrderDetailPage";
 import OrderTracking from "./pages/cliente/OrderTracking";
+import ExpeditionTrackingPage from "./pages/expedition/ExpeditionTrackingPage";
 
 // ─── Páginas Administrativas ─────────────────────────────────────────────────
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -152,7 +153,7 @@ function AdminRoutes() {
   const isManus = window.location.hostname.includes('manus.computer');
 
   // ─── No site: rotas públicas de admin (sem auth) ──────────────────────────
-  if (!isManus && (location === "/admin/login" || location === "/admin/setup")) {
+  if (!isManus && (location.startsWith("/admin/login") || location.startsWith("/admin/setup"))) {
     return (
       <Switch>
         <Route path="/admin/login" component={AdminLogin} />
@@ -481,6 +482,7 @@ function Router() {
       <Route path="/pedido/:id" component={OrderDetailPage} />
       <Route path="/checkout" component={CheckoutPage} />
       <Route path="/rastreamento/:id" component={OrderTracking} />
+      <Route path="/expedicao/rastreio/:id" component={ExpeditionTrackingPage} />
 
       {/* ── 404 ────────────────────────────────────────────────────────── */}
       <Route path="/404" component={NotFound} />
@@ -492,7 +494,7 @@ function Router() {
 function AppLayout() {
   const { isOpen } = useCartDrawer();
   const [location] = useLocation();
-  const isAdminRoute = location.startsWith("/admin") || location.startsWith("/producao") || location.startsWith("/vendedor");
+  const isAdminRoute = location.startsWith("/admin") || location.startsWith("/producao") || location.startsWith("/vendedor") || location.startsWith("/expedicao/rastreio");
 
   useEffect(() => {
     if (isAdminRoute) return;

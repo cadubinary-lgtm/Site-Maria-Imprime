@@ -106,6 +106,7 @@ import { preImpressaoHistoryRouter } from "./preImpressaoHistoryRouter";
 import { ordersTrashRouter } from "./ordersTrashRouter";
 import { productPaymentPricingRouter } from "./routers-product-payment-pricing";
 import { cardPricingRouter } from "./routers-card-pricing";
+import { expeditionRouter } from "./expeditionRouter";
 import { homeCarouselRouter } from "./homeCarouselRouter";
 import { globalDeliveryOptionsRouter } from "./globalDeliveryOptionsRouter";
 import { sellersRouter } from "./sellersRouter";
@@ -169,6 +170,7 @@ export const appRouter = router({
   ordersTrash: ordersTrashRouter,
   productPaymentPricing: productPaymentPricingRouter,
   cardPricing: cardPricingRouter,
+  expedition: expeditionRouter,
   homeCarousel: homeCarouselRouter,
   globalDeliveryOptions: globalDeliveryOptionsRouter,
   sellers: sellersRouter,
@@ -705,7 +707,7 @@ export const appRouter = router({
         requireOrderOperationalAccess(ctx);
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
-        const { orders: ordersT, orderItems: orderItemsT, orderItemLogs: orderItemLogsT } = await import("../drizzle/schema.js");
+        const { orders: ordersT, orderItems: orderItemsT, orderItemLogs: orderItemLogsT, orderItemExpeditions: orderItemExpeditionsT } = await import("../drizzle/schema.js");
         const [order] = await db.select({ productionStatus: ordersT.productionStatus, shippingMethod: ordersT.shippingMethod }).from(ordersT).where(eq(ordersT.id, input.orderId)).limit(1);
         const previousProductionStatus = order?.productionStatus ?? "pendente";
         await db.update(ordersT)
@@ -720,25 +722,27 @@ export const appRouter = router({
             `Status de Produção atualizado para ${input.productionStatus}.`,
           );
         }
-        const [firstItem] = await db.select({ id: orderItemsT.id }).from(orderItemsT).where(eq(orderItemsT.orderId, input.orderId)).limit(1);
-        const isPickup = String(order?.shippingMethod ?? "").toLowerCase().includes("retirada") || String(order?.shippingMethod ?? "").toLowerCase().includes("pickup");
-        const finalStatus = isPickup ? "pronto_retirada" : "pronto_entrega";
+        const allOrderItems = await db.select({ id: orderItemsT.id }).from(orderItemsT).where(eq(orderItemsT.orderId, input.orderId));
+        const [firstItem] = allOrderItems;
         if (input.productionStatus === "acabamento_finalizado") {
-          await db.update(ordersT).set({ status: finalStatus, productionStatus: null } as any).where(eq(ordersT.id, input.orderId));
-          await recordProductionStatusHistory(
-            input.orderId,
-            input.productionStatus,
-            "encerrado",
-            { id: (ctx as any).adminUser?.adminId ?? (ctx as any).adminUser?.id, name: (ctx as any).adminUser?.name },
-            `Status de Produção removido ao encaminhar para ${isPickup ? "Pronto para Retirada" : "Pronto para Entrega"}.`,
-          );
+          // O pedido permanece em Acabamento Finalizado até a conferência física.
+          // Cada item recebe sua fila de expedição para impressão de etiqueta e
+          // atualização individual por QR Code, sem pular diretamente para entrega.
+          await Promise.all(allOrderItems.map((item) =>
+            db.insert(orderItemExpeditionsT).values({
+              orderId: input.orderId,
+              orderItemId: item.id,
+              status: "aguardando_expedicao",
+              labelPrintCount: 0,
+            } as any).onDuplicateKeyUpdate({ set: { status: "aguardando_expedicao" } as any }),
+          ));
         }
         if (firstItem) {
           await db.insert(orderItemLogsT).values({
             orderItemId: firstItem.id,
             orderId: input.orderId,
             action: input.productionStatus === "acabamento_finalizado"
-              ? `Produção: Acabamento finalizado — encaminhado para ${isPickup ? "Pronto para Retirada" : "Pronto para Entrega"}`
+              ? "Produção: Acabamento finalizado — itens disponíveis para expedição e etiqueta QR Code"
               : `Produção: ${input.productionStatus === "impresso" ? "Impresso" : "Pendente"}`,
             operatorName: (ctx as any).adminUser?.name ?? "Operador",
             createdAt: Date.now(),

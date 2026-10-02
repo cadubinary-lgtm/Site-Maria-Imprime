@@ -1,0 +1,149 @@
+import { jsPDF } from "jspdf";
+import QRCode from "qrcode";
+
+export type ExpeditionItem = {
+  orderId: number;
+  orderNumber: string;
+  orderStatus: string;
+  productionStatus?: string | null;
+  shippingMethod?: string | null;
+  shippingLabel?: string | null;
+  deliveryFullName?: string | null;
+  guestName?: string | null;
+  deliveryPhone?: string | null;
+  orderItemId: number;
+  productName?: string | null;
+  quantity: number;
+  customDimensions?: string | null;
+  selectedAttributes?: string | null;
+  variationSnapshot?: string | null;
+  itemShippingLabel?: string | null;
+  expeditionStatus?: string | null;
+  labelPrintCount?: number | null;
+};
+
+type Specification = { name: string; value: string };
+
+function humanize(value: unknown): string {
+  if (value === null || value === undefined || value === "") return "";
+  if (typeof value === "string" || typeof value === "number") return String(value);
+  if (Array.isArray(value)) return value.map(humanize).filter(Boolean).join(", ");
+  if (typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    return String(record.value ?? record.label ?? record.name ?? "");
+  }
+  return "";
+}
+
+function parseRawSpecifications(raw?: string | null): Specification[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (Array.isArray(parsed)) {
+      return parsed.map((entry) => {
+        if (typeof entry === "string") return { name: "Especificação", value: entry };
+        const item = entry as Record<string, unknown>;
+        return {
+          name: humanize(item.name ?? item.label ?? item.type ?? "Especificação"),
+          value: humanize(item.value ?? item.option ?? item.selected ?? item),
+        };
+      }).filter((entry) => entry.value);
+    }
+    if (parsed && typeof parsed === "object") {
+      return Object.entries(parsed as Record<string, unknown>)
+        .map(([name, value]) => ({ name, value: humanize(value) }))
+        .filter((entry) => entry.value);
+    }
+  } catch {
+    return [{ name: "Especificação", value: raw }];
+  }
+  return [];
+}
+
+export function getExpeditionSpecifications(item: Pick<ExpeditionItem, "customDimensions" | "selectedAttributes" | "variationSnapshot">) {
+  const specifications = [
+    ...parseRawSpecifications(item.selectedAttributes),
+    ...parseRawSpecifications(item.variationSnapshot),
+  ];
+  const find = (term: string) => specifications.find((entry) => entry.name.toLowerCase().includes(term))?.value;
+  const material = find("material") || "Não informado";
+  const finish = find("acabamento") || find("finaliza") || "Não informado";
+  const measure = item.customDimensions || find("medida") || find("tamanho") || "Não informada";
+  const details = specifications
+    .filter((entry) => !/material|acabamento|finaliza|medida|tamanho/i.test(entry.name))
+    .map((entry) => `${entry.name}: ${entry.value}`)
+    .filter(Boolean)
+    .join(" · ");
+  return { material, finish, measure, details };
+}
+
+function safeText(value: unknown, fallback = "Não informado") {
+  const normalized = String(value ?? "").trim();
+  return normalized || fallback;
+}
+
+function fitText(doc: jsPDF, text: string, maxWidth: number, maxLines: number) {
+  return doc.splitTextToSize(text, maxWidth).slice(0, maxLines);
+}
+
+/** Gera uma visualização PDF no tamanho térmico 100 x 50 mm. */
+export async function openThermalLabelPdf(item: ExpeditionItem, trackingUrl: string) {
+  const preview = window.open("", "_blank");
+  const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: [100, 50] });
+  const specs = getExpeditionSpecifications(item);
+  const clientName = safeText(item.deliveryFullName || item.guestName, "Cliente não informado");
+  const qrCode = await QRCode.toDataURL(trackingUrl, {
+    errorCorrectionLevel: "M",
+    margin: 1,
+    width: 600,
+    color: { dark: "#111827", light: "#FFFFFF" },
+  });
+
+  pdf.setFillColor(17, 24, 39);
+  pdf.rect(0, 0, 100, 8, "F");
+  pdf.setTextColor(255, 255, 255);
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(10);
+  pdf.text("MARIA IMPRIME · EXPEDIÇÃO", 4, 5.35);
+
+  pdf.setTextColor(17, 24, 39);
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(11);
+  pdf.text(`#${safeText(item.orderNumber)}`, 4, 14);
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(7.5);
+  pdf.text(fitText(pdf, clientName, 65, 1), 4, 18);
+
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(8);
+  pdf.text(fitText(pdf, safeText(item.productName, "Produto personalizado"), 65, 2), 4, 23);
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(6.7);
+  pdf.text(`Medidas: ${specs.measure}`, 4, 30);
+  pdf.text(`Material: ${specs.material}`, 4, 34);
+  pdf.text(`Acabamento: ${specs.finish}`, 4, 38);
+  pdf.setFont("helvetica", "bold");
+  pdf.text(`Qtd: ${item.quantity}`, 4, 43);
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(5.8);
+  pdf.text(fitText(pdf, item.itemShippingLabel || item.shippingLabel || "Expedição", 64, 1), 4, 47);
+
+  pdf.addImage(qrCode, "PNG", 74, 11, 22, 22, undefined, "FAST");
+  pdf.setFontSize(5.8);
+  pdf.setTextColor(75, 85, 99);
+  pdf.text("Escaneie para atualizar", 74, 36);
+  pdf.text("a expedição", 74, 39);
+
+  const blob = pdf.output("blob");
+  const pdfUrl = URL.createObjectURL(blob);
+  if (preview) {
+    preview.location.href = pdfUrl;
+  } else {
+    const anchor = document.createElement("a");
+    anchor.href = pdfUrl;
+    anchor.target = "_blank";
+    anchor.rel = "noopener";
+    anchor.click();
+  }
+  window.setTimeout(() => URL.revokeObjectURL(pdfUrl), 60_000);
+}

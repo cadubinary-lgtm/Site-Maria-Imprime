@@ -17,6 +17,7 @@ import { Link, useSearch } from "wouter";
 import { Search, ChevronDown, ChevronRight, Printer, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { ProductionQuickDetailsDialog } from "@/components/admin/ProductionQuickDetailsDialog";
+import { ThermalLabelButton } from "@/components/expedition/ThermalLabelButton";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
 const PRODUCTION_STATUS: Record<string, { label: string; color: string }> = {
@@ -72,13 +73,15 @@ export default function AdminStatusProducao() {
 
   const { data: allOrders = [], isLoading } = trpc.checkout.getAllOrders.useQuery();
   const { data: productionHistory = [], isLoading: isLoadingHistory } = trpc.admin.getProductionStatusHistory.useQuery();
+  const { data: expeditionItems = [] } = trpc.expedition.listReadyItems.useQuery();
 
   const updateProductionMutation = trpc.admin.updateProductionStatus.useMutation({
     onSuccess: async (_data, variables) => {
-      toast.success(variables.productionStatus === "acabamento_finalizado" ? "Produção finalizada: pedido encaminhado para retirada ou entrega." : "Status de produção atualizado!");
+      toast.success(variables.productionStatus === "acabamento_finalizado" ? "Acabamento finalizado: itens disponíveis para etiqueta e expedição." : "Status de produção atualizado!");
       await Promise.all([
         utils.checkout.getAllOrders.invalidate(),
         utils.admin.getProductionStatusHistory.invalidate(),
+        utils.expedition.listReadyItems.invalidate(),
       ]);
     },
     onError: (err) => toast.error(err.message || "Erro ao atualizar status"),
@@ -119,6 +122,16 @@ export default function AdminStatusProducao() {
       acabamento_finalizado: activeOrders.filter((o) => normalizeProductionStatus(o.productionStatus) === "acabamento_finalizado"),
     } as Record<string, any[]>;
   }, [allOrders]);
+
+  const expeditionItemsByOrderId = useMemo(() => {
+    const grouped = new Map<number, typeof expeditionItems>();
+    expeditionItems.forEach((item) => {
+      const current = grouped.get(item.orderId) ?? [];
+      current.push(item);
+      grouped.set(item.orderId, current);
+    });
+    return grouped;
+  }, [expeditionItems]);
 
   if (isLoading) {
     return (
@@ -235,6 +248,7 @@ export default function AdminStatusProducao() {
             {filtered.map((order: any) => {
               const currentProdStatus = normalizeProductionStatus(order.productionStatus);
               const statusCfg = PRODUCTION_STATUS[currentProdStatus];
+              const itemsReadyForExpedition = expeditionItemsByOrderId.get(order.orderId ?? order.id) ?? [];
               return (
                 <Card key={order.orderId ?? order.id} className="hover:shadow-md transition-shadow">
                   <CardContent className="pt-4 pb-4">
@@ -293,6 +307,21 @@ export default function AdminStatusProducao() {
                         </Link>
                       </Button>
                     </div>
+                    {currentProdStatus === "acabamento_finalizado" && (
+                      <div className="mt-4 border-t border-slate-100 pt-3">
+                        <p className="mb-2 text-xs font-semibold text-slate-700">Produtos finalizados — etiquetas de expedição</p>
+                        <div className="flex flex-wrap gap-2">
+                          {itemsReadyForExpedition.length > 0 ? itemsReadyForExpedition.map((item) => (
+                            <div key={item.orderItemId} className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5">
+                              <span className="max-w-[220px] truncate text-xs font-medium text-slate-700">{item.productName || `Item #${item.orderItemId}`}</span>
+                              <ThermalLabelButton item={item} compact />
+                            </div>
+                          )) : (
+                            <span className="text-xs text-slate-500">Preparando itens de expedição…</span>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               );

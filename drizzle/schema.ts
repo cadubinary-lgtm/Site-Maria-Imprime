@@ -405,6 +405,26 @@ export type OrderItem = typeof orderItems.$inferSelect;
 export type InsertOrderItem = typeof orderItems.$inferInsert;
 
 /**
+ * Expedição por item: mantém cada pacote rastreável depois do acabamento,
+ * sem reabrir nem alterar o fluxo já existente de pré-impressão e produção.
+ */
+export const orderItemExpeditions = mysqlTable("orderItemExpeditions", {
+  id: int("id").autoincrement().primaryKey(),
+  orderId: int("orderId").notNull(),
+  orderItemId: int("orderItemId").notNull().unique(),
+  status: mysqlEnum("status", ["aguardando_expedicao", "pronto_retirada", "em_transporte", "entregue"])
+    .default("aguardando_expedicao")
+    .notNull(),
+  labelPrintCount: int("labelPrintCount").default(0).notNull(),
+  labelLastPrintedAt: timestamp("labelLastPrintedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type OrderItemExpedition = typeof orderItemExpeditions.$inferSelect;
+export type InsertOrderItemExpedition = typeof orderItemExpeditions.$inferInsert;
+
+/**
  * Order status history - histórico de mudanças de status
  */
 export const orderStatusHistory = mysqlTable("orderStatusHistory", {

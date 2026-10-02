@@ -1,0 +1,47 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { getExpeditionSpecifications } from "../client/src/lib/expeditionLabel";
+
+const projectFile = (relativePath: string) => readFileSync(resolve(process.cwd(), relativePath), "utf8");
+
+describe("módulo de expedição por QR Code", () => {
+  it("normaliza os dados técnicos que devem acompanhar a etiqueta", () => {
+    expect(getExpeditionSpecifications({
+      customDimensions: "1,20 x 0,80 m",
+      selectedAttributes: JSON.stringify([{ name: "Material", value: "Lona 440g" }]),
+      variationSnapshot: JSON.stringify([{ name: "Acabamento", value: "Bastão + ilhós" }]),
+    })).toEqual({
+      measure: "1,20 x 0,80 m",
+      material: "Lona 440g",
+      finish: "Bastão + ilhós",
+      details: "",
+    });
+  });
+
+  it("mantém a fila por item, a etiqueta térmica e os três eventos de expedição", () => {
+    const routerSource = projectFile("server/expeditionRouter.ts");
+    const schemaSource = projectFile("drizzle/schema.ts");
+    const labelSource = projectFile("client/src/lib/expeditionLabel.ts");
+    const trackingSource = projectFile("client/src/pages/expedition/ExpeditionTrackingPage.tsx");
+
+    expect(schemaSource).toContain("orderItemExpeditions");
+    expect(routerSource).toContain("listReadyItems");
+    expect(routerSource).toContain("getTrackingItem");
+    expect(routerSource).toContain("updateTrackingStatus");
+    expect(routerSource).toContain('z.enum(["pronto_retirada", "em_transporte", "entregue"])');
+    expect(routerSource).toContain("adminOrManusAuthProcedure");
+    expect(labelSource).toContain("format: [100, 50]");
+    expect(labelSource).toContain("QRCode.toDataURL");
+    expect(trackingSource).toContain("Pronto para Retirada");
+    expect(trackingSource).toContain("Em Transporte");
+    expect(trackingSource).toContain("Entregue");
+  });
+
+  it("preserva Acabamento Finalizado até a confirmação da expedição", () => {
+    const productionRouterSource = projectFile("server/routers.ts");
+    expect(productionRouterSource).toContain("itens disponíveis para expedição e etiqueta QR Code");
+    expect(productionRouterSource).toContain('status: "aguardando_expedicao"');
+    expect(productionRouterSource).not.toContain("const finalStatus = isPickup ?");
+  });
+});
