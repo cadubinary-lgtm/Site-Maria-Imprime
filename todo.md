@@ -4,7 +4,7 @@
 - [x] Incluir a extensão original com filtro MIME compatível no diálogo do Windows
 - [x] Validar exatamente o nome RIP completo da lona informada
 - [x] Cobrir backend e Salvar como com regressões, validar TypeScript, build e diff
-- [ ] Criar checkpoint WebDev
+- [x] Criar checkpoint WebDev
 
 ## Validação final — Runtime do download RIP
 - [x] Confirmar que não restam imports dos exports RIP removidos
