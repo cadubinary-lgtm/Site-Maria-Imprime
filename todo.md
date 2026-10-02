@@ -6,4 +6,4 @@
 - [x] Exibir o alerta persistente na barra lateral, o filtro na Pré-Impressão e a atualização imediata para operadores com o painel aberto
 - [x] Adicionar o indicador Nova Arte Recebida ao Dashboard de Produção
 - [x] Validar dados reais, TypeScript, 27 regressões focadas, build, resposta local e diff
-- [ ] Criar checkpoint WebDev
+- [x] Criar checkpoint WebDev
