@@ -30,6 +30,12 @@ describe("painel administrativo de pré-impressão", () => {
     expect(source).toContain('aria-busy={deleteHistoryMutation.isPending}');
   });
 
+  it("destaca e filtra as artes reenviadas pelo cliente", () => {
+    expect(source).toContain('nova_arte_reenviada: { label: "Nova Arte Recebida"');
+    expect(source).toContain('getEffectivePreProductionStatus(order) === "nova_arte_reenviada"');
+    expect(source).toContain('"nova_arte_reenviada", "arte_final_aprovada"');
+  });
+
   it("organiza indicadores e oferece uma forma explícita de limpar filtros", () => {
     expect(source).toContain('aria-label="Indicadores da pré-impressão"');
     expect(source).toContain('section className="grid grid-cols-1 gap-3 sm:grid-cols-3"');

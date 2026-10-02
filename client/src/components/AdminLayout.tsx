@@ -20,6 +20,7 @@ import { isNewOrderStatus } from "@/lib/newOrderStatus";
 import { ADMIN_DASHBOARD_LINKS } from "@/lib/admin-dashboard-links";
 import { getAdminMenuIndicators } from "@/lib/admin-menu-indicators";
 import { ADMIN_VISUAL_SYSTEM } from "@/lib/admin-visual-system";
+import { toast } from "sonner";
 
 const SIDEBAR_SCROLL_KEY = "admin_sidebar_scroll";
 
@@ -286,6 +287,22 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     refetchInterval: 10 * 1000,
     refetchOnWindowFocus: true,
   });
+  const previousNewArtCountRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const currentNewArtCount = prepressIndicators?.novaArteRecebida ?? 0;
+    const previousNewArtCount = previousNewArtCountRef.current;
+    previousNewArtCountRef.current = currentNewArtCount;
+
+    if (previousNewArtCount === null || currentNewArtCount <= previousNewArtCount) return;
+
+    const receivedCount = currentNewArtCount - previousNewArtCount;
+    toast.info("Nova arte recebida", {
+      id: "prepress-new-art-received",
+      description: `${receivedCount} ${receivedCount === 1 ? "pedido retornou" : "pedidos retornaram"} para revisão na Pré-Impressão.`,
+      duration: 7000,
+    });
+  }, [prepressIndicators?.novaArteRecebida]);
   const { data: products } = trpc.products.getAll.useQuery(undefined, {
     staleTime: 5 * 60 * 1000,
   });
@@ -332,6 +349,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             children: [
               { label: "Aguardando Liberação", href: "/admin/pre-impressao?status=aguardando_liberacao_comercial", badge: prepressIndicators?.aguardandoLiberacaoComercial || undefined },
               { label: "Analisando", href: "/admin/pre-impressao?status=liberado_analise", badge: prepressIndicators?.liberadoParaAnalise || undefined },
+              { label: "Nova Arte Recebida", href: "/admin/pre-impressao?status=nova_arte_reenviada", badge: prepressIndicators?.novaArteRecebida || undefined },
               { label: "Arte Final Aprovada", href: "/admin/pre-impressao?status=arte_final_aprovada", badge: prepressIndicators?.arteFinalAprovada || undefined },
             ],
           },

@@ -40,11 +40,12 @@ describe("liquidação automática de pagamentos online", () => {
     expect(orderDetailSource).toContain('cartao_debito: "Cartão de débito"');
   });
 
-  it("mantém Pix e cartão pendentes em espera, fora do Kanban, com carrinho preservado até a quitação", () => {
+  it("mantém Pix e cartão pendentes em espera, mas exibe no Kanban pedidos já encaminhados a uma etapa operacional", () => {
     expect(checkoutSource).toContain('"aguardando_pagamento"');
     expect(checkoutSource).toContain("const retainCartUntilOnlinePayment");
     expect(checkoutPageSource).toContain("const clearPaidCart = trpc.cart.clear.useMutation()");
-    expect(kanbanSource).toContain('order.paymentStatus === "pago"');
+    expect(kanbanSource).toContain("KANBAN_COLUMNS.some((column) => column.id === order.status)");
+    expect(kanbanSource).not.toContain('const operationalOrders = orders.filter((order) => order.paymentStatus === "pago")');
     expect(ordersListSource).toContain('label: "Aguardando Pagamento"');
   });
 

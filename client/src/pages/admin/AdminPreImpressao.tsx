@@ -18,6 +18,7 @@ import { getProductionDashboardOverview } from "@/lib/production-dashboard";
 const PRE_PRODUCTION_STATUS: Record<string, { label: string; color: string }> = {
   aguardando_liberacao_comercial: { label: "Aguardando Liberação", color: PRE_PRODUCTION_STATUS_COLORS.aguardando_liberacao_comercial },
   liberado_analise: { label: "Analisando", color: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
+  nova_arte_reenviada: { label: "Nova Arte Recebida", color: PRE_PRODUCTION_STATUS_COLORS.nova_arte_reenviada },
   arte_final_aprovada: { label: "Arte Final Aprovada", color: PRE_PRODUCTION_STATUS_COLORS.arte_final_aprovada },
   em_producao: { label: "Arte Final Aprovada", color: PRE_PRODUCTION_STATUS_COLORS.arte_final_aprovada },
 };
@@ -114,6 +115,7 @@ export default function AdminPreImpressao() {
   const preProductionOrdersByStatus = useMemo(() => ({
     aguardando_liberacao_comercial: activeOrders.filter((order) => getEffectivePreProductionStatus(order) === "aguardando_liberacao_comercial"),
     liberado_analise: activeOrders.filter((order) => getEffectivePreProductionStatus(order) === "liberado_analise"),
+    nova_arte_reenviada: activeOrders.filter((order) => getEffectivePreProductionStatus(order) === "nova_arte_reenviada"),
     arte_final_aprovada: activeOrders.filter((order) => ["arte_final_aprovada", "em_producao"].includes(getEffectivePreProductionStatus(order))),
   }) as Record<string, any[]>, [activeOrders]);
 
@@ -216,7 +218,7 @@ export default function AdminPreImpressao() {
                 <div className="flex flex-col gap-2">
                   <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Etapa da arte</span>
                   <div className="flex flex-wrap items-center gap-2">
-                    {["todos", "aguardando_liberacao_comercial", "liberado_analise", "arte_final_aprovada"].map((status) => (
+                    {["todos", "aguardando_liberacao_comercial", "liberado_analise", "nova_arte_reenviada", "arte_final_aprovada"].map((status) => (
                       <div key={status} className="flex items-center gap-1">
                         <button
                           type="button"

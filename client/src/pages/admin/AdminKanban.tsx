@@ -262,7 +262,12 @@ export default function AdminKanban() {
 
   // Filtrar pedidos por busca (DEVE ficar antes de qualquer return condicional)
   const filteredOrders = useMemo(() => {
-    const operationalOrders = orders.filter((order) => order.paymentStatus === "pago");
+    // A presença no Kanban é definida pela etapa operacional, e não pela
+    // confirmação financeira. Assim, pedidos de retirada que já chegaram em
+    // Analisando ou Com Problemas não somem da fila de trabalho.
+    const operationalOrders = orders.filter((order) =>
+      KANBAN_COLUMNS.some((column) => column.id === order.status)
+    );
     if (!searchQuery.trim()) return operationalOrders;
     const query = searchQuery.toLowerCase();
     return operationalOrders.filter(o =>

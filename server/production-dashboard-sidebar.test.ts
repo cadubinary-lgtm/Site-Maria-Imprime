@@ -11,6 +11,7 @@ describe("badges da linha de produção", () => {
     expect(source).toContain("trpc.admin.getPrepressMenuIndicators.useQuery");
     expect(source).toContain('label: "Aguardando Liberação", href: "/admin/pre-impressao?status=aguardando_liberacao_comercial", badge: prepressIndicators?.aguardandoLiberacaoComercial || undefined');
     expect(source).toContain('label: "Analisando", href: "/admin/pre-impressao?status=liberado_analise", badge: prepressIndicators?.liberadoParaAnalise || undefined');
+    expect(source).toContain('label: "Nova Arte Recebida", href: "/admin/pre-impressao?status=nova_arte_reenviada", badge: prepressIndicators?.novaArteRecebida || undefined');
     expect(source).toContain('label: "Arte Final Aprovada", href: "/admin/pre-impressao?status=arte_final_aprovada", badge: prepressIndicators?.arteFinalAprovada || undefined');
     expect(source).not.toContain('label: "Pré-Impressão",\n            badge:');
     expect(source).toContain('label: "Status de Produção",\n            children:');
@@ -25,6 +26,8 @@ describe("badges da linha de produção", () => {
     expect(routerSource).toContain("const effectiveStatus");
     expect(routerSource).toContain('order.orderStatus === "analisando"');
     expect(routerSource).toContain('effectiveStatus(order) === "liberado_analise"');
+    expect(routerSource).toContain('eq(orderItems.preProductionStatus, "nova_arte_reenviada")');
+    expect(routerSource).toContain("novaArteRecebida: ordersWithNewArt.size");
     expect(routerSource).toContain("effectiveStatus(order))).length");
     expect(routerSource).not.toContain("const activePrepressItems = itemRows.filter");
   });

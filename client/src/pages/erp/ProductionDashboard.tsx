@@ -9,7 +9,7 @@ import { getProductionDashboardOverview, isProductionPriority } from "@/lib/prod
 import { filterAndSortProductionOrders, type ProductionDashboardSort } from "@/lib/production-dashboard-filters";
 import { paginateProductionDashboardItems } from "@/lib/production-dashboard-pagination";
 import { getProductionDashboardDateRange, type ProductionDashboardPeriod } from "@/lib/production-dashboard-period";
-import { AlertTriangle, ArrowRight, CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Loader2, PackageCheck, Printer, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarDays, ChevronLeft, ChevronRight, CircleAlert, ClipboardCheck, Loader2, PackageCheck, Printer, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
 import { Link } from "wouter";
 import { ORDER_STATUS_COLORS, PRODUCTION_STATUS_COLORS } from "@/lib/statusStyles";
 
@@ -148,10 +148,11 @@ export default function ProductionDashboard() {
                 <p className="mt-3 text-xs text-gray-500">{filteredOrders.length} pedido{filteredOrders.length !== 1 ? "s" : ""} encontrado{filteredOrders.length !== 1 ? "s" : ""}.</p>
               </section>
 
-              <section className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7" aria-label="Resumo operacional">
+              <section className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8" aria-label="Resumo operacional">
                 {[
                   { label: "Aguardando liberação", value: overview.awaitingRelease, detail: "Aguardando encaminhamento", Icon: AlertTriangle, tone: "text-pink-600" },
                   { label: "Liberado para análise", value: prepressIndicators?.liberadoParaAnalise ?? 0, detail: "Aguardando análise da arte", Icon: ClipboardCheck, tone: "text-amber-600" },
+                  { label: "Nova Arte Recebida", value: prepressIndicators?.novaArteRecebida ?? 0, detail: "Reenvio do cliente para revisar", Icon: CircleAlert, tone: "text-indigo-600" },
                   { label: "Atenção necessária", value: overview.needsAttention, detail: "Pendências e problemas", Icon: AlertTriangle, tone: "text-orange-600" },
                   { label: "Arte Final Aprovada", value: prepressIndicators?.arteFinalAprovada ?? 0, detail: "Pronta para iniciar a produção", Icon: ClipboardCheck, tone: "text-indigo-600" },
                   { label: "Em produção", value: filteredOrders.filter((order) => order.status === "em_producao").length, detail: "Impressão e acabamento", Icon: Printer, tone: "text-blue-600" },

@@ -490,11 +490,17 @@ export const appRouter = router({
       // seus itens já estava aprovado.
       const orderRows = await db
         .select({
+          orderId: orders.id,
           orderStatus: orders.status,
           paymentStatus: orders.paymentStatus,
           preProductionStatus: orders.preProductionStatus,
         })
         .from(orders);
+
+      const newArtItemRows = await db
+        .select({ orderId: orderItems.orderId })
+        .from(orderItems)
+        .where(eq(orderItems.preProductionStatus, "nova_arte_reenviada"));
 
       const completedOrderStatuses = new Set([
         "pronto_entrega",
@@ -519,9 +525,17 @@ export const appRouter = router({
         return order.preProductionStatus || "liberado_analise";
       };
 
+      const activePrepressOrderIds = new Set(activePrepressOrders.map((order) => order.orderId));
+      const ordersWithNewArt = new Set(
+        newArtItemRows
+          .map((item) => item.orderId)
+          .filter((orderId) => activePrepressOrderIds.has(orderId)),
+      );
+
       return {
         aguardandoLiberacaoComercial: activePrepressOrders.filter((order) => effectiveStatus(order) === "aguardando_liberacao_comercial").length,
         liberadoParaAnalise: activePrepressOrders.filter((order) => effectiveStatus(order) === "liberado_analise").length,
+        novaArteRecebida: ordersWithNewArt.size,
         arteFinalAprovada: activePrepressOrders.filter((order) => ["arte_final_aprovada", "em_producao"].includes(effectiveStatus(order))).length,
       };
     }),
