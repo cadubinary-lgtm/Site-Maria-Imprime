@@ -649,8 +649,7 @@ export const appRouter = router({
     updatePreProductionStatus: adminAnyProcedure
       .input(z.object({
         orderItemId: z.number(),
-        orderId: z.number().optional(),
-        preProductionStatus: z.enum(["liberado_analise", "ajustar_arte", "aguardando_reenvio_arquivo", "aguardando_aprovacao_cliente", "arte_final_aprovada", "nova_arte_reenviada", "em_revisao", "em_producao"]),
+        preProductionStatus: z.enum(["liberado_analise", "ajustar_arte", "aguardando_reenvio_arquivo", "aguardando_aprovacao_cliente", "arte_final_aprovada", "nova_arte_reenviada", "em_producao"]),
       }))
       .mutation(async ({ input, ctx }) => {
         requireOrderOperationalAccess(ctx);
@@ -664,7 +663,7 @@ export const appRouter = router({
         // A aprovação de arte é estritamente do item. O pedido continua no status
         // comercial/analisando até o operador confirmar "Produzir" (pedido com um
         // item) ou "Enviar para Produção" após aprovar todos os itens (multi-item).
-        return { success: true, orderId: input.orderId ?? null };
+        return { success: true };
       }),
     // ── Gatilho de Produção: dispara os 3 status de uma vez quando operador clica em Salvar com Arte Final Aprovada ──
     triggerProductionStart: adminAnyProcedure

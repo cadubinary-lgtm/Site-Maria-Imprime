@@ -27,7 +27,6 @@ export const PRE_PRODUCTION_STATUS_COLORS: Record<string, string> = {
   aguardando_reenvio_arquivo: "bg-red-100 text-red-800 border-red-200",
   aguardando_aprovacao_cliente: "bg-purple-100 text-purple-800 border-purple-200",
   nova_arte_reenviada: "bg-indigo-100 text-indigo-800 border-indigo-200",
-  em_revisao: "bg-blue-100 text-blue-800 border-blue-200",
   arte_final_aprovada: "bg-green-100 text-green-800 border-green-200",
   em_producao: "bg-blue-100 text-blue-800 border-blue-200",
 };
