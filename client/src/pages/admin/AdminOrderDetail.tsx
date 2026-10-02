@@ -154,6 +154,24 @@ function ensureDownloadExtension(fileName: string, sourceUrl: string): string {
   return `${fileName}${extension}`;
 }
 
+function getDownloadFileType(name: string): { description: string; mimeType: string; extension: string } {
+  const extension = name.match(/\.([a-z0-9]{1,12})$/i)?.[1]?.toLowerCase() ?? "bin";
+  const fileTypes: Record<string, { description: string; mimeType: string }> = {
+    png: { description: "Imagem PNG", mimeType: "image/png" },
+    jpg: { description: "Imagem JPEG", mimeType: "image/jpeg" },
+    jpeg: { description: "Imagem JPEG", mimeType: "image/jpeg" },
+    pdf: { description: "Documento PDF", mimeType: "application/pdf" },
+    cdr: { description: "Arquivo CorelDRAW", mimeType: "application/octet-stream" },
+    ai: { description: "Arquivo Adobe Illustrator", mimeType: "application/postscript" },
+    eps: { description: "Arquivo EPS", mimeType: "application/postscript" },
+    svg: { description: "Imagem SVG", mimeType: "image/svg+xml" },
+    tif: { description: "Imagem TIFF", mimeType: "image/tiff" },
+    tiff: { description: "Imagem TIFF", mimeType: "image/tiff" },
+    webp: { description: "Imagem WEBP", mimeType: "image/webp" },
+  };
+  return { extension, ...(fileTypes[extension] ?? { description: "Arquivo de arte", mimeType: "application/octet-stream" }) };
+}
+
 type SaveFilePickerWindow = Window & {
   showSaveFilePicker?: (options: {
     suggestedName: string;
@@ -168,9 +186,10 @@ async function downloadFile(url: string, name: string, onLegacyError?: () => voi
     let fileHandle: Awaited<ReturnType<NonNullable<SaveFilePickerWindow["showSaveFilePicker"]>>> | null = null;
     if (picker) {
       try {
+        const fileType = getDownloadFileType(name);
         fileHandle = await picker({
           suggestedName: name,
-          types: [{ description: "Arquivo de arte", accept: { "application/octet-stream": ["." + (name.split(".").pop() || "file")] } }],
+          types: [{ description: fileType.description, accept: { [fileType.mimeType]: [`.${fileType.extension}`] } }],
         });
       } catch (pickerError) {
         if (pickerError instanceof DOMException && pickerError.name === "AbortError") return;

@@ -579,6 +579,7 @@ export const appRouter = router({
           customDimensions: orderItems.customDimensions,
           selectedAttributes: orderItems.selectedAttributes,
           variationSnapshot: orderItems.variationSnapshot,
+          prazoName: orderItems.prazoName,
         })
           .from(orders)
           .innerJoin(orderItems, eq(orderItems.orderId, orders.id))
@@ -591,6 +592,7 @@ export const appRouter = router({
           customDimensions: row.customDimensions,
           selectedAttributes: row.selectedAttributes,
           variationSnapshot: row.variationSnapshot,
+          prazoName: row.prazoName,
           itemQuantity: row.quantity,
         });
         const originalFileName = originalFileNameFromUrl(row.artFileUrl);
