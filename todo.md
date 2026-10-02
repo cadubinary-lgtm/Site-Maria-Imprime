@@ -6,4 +6,4 @@
 - [x] Omitir atributos indisponíveis sem gerar hífens duplicados
 - [x] Cobrir cenários de lona, cartão de visita e folheto com regressões
 - [x] Validar TypeScript, build e diff
-- [ ] Criar checkpoint WebDev
+- [x] Criar checkpoint WebDev
