@@ -1,7 +1,9 @@
 
-## Correção — Dados essenciais na nomenclatura RIP
-- [x] Incluir produto ou material quando os atributos técnicos não existirem
-- [x] Converter Só frente em 4X0 e Frente e Verso em 4X4
-- [x] Usar a quantidade real de unidades para produtos por pacote
-- [x] Cobrir o pedido de cartão e validar TypeScript, testes, build e diff
-- [x] Criar checkpoint WebDev
+## Correção — Nome RIP pela ordem de Especificações
+- [x] Derivar nome e opção pela mesma ordem das linhas exibidas em Especificações
+- [x] Usar primeiro a tiragem da linha Quantidade e depois a quantidade do item como fallback
+- [x] Montar somente ID, nome, opção, QTD e quantidade em caixa alta com hífens
+- [x] Remover regras por material, medidas, acabamento e nome original do cliente
+- [x] Cobrir cartão, lona e fallback de quantidade com regressões
+- [x] Validar TypeScript, build e diff
+- [ ] Criar checkpoint WebDev

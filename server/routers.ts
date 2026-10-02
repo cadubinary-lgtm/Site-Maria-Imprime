@@ -110,7 +110,7 @@ import { expeditionRouter } from "./expeditionRouter";
 import { homeCarouselRouter } from "./homeCarouselRouter";
 import { globalDeliveryOptionsRouter } from "./globalDeliveryOptionsRouter";
 import { sellersRouter } from "./sellersRouter";
-import { buildRipDownloadName, getProductRipFallback, originalFileNameFromUrl, parseItemAttributes } from "./rip-download";
+import { buildRipDownloadName, getSequentialRipDetails, originalFileNameFromUrl } from "./rip-download";
 
 function requireOrderOperationalAccess(ctx: any) {
   if (ctx.adminUser?.role === "seller") {
@@ -586,18 +586,18 @@ export const appRouter = router({
           .limit(1);
         if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Arquivo do item não encontrado" });
         if (!row.artFileUrl) throw new TRPCError({ code: "NOT_FOUND", message: "Este item não possui arquivo" });
-        const attributes = parseItemAttributes(row.selectedAttributes, row.variationSnapshot);
-        const productFallback = getProductRipFallback(row.productName);
+        const sequentialDetails = getSequentialRipDetails({
+          productName: row.productName,
+          selectedAttributes: row.selectedAttributes,
+          variationSnapshot: row.variationSnapshot,
+          itemQuantity: row.quantity,
+        });
         const originalFileName = originalFileNameFromUrl(row.artFileUrl);
         const fileName = buildRipDownloadName({
           orderId: row.orderNumber || row.orderId,
-          dimensions: row.customDimensions,
-          material: attributes.material || productFallback.material,
-          orientation: attributes.orientation,
-          colors: attributes.colors,
-          coverage: attributes.coverage || productFallback.coverage,
-          finish: attributes.finish,
-          quantity: attributes.quantity || row.quantity,
+          productName: sequentialDetails.productName,
+          option: sequentialDetails.option,
+          quantity: sequentialDetails.quantity,
           originalFileName,
         });
         return { downloadUrl: row.artFileUrl, fileName, originalFileName };

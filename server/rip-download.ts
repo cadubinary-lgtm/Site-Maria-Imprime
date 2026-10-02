@@ -1,14 +1,12 @@
 const UNSAFE_FILENAME_CHARS = /[<>:"/\\|?*\u0000-\u001F]/g;
 
 type AttributeEntry = { name: string; value: string };
+type DisplaySpecification = { label: string; value: string };
 
-export type RipItemAttributes = {
-  material?: string;
-  orientation?: string;
-  colors?: string;
-  coverage?: string;
-  finish?: string;
-  quantity?: number;
+export type SequentialRipDetails = {
+  productName?: string;
+  option?: string;
+  quantity: number;
 };
 
 function stripAccents(value: unknown): string {
@@ -21,16 +19,13 @@ function normalizeKey(value: unknown): string {
   return stripAccents(value).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
-/** Formata um atributo interno do RIP: sem espaços, em caixa alta e sem símbolos inseguros. */
+/** Mantém palavras separadas por hífen para o RIP e padroniza em caixa alta. */
 function cleanRipPart(value: unknown): string {
   return stripAccents(value)
     .replace(UNSAFE_FILENAME_CHARS, "")
-    .replace(/[^a-zA-Z0-9]+/g, "")
+    .replace(/[^a-zA-Z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
     .toUpperCase();
-}
-
-function cleanDimensions(value: unknown): string {
-  return cleanRipPart(String(value ?? "").replace(/[×]/g, "x"));
 }
 
 function cleanOrderIdentifier(value: unknown): string {
@@ -70,94 +65,98 @@ function parseAttributeEntries(raw?: string | null): AttributeEntry[] {
         });
     }
   } catch {
-    // A arte continua baixável mesmo que um snapshot antigo esteja inválido.
+    // Um snapshot legado inválido não pode bloquear o download da arte.
   }
   return [];
 }
 
-function includesAny(value: string, terms: string[]): boolean {
-  return terms.some((term) => value.includes(term));
+/** Replica os rótulos e a exclusão de dimensionais do bloco OrderItemSpecs. */
+function normalizeSpecificationLabel(name: string): string {
+  const normalized = name.toLowerCase().trim();
+  if (normalized.includes("impressão") || normalized.includes("impressao") || normalized.includes("tipo de impressão") || normalized.includes("tipo de impressao")) return "Impressão";
+  if (normalized.includes("material") || normalized.includes("tipo de material")) return "Material";
+  if (normalized.includes("gramatura")) return "Gramatura";
+  if (normalized.includes("acabamento") || normalized.includes("tipo de acabamento")) return "Acabamento";
+  if (normalized.includes("laminação") || normalized.includes("laminacao")) return "Laminação";
+  if (normalized.includes("verniz")) return "Verniz";
+  if (normalized.includes("cor")) return "Cor";
+  if (normalized.includes("papel")) return "Papel";
+  if (normalized.includes("formato")) return "Formato";
+  if (normalized.includes("dobra")) return "Dobra";
+  if (normalized.includes("furo")) return "Furo";
+  if (normalized.includes("ilhós") || normalized.includes("ilhos")) return "Ilhós";
+  if (normalized.includes("bastão") || normalized.includes("bastao")) return "Bastão";
+  if (normalized.includes("reforço") || normalized.includes("reforco")) return "Reforço";
+  if (normalized.includes("colagem") || normalized.includes("cola")) return "Colagem";
+  if (normalized.includes("corte")) return "Corte";
+  return name.trim();
 }
 
-function appendDistinctValue(base?: string, addition?: string): string | undefined {
-  const normalizedBase = String(base ?? "").trim();
-  const normalizedAddition = String(addition ?? "").trim();
-  if (!normalizedBase) return normalizedAddition || undefined;
-  if (!normalizedAddition) return normalizedBase;
-  return normalizeKey(normalizedBase).includes(normalizeKey(normalizedAddition))
-    ? normalizedBase
-    : `${normalizedBase} ${normalizedAddition}`;
+function isDimensional(name: string): boolean {
+  const normalized = name.toLowerCase();
+  return ["peso", "weight", "weightkg", "largura", "altura", "dimensão", "dimensao"].some((term) => normalized.includes(term));
+}
+
+function isQuantityLabel(label: string): boolean {
+  const normalized = normalizeKey(label);
+  return ["quantidade", "unidades", "tiragem", "qtd"].some((term) => normalized.includes(term));
 }
 
 function parseUnitQuantity(value?: string): number | undefined {
-  if (!value) return undefined;
-  const digits = String(value).replace(/\D/g, "");
+  const digits = String(value ?? "").replace(/\D/g, "");
   const quantity = Number(digits);
   return Number.isFinite(quantity) && quantity > 0 ? Math.round(quantity) : undefined;
 }
 
-function colorsFromPrintSide(value?: string): string | undefined {
-  const normalized = normalizeKey(value);
-  if (!normalized) return undefined;
-  if (/(^| )4 ?x ?4( |$)/.test(normalized) || normalized.includes("frente e verso") || normalized.includes("frente verso")) return "4x4";
-  if (/(^| )4 ?x ?0( |$)/.test(normalized) || normalized.includes("so frente") || normalized.includes("somente frente")) return "4x0";
-  return undefined;
+/**
+ * Reproduz a ordem de cima para baixo do bloco visual "Especificações":
+ * variações agrupadas primeiro e atributos adicionais depois.
+ */
+export function getDisplayedSpecifications(selectedAttributes?: string | null, variationSnapshot?: string | null): DisplaySpecification[] {
+  const grouped = new Map<string, string[]>();
+  for (const entry of parseAttributeEntries(variationSnapshot)) {
+    if (isDimensional(entry.name)) continue;
+    const label = normalizeSpecificationLabel(entry.name);
+    if (!grouped.has(label)) grouped.set(label, []);
+    grouped.get(label)!.push(entry.value);
+  }
+
+  const displayed = Array.from(grouped.entries()).map(([label, values]) => ({
+    label,
+    value: values.join(" + "),
+  }));
+  const seen = new Set(displayed.map((item) => item.label));
+
+  for (const entry of parseAttributeEntries(selectedAttributes)) {
+    if (isDimensional(entry.name)) continue;
+    const label = normalizeSpecificationLabel(entry.name);
+    if (seen.has(label)) continue;
+    seen.add(label);
+    displayed.push({ label, value: entry.value });
+  }
+
+  return displayed;
 }
 
 /**
- * Lê atributos de qualquer produto (objeto de seleção ou snapshot de variações)
- * e devolve somente as especificações relevantes para o RIP, em ordem estável.
+ * Seleciona o primeiro bloco técnico exibido e sua opção associada. A quantidade
+ * sempre prioriza a linha "Quantidade" do mesmo bloco visual, com fallback no item.
  */
-export function parseItemAttributes(selectedAttributes?: string | null, variationSnapshot?: string | null): RipItemAttributes {
-  const entries = [
-    ...parseAttributeEntries(selectedAttributes),
-    ...parseAttributeEntries(variationSnapshot),
-  ];
-  const find = (terms: string[]) => entries.find((entry) => includesAny(normalizeKey(entry.name), terms))?.value;
-
-  const paper = find(["tipo de papel", "papel"]);
-  const substrate = find(["material", "midia", "substrato"]);
-  const grammage = find(["gramatura", "peso do papel"]);
-  const rawExplicitColors = find(["cores", "cor impressao", "impressao", "coloracao"]);
-  const explicitColors = colorsFromPrintSide(rawExplicitColors) || rawExplicitColors;
-  const inferredColors = entries.map((entry) => colorsFromPrintSide(entry.value)).find(Boolean);
-  const selectedQuantity = parseUnitQuantity(find(["quantidade", "unidades", "tiragem", "qtd"]));
+export function getSequentialRipDetails(input: {
+  productName?: string | null;
+  selectedAttributes?: string | null;
+  variationSnapshot?: string | null;
+  itemQuantity?: number | string | null;
+}): SequentialRipDetails {
+  const specifications = getDisplayedSpecifications(input.selectedAttributes, input.variationSnapshot);
+  const firstTechnicalSpecification = specifications.find((specification) => !isQuantityLabel(specification.label));
+  const quantitySpecification = specifications.find((specification) => isQuantityLabel(specification.label));
 
   return {
-    material: appendDistinctValue(substrate || paper, grammage),
-    orientation: find(["enquadramento", "orientacao", "formato", "posicao"]),
-    colors: explicitColors || inferredColors,
-    coverage: find(["cobertura", "laminacao", "revestimento"]),
-    finish: find(["acabamento", "finish", "verniz", "ilhós", "ilhos", "bastao", "bastão"]),
-    ...(selectedQuantity ? { quantity: selectedQuantity } : {}),
+    productName: firstTechnicalSpecification?.label || input.productName || undefined,
+    option: firstTechnicalSpecification?.value || undefined,
+    quantity: parseUnitQuantity(quantitySpecification?.value) || Math.max(1, Number(input.itemQuantity) || 1),
   };
-}
-
-/**
- * Alguns produtos antigos não têm snapshot de atributos. Para eles, aproveita
- * apenas informações técnicas reconhecíveis do nome comercial, sem carregar
- * descrições de marketing ou o nome do arquivo do cliente para o RIP.
- */
-export function getProductRipFallback(productName?: string | null): Pick<RipItemAttributes, "material" | "coverage"> {
-  const normalizedName = normalizeKey(productName);
-  if (!normalizedName) return {};
-
-  if (normalizedName.includes("lona")) {
-    const coverage = ["fosca", "brilho", "backlight", "frontlight", "perfurada", "sanet", "blackout"]
-      .find((value) => normalizedName.includes(value));
-    return { material: "Lona", coverage };
-  }
-
-  const paperMatch = normalizedName.match(/(couche|offset|kraft|reciclato|supremo|duplex|triplex)\s*(\d{2,3}\s*g)?/);
-  if (paperMatch) {
-    const paperName = paperMatch[1] || "";
-    const weight = paperMatch[2]?.replace(/\s+/g, "") || "";
-    return { material: `${paperName} ${weight}`.trim() };
-  }
-
-  const substrate = ["pvc", "acrilico", "acm", "mdf", "vinil", "adesivo", "ps"]
-    .find((value) => normalizedName.includes(value));
-  return { material: substrate || productName?.trim() || undefined };
 }
 
 export function originalFileNameFromUrl(url: string): string {
@@ -171,32 +170,26 @@ export function originalFileNameFromUrl(url: string): string {
 }
 
 /**
- * Produz um nome RIP limpo, sem o nome do arquivo do cliente:
- * ID-MEDIDAS-MATERIAL-ENQUADRAMENTO-CORES-COBERTURA-ACABAMENTO-QTD.ext
+ * Nome compacto e previsível para RIP:
+ * ID-NOME-DO-PRODUTO-OPÇÃO-DA-ESPECIFICAÇÃO-QTD-QUANTIDADE.extensão
+ * O arquivo original do cliente é usado exclusivamente para preservar a extensão.
  */
 export function buildRipDownloadName(input: {
   orderId: number | string;
-  dimensions?: string | null;
-  material?: string | null;
-  orientation?: string | null;
-  colors?: string | null;
-  coverage?: string | null;
-  finish?: string | null;
-  quantity?: number | null;
+  productName?: string | null;
+  option?: string | null;
+  quantity?: number | string | null;
   originalFileName: string;
 }): string {
   const extensionMatch = input.originalFileName.match(/(\.[^.]+)$/);
   const extension = extensionMatch?.[1].toLowerCase() || "";
   const parts = [
     cleanOrderIdentifier(input.orderId),
-    cleanDimensions(input.dimensions),
-    cleanRipPart(input.material),
-    cleanRipPart(input.orientation),
-    cleanRipPart(input.colors),
-    cleanRipPart(input.coverage),
-    cleanRipPart(input.finish || "Sem acabamento"),
-    `QTD${Math.max(1, Number(input.quantity) || 1)}`,
+    cleanRipPart(input.productName),
+    cleanRipPart(input.option),
+    "QTD",
+    String(Math.max(1, Number(input.quantity) || 1)),
   ].filter(Boolean);
 
-  return `${Array.from(new Set(parts)).join("-")}${extension}`;
+  return `${parts.join("-")}${extension}`;
 }
