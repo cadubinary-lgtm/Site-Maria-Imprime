@@ -4,4 +4,4 @@
 - [x] Priorizar esse sinal na filtragem da página Nova Arte Recebida
 - [x] Cobrir o cenário de pedido Com Problemas com arte reenviada
 - [x] Validar TypeScript, regressão e build; confirmar o pedido real com hasNewArtReceived=true
-- [ ] Criar checkpoint WebDev
+- [x] Criar checkpoint WebDev
