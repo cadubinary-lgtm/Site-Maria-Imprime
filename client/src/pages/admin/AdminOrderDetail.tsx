@@ -154,7 +154,22 @@ type SaveFilePickerWindow = Window & {
 };
 async function downloadFile(url: string, name: string, onLegacyError?: () => void) {
   try {
-    // Busca o blob antes de abrir o seletor para garantir nome e conteúdo corretos.
+    // O seletor precisa abrir antes de qualquer await para o navegador reconhecê-lo
+    // como resultado direto do clique do operador e mostrar "Salvar como".
+    const picker = (window as SaveFilePickerWindow).showSaveFilePicker;
+    let fileHandle: Awaited<ReturnType<NonNullable<SaveFilePickerWindow["showSaveFilePicker"]>>> | null = null;
+    if (picker) {
+      try {
+        fileHandle = await picker({
+          suggestedName: name,
+          types: [{ description: "Arquivo de arte", accept: { "application/octet-stream": ["." + (name.split(".").pop() || "file")] } }],
+        });
+      } catch (pickerError) {
+        if (pickerError instanceof DOMException && pickerError.name === "AbortError") return;
+        console.warn("[downloadFile] File System Access indisponível:", pickerError);
+      }
+    }
+
     const resp = await fetch(url);
     if (!resp.ok) {
       // Se 403 em arquivo legado com espaços, acionar callback de toast
@@ -165,21 +180,11 @@ async function downloadFile(url: string, name: string, onLegacyError?: () => voi
       throw new Error(`HTTP ${resp.status}`);
     }
     const blob = await resp.blob();
-    const picker = (window as SaveFilePickerWindow).showSaveFilePicker;
-    if (picker) {
-      try {
-        const handle = await picker({
-          suggestedName: name,
-          types: [{ description: "Arquivo de arte", accept: { "application/octet-stream": ["." + (name.split(".").pop() || "file")] } }],
-        });
-        const writable = await handle.createWritable();
-        await writable.write(blob);
-        await writable.close();
-        return;
-      } catch (pickerError) {
-        if (pickerError instanceof DOMException && pickerError.name === "AbortError") return;
-        console.warn("[downloadFile] File System Access indisponível:", pickerError);
-      }
+    if (fileHandle) {
+      const writable = await fileHandle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+      return;
     }
     // Fallback para navegadores sem showSaveFilePicker: mantém o nome sugerido.
     const objectUrl = URL.createObjectURL(blob);
@@ -230,6 +235,9 @@ function ItemFileColumn({
     onSuccess: (result) => toast.info(result.message),
     onError: (error) => toast.error(error.message),
   });
+  const isDownloadMetadataLoading = Boolean(orderId && orderItemId && artFileUrl)
+    && (downloadMetadataQuery.isLoading || downloadMetadataQuery.isFetching)
+    && !downloadMetadataQuery.data;
 
   // Buscar histórico de versões (logs de reenvio) para exibir versões anteriores
   // Usamos os logs do item para detectar reenvios — por simplicidade, o artFileUrl atual é sempre a versão mais recente
@@ -259,9 +267,11 @@ function ItemFileColumn({
     }
     try {
       const metadata = orderItemId && orderId
-        ? (downloadMetadataQuery.data ?? (await downloadMetadataQuery.refetch()).data)
+        ? downloadMetadataQuery.data
         : { downloadUrl: artFileUrl!, fileName: name };
-      if (!metadata) throw new Error("Não foi possível preparar o nome do arquivo");
+      if (!metadata) {
+        throw new Error("Preparando o nome RIP do arquivo. Aguarde um instante e tente novamente.");
+      }
       await downloadFile(
         metadata.downloadUrl,
         metadata.fileName,
@@ -363,9 +373,10 @@ function ItemFileColumn({
         )}
         <Button variant="outline" size="sm"
           className={`h-7 text-xs gap-1 px-2 ${isNewArt ? "text-amber-700 border-amber-300 hover:bg-amber-50" : "text-gray-600 hover:bg-gray-50"}`}
-          title="Baixar arquivo"
-          onClick={handleDownload}>
-          <Download className="w-3 h-3" /> Baixar
+          title={isDownloadMetadataLoading ? "Preparando download" : "Baixar arquivo com nome RIP"}
+          onClick={handleDownload}
+          disabled={isDownloadMetadataLoading}>
+          {isDownloadMetadataLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />} {isDownloadMetadataLoading ? "Preparando..." : "Baixar"}
         </Button>
       </div>
     </div>

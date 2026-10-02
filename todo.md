@@ -1,8 +1,8 @@
 
-## Entrega — Impressão em lote de etiquetas térmicas
-- [x] Adicionar seleção individual e checkbox mestre aos produtos em Acabamento Finalizado
-- [x] Criar PDF térmico consolidado 100 x 50 mm com etiquetas sequenciais
-- [x] Registrar as etiquetas selecionadas como impressas e atualizar a fila
-- [x] Cobrir seleção e PDF consolidado com regressões automatizadas
-- [x] Validar TypeScript, build e diff
-- [x] Criar checkpoint WebDev
+## Correção — Pré-Impressão e download RIP
+- [x] Exibir pedidos em Analisando na Pré-Impressão mesmo quando o pagamento na retirada estiver pendente
+- [x] Sincronizar os badges laterais com a mesma regra de elegibilidade
+- [x] Usar o número visível do pedido no nome RIP do arquivo
+- [x] Preservar a abertura imediata de Salvar como antes da busca do arquivo
+- [x] Cobrir ambas as correções com regressões, validar e build
+- [ ] Criar checkpoint WebDev

@@ -502,10 +502,11 @@ export const appRouter = router({
         "entregue",
         "cancelado",
       ]);
-      const activePrepressOrders = orderRows.filter((order) =>
-        order.paymentStatus === "pago"
-        && !completedOrderStatuses.has(order.orderStatus ?? "")
-      );
+      const activePrepressOrders = orderRows.filter((order) => {
+        const isOperationallyReleased = ["analisando", "com_problemas", "em_producao"].includes(order.orderStatus ?? "");
+        return (order.paymentStatus === "pago" || isOperationallyReleased)
+          && !completedOrderStatuses.has(order.orderStatus ?? "");
+      });
 
       const effectiveStatus = (order: typeof orderRows[number]) => {
         if (["pagamento_aprovado", "pagamento_retirada"].includes(order.orderStatus ?? "")) {
@@ -570,6 +571,7 @@ export const appRouter = router({
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
         const [row] = await db.select({
           orderId: orders.id,
+          orderNumber: orders.orderNumber,
           orderItemId: orderItems.id,
           artFileUrl: orderItems.artFileUrl,
           productName: orderItems.productName,
@@ -597,7 +599,7 @@ export const appRouter = router({
         })();
         const originalFileName = originalFileNameFromUrl(row.artFileUrl);
         const fileName = buildRipDownloadName({
-          orderId: row.orderId,
+          orderId: row.orderNumber || row.orderId,
           dimensions: row.customDimensions,
           material: attributes.material || row.productName,
           finish: variationValues || attributes.finish,

@@ -30,7 +30,7 @@ export function originalFileNameFromUrl(url: string): string {
 }
 
 export function buildRipDownloadName(input: {
-  orderId: number;
+  orderId: number | string;
   dimensions?: string | null;
   material?: string | null;
   finish?: string | null;

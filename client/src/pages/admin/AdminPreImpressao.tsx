@@ -82,7 +82,12 @@ export default function AdminPreImpressao() {
   });
 
   const activeOrders = useMemo(
-    () => (allOrders as any[]).filter((order) => order.paymentStatus === "pago" && !["pronto_entrega", "pronto_retirada", "entregue", "cancelado"].includes(order.status)),
+    () => (allOrders as any[]).filter((order) => {
+      const isOperationallyReleased = ["analisando", "com_problemas", "em_producao"].includes(order.status);
+      const hasEligiblePayment = order.paymentStatus === "pago";
+      return (hasEligiblePayment || isOperationallyReleased)
+        && !["pronto_entrega", "pronto_retirada", "entregue", "cancelado"].includes(order.status);
+    }),
     [allOrders]
   );
 

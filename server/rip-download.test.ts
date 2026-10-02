@@ -18,6 +18,17 @@ describe("download de arte para RIP", () => {
     })).toBe("10243-1x3m-Lona-280g-Bastao-Horizontal-Cordinha-Qtd1-LONA-PREMIUM.png");
   });
 
+  it("prioriza o número comercial exibido no pedido quando ele estiver disponível", () => {
+    expect(buildRipDownloadName({
+      orderId: "PD-1790946420535-64",
+      dimensions: "1 x 1 m",
+      material: "Lona Promocional",
+      finish: "Sem acabamento",
+      quantity: 1,
+      originalFileName: "SUZANA_PAPAGIANI.jpg",
+    })).toBe("PD-1790946420535-64-1x1m-Lona-Promocional-Sem-acabamento-Qtd1-SUZANA-PAPAGIANI.jpg");
+  });
+
   it("remove timestamp e hash do nome original sem perder a extensão", () => {
     expect(originalFileNameFromUrl("/manus-storage/1784159743746-LONA_PREMIUM_21ba3d1b.cdr")).toBe("LONA_PREMIUM.cdr");
   });
@@ -32,7 +43,14 @@ describe("download de arte para RIP", () => {
   it("integra Salvar Como no frontend e metadata protegida no backend", () => {
     expect(frontendSource).toContain("showSaveFilePicker");
     expect(frontendSource).toContain("getOrderItemDownloadMetadata");
+    expect(frontendSource).toContain("isDownloadMetadataLoading");
+    expect(frontendSource).not.toContain("await downloadMetadataQuery.refetch()");
+    expect(frontendSource.indexOf("const picker = (window as SaveFilePickerWindow).showSaveFilePicker")).toBeLessThan(
+      frontendSource.indexOf("const resp = await fetch(url)"),
+    );
     expect(routerSource).toContain("getOrderItemDownloadMetadata: adminAnyProcedure");
+    expect(routerSource).toContain("orderNumber: orders.orderNumber");
+    expect(routerSource).toContain("orderId: row.orderNumber || row.orderId");
     expect(routerSource).toContain("buildRipDownloadName");
   });
 });
