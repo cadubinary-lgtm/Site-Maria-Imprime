@@ -6,4 +6,4 @@
 - [x] Normalizar valores compostos para o padrão RIP, sem dados irrelevantes
 - [x] Cobrir a lona indicada, espessura e acabamento úteis, extensão ausente na URL e fallbacks com regressões
 - [x] Validar TypeScript, build e diff
-- [ ] Criar checkpoint WebDev
+- [x] Criar checkpoint WebDev
