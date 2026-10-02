@@ -24,7 +24,7 @@ describe("painel administrativo de pré-impressão", () => {
     expect(source).toContain('aguardando_liberacao_comercial: { label: "Aguardando Liberação"');
     expect(source).toContain('liberado_analise: { label: "Analisando"');
     expect(source).toContain('label: "Aguardando Liberação"');
-    expect(source).not.toContain("awaitingRelease:");
+    expect(source).toContain("productionDashboardOverview.awaitingRelease");
     expect(source).toContain('label: "Analisando"');
     expect(source).toContain('aria-label={`Ver detalhes operacionais do pedido ${order.orderNumber}`}');
     expect(source).toContain('aria-busy={deleteHistoryMutation.isPending}');
@@ -35,6 +35,16 @@ describe("painel administrativo de pré-impressão", () => {
     expect(source).toContain('section className="grid grid-cols-1 gap-3 sm:grid-cols-3"');
     expect(source).toContain("const clearFilters = () => {");
     expect(source).toContain("Limpar filtros");
+  });
+
+  it("substitui o total genérico pela mesma fila aguardando liberação do Dashboard de Produção", () => {
+    expect(source).toContain('import { getProductionDashboardOverview } from "@/lib/production-dashboard";');
+    expect(source).toContain("const productionDashboardOverview = useMemo(");
+    expect(source).toContain("getProductionDashboardOverview(allOrders as any[])");
+    expect(source).toContain("awaitingRelease: productionDashboardOverview.awaitingRelease");
+    expect(source).toContain('label="Aguardando Liberação"');
+    expect(source).toContain('description="Aguardando encaminhamento"');
+    expect(source).not.toContain('label="Pedidos ativos"');
   });
 
   it("classifica pedidos em produção somente como Arte Final Aprovada", () => {

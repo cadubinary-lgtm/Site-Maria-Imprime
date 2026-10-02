@@ -13,6 +13,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { ORDER_STATUS_COLORS, PRE_PRODUCTION_STATUS_COLORS } from "@/lib/statusStyles";
 import { isNewOrderStatus } from "@/lib/newOrderStatus";
+import { getProductionDashboardOverview } from "@/lib/production-dashboard";
 
 const PRE_PRODUCTION_STATUS: Record<string, { label: string; color: string }> = {
   aguardando_liberacao_comercial: { label: "Aguardando Liberação", color: PRE_PRODUCTION_STATUS_COLORS.aguardando_liberacao_comercial },
@@ -116,11 +117,16 @@ export default function AdminPreImpressao() {
     arte_final_aprovada: activeOrders.filter((order) => ["arte_final_aprovada", "em_producao"].includes(getEffectivePreProductionStatus(order))),
   }) as Record<string, any[]>, [activeOrders]);
 
+  const productionDashboardOverview = useMemo(
+    () => getProductionDashboardOverview(allOrders as any[]),
+    [allOrders],
+  );
+
   const prePressSummary = useMemo(() => ({
-    active: activeOrders.length,
+    awaitingRelease: productionDashboardOverview.awaitingRelease,
     inAnalysis: activeOrders.filter((order) => getEffectivePreProductionStatus(order) === "liberado_analise").length,
     approved: activeOrders.filter((order) => ["arte_final_aprovada", "em_producao"].includes(getEffectivePreProductionStatus(order))).length,
-  }), [activeOrders]);
+  }), [activeOrders, productionDashboardOverview.awaitingRelease]);
 
   const productionSummary = useMemo(() => {
     const counts = { pendente: 0, impresso: 0, acabamento_finalizado: 0 };
@@ -169,7 +175,7 @@ export default function AdminPreImpressao() {
           </header>
 
           <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Indicadores da pré-impressão">
-            <PrePressMetric label="Pedidos ativos" value={prePressSummary.active} description="Ainda na linha de pré-impressão" icon={Layers} tone="pink" />
+            <PrePressMetric label="Aguardando Liberação" value={prePressSummary.awaitingRelease} description="Aguardando encaminhamento" icon={Layers} tone="pink" />
             <PrePressMetric label="Liberado para Análise" value={prePressSummary.inAnalysis} description="Aguardando revisão da arte" icon={CircleAlert} tone="amber" />
             <PrePressMetric label="Arte aprovada" value={prePressSummary.approved} description="Aguardando sequência operacional" icon={CheckCircle2} tone="green" />
           </section>
