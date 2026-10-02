@@ -1,8 +1,7 @@
 
-## Correção — Reenvio de arte pelo cliente
-- [x] Manter cada novo arquivo enviado pelo cliente em Nova Arte Recebida
-- [x] Garantir notificação ao operador no upload e no retorno público do cliente
-- [x] Preservar a aprovação da prova como fluxo separado de Arte Final Aprovada
-- [x] Cobrir os fluxos de reenvio, aprovação e notificação com regressões
-- [x] Validar TypeScript, build e diff
+## Complemento — Fila Nova Arte Recebida
+- [x] Derivar badge lateral, abas e lista da mesma base enriquecida de pedidos
+- [x] Exibir no card o arquivo/arte reenviada com acesso direto para revisão
+- [x] Validar dados reais e a interface administrativa disponível
+- [x] Revalidar TypeScript, testes focados, build, diff e preview
 - [x] Criar checkpoint WebDev

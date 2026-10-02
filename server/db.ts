@@ -344,15 +344,29 @@ export async function getAllOrders() {
     .leftJoin(customerAccounts, eq(orders.customerId, customerAccounts.id))
     .limit(1000),
     db
-      .select({ orderId: orderItems.orderId })
+      .select({
+        orderId: orderItems.orderId,
+        id: orderItems.id,
+        productName: orderItems.productName,
+        artFileUrl: orderItems.artFileUrl,
+        artFileUrls: orderItems.artFileUrls,
+        customDimensions: orderItems.customDimensions,
+        preProductionStatus: orderItems.preProductionStatus,
+      })
       .from(orderItems)
       .where(eq(orderItems.preProductionStatus, "nova_arte_reenviada")),
   ]);
 
-  const newArtOrderIds = new Set(newArtItems.map((item) => item.orderId));
+  const newArtByOrder = new Map<number, typeof newArtItems>();
+  for (const item of newArtItems) {
+    const current = newArtByOrder.get(item.orderId) ?? [];
+    current.push(item);
+    newArtByOrder.set(item.orderId, current);
+  }
   return result.map((order) => ({
     ...order,
-    hasNewArtReceived: newArtOrderIds.has(order.id),
+    newArtReceivedItems: newArtByOrder.get(order.id) ?? [],
+    hasNewArtReceived: newArtByOrder.has(order.id),
   }));
 }
 

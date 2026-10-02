@@ -12,8 +12,8 @@ import { ProductionQuickDetailsDialog } from "@/components/admin/ProductionQuick
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { ORDER_STATUS_COLORS, PRE_PRODUCTION_STATUS_COLORS } from "@/lib/statusStyles";
-import { isNewOrderStatus } from "@/lib/newOrderStatus";
 import { getProductionDashboardOverview } from "@/lib/production-dashboard";
+import { getEffectivePrepressStatus, getPrepressIndicators, isActivePrepressOrder } from "@/lib/prepressIndicators";
 
 const PRE_PRODUCTION_STATUS: Record<string, { label: string; color: string }> = {
   aguardando_liberacao_comercial: { label: "Aguardando Liberação", color: PRE_PRODUCTION_STATUS_COLORS.aguardando_liberacao_comercial },
@@ -43,17 +43,6 @@ const ORDER_STATUS_LABEL: Record<string, string> = {
 
 const fmtDate = (date: any) => date ? new Date(date).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" }) : "-";
 const fmtTime = (date: any) => date ? new Date(date).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "-";
-const getEffectivePreProductionStatus = (order: any) => {
-  // Um item reenviado é prioridade operacional: o pedido precisa permanecer
-  // visível na fila de Nova Arte Recebida, mesmo que o status agregado ainda
-  // seja Com Problemas enquanto o operador não retoma a análise.
-  if (order.hasNewArtReceived) return "nova_arte_reenviada";
-  if (isNewOrderStatus(order.status)) return "aguardando_liberacao_comercial";
-  if (order.status === "em_producao") return "em_producao";
-  if (order.status === "analisando" && order.preProductionStatus === "aguardando_liberacao_comercial") return "liberado_analise";
-  return order.preProductionStatus || "liberado_analise";
-};
-
 export default function AdminPreImpressao() {
   const searchStr = useSearch();
   const urlStatus = new URLSearchParams(searchStr).get("status") || "todos";
@@ -71,7 +60,14 @@ export default function AdminPreImpressao() {
     setFilterStatus(status);
   }, [searchStr]);
 
-  const { data: allOrders = [], isLoading } = trpc.checkout.getAllOrders.useQuery();
+  // A fonte administrativa agrega o status dos itens e expõe hasNewArtReceived.
+  // A consulta simplificada do checkout retornava somente o status agregado do
+  // pedido, fazendo o badge da sidebar apontar para uma fila vazia.
+  const { data: allOrders = [], isLoading } = trpc.admin.getAllOrders.useQuery(undefined, {
+    staleTime: 5 * 1000,
+    refetchInterval: 10 * 1000,
+    refetchOnWindowFocus: true,
+  });
   const { data: historyResult, isLoading: isLoadingHistory } = trpc.preImpressaoHistory.getHistory.useQuery({ page: historyPage, limit: 20 });
 
   const deleteHistoryMutation = trpc.preImpressaoHistory.deleteHistoryRecord.useMutation({
@@ -87,20 +83,12 @@ export default function AdminPreImpressao() {
     onError: (error) => toast.error(error.message || "Não foi possível excluir o registro histórico."),
   });
 
-  const activeOrders = useMemo(
-    () => (allOrders as any[]).filter((order) => {
-      const isOperationallyReleased = ["analisando", "com_problemas", "em_producao"].includes(order.status);
-      const hasEligiblePayment = order.paymentStatus === "pago";
-      return (hasEligiblePayment || isOperationallyReleased)
-        && !["pronto_entrega", "pronto_retirada", "entregue", "cancelado"].includes(order.status);
-    }),
-    [allOrders]
-  );
+  const activeOrders = useMemo(() => (allOrders as any[]).filter(isActivePrepressOrder), [allOrders]);
 
   const filtered = useMemo(() => {
     return activeOrders
       .filter((order) => {
-        const effectivePreProductionStatus = getEffectivePreProductionStatus(order);
+        const effectivePreProductionStatus = getEffectivePrepressStatus(order);
         const isApprovedOrProducing = ["arte_final_aprovada", "em_producao"].includes(effectivePreProductionStatus);
         const matchesStatus = filterStatus === "todos"
           ? true
@@ -117,10 +105,10 @@ export default function AdminPreImpressao() {
   }, [activeOrders, filterStatus, search]);
 
   const preProductionOrdersByStatus = useMemo(() => ({
-    aguardando_liberacao_comercial: activeOrders.filter((order) => getEffectivePreProductionStatus(order) === "aguardando_liberacao_comercial"),
-    liberado_analise: activeOrders.filter((order) => getEffectivePreProductionStatus(order) === "liberado_analise"),
-    nova_arte_reenviada: activeOrders.filter((order) => getEffectivePreProductionStatus(order) === "nova_arte_reenviada"),
-    arte_final_aprovada: activeOrders.filter((order) => ["arte_final_aprovada", "em_producao"].includes(getEffectivePreProductionStatus(order))),
+    aguardando_liberacao_comercial: activeOrders.filter((order) => getEffectivePrepressStatus(order) === "aguardando_liberacao_comercial"),
+    liberado_analise: activeOrders.filter((order) => getEffectivePrepressStatus(order) === "liberado_analise"),
+    nova_arte_reenviada: activeOrders.filter((order) => getEffectivePrepressStatus(order) === "nova_arte_reenviada"),
+    arte_final_aprovada: activeOrders.filter((order) => ["arte_final_aprovada", "em_producao"].includes(getEffectivePrepressStatus(order))),
   }) as Record<string, any[]>, [activeOrders]);
 
   const productionDashboardOverview = useMemo(
@@ -128,11 +116,12 @@ export default function AdminPreImpressao() {
     [allOrders],
   );
 
+  const prepressIndicators = useMemo(() => getPrepressIndicators(allOrders as any[]), [allOrders]);
   const prePressSummary = useMemo(() => ({
-    awaitingRelease: productionDashboardOverview.awaitingRelease,
-    inAnalysis: activeOrders.filter((order) => getEffectivePreProductionStatus(order) === "liberado_analise").length,
-    approved: activeOrders.filter((order) => ["arte_final_aprovada", "em_producao"].includes(getEffectivePreProductionStatus(order))).length,
-  }), [activeOrders, productionDashboardOverview.awaitingRelease]);
+    awaitingRelease: prepressIndicators.aguardandoLiberacaoComercial,
+    inAnalysis: prepressIndicators.liberadoParaAnalise,
+    approved: prepressIndicators.arteFinalAprovada,
+  }), [prepressIndicators]);
 
   const productionSummary = useMemo(() => {
     const counts = { pendente: 0, impresso: 0, acabamento_finalizado: 0 };
@@ -272,8 +261,9 @@ export default function AdminPreImpressao() {
           ) : (
             <section className="space-y-3" aria-label="Pedidos ativos de pré-impressão">
               {filtered.map((order: any) => {
-                const currentPreStatus = getEffectivePreProductionStatus(order);
+                const currentPreStatus = getEffectivePrepressStatus(order);
                 const statusConfig = PRE_PRODUCTION_STATUS[currentPreStatus];
+                const resentItems = order.newArtReceivedItems ?? [];
                 return (
                   <Card key={order.orderId ?? order.id} className="border-slate-200 bg-white transition-shadow hover:shadow-md">
                     <CardContent className="p-4 sm:p-5">
@@ -287,6 +277,23 @@ export default function AdminPreImpressao() {
                           </div>
                           <p className="mt-1.5 text-sm font-medium text-slate-700">{order.deliveryFullName || "Cliente não informado"}</p>
                           <p className="mt-1 text-xs text-slate-500">{order.deliveryPhone || "Telefone não informado"} <span aria-hidden="true">•</span> criado em {fmtDate(order.createdAt)} às {fmtTime(order.createdAt)}</p>
+                          {currentPreStatus === "nova_arte_reenviada" && (
+                            <div className="mt-3 space-y-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3" aria-label={`Nova arte recebida do pedido ${order.orderNumber}`}>
+                              <p className="text-[11px] font-bold uppercase tracking-wide text-amber-800">Nova arte recebida para revisão</p>
+                              {resentItems.map((item: any) => {
+                                const fileUrl = item.artFileUrl as string | null | undefined;
+                                const fileName = fileUrl?.split("/").pop()?.split("?")[0] || "Arquivo reenviado";
+                                const isImage = Boolean(fileUrl && /\.(png|jpe?g|webp|gif|svg)$/i.test(fileUrl));
+                                return (
+                                  <div key={item.id} className="flex items-center gap-3 rounded-lg border border-amber-100 bg-white p-2">
+                                    {isImage && fileUrl ? <img src={fileUrl} alt={`Nova arte de ${item.productName || "item"}`} className="h-12 w-12 rounded-md border border-slate-200 object-cover" /> : <div className="flex h-12 w-12 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-[10px] font-bold uppercase text-slate-500">Arte</div>}
+                                    <div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold text-slate-700">{item.productName || "Item do pedido"}</p><p className="truncate text-[11px] text-slate-500" title={fileName}>{fileName}</p></div>
+                                    {fileUrl && <a href={fileUrl} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-md border border-amber-300 px-2 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-100">Revisar arte</a>}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
                         </div>
 
                         <div className="flex w-full items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5 lg:w-auto lg:min-w-[230px]">

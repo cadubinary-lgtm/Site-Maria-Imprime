@@ -20,6 +20,7 @@ import { isNewOrderStatus } from "@/lib/newOrderStatus";
 import { ADMIN_DASHBOARD_LINKS } from "@/lib/admin-dashboard-links";
 import { getAdminMenuIndicators } from "@/lib/admin-menu-indicators";
 import { ADMIN_VISUAL_SYSTEM } from "@/lib/admin-visual-system";
+import { getPrepressIndicators } from "@/lib/prepressIndicators";
 import { toast } from "sonner";
 
 const SIDEBAR_SCROLL_KEY = "admin_sidebar_scroll";
@@ -281,12 +282,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     return () => nav.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const { data: orders } = trpc.admin.getAllOrders.useQuery();
-  const { data: prepressIndicators } = trpc.admin.getPrepressMenuIndicators.useQuery(undefined, {
+  const { data: orders } = trpc.admin.getAllOrders.useQuery(undefined, {
     staleTime: 5 * 1000,
     refetchInterval: 10 * 1000,
     refetchOnWindowFocus: true,
   });
+  const prepressIndicators = useMemo(() => getPrepressIndicators((orders as any[]) ?? []), [orders]);
   const previousNewArtCountRef = useRef<number | null>(null);
 
   useEffect(() => {

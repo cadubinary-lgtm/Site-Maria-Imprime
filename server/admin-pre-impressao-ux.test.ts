@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const source = readFileSync(resolve(import.meta.dirname, "../client/src/pages/admin/AdminPreImpressao.tsx"), "utf8");
+const indicatorsSource = readFileSync(resolve(import.meta.dirname, "../client/src/lib/prepressIndicators.ts"), "utf8");
 
 describe("painel administrativo de pré-impressão", () => {
   it("padroniza controles e carregamentos na identidade rosa", () => {
@@ -24,7 +25,7 @@ describe("painel administrativo de pré-impressão", () => {
     expect(source).toContain('aguardando_liberacao_comercial: { label: "Aguardando Liberação"');
     expect(source).toContain('liberado_analise: { label: "Analisando"');
     expect(source).toContain('label: "Aguardando Liberação"');
-    expect(source).toContain("productionDashboardOverview.awaitingRelease");
+    expect(source).toContain("prepressIndicators.aguardandoLiberacaoComercial");
     expect(source).toContain('label: "Analisando"');
     expect(source).toContain('aria-label={`Ver detalhes operacionais do pedido ${order.orderNumber}`}');
     expect(source).toContain('aria-busy={deleteHistoryMutation.isPending}');
@@ -32,9 +33,11 @@ describe("painel administrativo de pré-impressão", () => {
 
   it("destaca e filtra as artes reenviadas pelo cliente", () => {
     expect(source).toContain('nova_arte_reenviada: { label: "Nova Arte Recebida"');
-    expect(source).toContain('if (order.hasNewArtReceived) return "nova_arte_reenviada";');
-    expect(source).toContain('getEffectivePreProductionStatus(order) === "nova_arte_reenviada"');
+    expect(indicatorsSource).toContain('if (order.hasNewArtReceived) return "nova_arte_reenviada";');
+    expect(source).toContain('getEffectivePrepressStatus(order) === "nova_arte_reenviada"');
     expect(source).toContain('"nova_arte_reenviada", "arte_final_aprovada"');
+    expect(source).toContain("Nova arte recebida para revisão");
+    expect(source).toContain("Revisar arte");
   });
 
   it("organiza indicadores e oferece uma forma explícita de limpar filtros", () => {
@@ -48,18 +51,18 @@ describe("painel administrativo de pré-impressão", () => {
     expect(source).toContain('import { getProductionDashboardOverview } from "@/lib/production-dashboard";');
     expect(source).toContain("const productionDashboardOverview = useMemo(");
     expect(source).toContain("getProductionDashboardOverview(allOrders as any[])");
-    expect(source).toContain("awaitingRelease: productionDashboardOverview.awaitingRelease");
+    expect(source).toContain("awaitingRelease: prepressIndicators.aguardandoLiberacaoComercial");
     expect(source).toContain('label="Aguardando Liberação"');
     expect(source).toContain('description="Aguardando encaminhamento"');
     expect(source).not.toContain('label="Pedidos ativos"');
   });
 
   it("classifica pedidos em produção somente como Arte Final Aprovada", () => {
-    expect(source).toContain('const getEffectivePreProductionStatus = (order: any) =>');
-    expect(source).toContain('if (isNewOrderStatus(order.status)) return "aguardando_liberacao_comercial";');
-    expect(source).toContain('order.status === "analisando" && order.preProductionStatus === "aguardando_liberacao_comercial"');
-    expect(source).toContain('const currentPreStatus = getEffectivePreProductionStatus(order);');
-    expect(source).toContain('!["pronto_entrega", "pronto_retirada", "entregue", "cancelado"].includes(order.status)');
+    expect(indicatorsSource).toContain('export function getEffectivePrepressStatus(order: PrepressOrder)');
+    expect(indicatorsSource).toContain('if (isNewOrderStatus(order.status)) return "aguardando_liberacao_comercial";');
+    expect(indicatorsSource).toContain('order.status === "analisando" && order.preProductionStatus === "aguardando_liberacao_comercial"');
+    expect(source).toContain('const currentPreStatus = getEffectivePrepressStatus(order);');
+    expect(indicatorsSource).toContain('["pronto_entrega", "pronto_retirada", "entregue", "cancelado"]');
   });
 
   it("resume os três estágios atuais de produção com atalhos para a fila operacional", () => {

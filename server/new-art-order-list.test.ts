@@ -9,13 +9,22 @@ const prepressSource = readFileSync(resolve(root, "client/src/pages/admin/AdminP
 describe("lista de Nova Arte Recebida", () => {
   it("expõe no pedido o status do item reenviado", () => {
     expect(dbSource).toContain('eq(orderItems.preProductionStatus, "nova_arte_reenviada")');
-    expect(dbSource).toContain("const newArtOrderIds = new Set(newArtItems.map((item) => item.orderId));");
-    expect(dbSource).toContain("hasNewArtReceived: newArtOrderIds.has(order.id)");
+    expect(dbSource).toContain("const newArtByOrder = new Map<number, typeof newArtItems>();");
+    expect(dbSource).toContain("newArtReceivedItems: newArtByOrder.get(order.id) ?? []");
+    expect(dbSource).toContain("hasNewArtReceived: newArtByOrder.has(order.id)");
   });
 
   it("mantém o pedido na fase Nova Arte Recebida enquanto o item estiver pendente de revisão", () => {
-    expect(prepressSource).toContain('if (order.hasNewArtReceived) return "nova_arte_reenviada";');
+    expect(prepressSource).toContain('import { getEffectivePrepressStatus, getPrepressIndicators, isActivePrepressOrder }');
     expect(prepressSource).toContain('filterStatus === "arte_final_aprovada"');
     expect(prepressSource).toContain('effectivePreProductionStatus === filterStatus');
+    expect(prepressSource).toContain("order.newArtReceivedItems");
+  });
+
+  it("usa a mesma consulta enriquecida do badge para listar o pedido e a nova arte", () => {
+    expect(prepressSource).toContain("trpc.admin.getAllOrders.useQuery");
+    expect(prepressSource).toContain("refetchInterval: 10 * 1000");
+    expect(prepressSource).toContain("refetchOnWindowFocus: true");
+    expect(prepressSource).not.toContain("trpc.checkout.getAllOrders.useQuery");
   });
 });
