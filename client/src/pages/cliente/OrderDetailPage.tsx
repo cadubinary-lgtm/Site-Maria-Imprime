@@ -215,7 +215,7 @@ function ItemCorrectionAction({ item, orderId }: { item: any; orderId: number })
 
   const approveMutation = trpc.checkout.clientApproveProof.useMutation({
     onSuccess: () => {
-      toast.success("✅ Arte aprovada! Produção iniciada.");
+      toast.success("✅ Arte aprovada! Nossa equipe foi avisada para iniciar a produção.");
       utils.checkout.getOrderByNumber.invalidate();
       utils.checkout.getItemCorrectionAction.invalidate({ orderItemId: item.id });
     },

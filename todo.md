@@ -1,7 +1,8 @@
 
-## Correção — Pedido dentro de Nova Arte Recebida
-- [x] Expor no retorno de pedidos o sinal de item com nova arte reenviada
-- [x] Priorizar esse sinal na filtragem da página Nova Arte Recebida
-- [x] Cobrir o cenário de pedido Com Problemas com arte reenviada
-- [x] Validar TypeScript, regressão e build; confirmar o pedido real com hasNewArtReceived=true
-- [x] Criar checkpoint WebDev
+## Correção — Reenvio de arte pelo cliente
+- [x] Manter cada novo arquivo enviado pelo cliente em Nova Arte Recebida
+- [x] Garantir notificação ao operador no upload e no retorno público do cliente
+- [x] Preservar a aprovação da prova como fluxo separado de Arte Final Aprovada
+- [x] Cobrir os fluxos de reenvio, aprovação e notificação com regressões
+- [x] Validar TypeScript, build e diff
+- [ ] Criar checkpoint WebDev

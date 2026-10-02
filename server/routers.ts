@@ -2549,9 +2549,14 @@ export const appRouter = router({
         const order = (itemRows[0] as any)?.orders;
         const orderNumber = order?.orderNumber ?? item?.orderId ?? "";
 
-        // Atualiza status de pré-impressão de volta para "Analisando"
+        // Todo novo arquivo do cliente precisa permanecer destacado até que um
+        // operador retome a revisão, sem ser confundido com a aprovação da prova.
         await db.update(orderItems)
-          .set({ preProductionStatus: "liberado_analise" } as any)
+          .set({
+            preProductionStatus: "nova_arte_reenviada",
+            requireClientResend: false,
+            correctionAction: null,
+          } as any)
           .where(eq(orderItems.id, input.orderItemId));
 
         // Notifica o operador com número do pedido e link direto
@@ -2563,13 +2568,13 @@ export const appRouter = router({
           const adminOrderUrl = `${SITE_URL}/admin/pedidos/${orderId}`;
           await notifyOwner({
             title: "📨 Arte Reenviada pelo Cliente",
-            content: `O cliente reenviou a arte do produto "${productName}" no pedido #${orderNumber}. O status voltou para "Analisando".\n\nAcesse o pedido diretamente: ${adminOrderUrl}`,
+            content: `O cliente reenviou uma nova arte do produto "${productName}" no pedido #${orderNumber}. O item foi colocado em "Nova Arte Recebida" para revisão.\n\nAcesse o pedido diretamente: ${adminOrderUrl}`,
           });
         } catch (e) {
           console.error("Erro ao notificar operador:", e);
         }
 
-        return { success: true, message: "Arte reenviada. Status retornou para Análise" };
+        return { success: true, message: "Arte reenviada. Item encaminhado para Nova Arte Recebida." };
       }),
 
     clientApproveProof: publicProcedure
