@@ -334,15 +334,26 @@ export async function getAllOrders() {
   const db = await getDb();
   if (!db) return [];
 
-  const result = await db
+  const [result, newArtItems] = await Promise.all([
+    db
     .select({
       ...getTableColumns(orders),
       customerPriceTier: customerAccounts.priceTier,
     })
     .from(orders)
     .leftJoin(customerAccounts, eq(orders.customerId, customerAccounts.id))
-    .limit(1000);
-  return result;
+    .limit(1000),
+    db
+      .select({ orderId: orderItems.orderId })
+      .from(orderItems)
+      .where(eq(orderItems.preProductionStatus, "nova_arte_reenviada")),
+  ]);
+
+  const newArtOrderIds = new Set(newArtItems.map((item) => item.orderId));
+  return result.map((order) => ({
+    ...order,
+    hasNewArtReceived: newArtOrderIds.has(order.id),
+  }));
 }
 
 export async function createOrder(order: InsertOrder) {

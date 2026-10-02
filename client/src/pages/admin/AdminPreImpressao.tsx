@@ -44,6 +44,10 @@ const ORDER_STATUS_LABEL: Record<string, string> = {
 const fmtDate = (date: any) => date ? new Date(date).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" }) : "-";
 const fmtTime = (date: any) => date ? new Date(date).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "-";
 const getEffectivePreProductionStatus = (order: any) => {
+  // Um item reenviado é prioridade operacional: o pedido precisa permanecer
+  // visível na fila de Nova Arte Recebida, mesmo que o status agregado ainda
+  // seja Com Problemas enquanto o operador não retoma a análise.
+  if (order.hasNewArtReceived) return "nova_arte_reenviada";
   if (isNewOrderStatus(order.status)) return "aguardando_liberacao_comercial";
   if (order.status === "em_producao") return "em_producao";
   if (order.status === "analisando" && order.preProductionStatus === "aguardando_liberacao_comercial") return "liberado_analise";

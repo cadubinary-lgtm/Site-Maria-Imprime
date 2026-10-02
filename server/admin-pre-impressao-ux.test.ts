@@ -32,6 +32,7 @@ describe("painel administrativo de pré-impressão", () => {
 
   it("destaca e filtra as artes reenviadas pelo cliente", () => {
     expect(source).toContain('nova_arte_reenviada: { label: "Nova Arte Recebida"');
+    expect(source).toContain('if (order.hasNewArtReceived) return "nova_arte_reenviada";');
     expect(source).toContain('getEffectivePreProductionStatus(order) === "nova_arte_reenviada"');
     expect(source).toContain('"nova_arte_reenviada", "arte_final_aprovada"');
   });
