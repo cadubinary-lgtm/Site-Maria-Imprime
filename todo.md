@@ -5,4 +5,4 @@
 - [x] Usar o número visível do pedido no nome RIP do arquivo
 - [x] Preservar a abertura imediata de Salvar como antes da busca do arquivo
 - [x] Cobrir ambas as correções com regressões, validar e build
-- [ ] Criar checkpoint WebDev
+- [x] Criar checkpoint WebDev
