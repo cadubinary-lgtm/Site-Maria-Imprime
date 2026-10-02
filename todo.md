@@ -5,4 +5,4 @@
 - [x] Preservar a aprovação da prova como fluxo separado de Arte Final Aprovada
 - [x] Cobrir os fluxos de reenvio, aprovação e notificação com regressões
 - [x] Validar TypeScript, build e diff
-- [ ] Criar checkpoint WebDev
+- [x] Criar checkpoint WebDev
