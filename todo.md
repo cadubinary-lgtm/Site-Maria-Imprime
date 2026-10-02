@@ -1,7 +1,7 @@
 
-## Ajuste — Indicador de liberação na Pré-Impressão
-- [x] Substituir Pedidos ativos por Aguardando Liberação
-- [x] Reutilizar a mesma contagem de Aguardando Encaminhamento do Dashboard de Produção
-- [x] Cobrir a consistência visual e de dados com regressão
-- [x] Validar TypeScript, build e diff
-- [x] Criar checkpoint WebDev
+## Correção — Dados essenciais na nomenclatura RIP
+- [x] Incluir produto ou material quando os atributos técnicos não existirem
+- [x] Converter Só frente em 4X0 e Frente e Verso em 4X4
+- [x] Usar a quantidade real de unidades para produtos por pacote
+- [x] Cobrir o pedido de cartão e validar TypeScript, testes, build e diff
+- [ ] Criar checkpoint WebDev

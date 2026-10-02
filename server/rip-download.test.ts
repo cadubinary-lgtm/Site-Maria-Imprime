@@ -45,6 +45,37 @@ describe("download de arte para RIP", () => {
     })).toBe("1790946420535-9X5CM-COUCHER300G-4X4-VERNIZLOCALIZADO-QTD1000.pdf");
   });
 
+  it("usa o produto, a frente-verso e a quantidade unitária quando o cartão foi vendido por pacote", () => {
+    const attributes = parseItemAttributes(
+      null,
+      JSON.stringify([
+        { name: "Cartão de Visita Promocional", value: "Só frente" },
+        { name: "Quantidade", value: "1.000" },
+      ]),
+    );
+    const fallback = getProductRipFallback("Cartão de Visita");
+
+    expect(attributes.colors).toBe("4x0");
+    expect(attributes.quantity).toBe(1000);
+    expect(fallback.material).toBe("Cartão de Visita");
+    expect(buildRipDownloadName({
+      orderId: "PD-1790954939073-845",
+      material: attributes.material || fallback.material,
+      colors: attributes.colors,
+      finish: attributes.finish,
+      quantity: attributes.quantity || 1,
+      originalFileName: "SCOOBY_GUERRERO.png",
+    })).toBe("1790954939073-CARTAODEVISITA-4X0-SEMACABAMENTO-QTD1000.png");
+  });
+
+  it("converte frente e verso em 4X4 mesmo quando a variação não se chama cores", () => {
+    const attributes = parseItemAttributes(null, JSON.stringify([
+      { name: "Impressão promocional", value: "Frente e Verso" },
+    ]));
+
+    expect(attributes.colors).toBe("4x4");
+  });
+
   it("gera folhetos sem acabamento sem criar espaços nem hífens duplicados", () => {
     const attributes = parseItemAttributes(
       JSON.stringify({
@@ -98,6 +129,7 @@ describe("download de arte para RIP", () => {
     expect(routerSource).toContain("orderNumber: orders.orderNumber");
     expect(routerSource).toContain("getProductRipFallback(row.productName)");
     expect(routerSource).toContain("orientation: attributes.orientation");
+    expect(routerSource).toContain("quantity: attributes.quantity || row.quantity");
     expect(routerSource).not.toContain("const variationValues");
     expect(routerSource).toContain("buildRipDownloadName");
   });

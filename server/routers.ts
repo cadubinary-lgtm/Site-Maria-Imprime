@@ -597,7 +597,7 @@ export const appRouter = router({
           colors: attributes.colors,
           coverage: attributes.coverage || productFallback.coverage,
           finish: attributes.finish,
-          quantity: row.quantity,
+          quantity: attributes.quantity || row.quantity,
           originalFileName,
         });
         return { downloadUrl: row.artFileUrl, fileName, originalFileName };

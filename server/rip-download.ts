@@ -8,6 +8,7 @@ export type RipItemAttributes = {
   colors?: string;
   coverage?: string;
   finish?: string;
+  quantity?: number;
 };
 
 function stripAccents(value: unknown): string {
@@ -88,6 +89,21 @@ function appendDistinctValue(base?: string, addition?: string): string | undefin
     : `${normalizedBase} ${normalizedAddition}`;
 }
 
+function parseUnitQuantity(value?: string): number | undefined {
+  if (!value) return undefined;
+  const digits = String(value).replace(/\D/g, "");
+  const quantity = Number(digits);
+  return Number.isFinite(quantity) && quantity > 0 ? Math.round(quantity) : undefined;
+}
+
+function colorsFromPrintSide(value?: string): string | undefined {
+  const normalized = normalizeKey(value);
+  if (!normalized) return undefined;
+  if (/(^| )4 ?x ?4( |$)/.test(normalized) || normalized.includes("frente e verso") || normalized.includes("frente verso")) return "4x4";
+  if (/(^| )4 ?x ?0( |$)/.test(normalized) || normalized.includes("so frente") || normalized.includes("somente frente")) return "4x0";
+  return undefined;
+}
+
 /**
  * Lê atributos de qualquer produto (objeto de seleção ou snapshot de variações)
  * e devolve somente as especificações relevantes para o RIP, em ordem estável.
@@ -102,13 +118,18 @@ export function parseItemAttributes(selectedAttributes?: string | null, variatio
   const paper = find(["tipo de papel", "papel"]);
   const substrate = find(["material", "midia", "substrato"]);
   const grammage = find(["gramatura", "peso do papel"]);
+  const rawExplicitColors = find(["cores", "cor impressao", "impressao", "coloracao"]);
+  const explicitColors = colorsFromPrintSide(rawExplicitColors) || rawExplicitColors;
+  const inferredColors = entries.map((entry) => colorsFromPrintSide(entry.value)).find(Boolean);
+  const selectedQuantity = parseUnitQuantity(find(["quantidade", "unidades", "tiragem", "qtd"]));
 
   return {
     material: appendDistinctValue(substrate || paper, grammage),
     orientation: find(["enquadramento", "orientacao", "formato", "posicao"]),
-    colors: find(["cores", "cor impressao", "impressao", "coloracao"]),
+    colors: explicitColors || inferredColors,
     coverage: find(["cobertura", "laminacao", "revestimento"]),
     finish: find(["acabamento", "finish", "verniz", "ilhós", "ilhos", "bastao", "bastão"]),
+    ...(selectedQuantity ? { quantity: selectedQuantity } : {}),
   };
 }
 
@@ -136,7 +157,7 @@ export function getProductRipFallback(productName?: string | null): Pick<RipItem
 
   const substrate = ["pvc", "acrilico", "acm", "mdf", "vinil", "adesivo", "ps"]
     .find((value) => normalizedName.includes(value));
-  return substrate ? { material: substrate } : {};
+  return { material: substrate || productName?.trim() || undefined };
 }
 
 export function originalFileNameFromUrl(url: string): string {
