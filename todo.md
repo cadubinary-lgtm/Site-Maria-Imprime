@@ -5,4 +5,4 @@
 - [x] Criar procedures protegidas para consultar e salvar o PIN
 - [x] Criar página, rota e item no menu lateral de Logística
 - [x] Validar permissões, feedback visual, TypeScript, 6 testes focados, build, preview e migração aplicada
-- [ ] Criar checkpoint WebDev
+- [x] Criar checkpoint WebDev
