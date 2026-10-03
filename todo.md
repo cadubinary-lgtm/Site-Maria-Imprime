@@ -1,5 +1,5 @@
 
-## Ajuste visual — Remover miniatura da Nova Arte Recebida
-- [x] Remover somente a miniatura/placeholder do arquivo no card
-- [x] Preservar produto, nome do arquivo, pedido e ação Detalhes
+## Ajuste visual — Remover campo de arte da Nova Arte Recebida
+- [x] Remover completamente o campo textual/visual do arquivo do card
+- [x] Preservar pedido, status e acesso a Detalhes com download
 - [x] Atualizar regressão e validar TypeScript, 17 testes, build, preview e checkpoint

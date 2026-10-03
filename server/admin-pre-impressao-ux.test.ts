@@ -37,7 +37,8 @@ describe("painel administrativo de pré-impressão", () => {
     expect(indicatorsSource).toContain('if (order.hasNewArtReceived) return "nova_arte_reenviada";');
     expect(source).toContain('getEffectivePrepressStatus(order) === "nova_arte_reenviada"');
     expect(source).toContain('"nova_arte_reenviada", "arte_final_aprovada"');
-    expect(source).toContain('aria-label={`Arquivo reenviado do pedido ${order.orderNumber}`}');
+    expect(source).not.toContain("newArtReceivedItems");
+    expect(source).not.toContain("Arquivo reenviado");
     expect(source).not.toContain("Nova arte recebida para revisão");
     expect(source).not.toContain(">Revisar arte</a>");
     expect(source).not.toContain("isImage && fileUrl");

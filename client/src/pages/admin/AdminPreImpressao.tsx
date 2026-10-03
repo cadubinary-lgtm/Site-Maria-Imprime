@@ -263,7 +263,6 @@ export default function AdminPreImpressao() {
               {filtered.map((order: any) => {
                 const currentPreStatus = getEffectivePrepressStatus(order);
                 const statusConfig = PRE_PRODUCTION_STATUS[currentPreStatus];
-                const resentItems = order.newArtReceivedItems ?? [];
                 return (
                   <Card key={order.orderId ?? order.id} className="border-slate-200 bg-white transition-shadow hover:shadow-md">
                     <CardContent className="p-4 sm:p-5">
@@ -277,20 +276,6 @@ export default function AdminPreImpressao() {
                           </div>
                           <p className="mt-1.5 text-sm font-medium text-slate-700">{order.deliveryFullName || "Cliente não informado"}</p>
                           <p className="mt-1 text-xs text-slate-500">{order.deliveryPhone || "Telefone não informado"} <span aria-hidden="true">•</span> criado em {fmtDate(order.createdAt)} às {fmtTime(order.createdAt)}</p>
-                          {currentPreStatus === "nova_arte_reenviada" && (
-                            <div className="mt-3 space-y-2" aria-label={`Arquivo reenviado do pedido ${order.orderNumber}`}>
-                              {resentItems.map((item: any) => {
-                                const fileUrl = item.artFileUrl as string | null | undefined;
-                                const fileName = fileUrl?.split("/").pop()?.split("?")[0] || "Arquivo reenviado";
-                                return (
-                                  <div key={item.id} className="rounded-lg border border-slate-200 bg-slate-50 p-2">
-                                    <p className="truncate text-xs font-semibold text-slate-700">{item.productName || "Item do pedido"}</p>
-                                    <p className="truncate text-[11px] text-slate-500" title={fileName}>{fileName}</p>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          )}
                         </div>
 
                         <div className="flex w-full items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5 lg:w-auto lg:min-w-[230px]">

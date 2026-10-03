@@ -18,7 +18,8 @@ describe("lista de Nova Arte Recebida", () => {
     expect(prepressSource).toContain('import { getEffectivePrepressStatus, getPrepressIndicators, isActivePrepressOrder }');
     expect(prepressSource).toContain('filterStatus === "arte_final_aprovada"');
     expect(prepressSource).toContain('effectivePreProductionStatus === filterStatus');
-    expect(prepressSource).toContain("order.newArtReceivedItems");
+    expect(prepressSource).toContain("const currentPreStatus = getEffectivePrepressStatus(order);");
+    expect(prepressSource).not.toContain("newArtReceivedItems");
   });
 
   it("usa a mesma consulta enriquecida do badge para listar o pedido e a nova arte", () => {
