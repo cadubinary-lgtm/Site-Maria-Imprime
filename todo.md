@@ -4,4 +4,4 @@
 - [x] Exigir PIN numérico de 4 dígitos antes das ações móveis
 - [x] Bloquear QR Code para pedidos entregues ou cancelados
 - [x] Atualizar testes, validar TypeScript, 11 regressões focadas, build, preview mobile e diff
-- [ ] Criar checkpoint WebDev
+- [x] Criar checkpoint WebDev
