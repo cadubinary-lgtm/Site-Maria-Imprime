@@ -91,4 +91,27 @@ describe("módulo de expedição por QR Code", () => {
     expect(bulkButtonSource).toContain("await markLabelsPrinted.mutateAsync");
     expect(bulkButtonSource).toContain("Reimprimir Etiquetas Selecionadas");
   });
+
+  it("mantém o PIN mobile em configurações globais e oferece uma tela administrativa dedicada", () => {
+    const schemaSource = projectFile("drizzle/schema.ts");
+    const migrationSource = projectFile("drizzle/0088_add_expedition_mobile_pin.sql");
+    const securitySource = projectFile("server/expeditionSecurity.ts");
+    const routerSource = projectFile("server/expeditionRouter.ts");
+    const pageSource = projectFile("client/src/pages/admin/ExpeditionInternalSettings.tsx");
+    const appSource = projectFile("client/src/App.tsx");
+    const layoutSource = projectFile("client/src/components/AdminLayout.tsx");
+
+    expect(schemaSource).toContain('expeditionMobilePin: varchar("expeditionMobilePin", { length: 4 }).default("1234")');
+    expect(migrationSource).toContain("ADD COLUMN `expeditionMobilePin` varchar(4) DEFAULT '1234'");
+    expect(securitySource).toContain("getExpeditionMobilePin");
+    expect(securitySource).toContain("storeSettings.expeditionMobilePin");
+    expect(routerSource).toContain("getMobileSettings");
+    expect(routerSource).toContain("updateMobileSettings");
+    expect(routerSource).toContain("Apenas administradores podem alterar a segurança da expedição.");
+    expect(pageSource).toContain("Gerenciamento da Expedição Mobile");
+    expect(pageSource).toContain("PIN de Acesso dos Operadores");
+    expect(pageSource).toContain("Salvar Alterações");
+    expect(appSource).toContain('path="/admin/logistica/expedicao-interna"');
+    expect(layoutSource).toContain('label: "Expedição Interna"');
+  });
 });

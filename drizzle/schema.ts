@@ -1554,6 +1554,7 @@ export const storeSettings = mysqlTable("storeSettings", {
   mercadopagoPixEnabled: tinyint("mercadopagoPixEnabled").default(1).notNull(),
   mercadopagoCardEnabled: tinyint("mercadopagoCardEnabled").default(1).notNull(),
   cardFeePercentage: decimal("cardFeePercentage", { precision: 6, scale: 3 }).default("0").notNull(),
+  expeditionMobilePin: varchar("expeditionMobilePin", { length: 4 }).default("1234"),
   // Metadata
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

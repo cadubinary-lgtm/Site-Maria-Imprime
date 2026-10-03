@@ -441,6 +441,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           { label: "Transportadoras", href: "/admin/logistica/transportadoras" },
           { label: "Regras de Frete", href: "/admin/logistica/regras-frete" },
           { label: "Expedição", href: "/admin/logistica/expedicao" },
+          { label: "Expedição Interna", href: "/admin/logistica/expedicao-interna" },
           { label: "Rastreamento", href: "/admin/logistica/rastreamento" },
         ],
       },

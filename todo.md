@@ -1,7 +1,8 @@
 
-## Segurança — QR Code de Expedição
-- [x] Gerar token seguro no link do QR Code e validá-lo no backend
-- [x] Exigir PIN numérico de 4 dígitos antes das ações móveis
-- [x] Bloquear QR Code para pedidos entregues ou cancelados
-- [x] Atualizar testes, validar TypeScript, 11 regressões focadas, build, preview mobile e diff
-- [x] Criar checkpoint WebDev
+## Expedição Interna — Gerenciamento do PIN Mobile
+- [x] Persistir o PIN de 4 dígitos na tabela storeSettings com fallback 1234
+- [x] Atualizar validação do QR Code para ler o PIN persistido em tempo real
+- [x] Criar procedures protegidas para consultar e salvar o PIN
+- [x] Criar página, rota e item no menu lateral de Logística
+- [x] Validar permissões, feedback visual, TypeScript, 6 testes focados, build, preview e migração aplicada
+- [ ] Criar checkpoint WebDev

@@ -88,6 +88,7 @@ import CorreiosSettings from "./pages/admin/CorreiosSettings";
 import MercadoPagoSettings from "./pages/admin/MercadoPagoSettings";
 import { ShipmentsManager } from "./pages/admin/ShipmentsManager";
 import { TrackingManager } from "./pages/admin/TrackingManager";
+import ExpeditionInternalSettings from "./pages/admin/ExpeditionInternalSettings";
 
 // ─── Gerenciador Financeiro (legado - mantido) ───────────────────────────────
 import GerenciadorFinanceiroDashboard from "./pages/admin/GerenciadorFinanceiroDashboard";
@@ -281,6 +282,7 @@ return (
       <Route path="/admin/logistica/transportadoras" component={CarriersManager} />
       <Route path="/admin/logistica/regras-frete" component={ShippingRulesManager} />
       <Route path="/admin/logistica/expedicao" component={ShipmentsManager} />
+      <Route path="/admin/logistica/expedicao-interna" component={ExpeditionInternalSettings} />
       <Route path="/admin/logistica/rastreamento" component={TrackingManager} />
       {/* Mercado Pago */}
       <Route path="/admin/pagamentos/mercadopago" component={MercadoPagoSettings} />
@@ -400,6 +402,7 @@ return (
       <Route path="/admin/logistica/transportadoras" component={CarriersManager} />
       <Route path="/admin/logistica/regras-frete" component={ShippingRulesManager} />
       <Route path="/admin/logistica/expedicao" component={ShipmentsManager} />
+      <Route path="/admin/logistica/expedicao-interna" component={ExpeditionInternalSettings} />
       <Route path="/admin/logistica/rastreamento" component={TrackingManager} />
       {/* Mercado Pago */}
       <Route path="/admin/pagamentos/mercadopago" component={MercadoPagoSettings} />

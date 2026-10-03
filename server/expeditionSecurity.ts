@@ -1,8 +1,12 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { eq } from "drizzle-orm";
+import { storeSettings } from "../drizzle/schema";
+import { getDb } from "./db";
 import { ENV } from "./_core/env";
 
 const TOKEN_VERSION = "v1";
-export const EXPEDITION_MOBILE_PIN = process.env.EXPEDITION_MOBILE_PIN || "1234";
+export const DEFAULT_EXPEDITION_MOBILE_PIN = "1234";
+export const EXPEDITION_MOBILE_PIN = process.env.EXPEDITION_MOBILE_PIN || DEFAULT_EXPEDITION_MOBILE_PIN;
 
 function secret() {
   if (!ENV.cookieSecret) {
@@ -27,8 +31,20 @@ export function isValidExpeditionToken(orderId: number, orderItemId: number, tok
   return received.length === actual.length && timingSafeEqual(received, actual);
 }
 
-export function isValidExpeditionPin(pin: string) {
+export async function getExpeditionMobilePin() {
+  const db = await getDb();
+  if (!db) return DEFAULT_EXPEDITION_MOBILE_PIN;
+  const [settings] = await db.select({ pin: storeSettings.expeditionMobilePin })
+    .from(storeSettings)
+    .where(eq(storeSettings.id, 1))
+    .limit(1);
+  const configuredPin = settings?.pin || EXPEDITION_MOBILE_PIN;
+  return /^\d{4}$/.test(configuredPin) ? configuredPin : DEFAULT_EXPEDITION_MOBILE_PIN;
+}
+
+export async function isValidExpeditionPin(pin: string) {
+  const activePin = await getExpeditionMobilePin();
   return /^\d{4}$/.test(pin)
-    && /^\d{4}$/.test(EXPEDITION_MOBILE_PIN)
-    && timingSafeEqual(Buffer.from(pin), Buffer.from(EXPEDITION_MOBILE_PIN));
+    && /^\d{4}$/.test(activePin)
+    && timingSafeEqual(Buffer.from(pin), Buffer.from(activePin));
 }

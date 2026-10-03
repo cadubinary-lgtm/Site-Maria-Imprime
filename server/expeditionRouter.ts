@@ -4,8 +4,8 @@ import { z } from "zod";
 import { getDb, recordProductionStatusHistory } from "./db";
 import { publicProcedure, router } from "./_core/trpc";
 import { adminOrManusAuthProcedure } from "./routers-admin-auth";
-import { orderItemExpeditions, orderItemLogs, orderItems, orders } from "../drizzle/schema";
-import { createExpeditionToken, isValidExpeditionPin, isValidExpeditionToken } from "./expeditionSecurity";
+import { orderItemExpeditions, orderItemLogs, orderItems, orders, storeSettings } from "../drizzle/schema";
+import { createExpeditionToken, getExpeditionMobilePin, isValidExpeditionPin, isValidExpeditionToken } from "./expeditionSecurity";
 
 const ACTIVE_EXPEDITION_STATUSES = ["aguardando_expedicao", "pronto_retirada", "em_transporte"] as const;
 const EXPEDITION_STATUS_BY_ORDER_STATUS = {
@@ -30,11 +30,34 @@ function getOperator(ctx: any) {
   };
 }
 
+function requireExpeditionSettingsAdmin(ctx: any) {
+  if (ctx.adminUser?.role !== "admin" && ctx.adminUser?.role !== "superadmin") {
+    throw new TRPCError({ code: "FORBIDDEN", message: "Apenas administradores podem alterar a segurança da expedição." });
+  }
+}
+
 /**
  * Fila de itens finalizados. Inclui pedidos legados que ainda estejam na etapa
  * Acabamento Finalizado, mesmo antes da primeira impressão da etiqueta.
  */
 export const expeditionRouter = router({
+  getMobileSettings: adminOrManusAuthProcedure.query(async ({ ctx }) => {
+    requireExpeditionSettingsAdmin(ctx);
+    return { pin: await getExpeditionMobilePin() };
+  }),
+
+  updateMobileSettings: adminOrManusAuthProcedure
+    .input(z.object({ pin: z.string().regex(/^\d{4}$/, "O PIN deve ter exatamente 4 dígitos.") }))
+    .mutation(async ({ input, ctx }) => {
+      requireExpeditionSettingsAdmin(ctx);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível" });
+      await db.insert(storeSettings).values({ id: 1, expeditionMobilePin: input.pin } as any).onDuplicateKeyUpdate({
+        set: { expeditionMobilePin: input.pin, updatedAt: new Date() } as any,
+      });
+      return { success: true, pin: input.pin };
+    }),
+
   listReadyItems: adminOrManusAuthProcedure.query(async ({ ctx }) => {
     requireOperationalAccess(ctx);
     const db = await getDb();
@@ -201,7 +224,7 @@ export const expeditionRouter = router({
       if (item.orderStatus === "entregue" || item.orderStatus === "cancelado" || item.expeditionStatus === "entregue") {
         throw new TRPCError({ code: "FORBIDDEN", message: "Este QR Code não está mais ativo porque o pedido já foi entregue ou cancelado." });
       }
-      if (!isValidExpeditionPin(input.pin)) {
+      if (!(await isValidExpeditionPin(input.pin))) {
         throw new TRPCError({ code: "UNAUTHORIZED", message: "PIN incorreto. Digite o PIN de 4 dígitos do operador." });
       }
       return { success: true };
@@ -325,7 +348,7 @@ export const expeditionRouter = router({
       if (!isValidExpeditionToken(item.orderId, input.orderItemId, input.token)) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Este QR Code não é válido ou não está autorizado." });
       }
-      if (!isValidExpeditionPin(input.pin)) {
+      if (!(await isValidExpeditionPin(input.pin))) {
         throw new TRPCError({ code: "UNAUTHORIZED", message: "PIN incorreto. Digite o PIN de 4 dígitos do operador." });
       }
       if (item.orderStatus === "entregue" || item.orderStatus === "cancelado" || item.expeditionStatus === "entregue") {
