@@ -2,9 +2,10 @@ import { TRPCError } from "@trpc/server";
 import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, recordProductionStatusHistory } from "./db";
-import { router } from "./_core/trpc";
+import { publicProcedure, router } from "./_core/trpc";
 import { adminOrManusAuthProcedure } from "./routers-admin-auth";
 import { orderItemExpeditions, orderItemLogs, orderItems, orders } from "../drizzle/schema";
+import { createExpeditionToken, isValidExpeditionPin, isValidExpeditionToken } from "./expeditionSecurity";
 
 const ACTIVE_EXPEDITION_STATUSES = ["aguardando_expedicao", "pronto_retirada", "em_transporte"] as const;
 const EXPEDITION_STATUS_BY_ORDER_STATUS = {
@@ -118,6 +119,94 @@ export const expeditionRouter = router({
       return item;
     }),
 
+  getSecureTrackingItem: publicProcedure
+    .input(z.object({ orderItemId: z.number().int().positive(), token: z.string().min(1) }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível" });
+      const [item] = await db
+        .select({
+          expeditionId: orderItemExpeditions.id,
+          expeditionStatus: orderItemExpeditions.status,
+          orderId: orders.id,
+          orderNumber: orders.orderNumber,
+          orderStatus: orders.status,
+          productionStatus: orders.productionStatus,
+          shippingMethod: orders.shippingMethod,
+          shippingLabel: orders.shippingLabel,
+          deliveryFullName: orders.deliveryFullName,
+          guestName: orders.guestName,
+          deliveryPhone: orders.deliveryPhone,
+          orderItemId: orderItems.id,
+          productName: orderItems.productName,
+          quantity: orderItems.quantity,
+          customDimensions: orderItems.customDimensions,
+          selectedAttributes: orderItems.selectedAttributes,
+          variationSnapshot: orderItems.variationSnapshot,
+          itemShippingLabel: orderItems.shippingLabel,
+        })
+        .from(orderItems)
+        .innerJoin(orders, eq(orderItems.orderId, orders.id))
+        .leftJoin(orderItemExpeditions, eq(orderItemExpeditions.orderItemId, orderItems.id))
+        .where(eq(orderItems.id, input.orderItemId))
+        .limit(1);
+      if (!item || !isValidExpeditionToken(item.orderId, item.orderItemId, input.token)) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Este QR Code não é válido ou não está autorizado." });
+      }
+      const isBlocked = item.orderStatus === "entregue" || item.orderStatus === "cancelado" || item.expeditionStatus === "entregue";
+      return { ...item, isBlocked, trackingToken: input.token };
+    }),
+
+  getSecureTrackingLink: adminOrManusAuthProcedure
+    .input(z.object({ orderItemId: z.number().int().positive(), origin: z.string().url() }))
+    .query(async ({ input, ctx }) => {
+      requireOperationalAccess(ctx);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível" });
+      const [item] = await db.select({
+        orderId: orderItems.orderId,
+        orderItemId: orderItems.id,
+        expeditionId: orderItemExpeditions.id,
+        orderStatus: orders.status,
+        productionStatus: orders.productionStatus,
+      })
+        .from(orderItems)
+        .innerJoin(orders, eq(orders.id, orderItems.orderId))
+        .leftJoin(orderItemExpeditions, eq(orderItemExpeditions.orderItemId, orderItems.id))
+        .where(eq(orderItems.id, input.orderItemId)).limit(1);
+      if (!item) throw new TRPCError({ code: "NOT_FOUND", message: "Item de expedição não encontrado." });
+      if (!item.expeditionId && !(item.orderStatus === "em_producao" && item.productionStatus === "acabamento_finalizado")) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Este item ainda não foi liberado para expedição." });
+      }
+      const origin = new URL(input.origin);
+      if (!['http:', 'https:'].includes(origin.protocol)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Origem inválida para o link da etiqueta." });
+      }
+      const token = createExpeditionToken(item.orderId, item.orderItemId);
+      return { url: `${origin.origin}/expedicao/rastreio/${item.orderItemId}?token=${encodeURIComponent(token)}` };
+    }),
+
+  verifyTrackingPin: publicProcedure
+    .input(z.object({ orderItemId: z.number().int().positive(), token: z.string().min(1), pin: z.string().regex(/^\d{4}$/) }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível" });
+      const [item] = await db.select({ orderId: orders.id, orderStatus: orders.status, expeditionStatus: orderItemExpeditions.status })
+        .from(orderItems).innerJoin(orders, eq(orderItems.orderId, orders.id))
+        .leftJoin(orderItemExpeditions, eq(orderItemExpeditions.orderItemId, orderItems.id))
+        .where(eq(orderItems.id, input.orderItemId)).limit(1);
+      if (!item || !isValidExpeditionToken(item.orderId, input.orderItemId, input.token)) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Este QR Code não é válido ou não está autorizado." });
+      }
+      if (item.orderStatus === "entregue" || item.orderStatus === "cancelado" || item.expeditionStatus === "entregue") {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Este QR Code não está mais ativo porque o pedido já foi entregue ou cancelado." });
+      }
+      if (!isValidExpeditionPin(input.pin)) {
+        throw new TRPCError({ code: "UNAUTHORIZED", message: "PIN incorreto. Digite o PIN de 4 dígitos do operador." });
+      }
+      return { success: true };
+    }),
+
   markLabelPrinted: adminOrManusAuthProcedure
     .input(z.object({ orderItemId: z.number().int().positive() }))
     .mutation(async ({ input, ctx }) => {
@@ -209,13 +298,14 @@ export const expeditionRouter = router({
       return { success: true, printedCount: items.length };
     }),
 
-  updateTrackingStatus: adminOrManusAuthProcedure
+  updateTrackingStatus: publicProcedure
     .input(z.object({
       orderItemId: z.number().int().positive(),
       status: z.enum(["pronto_retirada", "em_transporte", "entregue"]),
+      token: z.string().min(1),
+      pin: z.string().regex(/^\d{4}$/),
     }))
     .mutation(async ({ input, ctx }) => {
-      requireOperationalAccess(ctx);
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível" });
 
@@ -224,6 +314,7 @@ export const expeditionRouter = router({
         orderId: orderItems.orderId,
         productName: orderItems.productName,
         expeditionId: orderItemExpeditions.id,
+        expeditionStatus: orderItemExpeditions.status,
         orderStatus: orders.status,
         productionStatus: orders.productionStatus,
       }).from(orderItems)
@@ -231,6 +322,15 @@ export const expeditionRouter = router({
         .leftJoin(orderItemExpeditions, eq(orderItemExpeditions.orderItemId, orderItems.id))
         .where(eq(orderItems.id, input.orderItemId)).limit(1);
       if (!item) throw new TRPCError({ code: "NOT_FOUND", message: "Item do pedido não encontrado." });
+      if (!isValidExpeditionToken(item.orderId, input.orderItemId, input.token)) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Este QR Code não é válido ou não está autorizado." });
+      }
+      if (!isValidExpeditionPin(input.pin)) {
+        throw new TRPCError({ code: "UNAUTHORIZED", message: "PIN incorreto. Digite o PIN de 4 dígitos do operador." });
+      }
+      if (item.orderStatus === "entregue" || item.orderStatus === "cancelado" || item.expeditionStatus === "entregue") {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Este QR Code não está mais ativo porque o pedido já foi entregue ou cancelado." });
+      }
       if (!item.expeditionId && !(item.orderStatus === "em_producao" && item.productionStatus === "acabamento_finalizado")) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Este item ainda não foi liberado para expedição." });
       }

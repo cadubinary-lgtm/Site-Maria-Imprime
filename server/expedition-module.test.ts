@@ -24,6 +24,7 @@ describe("módulo de expedição por QR Code", () => {
     const schemaSource = projectFile("drizzle/schema.ts");
     const labelSource = projectFile("client/src/lib/expeditionLabel.ts");
     const trackingSource = projectFile("client/src/pages/expedition/ExpeditionTrackingPage.tsx");
+    const securitySource = projectFile("server/expeditionSecurity.ts");
 
     expect(schemaSource).toContain("orderItemExpeditions");
     expect(routerSource).toContain("listReadyItems");
@@ -36,6 +37,16 @@ describe("módulo de expedição por QR Code", () => {
     expect(trackingSource).toContain("Pronto para Retirada");
     expect(trackingSource).toContain("Em Transporte");
     expect(trackingSource).toContain("Entregue");
+    expect(routerSource).toContain("getSecureTrackingItem");
+    expect(routerSource).toContain("verifyTrackingPin");
+    expect(routerSource).toContain("isValidExpeditionToken");
+    expect(routerSource).toContain("isValidExpeditionPin");
+    expect(routerSource).toContain("Este QR Code não está mais ativo porque o pedido já foi entregue ou cancelado.");
+    expect(securitySource).toContain("EXPEDITION_MOBILE_PIN");
+    expect(securitySource).toContain("createHmac");
+    expect(trackingSource).toContain("Digite o PIN do operador");
+    expect(trackingSource).toContain("isBlocked");
+    expect(labelSource).toContain("trackingUrl");
   });
 
   it("preserva Acabamento Finalizado até a confirmação da expedição", () => {

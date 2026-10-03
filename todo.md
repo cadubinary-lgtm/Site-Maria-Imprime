@@ -1,5 +1,7 @@
 
-## Ajuste visual — Remover campo de arte da Nova Arte Recebida
-- [x] Remover completamente o campo textual/visual do arquivo do card
-- [x] Preservar pedido, status e acesso a Detalhes com download
-- [x] Atualizar regressão e validar TypeScript, 17 testes, build, preview e checkpoint
+## Segurança — QR Code de Expedição
+- [x] Gerar token seguro no link do QR Code e validá-lo no backend
+- [x] Exigir PIN numérico de 4 dígitos antes das ações móveis
+- [x] Bloquear QR Code para pedidos entregues ou cancelados
+- [x] Atualizar testes, validar TypeScript, 11 regressões focadas, build, preview mobile e diff
+- [ ] Criar checkpoint WebDev

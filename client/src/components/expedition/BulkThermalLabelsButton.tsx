@@ -27,10 +27,13 @@ export function BulkThermalLabelsButton({ items }: BulkThermalLabelsButtonProps)
 
     setIsPrinting(true);
     try {
-      await openConsolidatedThermalLabelsPdf(
-        items,
-        (item) => `${window.location.origin}/expedicao/rastreio/${item.orderItemId}`,
-      );
+      const trackingUrls = new Map<number, string>();
+      for (const item of items) {
+        const result = await utils.expedition.getSecureTrackingLink.fetch({ orderItemId: item.orderItemId, origin: window.location.origin });
+        if (!result?.url) throw new Error("Não foi possível gerar um dos links seguros das etiquetas.");
+        trackingUrls.set(item.orderItemId, result.url);
+      }
+      await openConsolidatedThermalLabelsPdf(items, (item) => trackingUrls.get(item.orderItemId) ?? "");
       const result = await markLabelsPrinted.mutateAsync({ orderItemIds: items.map((item) => item.orderItemId) });
       toast.success(isReprint
         ? `${result.printedCount} etiqueta${result.printedCount !== 1 ? "s" : ""} reimpressa${result.printedCount !== 1 ? "s" : ""} em um único PDF.`

@@ -21,12 +21,17 @@ export function ThermalLabelButton({ item, className, compact = false }: Thermal
       await utils.expedition.getTrackingItem.invalidate({ orderItemId: item.orderItemId });
     },
   });
+  const secureLinkQuery = trpc.expedition.getSecureTrackingLink.useQuery(
+    { orderItemId: item.orderItemId, origin: typeof window === "undefined" ? "https://mariaimprime.com.br" : window.location.origin },
+    { enabled: false, retry: false },
+  );
 
   const handlePrint = async () => {
     setIsPrinting(true);
     try {
-      const trackingUrl = `${window.location.origin}/expedicao/rastreio/${item.orderItemId}`;
-      await openThermalLabelPdf(item, trackingUrl);
+      const { data } = await secureLinkQuery.refetch();
+      if (!data?.url) throw new Error("Não foi possível gerar o link seguro da etiqueta.");
+      await openThermalLabelPdf(item, data.url);
       await markLabelPrinted.mutateAsync({ orderItemId: item.orderItemId });
       toast.success(isReprint ? "Etiqueta térmica reaberta em PDF." : "Etiqueta térmica aberta em PDF.");
     } catch (error) {
