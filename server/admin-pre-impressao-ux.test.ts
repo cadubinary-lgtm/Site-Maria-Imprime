@@ -40,6 +40,8 @@ describe("painel administrativo de pré-impressão", () => {
     expect(source).toContain('aria-label={`Arquivo reenviado do pedido ${order.orderNumber}`}');
     expect(source).not.toContain("Nova arte recebida para revisão");
     expect(source).not.toContain(">Revisar arte</a>");
+    expect(source).not.toContain("isImage && fileUrl");
+    expect(source).not.toContain("Nova arte de ${item.productName");
     expect(detailSource).toContain("ItemFileColumn");
     expect(detailSource).toContain('"Baixar"');
   });

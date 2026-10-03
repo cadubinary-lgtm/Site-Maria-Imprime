@@ -1,6 +1,5 @@
 
-## Ajuste visual — Remover bloco amarelo da Nova Arte Recebida
-- [x] Remover somente o contêiner amarelo e o título do destaque
-- [x] Preservar miniatura e nome do arquivo; confirmar download em Detalhes
-- [x] Atualizar regressão e validar TypeScript, 17 testes, build, preview e diff
-- [x] Criar checkpoint WebDev
+## Ajuste visual — Remover miniatura da Nova Arte Recebida
+- [x] Remover somente a miniatura/placeholder do arquivo no card
+- [x] Preservar produto, nome do arquivo, pedido e ação Detalhes
+- [x] Atualizar regressão e validar TypeScript, 17 testes, build, preview e checkpoint

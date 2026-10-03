@@ -282,11 +282,10 @@ export default function AdminPreImpressao() {
                               {resentItems.map((item: any) => {
                                 const fileUrl = item.artFileUrl as string | null | undefined;
                                 const fileName = fileUrl?.split("/").pop()?.split("?")[0] || "Arquivo reenviado";
-                                const isImage = Boolean(fileUrl && /\.(png|jpe?g|webp|gif|svg)$/i.test(fileUrl));
                                 return (
-                                  <div key={item.id} className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-2">
-                                    {isImage && fileUrl ? <img src={fileUrl} alt={`Nova arte de ${item.productName || "item"}`} className="h-12 w-12 rounded-md border border-slate-200 object-cover" /> : <div className="flex h-12 w-12 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-[10px] font-bold uppercase text-slate-500">Arte</div>}
-                                    <div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold text-slate-700">{item.productName || "Item do pedido"}</p><p className="truncate text-[11px] text-slate-500" title={fileName}>{fileName}</p></div>
+                                  <div key={item.id} className="rounded-lg border border-slate-200 bg-slate-50 p-2">
+                                    <p className="truncate text-xs font-semibold text-slate-700">{item.productName || "Item do pedido"}</p>
+                                    <p className="truncate text-[11px] text-slate-500" title={fileName}>{fileName}</p>
                                   </div>
                                 );
                               })}
