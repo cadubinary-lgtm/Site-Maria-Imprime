@@ -37,4 +37,14 @@ describe("transição de status da pré-impressão", () => {
     expect(detail).toContain('totalItems ?? 1) > 1');
     expect(detail).toContain('Enviar para Produção');
   });
+
+  it("mantém a ação consolidada visível enquanto o pedido multi-item aguarda aprovações", () => {
+    expect(detail).toContain('id="multi-item-production-action"');
+    expect(detail).toContain("approvedCount");
+    expect(detail).toContain("pendingCount");
+    expect(detail).toContain("scrollIntoView");
+    expect(detail).toContain("Use o botão verde no rodapé");
+    expect(detail).toContain('"✓ Aprovar item"');
+    expect(detail).not.toContain("if (!allApproved && !hasCorrectionPending && !hasRefused && !hasPending) return null;");
+  });
 });

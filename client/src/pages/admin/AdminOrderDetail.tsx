@@ -727,10 +727,12 @@ function PreImpressaoColumn({
   }, [whatsappMessage]);
 
   const mutation = trpc.admin.updatePreProductionStatus.useMutation({
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success("Pré-impressão atualizada!");
-      utils.checkout.getOrderById.invalidate({ id: orderId });
-      utils.admin.getPrepressMenuIndicators.invalidate();
+      await Promise.all([
+        utils.checkout.getOrderById.invalidate({ id: orderId }),
+        utils.admin.getPrepressMenuIndicators.invalidate(),
+      ]);
     },
     onError: () => toast.error("Erro ao atualizar pré-impressão"),
   });
@@ -1046,16 +1048,20 @@ function PreImpressaoColumn({
             className={`h-7 text-xs px-2.5 transition-colors ${arteFinalAprovada ? 'bg-green-600 hover:bg-green-700 text-white' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
             disabled={!arteFinalAprovada || productionMutation.isPending}
             onClick={() => {
-              // Multi-item: apenas confirma aprovação deste item; status global aguarda botão verde do rodapé
+              // Multi-item: aprovar este item não inicia a produção. O comando global
+              // fica sempre no rodapé e só libera quando todos os itens estiverem aprovados.
               if ((totalItems ?? 1) > 1) {
-                toast.success("✅ Arte aprovada! Continue aprovando os demais itens.");
+                document.getElementById("multi-item-production-action")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                toast.info("✅ Aprovação deste item registrada. Use o botão verde no rodapé quando todos os itens estiverem aprovados.");
                 return;
               }
               // 1 item: abre modal de confirmação de produção normalmente
               setShowProductionConfirm(true);
             }}
           >
-            {productionMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : "▶ Produzir"}
+            {productionMutation.isPending
+              ? <Loader2 className="w-3 h-3 animate-spin" />
+              : (totalItems ?? 1) > 1 ? "✓ Aprovar item" : "▶ Produzir"}
           </Button>
         </div>
         </div>
@@ -1075,7 +1081,7 @@ function PreImpressaoColumn({
       {/* Nota visual para pedidos multi-item: o botão Produzir marca apenas este item */}
       {!isCommercialLocked && (totalItems ?? 1) > 1 && arteFinalAprovada && (
         <p className="order-4 text-[10px] text-green-700 italic mt-1">
-          ✅ Item aprovado. Use o botão "Enviar para Produção" abaixo para liberar todos os itens.
+          ✅ Item aprovado. O botão verde do rodapé libera todos os itens após a aprovação do pedido completo.
         </p>
       )}
 
@@ -1972,38 +1978,24 @@ export function OrderDetailContent({
               (i: any) => i.preProductionStatus === "arte_final_aprovada"
             );
 
-            // Há ação de correção pendente (resend ou proof) em algum item
-            const hasCorrectionPending = items.some(
-              (i: any) => i.correctionAction === "resend" || i.correctionAction === "proof"
-            );
-            const hasRefused = items.some(
-              (i: any) => i.preProductionStatus === "com_problemas" && i.clientRefusalNote
-            );
-            const hasPending = items.some(
-              (i: any) => i.preProductionStatus === "aguardando_aprovacao"
-            );
-
-            // Regra: se todos aprovados → verde.
-            // Se há ação de correção pendente ou recusa → amarelo com motivo.
-            // Se nenhum dos dois → não exibe o bloco (operador ainda está analisando).
-            if (!allApproved && !hasCorrectionPending && !hasRefused && !hasPending) return null;
-
-            let lockReason = "";
-            if (!allApproved) {
-              if (hasCorrectionPending || hasPending) lockReason = "Aguardando resposta do cliente";
-              else if (hasRefused) lockReason = "Cliente recusou a arte — corrija e reenvie";
-              else lockReason = "Todos os itens precisam ter a arte aprovada";
-            }
+            const approvedCount = items.filter((i: any) => i.preProductionStatus === "arte_final_aprovada").length;
+            const pendingCount = items.length - approvedCount;
+            const lockReason = allApproved
+              ? ""
+              : `${pendingCount} ${pendingCount === 1 ? "item ainda precisa" : "itens ainda precisam"} da aprovação da arte`;
 
             return (
-              <Card className={`border-2 ${
+              <Card id="multi-item-production-action" className={`border-2 ${
                 allApproved ? "border-green-300 bg-green-50" : "border-amber-200 bg-amber-50"
               }`}>
                 <CardContent className="py-5">
                   <div className="flex items-center justify-between flex-wrap gap-4">
                     <div>
                       <p className="font-semibold text-gray-800 text-sm mb-1">
-                        {allApproved ? "✅ Artes aprovadas — pronto para produção" : "🔒 Aguardando aprovação das artes"}
+                        {allApproved ? "✅ Artes aprovadas — pronto para produção" : "🔒 Produção aguardando aprovação das artes"}
+                      </p>
+                      <p className={`text-xs ${allApproved ? "text-green-700" : "text-amber-700"}`}>
+                        {approvedCount} de {items.length} itens aprovados.
                       </p>
                       {!allApproved && lockReason && (
                         <p className="text-xs text-amber-700">{lockReason}</p>
