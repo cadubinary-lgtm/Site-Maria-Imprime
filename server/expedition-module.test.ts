@@ -38,14 +38,17 @@ describe("módulo de expedição por QR Code", () => {
     expect(trackingSource).toContain("Em Transporte");
     expect(trackingSource).toContain("Entregue");
     expect(routerSource).toContain("getSecureTrackingItem");
+    expect(routerSource).toContain("getMobileOperators");
     expect(routerSource).toContain("verifyTrackingPin");
     expect(routerSource).toContain("isValidExpeditionToken");
-    expect(routerSource).toContain("isValidExpeditionPin");
+    expect(routerSource).toContain("expeditionPinHash");
     expect(routerSource).toContain("Este QR Code não está mais ativo porque o pedido já foi entregue ou cancelado.");
-    expect(securitySource).toContain("EXPEDITION_MOBILE_PIN");
+    expect(securitySource).toContain("readExpeditionToken");
     expect(securitySource).toContain("createHmac");
-    expect(trackingSource).toContain("Digite o PIN do operador");
+    expect(trackingSource).toContain("Identifique o operador");
     expect(trackingSource).toContain("isBlocked");
+    expect(trackingSource).toContain("Identifique o operador");
+    expect(trackingSource).toContain("QR Code expirado");
     expect(labelSource).toContain("trackingUrl");
   });
 
@@ -94,24 +97,33 @@ describe("módulo de expedição por QR Code", () => {
 
   it("mantém o PIN mobile em configurações globais e oferece uma tela administrativa dedicada", () => {
     const schemaSource = projectFile("drizzle/schema.ts");
-    const migrationSource = projectFile("drizzle/0088_add_expedition_mobile_pin.sql");
+    const migrationSource = projectFile("drizzle/0089_expedition_operator_security.sql");
     const securitySource = projectFile("server/expeditionSecurity.ts");
     const routerSource = projectFile("server/expeditionRouter.ts");
     const pageSource = projectFile("client/src/pages/admin/ExpeditionInternalSettings.tsx");
     const appSource = projectFile("client/src/App.tsx");
     const layoutSource = projectFile("client/src/components/AdminLayout.tsx");
 
-    expect(schemaSource).toContain('expeditionMobilePin: varchar("expeditionMobilePin", { length: 4 }).default("1234")');
-    expect(migrationSource).toContain("ADD COLUMN `expeditionMobilePin` varchar(4) DEFAULT '1234'");
-    expect(securitySource).toContain("getExpeditionMobilePin");
-    expect(securitySource).toContain("storeSettings.expeditionMobilePin");
+    expect(schemaSource).toContain('expeditionQrExpirationDays: int("expeditionQrExpirationDays").default(30).notNull()');
+    expect(schemaSource).toContain('expeditionPinHash: varchar("expeditionPinHash", { length: 255 })');
+    expect(schemaSource).toContain("expeditionAuditLogs");
+    expect(migrationSource).toContain("expeditionQrExpirationDays");
+    expect(securitySource).toContain("getExpeditionSecuritySettings");
+    expect(securitySource).toContain("isExpeditionTokenExpired");
     expect(routerSource).toContain("getMobileSettings");
     expect(routerSource).toContain("updateMobileSettings");
+    expect(routerSource).toContain("listMobileOperators");
+    expect(routerSource).toContain("updateMobileOperator");
+    expect(routerSource).toContain("listAuditLogs");
+    expect(routerSource).toContain("PIN validado e QR Code acessado");
     expect(routerSource).toContain("Apenas administradores podem alterar a segurança da expedição.");
     expect(pageSource).toContain("Gerenciamento da Expedição Mobile");
-    expect(pageSource).toContain("PIN de Acesso dos Operadores");
+    expect(pageSource).toContain("PINs individuais por operador e setor");
     expect(pageSource).toContain("Salvar Alterações");
     expect(appSource).toContain('path="/admin/logistica/expedicao-interna"');
     expect(layoutSource).toContain('label: "Expedição Interna"');
+    expect(pageSource).toContain("Tempo de Expiração do QR Code (em dias)");
+    expect(pageSource).toContain("PINs individuais por operador e setor");
+    expect(pageSource).toContain("Histórico de auditoria da expedição");
   });
 });

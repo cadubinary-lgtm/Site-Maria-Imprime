@@ -1554,7 +1554,7 @@ export const storeSettings = mysqlTable("storeSettings", {
   mercadopagoPixEnabled: tinyint("mercadopagoPixEnabled").default(1).notNull(),
   mercadopagoCardEnabled: tinyint("mercadopagoCardEnabled").default(1).notNull(),
   cardFeePercentage: decimal("cardFeePercentage", { precision: 6, scale: 3 }).default("0").notNull(),
-  expeditionMobilePin: varchar("expeditionMobilePin", { length: 4 }).default("1234"),
+  expeditionQrExpirationDays: int("expeditionQrExpirationDays").default(30).notNull(),
   // Metadata
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
@@ -1840,9 +1840,25 @@ export const adminAccounts = mysqlTable("adminAccounts", {
   createdAt: bigint("createdAt", { mode: "number" }).notNull(),
   updatedAt: bigint("updatedAt", { mode: "number" }).notNull(),
   permissions: longtext("permissions"), // JSON array de permissões de menu
+  expeditionPinHash: varchar("expeditionPinHash", { length: 255 }),
+  expeditionSector: varchar("expeditionSector", { length: 80 }),
 });
 export type AdminAccount = typeof adminAccounts.$inferSelect;
 export type InsertAdminAccount = typeof adminAccounts.$inferInsert;
+
+/** Auditoria dos acessos e alterações feitas pelos operadores na expedição mobile. */
+export const expeditionAuditLogs = mysqlTable("expeditionAuditLogs", {
+  id: int("id").autoincrement().primaryKey(),
+  operatorId: int("operatorId"),
+  operatorName: varchar("operatorName", { length: 150 }).notNull(),
+  sector: varchar("sector", { length: 80 }).notNull(),
+  action: varchar("action", { length: 120 }).notNull(),
+  orderId: int("orderId").notNull(),
+  orderItemId: int("orderItemId").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type ExpeditionAuditLog = typeof expeditionAuditLogs.$inferSelect;
+export type InsertExpeditionAuditLog = typeof expeditionAuditLogs.$inferInsert;
 
 /**
  * Sellers - Perfil comercial associado a uma conta autenticável do backoffice.
