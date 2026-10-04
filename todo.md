@@ -4,4 +4,4 @@
 - [x] Evitar que o botão Produzir de cada item dê a impressão de iniciar produção do pedido
 - [x] Sincronizar contagem de itens aprovados e feedback do fluxo
 - [x] Atualizar regressões e validar TypeScript, testes, build e interface
-- [ ] Criar checkpoint WebDev
+- [x] Criar checkpoint WebDev (f20d047c)
