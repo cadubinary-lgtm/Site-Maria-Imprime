@@ -501,6 +501,10 @@ export const appRouter = router({
         .select({ orderId: orderItems.orderId })
         .from(orderItems)
         .where(eq(orderItems.preProductionStatus, "nova_arte_reenviada"));
+      const approvedItemRows = await db
+        .select({ orderId: orderItems.orderId })
+        .from(orderItems)
+        .where(eq(orderItems.preProductionStatus, "arte_final_aprovada"));
 
       const completedOrderStatuses = new Set([
         "pronto_entrega",
@@ -531,12 +535,20 @@ export const appRouter = router({
           .map((item) => item.orderId)
           .filter((orderId) => activePrepressOrderIds.has(orderId)),
       );
+      const ordersWithApprovedItem = new Set(
+        approvedItemRows
+          .map((item) => item.orderId)
+          .filter((orderId) => activePrepressOrderIds.has(orderId)),
+      );
 
       return {
         aguardandoLiberacaoComercial: activePrepressOrders.filter((order) => effectiveStatus(order) === "aguardando_liberacao_comercial").length,
         liberadoParaAnalise: activePrepressOrders.filter((order) => effectiveStatus(order) === "liberado_analise").length,
         novaArteRecebida: ordersWithNewArt.size,
-        arteFinalAprovada: activePrepressOrders.filter((order) => ["arte_final_aprovada", "em_producao"].includes(effectiveStatus(order))).length,
+        arteFinalAprovada: activePrepressOrders.filter((order) =>
+          ordersWithApprovedItem.has(order.orderId)
+          || ["arte_final_aprovada", "em_producao"].includes(effectiveStatus(order))
+        ).length,
       };
     }),
     getOrderWithItems: adminAnyProcedure
@@ -676,34 +688,28 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
         const { orderItems: orderItemsT, orders: ordersT, orderItemLogs: orderItemLogsT } = await import("../drizzle/schema.js");
-        // 1. Status de pré-impressão do item → em_producao (sempre)
+        // 1. O item permanece na fila Arte Final Aprovada após clicar Produzir.
+        // A produção física começa como Pendente e avança pela Linha de Produção.
         await db.update(orderItemsT)
-          .set({ preProductionStatus: "em_producao" } as any)
+          .set({ preProductionStatus: "arte_final_aprovada" } as any)
           .where(eq(orderItemsT.id, input.orderItemId));
-        // 2. Status do pedido → em_producao APENAS se for pedido de 1 único item.
-        // Pedidos com múltiplos itens aguardam o botão "Enviar para Produção".
+        // 2. O status global continua Analisando até o envio consolidado.
+        // O status de produção fica Pendente para o operador iniciar a impressão.
         const allItemsOfOrder = await db.select({ preProductionStatus: orderItemsT.preProductionStatus })
           .from(orderItemsT)
           .where(eq(orderItemsT.orderId, input.orderId));
-        if (allItemsOfOrder.length === 1) {
-          await db.update(ordersT)
-            .set({ status: "em_producao", productionStatus: "pendente" } as any)
-            .where(eq(ordersT.id, input.orderId));
-          await recordProductionStatusHistory(
-            input.orderId,
-            null,
-            "pendente",
-            { id: (ctx as any).adminUser?.adminId ?? (ctx as any).adminUser?.id, name: (ctx as any).adminUser?.name },
-            "Entrada automática no Status de Produção ao iniciar Em Produção.",
-          );
-        } else {
-          // Em pedidos multi-item, a produção de um produto não conclui o pedido.
-          // O status global permanece em Analisando até a ação consolidada do rodapé,
-          // mesmo que outro item esteja com problema ou já esteja em produção.
-          await db.update(ordersT)
-            .set({ status: "analisando", productionStatus: null } as any)
-            .where(eq(ordersT.id, input.orderId));
-        }
+        await db.update(ordersT)
+          .set({ status: "analisando", productionStatus: "pendente" } as any)
+          .where(eq(ordersT.id, input.orderId));
+        await recordProductionStatusHistory(
+          input.orderId,
+          null,
+          "pendente",
+          { id: (ctx as any).adminUser?.adminId ?? (ctx as any).adminUser?.id, name: (ctx as any).adminUser?.name },
+          allItemsOfOrder.length > 1
+            ? "Item aprovado mantido em Arte Final Aprovada; produção pendente até o envio consolidado."
+            : "Item aprovado mantido em Arte Final Aprovada; produção pendente.",
+        );
         // 3. Registrar log de auditoria
         try {
           const operatorName = (ctx as any).adminUser?.name ?? "Operador";

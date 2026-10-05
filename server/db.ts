@@ -5,7 +5,7 @@ import { productSegments } from "../drizzle/schema";
 import type { InsertVariationType, InsertVariationOption, InsertOrderItemVariation, InsertFileCheck } from "../drizzle/schema";
 import type { InsertOrder } from "../drizzle/schema";
 import { ENV } from './_core/env';
-import { isNull, desc, eq, sql, asc, and, inArray, getTableColumns } from 'drizzle-orm';
+import { isNull, desc, eq, sql, asc, and, or, inArray, getTableColumns } from 'drizzle-orm';
 import { calculatePixDiscountedPrice } from "./product-payment-pricing";
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -334,7 +334,7 @@ export async function getAllOrders() {
   const db = await getDb();
   if (!db) return [];
 
-  const [result, newArtItems] = await Promise.all([
+  const [result, workflowItems] = await Promise.all([
     db
     .select({
       ...getTableColumns(orders),
@@ -354,11 +354,21 @@ export async function getAllOrders() {
         preProductionStatus: orderItems.preProductionStatus,
       })
       .from(orderItems)
-      .where(eq(orderItems.preProductionStatus, "nova_arte_reenviada")),
+      .where(or(
+        eq(orderItems.preProductionStatus, "nova_arte_reenviada"),
+        eq(orderItems.preProductionStatus, "arte_final_aprovada"),
+      )),
   ]);
 
-  const newArtByOrder = new Map<number, typeof newArtItems>();
-  for (const item of newArtItems) {
+  const newArtByOrder = new Map<number, typeof workflowItems>();
+  const approvedByOrder = new Map<number, typeof workflowItems>();
+  for (const item of workflowItems) {
+    if (item.preProductionStatus === "arte_final_aprovada") {
+      const current = approvedByOrder.get(item.orderId) ?? [];
+      current.push(item);
+      approvedByOrder.set(item.orderId, current);
+      continue;
+    }
     const current = newArtByOrder.get(item.orderId) ?? [];
     current.push(item);
     newArtByOrder.set(item.orderId, current);
@@ -367,6 +377,8 @@ export async function getAllOrders() {
     ...order,
     newArtReceivedItems: newArtByOrder.get(order.id) ?? [],
     hasNewArtReceived: newArtByOrder.has(order.id),
+    approvedItems: approvedByOrder.get(order.id) ?? [],
+    hasApprovedItem: approvedByOrder.has(order.id),
   }));
 }
 

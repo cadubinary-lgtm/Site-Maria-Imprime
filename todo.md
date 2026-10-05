@@ -1,9 +1,9 @@
 
-## Correção — Produção independente por item
-- [x] Fazer o botão do item aprovado iniciar somente aquele item em produção
-- [x] Manter o status global do pedido em análise enquanto houver itens pendentes
-- [x] Exibir status individual de cada produto na área do cliente
-- [x] Mostrar o botão verde consolidado apenas como ação final quando todas as artes estiverem aprovadas
-- [x] Atualizar regressões e validar TypeScript, testes, build e interface; checkpoint pendente
-
-Validação do pedido real `PD-1790954939073-845` (ID interno 3480001): os dois itens foram encontrados como `arte_final_aprovada`; o status atual ainda é `com_problemas`, portanto o botão consolidado permanece disponível. A nova ação individual normaliza o status global para `analisando` até o envio consolidado para produção.
+## Ajuste — Item produzido permanece em Arte Final Aprovada
+- [x] Manter o item aprovado na fila Arte Final Aprovada após o botão Produzir
+- [x] Registrar produção como Pendente sem mudar o pedido global de Analisando
+- [x] Fazer badges e lista usarem os itens aprovados da base enriquecida
+- [x] Preservar o envio global do rodapé para iniciar a produção consolidada
+- [x] Mostrar status individual ao cliente e validar pedido PD-1790954939073-845
+- [x] Validar TypeScript, 17 testes focados, build e diff
+- [ ] Criar checkpoint WebDev

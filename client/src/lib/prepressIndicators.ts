@@ -5,6 +5,7 @@ export type PrepressOrder = {
   paymentStatus?: string | null;
   preProductionStatus?: string | null;
   hasNewArtReceived?: boolean;
+  hasApprovedItem?: boolean;
 };
 
 export function isActivePrepressOrder(order: PrepressOrder) {
@@ -16,6 +17,7 @@ export function isActivePrepressOrder(order: PrepressOrder) {
 export function getEffectivePrepressStatus(order: PrepressOrder) {
   if (order.hasNewArtReceived) return "nova_arte_reenviada";
   if (isNewOrderStatus(order.status)) return "aguardando_liberacao_comercial";
+  if (order.hasApprovedItem) return "arte_final_aprovada";
   if (order.status === "em_producao") return "em_producao";
   if (order.status === "analisando" && order.preProductionStatus === "aguardando_liberacao_comercial") return "liberado_analise";
   return order.preProductionStatus || "liberado_analise";

@@ -24,9 +24,10 @@ describe("transição de status da pré-impressão", () => {
     expect(updatePreProduction).toContain("A aprovação de arte é estritamente do item");
   });
 
-  it("move pedido de um único item para produção somente ao confirmar Produzir", () => {
-    expect(triggerProduction).toContain("if (allItemsOfOrder.length === 1)");
-    expect(triggerProduction).toContain('status: "em_producao"');
+  it("mantém o item aprovado na fila com produção pendente ao confirmar Produzir", () => {
+    expect(triggerProduction).toContain('preProductionStatus: "arte_final_aprovada"');
+    expect(triggerProduction).toContain('status: "analisando"');
+    expect(triggerProduction).toContain('productionStatus: "pendente"');
     expect(detail).toContain("setShowProductionConfirm(true)");
     expect(detail).toContain("productionMutation.mutateAsync({ orderItemId, orderId })");
   });
@@ -49,9 +50,8 @@ describe("transição de status da pré-impressão", () => {
   });
 
   it("libera o item individual sem alterar o status global em pedidos multi-item", () => {
-    expect(triggerProduction).toContain("if (allItemsOfOrder.length === 1)");
-    expect(triggerProduction).toContain('set({ preProductionStatus: "em_producao" } as any)');
-    expect(triggerProduction).toContain('set({ status: "analisando", productionStatus: null } as any)');
+    expect(triggerProduction).toContain('set({ preProductionStatus: "arte_final_aprovada" } as any)');
+    expect(triggerProduction).toContain('set({ status: "analisando", productionStatus: "pendente" } as any)');
     expect(detail).toContain('productionMutation.mutate({ orderItemId, orderId })');
     expect(detail).toContain("O comando global do rodapé");
   });

@@ -9,9 +9,11 @@ const prepressSource = readFileSync(resolve(root, "client/src/pages/admin/AdminP
 describe("lista de Nova Arte Recebida", () => {
   it("expõe no pedido o status do item reenviado", () => {
     expect(dbSource).toContain('eq(orderItems.preProductionStatus, "nova_arte_reenviada")');
-    expect(dbSource).toContain("const newArtByOrder = new Map<number, typeof newArtItems>();");
+    expect(dbSource).toContain("const newArtByOrder = new Map<number, typeof workflowItems>();");
     expect(dbSource).toContain("newArtReceivedItems: newArtByOrder.get(order.id) ?? []");
     expect(dbSource).toContain("hasNewArtReceived: newArtByOrder.has(order.id)");
+    expect(dbSource).toContain('eq(orderItems.preProductionStatus, "arte_final_aprovada")');
+    expect(dbSource).toContain("approvedItems: approvedByOrder.get(order.id) ?? []");
   });
 
   it("mantém o pedido na fase Nova Arte Recebida enquanto o item estiver pendente de revisão", () => {
