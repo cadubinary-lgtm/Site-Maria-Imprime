@@ -1048,11 +1048,10 @@ function PreImpressaoColumn({
             className={`h-7 text-xs px-2.5 transition-colors ${arteFinalAprovada ? 'bg-green-600 hover:bg-green-700 text-white' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
             disabled={!arteFinalAprovada || productionMutation.isPending}
             onClick={() => {
-              // Multi-item: aprovar este item não inicia a produção. O comando global
-              // fica sempre no rodapé e só libera quando todos os itens estiverem aprovados.
+              // Multi-item: libera somente este item. O comando global do rodapé
+              // continua reservado para concluir a liberação do pedido completo.
               if ((totalItems ?? 1) > 1) {
-                document.getElementById("multi-item-production-action")?.scrollIntoView({ behavior: "smooth", block: "center" });
-                toast.info("✅ Aprovação deste item registrada. Use o botão verde no rodapé quando todos os itens estiverem aprovados.");
+                productionMutation.mutate({ orderItemId, orderId });
                 return;
               }
               // 1 item: abre modal de confirmação de produção normalmente
@@ -1061,7 +1060,7 @@ function PreImpressaoColumn({
           >
             {productionMutation.isPending
               ? <Loader2 className="w-3 h-3 animate-spin" />
-              : (totalItems ?? 1) > 1 ? "✓ Aprovar item" : "▶ Produzir"}
+              : (totalItems ?? 1) > 1 ? "▶ Produzir item" : "▶ Produzir"}
           </Button>
         </div>
         </div>
@@ -1975,10 +1974,10 @@ export function OrderDetailContent({
             if (items.length <= 1) return null;
 
             const allApproved = items.length > 0 && items.every(
-              (i: any) => i.preProductionStatus === "arte_final_aprovada"
+              (i: any) => i.preProductionStatus === "arte_final_aprovada" || i.preProductionStatus === "em_producao"
             );
 
-            const approvedCount = items.filter((i: any) => i.preProductionStatus === "arte_final_aprovada").length;
+            const approvedCount = items.filter((i: any) => i.preProductionStatus === "arte_final_aprovada" || i.preProductionStatus === "em_producao").length;
             const pendingCount = items.length - approvedCount;
             const lockReason = allApproved
               ? ""

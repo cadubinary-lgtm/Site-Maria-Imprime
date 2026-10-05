@@ -37,6 +37,36 @@ function buildImageUrl(rawUrl: string): string {
   return base + rawUrl.split(" ").join("%20");
 }
 
+const ITEM_STATUS_LABELS: Record<string, string> = {
+  aguardando_liberacao_comercial: "Aguardando liberação",
+  liberado_analise: "Em análise",
+  ajustar_arte: "Com problema na arte",
+  aguardando_reenvio_arquivo: "Aguardando novo arquivo",
+  aguardando_aprovacao_cliente: "Aguardando sua aprovação",
+  nova_arte_reenviada: "Nova arte recebida",
+  arte_final_aprovada: "Arte aprovada",
+  em_producao: "Em produção",
+};
+
+const ITEM_STATUS_CLASSES: Record<string, string> = {
+  aguardando_liberacao_comercial: "bg-amber-100 text-amber-800",
+  liberado_analise: "bg-blue-100 text-blue-800",
+  ajustar_arte: "bg-red-100 text-red-800",
+  aguardando_reenvio_arquivo: "bg-orange-100 text-orange-800",
+  aguardando_aprovacao_cliente: "bg-violet-100 text-violet-800",
+  nova_arte_reenviada: "bg-pink-100 text-pink-800",
+  arte_final_aprovada: "bg-emerald-100 text-emerald-800",
+  em_producao: "bg-indigo-100 text-indigo-800",
+};
+
+function getItemStatus(item: any) {
+  const status = item.preProductionStatus || "liberado_analise";
+  return {
+    label: ITEM_STATUS_LABELS[status] ?? "Em análise",
+    className: ITEM_STATUS_CLASSES[status] ?? "bg-gray-100 text-gray-700",
+  };
+}
+
 // ─── Alerta de resolução dinâmico ────────────────────────────────────────────
 // Determina qual alerta exibir abaixo da prévia com base no status de pré-impressão
 // e na ação de correção registrada pelo operador.
@@ -95,7 +125,8 @@ function ItemApprovedPreview({ item, onLightbox, orderStatus }: { item: any; onL
   const IN_PRODUCTION_STATUSES = ['em_producao', 'pronto_entrega', 'pronto_retirada', 'saiu_entrega', 'em_transporte', 'entregue'];
   const isInProduction = IN_PRODUCTION_STATUSES.includes(orderStatus ?? '');
   const isArteFinalAprovada = (item.preProductionStatus ?? '') === 'arte_final_aprovada';
-  if (!isInProduction && !isArteFinalAprovada) return null;
+  const isItemInProduction = (item.preProductionStatus ?? '') === 'em_producao';
+  if (!isInProduction && !isArteFinalAprovada && !isItemInProduction) return null;
 
   const { data: previews = [], isLoading } = trpc.checkout.getArtPreviews.useQuery(
     { orderId: item.orderId, orderItemId: item.id },
@@ -129,7 +160,7 @@ function ItemApprovedPreview({ item, onLightbox, orderStatus }: { item: any; onL
   return (
     <div className="mt-3 border border-green-200 bg-green-50 rounded-xl p-3">
       <p className="text-xs font-semibold text-green-700 mb-2 flex items-center gap-1.5">
-        <span className="text-green-500">🟢</span> Arte final aprovada para produção
+        <span className="text-green-500">🟢</span> {isItemInProduction ? "Item em produção" : "Arte final aprovada para produção"}
       </p>
       <div className="flex items-start gap-3">
         <div className="relative group cursor-pointer" onClick={handleOpen}>
@@ -877,6 +908,7 @@ export default function OrderDetailPage() {
                     const outrasVariacoes = Object.entries(attrObj)
                       .filter(([k]) => !["peso", "weight", "weightKg", "largura", "altura"].includes(k))
                       .map(([k, v]) => ({ name: k, value: String(v) }));
+                    const itemStatus = getItemStatus(item);
 
                     return (
                       <div key={item.id} className="border border-gray-200 rounded-xl overflow-hidden shadow-sm">
@@ -892,7 +924,12 @@ export default function OrderDetailPage() {
                               </div>
                             )}
                             <div>
-                              <p className="font-bold text-gray-900 text-sm">{item.productName ?? "Produto"}</p>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <p className="font-bold text-gray-900 text-sm">{item.productName ?? "Produto"}</p>
+                                <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${itemStatus.className}`}>
+                                  {itemStatus.label}
+                                </span>
+                              </div>
                               <p className="text-xs text-gray-500">Qtd: {item.quantity}</p>
                             </div>
                           </div>

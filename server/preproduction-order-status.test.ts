@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 describe("transição de status da pré-impressão", () => {
   const router = readFileSync("server/routers.ts", "utf8");
   const detail = readFileSync("client/src/pages/admin/AdminOrderDetail.tsx", "utf8");
+  const customerDetail = readFileSync("client/src/pages/cliente/OrderDetailPage.tsx", "utf8");
   const updatePreProduction = router.slice(
     router.indexOf("updatePreProductionStatus:"),
     router.indexOf("triggerProductionStart:")
@@ -31,7 +32,7 @@ describe("transição de status da pré-impressão", () => {
   });
 
   it("exige todos os itens aprovados antes do envio global para produção", () => {
-    expect(sendToProduction).toContain('items.every(i => i.preProductionStatus === "arte_final_aprovada")');
+    expect(sendToProduction).toContain('i.preProductionStatus === "arte_final_aprovada" || i.preProductionStatus === "em_producao"');
     expect(sendToProduction).toContain('preProductionStatus: "em_producao"');
     expect(sendToProduction).toContain('status: "em_producao"');
     expect(detail).toContain('totalItems ?? 1) > 1');
@@ -42,9 +43,23 @@ describe("transição de status da pré-impressão", () => {
     expect(detail).toContain('id="multi-item-production-action"');
     expect(detail).toContain("approvedCount");
     expect(detail).toContain("pendingCount");
-    expect(detail).toContain("scrollIntoView");
-    expect(detail).toContain("Use o botão verde no rodapé");
-    expect(detail).toContain('"✓ Aprovar item"');
+    expect(detail).toContain("comando global do rodapé");
+    expect(detail).toContain('"▶ Produzir item"');
     expect(detail).not.toContain("if (!allApproved && !hasCorrectionPending && !hasRefused && !hasPending) return null;");
+  });
+
+  it("libera o item individual sem alterar o status global em pedidos multi-item", () => {
+    expect(triggerProduction).toContain("if (allItemsOfOrder.length === 1)");
+    expect(triggerProduction).toContain('set({ preProductionStatus: "em_producao" } as any)');
+    expect(triggerProduction).toContain('set({ status: "analisando", productionStatus: null } as any)');
+    expect(detail).toContain('productionMutation.mutate({ orderItemId, orderId })');
+    expect(detail).toContain("O comando global do rodapé");
+  });
+
+  it("mostra o status de cada produto no acompanhamento do cliente", () => {
+    expect(customerDetail).toContain("ITEM_STATUS_LABELS");
+    expect(customerDetail).toContain("getItemStatus(item)");
+    expect(customerDetail).toContain("itemStatus.label");
+    expect(customerDetail).toContain('"Em produção"');
   });
 });

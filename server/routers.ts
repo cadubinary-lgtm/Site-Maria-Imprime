@@ -696,6 +696,13 @@ export const appRouter = router({
             { id: (ctx as any).adminUser?.adminId ?? (ctx as any).adminUser?.id, name: (ctx as any).adminUser?.name },
             "Entrada automática no Status de Produção ao iniciar Em Produção.",
           );
+        } else {
+          // Em pedidos multi-item, a produção de um produto não conclui o pedido.
+          // O status global permanece em Analisando até a ação consolidada do rodapé,
+          // mesmo que outro item esteja com problema ou já esteja em produção.
+          await db.update(ordersT)
+            .set({ status: "analisando", productionStatus: null } as any)
+            .where(eq(ordersT.id, input.orderId));
         }
         // 3. Registrar log de auditoria
         try {
@@ -2730,7 +2737,9 @@ export const appRouter = router({
 
         if (!items.length) throw new TRPCError({ code: "NOT_FOUND", message: "Pedido sem itens." });
 
-        const allApproved = items.every(i => i.preProductionStatus === "arte_final_aprovada");
+        const allApproved = items.every(i =>
+          i.preProductionStatus === "arte_final_aprovada" || i.preProductionStatus === "em_producao"
+        );
         if (!allApproved) {
           throw new TRPCError({
             code: "PRECONDITION_FAILED",
@@ -2743,10 +2752,10 @@ export const appRouter = router({
           .set({ correctionAction: null } as any)
           .where(eq(orderItems.orderId, input.orderId));
 
-        // Atualiza o status de cada item para "em_producao"
+        // Atualiza somente os itens aprovados; os que já estão em produção permanecem intactos.
         await db.update(orderItems)
           .set({ preProductionStatus: "em_producao" } as any)
-          .where(eq(orderItems.orderId, input.orderId));
+          .where(and(eq(orderItems.orderId, input.orderId), eq(orderItems.preProductionStatus, "arte_final_aprovada")));
 
         await db.update(orders)
           .set({ status: "em_producao", productionStatus: "pendente" } as any)
