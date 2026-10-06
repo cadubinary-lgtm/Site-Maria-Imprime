@@ -20,7 +20,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import { ADMIN_VISUAL_SYSTEM } from "@/lib/admin-visual-system";
-import { whatsappHref } from "@/lib/contact";
+import { WhatsAppContact } from "@/components/WhatsAppContact";
 
 const TYPE_LABELS: Record<string, { label: string; color: string }> = {
   balcao:      { label: "Cliente Balcão", color: "bg-blue-100 text-blue-800" },
@@ -676,7 +676,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
                           <span className={`mt-1 inline-block px-2 py-0.5 text-[11px] font-semibold rounded ${TYPE_LABELS[client.clientType]?.color ?? "bg-gray-100 text-gray-700"}`}>{TYPE_LABELS[client.clientType]?.label ?? client.clientType}</span>
                         </td>
                         <td className="py-3 px-4 text-sm text-gray-700">
-                          {(() => { const contact = client.phone || client.whatsapp; const href = whatsappHref(contact); return href ? <a href={href} target="_blank" rel="noopener noreferrer" className="text-pink-600 hover:underline">{contact}</a> : "Não informado"; })()}
+                          <WhatsAppContact value={client.phone || client.whatsapp} />
                         </td>
                         <td className="py-3 px-4 text-sm text-gray-700">
                           {client.email || "Não informado"}

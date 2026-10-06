@@ -21,7 +21,7 @@ import {
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
-import { whatsappHref } from "@/lib/contact";
+import { WhatsAppContact } from "@/components/WhatsAppContact";
 
 const TYPE_LABELS: Record<string, string> = {
   balcao: "Balcão", site: "Site", revendedor: "Revendedor",
@@ -245,6 +245,7 @@ export default function ClientesBalcao() {
   const [detailOpen, setDetailOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<any | null>(null);
   const [expandedActionClientIds, setExpandedActionClientIds] = useState<Set<number>>(() => new Set());
+  const [quickStatusFilter, setQuickStatusFilter] = useState<"all" | "active" | "unverified" | "blocked">("all");
 
   const { data, isLoading, refetch } = trpc.crm.adminListBalcaoClients.useQuery({
     search: search || undefined,
@@ -312,6 +313,11 @@ export default function ClientesBalcao() {
   const clients = data?.clients ?? [];
   const total = data?.total ?? 0;
   const activeCount = clients.filter((c: any) => c.isActive).length;
+  const blockedCount = clients.filter((c: any) => !c.isActive).length;
+  const visibleClients = quickStatusFilter === "active" ? clients.filter((client: any) => client.isActive)
+    : quickStatusFilter === "blocked" ? clients.filter((client: any) => !client.isActive)
+      : quickStatusFilter === "unverified" ? [] : clients;
+  const applyQuickStatusFilter = (filter: typeof quickStatusFilter) => setQuickStatusFilter(filter);
 
   return (
     <AdminLayout>
@@ -340,11 +346,14 @@ export default function ClientesBalcao() {
 
           {/* Stats */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-            {[
-              { label: "Total", value: total, icon: Users, color: "blue" },
-              { label: "Ativos", value: activeCount, icon: UserCheck, color: "green" },
-            ].map(({ label, value, icon: Icon, color }) => (
-              <Card key={label} className="border-0 shadow-sm">
+              {[
+              { label: "Total", value: total, icon: Users, color: "blue", filter: "all" as const },
+              { label: "Ativos", value: activeCount, icon: UserCheck, color: "green", filter: "active" as const },
+              { label: "Não verificados", value: 0, icon: AlertCircle, color: "yellow", filter: "unverified" as const },
+              { label: "Bloqueados", value: blockedCount, icon: Ban, color: "red", filter: "blocked" as const },
+            ].map(({ label, value, icon: Icon, color, filter }) => (
+              <button key={label} type="button" onClick={() => applyQuickStatusFilter(filter)} aria-pressed={quickStatusFilter === filter} className="w-full cursor-pointer rounded-xl text-left transition-transform hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-500">
+              <Card className={`border-0 shadow-sm transition-shadow hover:shadow-md ${quickStatusFilter === filter ? "ring-2 ring-pink-300" : ""}`}>
                 <CardContent className="p-4 flex items-center gap-3">
                   <div className={`p-2 rounded-lg bg-${color}-100`}>
                     <Icon className={`w-5 h-5 text-${color}-600`} />
@@ -355,6 +364,7 @@ export default function ClientesBalcao() {
                   </div>
                 </CardContent>
               </Card>
+              </button>
             ))}
           </div>
 
@@ -383,13 +393,13 @@ export default function ClientesBalcao() {
           <Card className="border-0 shadow-sm">
             <CardHeader className="pb-3">
               <CardTitle className="text-base">
-                {isLoading ? "Carregando..." : `${total} clientes encontrados`}
+                {isLoading ? "Carregando..." : `${visibleClients.length} clientes encontrados`}
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               {isLoading ? (
                 <div className="p-8 text-center text-gray-400">Carregando...</div>
-              ) : clients.length === 0 ? (
+              ) : visibleClients.length === 0 ? (
                 <div className="p-8 text-center">
                   <Users className="w-12 h-12 text-gray-300 mx-auto mb-2" />
                   <p className="text-gray-500">Nenhum cliente encontrado</p>
@@ -411,16 +421,16 @@ export default function ClientesBalcao() {
                       </tr>
                     </thead>
                     <tbody className="divide-y">
-                      {clients.map((client: any) => (
+                      {visibleClients.map((client: any) => (
                         <tr key={client.id} className="hover:bg-gray-50 transition">
                           <td className="px-4 py-3">
                             <div className="font-medium text-gray-900">{client.name}</div>
                             {client.cpfCnpj && <div className="text-xs text-gray-500">{client.cpfCnpj}</div>}
                           </td>
                           <td className="px-4 py-3">
-                            {client.phone ? (
+                            {client.phone || client.whatsapp ? (
                               <div className="flex items-center gap-1 text-gray-600">
-                                <Phone className="w-3.5 h-3.5" /><a href={whatsappHref(client.phone) ?? undefined} target="_blank" rel="noopener noreferrer" className="text-pink-600 hover:underline">{client.phone}</a>
+                                <Phone className="w-3.5 h-3.5" /><WhatsAppContact value={client.phone || client.whatsapp} />
                               </div>
                             ) : (
                               <span className="text-gray-400 italic text-xs">Não informado</span>

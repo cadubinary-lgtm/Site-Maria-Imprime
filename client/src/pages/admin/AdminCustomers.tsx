@@ -22,7 +22,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { ORDER_STATUS_COLORS } from "@/lib/statusStyles";
-import { whatsappHref } from "@/lib/contact";
+import { WhatsAppContact } from "@/components/WhatsAppContact";
 
 const STATUS_LABELS: Record<string, string> = {
   active: "Ativo",
@@ -434,6 +434,7 @@ export default function AdminCustomers() {
   const pageTitle = partnerType === "reseller" ? "Revendedores" : partnerType === "agency" ? "Agências" : "Clientes Cadastrados";
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive" | "blocked">("all");
+  const [quickStatusFilter, setQuickStatusFilter] = useState<"all" | "active" | "unverified" | "blocked">("all");
   const [selectedCustomerId, setSelectedCustomerId] = useState<number | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<any | null>(null);
@@ -506,11 +507,16 @@ export default function AdminCustomers() {
   };
 
   const customers = data?.customers || [];
+  const visibleCustomers = quickStatusFilter === "unverified" ? customers.filter((customer) => !customer.emailVerified) : customers;
   const total = data?.total || 0;
   const activeCount = customers.filter((c) => c.status === "active").length;
   const blockedCount = customers.filter((c) => c.status === "blocked").length;
   const unverifiedCount = customers.filter((c) => !c.emailVerified).length;
   const isCreatingCustomer = createPartner.isPending || createBalcao.isPending;
+  const applyQuickStatusFilter = (filter: typeof quickStatusFilter) => {
+    setQuickStatusFilter(filter);
+    setStatusFilter(filter === "active" || filter === "blocked" ? filter : "all");
+  };
 
   const handleCreateCustomer = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -595,12 +601,13 @@ export default function AdminCustomers() {
           {/* Stats */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
             {[
-              { label: "Total", value: total, icon: Users, color: "blue" },
-              { label: "Ativos", value: activeCount, icon: UserCheck, color: "green" },
-              { label: "Não verificados", value: unverifiedCount, icon: AlertCircle, color: "yellow" },
-              { label: "Bloqueados", value: blockedCount, icon: Ban, color: "red" },
-            ].map(({ label, value, icon: Icon, color }) => (
-              <Card key={label}>
+              { label: "Total", value: total, icon: Users, color: "blue", filter: "all" as const },
+              { label: "Ativos", value: activeCount, icon: UserCheck, color: "green", filter: "active" as const },
+              { label: "Não verificados", value: unverifiedCount, icon: AlertCircle, color: "yellow", filter: "unverified" as const },
+              { label: "Bloqueados", value: blockedCount, icon: Ban, color: "red", filter: "blocked" as const },
+            ].map(({ label, value, icon: Icon, color, filter }) => (
+              <button key={label} type="button" onClick={() => applyQuickStatusFilter(filter)} aria-pressed={quickStatusFilter === filter} className="w-full cursor-pointer rounded-xl text-left transition-transform hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-500">
+              <Card className={`transition-shadow hover:shadow-md ${quickStatusFilter === filter ? "ring-2 ring-pink-300" : ""}`}>
                 <CardContent className="p-4">
                   <div className="flex items-center gap-3">
                     <div className={`w-10 h-10 bg-${color}-100 rounded-lg flex items-center justify-center`}>
@@ -613,6 +620,7 @@ export default function AdminCustomers() {
                   </div>
                 </CardContent>
               </Card>
+              </button>
             ))}
           </div>
 
@@ -650,7 +658,7 @@ export default function AdminCustomers() {
           <Card>
             <CardHeader>
               <CardTitle className="text-base">
-                {customers.length} cliente{customers.length !== 1 ? "s" : ""} encontrado{customers.length !== 1 ? "s" : ""}
+                {visibleCustomers.length} cliente{visibleCustomers.length !== 1 ? "s" : ""} encontrado{visibleCustomers.length !== 1 ? "s" : ""}
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
@@ -658,7 +666,7 @@ export default function AdminCustomers() {
                 <div className="flex justify-center py-12">
                   <Loader2 className="w-8 h-8 animate-spin text-pink-600" aria-label="Carregando clientes" />
                 </div>
-              ) : customers.length === 0 ? (
+              ) : visibleCustomers.length === 0 ? (
                 <div className="text-center py-12">
                   <Users className="w-12 h-12 text-gray-300 mx-auto mb-4" />
                   <p className="text-gray-500">Nenhum cliente encontrado</p>
@@ -680,7 +688,7 @@ export default function AdminCustomers() {
                       </tr>
                     </thead>
                     <tbody className="divide-y">
-                      {customers.map((customer) => (
+                      {visibleCustomers.map((customer) => (
                         <tr key={customer.id} className="hover:bg-gray-50 transition">
                           <td className="px-4 py-3">
                             <div className="font-medium text-gray-900">
@@ -695,7 +703,7 @@ export default function AdminCustomers() {
                             {customer.phone ? (
                               <div className="flex items-center gap-1 text-gray-600">
                                 <Phone className="w-3.5 h-3.5" />
-                                <a href={whatsappHref(customer.phone) ?? undefined} target="_blank" rel="noopener noreferrer" className="text-pink-600 hover:underline">{customer.phone}</a>
+                                <WhatsAppContact value={customer.phone} />
                               </div>
                             ) : (
                               <span className="text-gray-400 italic text-xs">Não informado</span>
