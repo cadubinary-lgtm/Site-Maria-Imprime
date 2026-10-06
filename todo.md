@@ -7,4 +7,4 @@
 - [x] Preservar restauração da lixeira legada e exclusão definitiva restrita ao superadmin
 - [x] Criar a página e o item de menu `Pedidos Excluídos`
 - [x] Validar TypeScript, regressões, build, diff, banco e preview visual
-- [ ] Criar checkpoint WebDev
+- [x] Criar checkpoint WebDev (c2a90232)
