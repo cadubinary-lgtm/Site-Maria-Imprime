@@ -1,7 +1,8 @@
 
-## Correção — Restauração de snapshot com timestamps
-- [x] Identificar que datas do JSON chegavam como strings ao Drizzle
-- [x] Reidratar campos de data para `Date` antes do insert transacional
-- [x] Adicionar regressão específica para o erro `value.toISOString`
-- [x] Validar TypeScript, testes, build e diff
+## Correção — Restauração de snapshot com datas legadas
+- [x] Inspecionar o snapshot real que apresentava falha
+- [x] Identificar timestamps legados `criadoEm` e `atualizadoEm` fora da regra anterior
+- [x] Reidratar qualquer timestamp ISO armazenado no snapshot antes do insert
+- [x] Cobrir a reidratação funcionalmente em regressão
+- [x] Validar TypeScript, testes, build, diff e snapshot real
 - [ ] Criar checkpoint WebDev

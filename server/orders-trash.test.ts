@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { reviveSnapshotRow } from "./ordersTrashRouter";
 
 const routerPath = resolve(process.cwd(), "server/ordersTrashRouter.ts");
 const pagePath = resolve(process.cwd(), "client/src/pages/admin/AdminOrders.tsx");
@@ -104,10 +105,26 @@ describe("lixeira de Todos os Pedidos", () => {
     expect(source).toContain("buildOrderSnapshot");
     expect(source).toContain("reviveSnapshotRow");
     expect(source).toContain("new Date(value as string)");
+    expect(source).toContain("conversão não pode depender do nome");
+    expect(source).toContain("(?:\\.\\d{1,6})?Z$");
     expect(source).toContain("snapshotJson: JSON.stringify(snapshot)");
     expect(source).toContain("restoreAudit: adminOrManusAuthProcedure");
     expect(source).toContain("restoreOrderSnapshot(tx, snapshot)");
     expect(source).toContain('action: "restore_deleted_order"');
+  });
+
+  it("reidrata timestamps ISO mesmo em campos legados como criadoEm", () => {
+    const row = reviveSnapshotRow({
+      createdAt: "2026-10-06T08:30:33.000Z",
+      criadoEm: "2026-10-06T08:30:33.000Z",
+      dataPagamento: 1791275433002,
+      notes: "2026-10-06T08:30:33.000Z",
+    });
+
+    expect(row.createdAt).toBeInstanceOf(Date);
+    expect(row.criadoEm).toBeInstanceOf(Date);
+    expect(row.dataPagamento).toBe(1791275433002);
+    expect(row.notes).toBeInstanceOf(Date);
   });
 
   it("oferece filtros server-side e ações de exportação na nova tela", () => {

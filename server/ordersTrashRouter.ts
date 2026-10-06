@@ -145,11 +145,12 @@ async function buildOrderSnapshot(db: any, orderId: number): Promise<OrderSnapsh
   } as OrderSnapshot;
 }
 
-function reviveSnapshotRow(row: Record<string, unknown>) {
+export function reviveSnapshotRow(row: Record<string, unknown>) {
   return Object.fromEntries(Object.entries(row).map(([key, value]) => {
+    // JSON transforma Date em string ISO. Algumas tabelas legadas usam campos
+    // como criadoEm/atualizadoEm, então a conversão não pode depender do nome.
     const looksLikeDate = typeof value === "string"
-      && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)
-      && /(At|Date|Time|Timestamp|Deadline)$/i.test(key);
+      && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$/.test(value);
     return [key, looksLikeDate ? new Date(value as string) : value];
   }));
 }
