@@ -702,7 +702,6 @@ export default function AdminCustomers() {
                           <td className="px-4 py-3">
                             {customer.phone ? (
                               <div className="flex items-center gap-1 text-gray-600">
-                                <Phone className="w-3.5 h-3.5" />
                                 <WhatsAppContact value={customer.phone} />
                               </div>
                             ) : (

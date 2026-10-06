@@ -430,7 +430,7 @@ export default function ClientesBalcao() {
                           <td className="px-4 py-3">
                             {client.phone || client.whatsapp ? (
                               <div className="flex items-center gap-1 text-gray-600">
-                                <Phone className="w-3.5 h-3.5" /><WhatsAppContact value={client.phone || client.whatsapp} />
+                                <WhatsAppContact value={client.phone || client.whatsapp} />
                               </div>
                             ) : (
                               <span className="text-gray-400 italic text-xs">Não informado</span>
