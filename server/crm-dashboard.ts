@@ -25,6 +25,7 @@ export type SiteCustomerAccountRow = {
   firstName: string;
   lastName: string;
   email: string;
+  emailVerified: boolean;
   phone: string | null;
   cpfCnpj: string | null;
   status: string;
@@ -42,6 +43,7 @@ export function toSiteDashboardClients(accounts: SiteCustomerAccountRow[]): CrmC
     source: "site",
     name: `${account.firstName} ${account.lastName}`.trim(),
     email: account.email,
+    emailVerified: account.emailVerified,
     phone: account.phone,
     cpfCnpj: account.cpfCnpj,
     accountStatus: account.status,

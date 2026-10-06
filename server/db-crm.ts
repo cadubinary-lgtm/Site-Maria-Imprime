@@ -148,6 +148,7 @@ export async function getOperationalCrmDashboard(options: {
         firstName: customerAccounts.firstName,
         lastName: customerAccounts.lastName,
         email: customerAccounts.email,
+        emailVerified: customerAccounts.emailVerified,
         phone: customerAccounts.phone,
         cpfCnpj: customerAccounts.cpfCnpj,
         status: customerAccounts.status,

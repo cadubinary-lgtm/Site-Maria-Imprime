@@ -358,6 +358,26 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
           <p className="text-gray-600 mt-2">{pageDescription}</p>
         </div>
 
+        {!isDashboardView && !isSiteClientsView && (
+          <section className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4" aria-label="Indicadores globais de clientes">
+            {[
+              { label: "Total", value: clients.length, icon: Users, color: "blue" },
+              { label: "Ativos", value: clients.filter((client: any) => client.source === "site" ? client.accountStatus === "active" : client.isActive).length, icon: UserCheck, color: "green" },
+              { label: "Não verificados", value: clients.filter((client: any) => client.source === "site" && !client.emailVerified).length, icon: AlertCircle, color: "yellow" },
+              { label: "Bloqueados", value: clients.filter((client: any) => client.accountStatus === "blocked").length, icon: Ban, color: "red" },
+            ].map(({ label, value, icon: Icon, color }) => (
+              <Card key={label} className="border-gray-200 shadow-sm">
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-3">
+                    <div className={`flex h-10 w-10 items-center justify-center rounded-lg bg-${color}-100`}><Icon className={`h-5 w-5 text-${color}-600`} aria-hidden="true" /></div>
+                    <div><p className="text-2xl font-bold text-gray-900">{value}</p><p className="text-xs text-gray-500">{label}</p></div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </section>
+        )}
+
         {isSiteClientsView && !isDashboardView && (
           <section className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Indicadores dos clientes do site">
             <Card className="border-pink-100 shadow-sm"><CardContent className="flex items-start justify-between gap-3 p-4"><div><p className="text-sm font-medium text-slate-600">Clientes cadastrados</p><p className="mt-1 text-2xl font-bold text-slate-900">{siteClientSummary.total}</p><p className="mt-1 text-xs leading-5 text-slate-500">Com acesso à loja virtual</p></div><span className="rounded-xl bg-pink-50 p-2.5 text-pink-700"><Store className="h-5 w-5" aria-hidden="true" /></span></CardContent></Card>
