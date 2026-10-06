@@ -82,15 +82,16 @@ export default function AdminOrders() {
   const canManageTrash = Boolean(adminUser);
   const canPermanentlyDelete = adminUser?.role === "superadmin";
 
-  const moveToTrashMutation = trpc.ordersTrash.moveToTrash.useMutation({
+  const deleteOrderMutation = trpc.ordersTrash.deleteOrder.useMutation({
     onSuccess: async () => {
-      toast.success("Pedido movido para a lixeira.");
+      toast.success("Pedido e registros vinculados excluídos.");
       setOrderToTrash(null);
       setDeletionReason("");
       await utils.checkout.getAllOrders.invalidate();
       await utils.ordersTrash.list.invalidate();
+      await utils.ordersTrash.listAudits.invalidate();
     },
-    onError: (err) => toast.error(err.message || "Erro ao mover pedido para a lixeira."),
+    onError: (err) => toast.error(err.message || "Erro ao excluir o pedido."),
   });
   const restoreOrderMutation = trpc.ordersTrash.restore.useMutation({
     onSuccess: async () => {
@@ -356,7 +357,7 @@ export default function AdminOrders() {
         )}
 
         <Dialog open={Boolean(orderToTrash)} onOpenChange={(open) => { if (!open) { setOrderToTrash(null); setDeletionReason(""); } }}>
-          <DialogContent><DialogHeader><DialogTitle className="text-red-600">Mover pedido para a lixeira</DialogTitle></DialogHeader><p className="text-sm text-gray-600">O pedido {orderToTrash?.orderNumber} será ocultado da lista ativa e poderá ser restaurado posteriormente por uma pessoa administradora.</p><div className="space-y-2"><label htmlFor="order-deletion-reason" className="text-sm font-medium">Motivo da exclusão <span className="text-red-600">*</span></label><textarea id="order-deletion-reason" value={deletionReason} onChange={(event) => setDeletionReason(event.target.value)} placeholder="Descreva o motivo da exclusão" maxLength={1000} className="min-h-24 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-pink-500 focus:ring-2 focus:ring-pink-100" /><p className="text-xs text-gray-500">O motivo ficará registrado na lixeira e na auditoria.</p></div><DialogFooter><Button variant="outline" onClick={() => setOrderToTrash(null)}>Cancelar</Button><Button variant="destructive" disabled={moveToTrashMutation.isPending || deletionReason.trim().length < 3} onClick={() => { if (orderToTrash?.id && deletionReason.trim().length >= 3) moveToTrashMutation.mutate({ orderId: orderToTrash.id, reason: deletionReason.trim() }); }}>{moveToTrashMutation.isPending ? "Movendo..." : "Mover para lixeira"}</Button></DialogFooter></DialogContent>
+          <DialogContent><DialogHeader><DialogTitle className="text-red-600">Excluir pedido definitivamente</DialogTitle></DialogHeader><p className="text-sm text-gray-600">O pedido {orderToTrash?.orderNumber} e todos os seus itens, pagamentos, arquivos, históricos e registros vinculados serão removidos imediatamente. Esta ação não poderá ser desfeita.</p><div className="space-y-2"><label htmlFor="order-deletion-reason" className="text-sm font-medium">Por que você está excluindo este pedido? <span className="text-red-600">*</span></label><textarea id="order-deletion-reason" value={deletionReason} onChange={(event) => setDeletionReason(event.target.value)} placeholder="Digite uma justificativa obrigatória" maxLength={1000} className="min-h-24 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-pink-500 focus:ring-2 focus:ring-pink-100" /><p className="text-xs text-gray-500">A justificativa ficará registrada na página Pedidos Excluídos.</p></div><DialogFooter><Button variant="outline" onClick={() => setOrderToTrash(null)}>Cancelar</Button><Button variant="destructive" disabled={deleteOrderMutation.isPending || deletionReason.trim().length < 3} onClick={() => { if (orderToTrash?.id && deletionReason.trim().length >= 3) deleteOrderMutation.mutate({ orderId: orderToTrash.id, reason: deletionReason.trim() }); }}>{deleteOrderMutation.isPending ? "Excluindo..." : "Excluir pedido"}</Button></DialogFooter></DialogContent>
         </Dialog>
 
         <Dialog open={Boolean(orderToRestore)} onOpenChange={(open) => !open && setOrderToRestore(null)}>

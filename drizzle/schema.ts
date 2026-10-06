@@ -350,6 +350,21 @@ export const deletedOrders = mysqlTable("deletedOrders", {
 
 export type DeletedOrder = typeof deletedOrders.$inferSelect;
 
+/** Auditoria imutável de pedidos removidos definitivamente e seus motivos. */
+export const deletedOrderAudits = mysqlTable("deletedOrderAudits", {
+  id: int("id").autoincrement().primaryKey(),
+  orderId: int("orderId").notNull(),
+  orderNumber: varchar("orderNumber", { length: 100 }).notNull(),
+  clientName: varchar("clientName", { length: 255 }),
+  deletedByAdminId: int("deletedByAdminId"),
+  deletedByAdminName: varchar("deletedByAdminName", { length: 255 }),
+  deletionReason: varchar("deletionReason", { length: 1000 }).notNull(),
+  deletedAt: bigint("deletedAt", { mode: "number" }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type DeletedOrderAudit = typeof deletedOrderAudits.$inferSelect;
+
 /** Lixeira reversível dos orçamentos comerciais. */
 export const deletedQuotations = mysqlTable("deletedQuotations", {
   id: int("id").autoincrement().primaryKey(),

@@ -475,6 +475,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         icon: <Settings className="w-4 h-4" />,
         children: [
           { label: "Usuários", href: "/admin/usuarios" },
+          { label: "Pedidos Excluídos", href: "/admin/pedidos-excluidos" },
         ],
       },
     },

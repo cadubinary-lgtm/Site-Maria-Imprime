@@ -13,12 +13,17 @@ describe("lixeira de Todos os Pedidos", () => {
     const schema = readFileSync(schemaPath, "utf8");
 
     expect(schema).toContain('mysqlTable("deletedOrders"');
+    expect(schema).toContain('mysqlTable("deletedOrderAudits"');
     expect(source).toContain("function requireAdmin(ctx: any)");
     expect(source).toContain("function requireSuperadmin(ctx: any)");
     expect(source).toContain('adminUser.role !== "superadmin"');
     expect(source).toContain("moveToTrash: adminOrManusAuthProcedure");
     expect(source).toContain("restore: adminOrManusAuthProcedure");
     expect(source).toContain("permanentlyDelete: adminOrManusAuthProcedure");
+    expect(source).toContain("deleteOrder: adminOrManusAuthProcedure");
+    expect(source).toContain("listAudits: adminOrManusAuthProcedure");
+    expect(source).toContain("deletedOrderAudits");
+    expect(source).toContain('action: "delete_order_cascade"');
     expect(source).toContain('action: "move_order_to_trash"');
     expect(source).toContain('action: "restore_order_from_trash"');
     expect(source).toContain('action: "permanently_delete_order_from_trash"');
@@ -30,10 +35,12 @@ describe("lixeira de Todos os Pedidos", () => {
     expect(source).toContain("Lixeira de Todos os Pedidos");
     expect(source).toContain("const canManageTrash = Boolean(adminUser);");
     expect(source).toContain('const canPermanentlyDelete = adminUser?.role === "superadmin";');
-    expect(source).toContain("Motivo da exclusão");
+    expect(source).toContain("Por que você está excluindo este pedido?");
     expect(source).toContain("Confirmar restauração");
     expect(source).toContain("Excluir pedido permanentemente?");
-    expect(source).toContain("ordersTrash.moveToTrash.useMutation");
+    expect(source).toContain("ordersTrash.deleteOrder.useMutation");
+    expect(source).toContain("Por que você está excluindo este pedido?");
+    expect(source).toContain("todos os seus itens, pagamentos, arquivos");
     expect(source).toContain("ordersTrash.permanentlyDelete.useMutation");
   });
 

@@ -122,6 +122,7 @@ import AdminsManager from "./pages/admin/AdminsManager";
 import AuditLogs from "./pages/admin/AuditLogs";
 import AdminProfile from "./pages/admin/AdminProfile";
 import AdminUsuarios from "./pages/admin/AdminUsuarios";
+import AdminDeletedOrders from "./pages/admin/AdminDeletedOrders";
 import AdminSellers from "./pages/admin/AdminSellers";
 import AdminCommissions from "./pages/admin/AdminCommissions";
 
@@ -309,6 +310,7 @@ return (
       {/* Backoffice */}
       <Route path="/admin/administradores" component={AdminsManager} />
       <Route path="/admin/auditoria" component={AuditLogs} />
+      <Route path="/admin/pedidos-excluidos" component={AdminDeletedOrders} />
       <Route path="/admin/perfil" component={AdminProfile} />
       <Route path="/admin/usuarios" component={AdminUsuarios} />
     </Switch>
@@ -429,6 +431,7 @@ return (
       {/* Backoffice */}
       <Route path="/admin/administradores" component={AdminsManager} />
       <Route path="/admin/auditoria" component={AuditLogs} />
+      <Route path="/admin/pedidos-excluidos" component={AdminDeletedOrders} />
       <Route path="/admin/perfil" component={AdminProfile} />
       <Route path="/admin/usuarios" component={AdminUsuarios} />
     </Switch>
