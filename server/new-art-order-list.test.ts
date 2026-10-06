@@ -35,7 +35,8 @@ describe("lista de Nova Arte Recebida", () => {
   it("separa Analisando e Arte Final Aprovada por item no mesmo pedido", () => {
     expect(prepressSource).toContain('hasPrepressItemInStatus(order, "liberado_analise")');
     expect(prepressSource).toContain('hasPrepressItemInStatus(order, "arte_final_aprovada")');
-    expect(prepressSource).toContain('hasPrepressItemInStatus(order, "em_producao")');
+    expect(prepressSource).toContain('item.preProductionStatus === "arte_final_aprovada"');
+    expect(prepressSource).not.toContain('hasPrepressItemInStatus(order, "em_producao")');
     expect(prepressSource).toContain('Produtos nesta etapa');
   });
 });

@@ -367,11 +367,12 @@ export async function getAllOrders() {
       const current = approvedByOrder.get(item.orderId) ?? [];
       current.push(item);
       approvedByOrder.set(item.orderId, current);
-      continue;
     }
-    const current = newArtByOrder.get(item.orderId) ?? [];
-    current.push(item);
-    newArtByOrder.set(item.orderId, current);
+    if (item.preProductionStatus === "nova_arte_reenviada") {
+      const current = newArtByOrder.get(item.orderId) ?? [];
+      current.push(item);
+      newArtByOrder.set(item.orderId, current);
+    }
   }
   return result.map((order) => ({
     ...order,
@@ -1772,7 +1773,14 @@ export async function getOrdersByUser(userId: number) {
   const rows = await db.execute(
     sql`
       SELECT 
-        o.id, o.orderNumber, o.status, o.totalPrice, o.paymentStatus,
+        o.id, o.orderNumber,
+        CASE
+          WHEN o.status IN ('cancelado', 'entregue', 'pronto_entrega', 'pronto_retirada') THEN o.status
+          WHEN COUNT(oi.id) > 0 AND SUM(CASE WHEN oi.preProductionStatus IN ('em_producao', 'impresso', 'acabamento_finalizado') THEN 0 ELSE 1 END) > 0 THEN 'analisando'
+          WHEN COUNT(oi.id) > 0 THEN 'em_producao'
+          ELSE o.status
+        END as status,
+        o.totalPrice, o.paymentStatus,
         o.deliveryCity, o.deliveryState, o.createdAt, o.updatedAt,
         o.shippingMethod, o.payment_method as paymentMethod,
         COUNT(oi.id) as itemCount
@@ -1784,6 +1792,14 @@ export async function getOrdersByUser(userId: number) {
     `
   ) as any;
   return (rows[0] ?? []) as any[];
+}
+
+/** Status macro do cliente: o pedido só avança quando todos os itens chegam à produção. */
+export function deriveCustomerOrderStatus(orderStatus: string | null | undefined, items: Array<{ preProductionStatus?: string | null }>) {
+  if (["cancelado", "entregue", "pronto_entrega", "pronto_retirada"].includes(orderStatus ?? "")) return orderStatus;
+  if (items.length > 0 && items.every((item) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus ?? ""))) return "em_producao";
+  if (items.length > 0 && items.some((item) => item.preProductionStatus)) return "analisando";
+  return orderStatus;
 }
 
 export async function getOrderDetailByUser(orderId: number, userId: number) {
@@ -1808,7 +1824,7 @@ export async function getOrderDetailByUser(orderId: number, userId: number) {
   ) as any;
   const items = (itemRows[0] ?? []) as any[];
 
-  return { order, items };
+  return { order: { ...order, status: deriveCustomerOrderStatus(order.status, items) }, items };
 }
 
 export async function getOrderStatusHistory(orderId: number) {

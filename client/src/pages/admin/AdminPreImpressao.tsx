@@ -20,7 +20,7 @@ const PRE_PRODUCTION_STATUS: Record<string, { label: string; color: string }> = 
   liberado_analise: { label: "Analisando", color: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
   nova_arte_reenviada: { label: "Nova Arte Recebida", color: PRE_PRODUCTION_STATUS_COLORS.nova_arte_reenviada },
   arte_final_aprovada: { label: "Arte Final Aprovada", color: PRE_PRODUCTION_STATUS_COLORS.arte_final_aprovada },
-  em_producao: { label: "Arte Final Aprovada", color: PRE_PRODUCTION_STATUS_COLORS.arte_final_aprovada },
+  em_producao: { label: "Em Produção", color: ORDER_STATUS_COLORS.em_producao },
 };
 
 const PRODUCTION_DASHBOARD_STAGES = [
@@ -90,7 +90,7 @@ export default function AdminPreImpressao() {
       .filter((order) => {
         const effectivePreProductionStatus = getEffectivePrepressStatus(order);
         const hasItems = (order.prepressItems ?? []).length > 0;
-        const isApprovedOrProducing = hasPrepressItemInStatus(order, "arte_final_aprovada") || hasPrepressItemInStatus(order, "em_producao") || (!hasItems && ["arte_final_aprovada", "em_producao"].includes(effectivePreProductionStatus));
+        const isApprovedOrProducing = hasPrepressItemInStatus(order, "arte_final_aprovada") || (!hasItems && effectivePreProductionStatus === "arte_final_aprovada");
         const isAnalyzing = hasPrepressItemInStatus(order, "liberado_analise") || (!hasItems && effectivePreProductionStatus === "liberado_analise");
         const isNewArt = hasPrepressItemInStatus(order, "nova_arte_reenviada") || (!hasItems && effectivePreProductionStatus === "nova_arte_reenviada");
         const matchesStatus = filterStatus === "todos"
@@ -115,7 +115,7 @@ export default function AdminPreImpressao() {
     aguardando_liberacao_comercial: activeOrders.filter((order) => getEffectivePrepressStatus(order) === "aguardando_liberacao_comercial"),
     liberado_analise: activeOrders.filter((order) => hasPrepressItemInStatus(order, "liberado_analise") || getEffectivePrepressStatus(order) === "liberado_analise"),
     nova_arte_reenviada: activeOrders.filter((order) => hasPrepressItemInStatus(order, "nova_arte_reenviada") || getEffectivePrepressStatus(order) === "nova_arte_reenviada"),
-    arte_final_aprovada: activeOrders.filter((order) => hasPrepressItemInStatus(order, "arte_final_aprovada") || hasPrepressItemInStatus(order, "em_producao") || ["arte_final_aprovada", "em_producao"].includes(getEffectivePrepressStatus(order))),
+    arte_final_aprovada: activeOrders.filter((order) => hasPrepressItemInStatus(order, "arte_final_aprovada") || getEffectivePrepressStatus(order) === "arte_final_aprovada"),
   }) as Record<string, any[]>, [activeOrders]);
 
   const productionDashboardOverview = useMemo(
@@ -272,7 +272,7 @@ export default function AdminPreImpressao() {
                 const displayStatus = filterStatus !== "todos" && PRE_PRODUCTION_STATUS[filterStatus] ? filterStatus : currentPreStatus;
                 const statusConfig = PRE_PRODUCTION_STATUS[displayStatus];
                 const stageItems = (order.prepressItems ?? []).filter((item: any) => {
-                  if (filterStatus === "arte_final_aprovada") return ["arte_final_aprovada", "em_producao"].includes(item.preProductionStatus);
+                  if (filterStatus === "arte_final_aprovada") return item.preProductionStatus === "arte_final_aprovada";
                   if (filterStatus === "liberado_analise") return item.preProductionStatus === "liberado_analise";
                   if (filterStatus === "nova_arte_reenviada") return item.preProductionStatus === "nova_arte_reenviada";
                   return true;

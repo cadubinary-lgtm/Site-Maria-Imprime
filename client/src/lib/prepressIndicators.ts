@@ -18,6 +18,7 @@ export function isActivePrepressOrder(order: PrepressOrder) {
 export function getEffectivePrepressStatus(order: PrepressOrder) {
   if (order.hasNewArtReceived) return "nova_arte_reenviada";
   if (isNewOrderStatus(order.status)) return "aguardando_liberacao_comercial";
+  if ((order.prepressItems ?? []).some((item) => ["liberado_analise", "ajustar_arte", "com_problemas"].includes(item.preProductionStatus ?? ""))) return "liberado_analise";
   if (order.hasApprovedItem) return "arte_final_aprovada";
   if (order.status === "em_producao") return "em_producao";
   if (order.status === "analisando" && order.preProductionStatus === "aguardando_liberacao_comercial") return "liberado_analise";
@@ -35,6 +36,6 @@ export function getPrepressIndicators(orders: PrepressOrder[]) {
     aguardandoLiberacaoComercial: count((order) => getEffectivePrepressStatus(order) === "aguardando_liberacao_comercial"),
     liberadoParaAnalise: count((order) => hasPrepressItemInStatus(order, "liberado_analise") || getEffectivePrepressStatus(order) === "liberado_analise"),
     novaArteRecebida: count((order) => hasPrepressItemInStatus(order, "nova_arte_reenviada") || getEffectivePrepressStatus(order) === "nova_arte_reenviada"),
-    arteFinalAprovada: count((order) => hasPrepressItemInStatus(order, "arte_final_aprovada") || hasPrepressItemInStatus(order, "em_producao") || ["arte_final_aprovada", "em_producao"].includes(getEffectivePrepressStatus(order))),
+    arteFinalAprovada: count((order) => hasPrepressItemInStatus(order, "arte_final_aprovada") || getEffectivePrepressStatus(order) === "arte_final_aprovada"),
   };
 }

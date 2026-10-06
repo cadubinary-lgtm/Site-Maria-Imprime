@@ -75,7 +75,7 @@ export default function AdminStatusProducao() {
   }, [searchStr]);
   const utils = trpc.useUtils();
 
-  const { data: allOrders = [], isLoading } = trpc.checkout.getAllOrders.useQuery();
+  const { data: allOrders = [], isLoading } = trpc.admin.getAllOrders.useQuery();
   const { data: productionHistory = [], isLoading: isLoadingHistory } = trpc.admin.getProductionStatusHistory.useQuery();
   const { data: expeditionItems = [], isLoading: isLoadingExpeditionItems } = trpc.expedition.listReadyItems.useQuery();
 
@@ -83,7 +83,7 @@ export default function AdminStatusProducao() {
     onSuccess: async (_data, variables) => {
       toast.success(variables.productionStatus === "acabamento_finalizado" ? "Acabamento finalizado: itens disponíveis para etiqueta e expedição." : "Status de produção atualizado!");
       await Promise.all([
-        utils.checkout.getAllOrders.invalidate(),
+        utils.admin.getAllOrders.invalidate(),
         utils.admin.getProductionStatusHistory.invalidate(),
         utils.expedition.listReadyItems.invalidate(),
       ]);
@@ -102,8 +102,11 @@ export default function AdminStatusProducao() {
   const filtered = useMemo(() => {
     return (allOrders as any[])
       .filter((o) => {
-        if (o.status !== "em_producao") return false;
-        const matchStatus = filterStatus === "todos" || normalizeProductionStatus(o.productionStatus) === filterStatus;
+        const productionItems = (o.prepressItems ?? []).filter((item: any) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus));
+        const itemStages = productionItems.map((item: any) => item.preProductionStatus === "em_producao" ? "pendente" : item.preProductionStatus);
+        const hasProductionItem = productionItems.length > 0 || o.status === "em_producao";
+        if (!hasProductionItem) return false;
+        const matchStatus = filterStatus === "todos" || itemStages.includes(filterStatus) || (productionItems.length === 0 && normalizeProductionStatus(o.productionStatus) === filterStatus);
         const matchSearch =
           !search ||
           o.orderNumber?.toLowerCase().includes(search.toLowerCase()) ||
@@ -119,19 +122,23 @@ export default function AdminStatusProducao() {
     .sort((a: any, b: any) => new Date(b.updatedAt ?? b.createdAt).getTime() - new Date(a.updatedAt ?? a.createdAt).getTime()), [allOrders]);
 
   const productionOrdersByStatus = useMemo(() => {
-    const activeOrders = (allOrders as any[]).filter((o) => o.status === "em_producao");
+    const activeOrders = (allOrders as any[]).filter((o) => o.status === "em_producao" || (o.prepressItems ?? []).some((item: any) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus)));
+    const ordersWithItemStage = (stage: string) => activeOrders.filter((o) => {
+      const items = (o.prepressItems ?? []).filter((item: any) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus));
+      return items.length > 0
+        ? items.some((item: any) => (item.preProductionStatus === "em_producao" ? "pendente" : item.preProductionStatus) === stage)
+        : normalizeProductionStatus(o.productionStatus) === stage;
+    });
     return {
-      pendente: activeOrders.filter((o) => normalizeProductionStatus(o.productionStatus) === "pendente"),
-      impresso: activeOrders.filter((o) => normalizeProductionStatus(o.productionStatus) === "impresso"),
-      acabamento_finalizado: activeOrders.filter((o) => normalizeProductionStatus(o.productionStatus) === "acabamento_finalizado"),
+      pendente: ordersWithItemStage("pendente"),
+      impresso: ordersWithItemStage("impresso"),
+      acabamento_finalizado: ordersWithItemStage("acabamento_finalizado"),
     } as Record<string, any[]>;
   }, [allOrders]);
 
   const finishedOrderIds = useMemo(() => new Set(
-    filtered
-      .filter((order: any) => normalizeProductionStatus(order.productionStatus) === "acabamento_finalizado")
-      .map((order: any) => order.orderId ?? order.id),
-  ), [filtered]);
+    expeditionItems.map((item: any) => item.orderId),
+  ), [expeditionItems]);
 
   const finishedExpeditionItems = useMemo(
     () => expeditionItems.filter((item) => finishedOrderIds.has(item.orderId)),
@@ -365,6 +372,16 @@ export default function AdminStatusProducao() {
               const currentProdStatus = normalizeProductionStatus(order.productionStatus);
               const statusCfg = PRODUCTION_STATUS[currentProdStatus];
               const itemsReadyForExpedition = expeditionItemsByOrderId.get(order.orderId ?? order.id) ?? [];
+              const productionItems = (order.prepressItems ?? []).filter((item: any) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus));
+              const visibleProductionItems = productionItems.filter((item: any) => {
+                const itemStage = item.preProductionStatus === "em_producao" ? "pendente" : item.preProductionStatus;
+                return filterStatus === "todos" || itemStage === filterStatus;
+              });
+              const itemRows = visibleProductionItems.length > 0
+                ? visibleProductionItems
+                : productionItems.length === 0
+                  ? [{ id: undefined, productName: "Produção do pedido", preProductionStatus: currentProdStatus === "pendente" ? "em_producao" : currentProdStatus }]
+                  : [];
               return (
                 <Card key={order.orderId ?? order.id} className="hover:shadow-md transition-shadow">
                   <CardContent className="pt-4 pb-4">
@@ -392,27 +409,28 @@ export default function AdminStatusProducao() {
                         </Badge>
                       </div>
 
-                      {/* Dropdown para alterar status */}
-                      <div className="flex items-center gap-2">
-                        <label htmlFor={`production-status-${order.orderId ?? order.id}`} className="sr-only">Atualizar produção do pedido {order.orderNumber}</label>
-                        <Select
-                          value={currentProdStatus}
-                          onValueChange={(val) =>
-                            updateProductionMutation.mutate({
-                              orderId: order.orderId ?? order.id,
-                              productionStatus: val as any,
-                            })
-                          }
-                        >
-                          <SelectTrigger id={`production-status-${order.orderId ?? order.id}`} className="h-8 text-xs w-[200px]" disabled={updateProductionMutation.isPending} aria-describedby={`production-status-label-${order.orderId ?? order.id}`} aria-busy={updateProductionMutation.isPending}>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="pendente">Pendente</SelectItem>
-                            <SelectItem value="impresso">Impresso</SelectItem>
-                            <SelectItem value="acabamento_finalizado">Acabamento Finalizado</SelectItem>
-                          </SelectContent>
-                        </Select>
+                      <div className="flex w-full flex-col gap-2 lg:w-auto lg:min-w-[360px]">
+                        {itemRows.map((item: any) => {
+                          const itemStage = item.preProductionStatus === "em_producao" ? "pendente" : normalizeProductionStatus(item.preProductionStatus);
+                          return (
+                            <div key={`${order.orderId ?? order.id}-production-item-${item.id ?? "order"}`} className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 px-2 py-1.5">
+                              <span className="min-w-0 truncate text-xs font-medium text-slate-700">{item.productName ?? "Produto"}</span>
+                              <Select
+                                value={itemStage}
+                                onValueChange={(val) => updateProductionMutation.mutate({ orderId: order.orderId ?? order.id, orderItemId: item.id, productionStatus: val as any })}
+                              >
+                                <SelectTrigger className="h-8 w-[180px] shrink-0 text-xs" disabled={updateProductionMutation.isPending} aria-label={`Atualizar produção de ${item.productName ?? "produto"}`}>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="pendente">Pendente</SelectItem>
+                                  <SelectItem value="impresso">Impresso</SelectItem>
+                                  <SelectItem value="acabamento_finalizado">Acabamento Finalizado</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          );
+                        })}
                       </div>
 
                       {/* Link para detalhes */}
@@ -423,7 +441,7 @@ export default function AdminStatusProducao() {
                         </Link>
                       </Button>
                     </div>
-                    {currentProdStatus === "acabamento_finalizado" && (
+                    {itemsReadyForExpedition.length > 0 && (
                       <div className="mt-4 border-t border-slate-100 pt-3">
                         <p className="mb-2 text-xs font-semibold text-slate-700">Produtos finalizados — etiquetas de expedição</p>
                         <div className="flex flex-wrap gap-2">

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
+import { deriveCustomerOrderStatus } from "./db";
 
 describe("transição de status da pré-impressão", () => {
   const router = readFileSync("server/routers.ts", "utf8");
@@ -24,10 +25,11 @@ describe("transição de status da pré-impressão", () => {
     expect(updatePreProduction).toContain("A aprovação de arte é estritamente do item");
   });
 
-  it("mantém o item aprovado na fila com produção pendente ao confirmar Produzir", () => {
-    expect(triggerProduction).toContain('preProductionStatus: "arte_final_aprovada"');
-    expect(triggerProduction).toContain('status: "analisando"');
-    expect(triggerProduction).toContain('productionStatus: "pendente"');
+  it("libera o item selecionado para produção e mantém os demais independentes", () => {
+    expect(triggerProduction).toContain('preProductionStatus: "em_producao"');
+    expect(triggerProduction).toContain('allItemsInProduction');
+    expect(triggerProduction).toContain('status: allItemsInProduction ? "em_producao" : "analisando"');
+    expect(triggerProduction).toContain('productionStatus = allItemsInProduction');
     expect(detail).toContain("setShowProductionConfirm(true)");
     expect(detail).toContain("productionMutation.mutateAsync({ orderItemId, orderId })");
   });
@@ -50,8 +52,9 @@ describe("transição de status da pré-impressão", () => {
   });
 
   it("libera o item individual sem alterar o status global em pedidos multi-item", () => {
-    expect(triggerProduction).toContain('set({ preProductionStatus: "arte_final_aprovada" } as any)');
-    expect(triggerProduction).toContain('set({ status: "analisando", productionStatus: "pendente" } as any)');
+    expect(triggerProduction).toContain('set({ preProductionStatus: "em_producao" } as any)');
+    expect(triggerProduction).toContain('status: allItemsInProduction ? "em_producao" : "analisando"');
+    expect(triggerProduction).toContain('productionStatus } as any');
     expect(detail).toContain('productionMutation.mutate({ orderItemId, orderId })');
     expect(detail).toContain("O comando global do rodapé");
   });
@@ -61,5 +64,16 @@ describe("transição de status da pré-impressão", () => {
     expect(customerDetail).toContain("getItemStatus(item)");
     expect(customerDetail).toContain("itemStatus.label");
     expect(customerDetail).toContain('"Em produção"');
+  });
+
+  it("mantém o macro em Analisando até todos os itens entrarem em produção", () => {
+    expect(deriveCustomerOrderStatus("em_producao", [
+      { preProductionStatus: "em_producao" },
+      { preProductionStatus: "liberado_analise" },
+    ])).toBe("analisando");
+    expect(deriveCustomerOrderStatus("analisando", [
+      { preProductionStatus: "em_producao" },
+      { preProductionStatus: "em_producao" },
+    ])).toBe("em_producao");
   });
 });

@@ -75,6 +75,7 @@ import {
   getEmailHistory,
   getEmailHistoryByOrderItem,
   addEmailToHistory,
+  deriveCustomerOrderStatus,
 } from "./db";
 import { desc, inArray, and, or } from "drizzle-orm";
 import { nanoid } from "nanoid";
@@ -702,27 +703,37 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
         const { orderItems: orderItemsT, orders: ordersT, orderItemLogs: orderItemLogsT } = await import("../drizzle/schema.js");
-        // 1. O item permanece na fila Arte Final Aprovada após clicar Produzir.
-        // A produção física começa como Pendente e avança pela Linha de Produção.
+        // 1. Produzir Item libera somente o item selecionado para a fila de produção.
+        // Os demais itens do mesmo pedido permanecem exatamente em seu estágio atual.
         await db.update(orderItemsT)
-          .set({ preProductionStatus: "arte_final_aprovada" } as any)
+          .set({ preProductionStatus: "em_producao" } as any)
           .where(eq(orderItemsT.id, input.orderItemId));
-        // 2. O status global continua Analisando até o envio consolidado.
-        // O status de produção fica Pendente para o operador iniciar a impressão.
-        const allItemsOfOrder = await db.select({ preProductionStatus: orderItemsT.preProductionStatus })
+        // 2. O status macro só avança quando todos os itens chegaram à produção.
+        const allItemsOfOrder = await db.select({ id: orderItemsT.id, preProductionStatus: orderItemsT.preProductionStatus })
           .from(orderItemsT)
           .where(eq(orderItemsT.orderId, input.orderId));
+        const productionStages = allItemsOfOrder.map((item) => item.preProductionStatus);
+        const allItemsInProduction = productionStages.length > 0 && productionStages.every((status) =>
+          ["em_producao", "impresso", "acabamento_finalizado"].includes(status ?? ""),
+        );
+        const productionStageRank: Record<string, number> = { em_producao: 0, impresso: 1, acabamento_finalizado: 2 };
+        const lowestStage = allItemsInProduction
+          ? Math.min(...productionStages.map((status) => productionStageRank[status ?? "em_producao"] ?? 0))
+          : 0;
+        const productionStatus = allItemsInProduction
+          ? (["pendente", "impresso", "acabamento_finalizado"] as const)[lowestStage]
+          : "pendente";
         await db.update(ordersT)
-          .set({ status: "analisando", productionStatus: "pendente" } as any)
+          .set({ status: allItemsInProduction ? "em_producao" : "analisando", productionStatus } as any)
           .where(eq(ordersT.id, input.orderId));
         await recordProductionStatusHistory(
           input.orderId,
           null,
           "pendente",
           { id: (ctx as any).adminUser?.adminId ?? (ctx as any).adminUser?.id, name: (ctx as any).adminUser?.name },
-          allItemsOfOrder.length > 1
-            ? "Item aprovado mantido em Arte Final Aprovada; produção pendente até o envio consolidado."
-            : "Item aprovado mantido em Arte Final Aprovada; produção pendente.",
+          allItemsInProduction
+            ? "Todos os itens foram liberados; pedido encaminhado para a produção."
+            : "Item liberado individualmente; os demais itens continuam em suas etapas atuais.",
         );
         // 3. Registrar log de auditoria
         try {
@@ -743,6 +754,7 @@ export const appRouter = router({
     updateProductionStatus: adminAnyProcedure
       .input(z.object({
         orderId: z.number(),
+        orderItemId: z.number().optional(),
         productionStatus: z.enum(["pendente", "impresso", "acabamento_finalizado"]),
       }))
       .mutation(async ({ input, ctx }) => {
@@ -750,18 +762,33 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
         const { orders: ordersT, orderItems: orderItemsT, orderItemLogs: orderItemLogsT, orderItemExpeditions: orderItemExpeditionsT } = await import("../drizzle/schema.js");
-        const [order] = await db.select({ productionStatus: ordersT.productionStatus, shippingMethod: ordersT.shippingMethod }).from(ordersT).where(eq(ordersT.id, input.orderId)).limit(1);
+        const [order] = await db.select({ productionStatus: ordersT.productionStatus, shippingMethod: ordersT.shippingMethod, status: ordersT.status }).from(ordersT).where(eq(ordersT.id, input.orderId)).limit(1);
         const previousProductionStatus = order?.productionStatus ?? "pendente";
+        const targetItemStatus = { pendente: "em_producao", impresso: "impresso", acabamento_finalizado: "acabamento_finalizado" }[input.productionStatus];
+        let nextOrderProductionStatus = input.productionStatus;
+        let nextOrderStatus = order?.status;
+        if (input.orderItemId) {
+          const [targetItem] = await db.select({ id: orderItemsT.id }).from(orderItemsT)
+            .where(and(eq(orderItemsT.id, input.orderItemId), eq(orderItemsT.orderId, input.orderId))).limit(1);
+          if (!targetItem) throw new TRPCError({ code: "NOT_FOUND", message: "Item do pedido não encontrado." });
+          await db.update(orderItemsT).set({ preProductionStatus: targetItemStatus } as any).where(eq(orderItemsT.id, input.orderItemId));
+          const itemStatuses = await db.select({ preProductionStatus: orderItemsT.preProductionStatus }).from(orderItemsT).where(eq(orderItemsT.orderId, input.orderId));
+          const allItemsInProduction = itemStatuses.length > 0 && itemStatuses.every((item) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus ?? ""));
+          const stageRank: Record<string, number> = { em_producao: 0, impresso: 1, acabamento_finalizado: 2 };
+          const lowestStage = allItemsInProduction ? Math.min(...itemStatuses.map((item) => stageRank[item.preProductionStatus ?? "em_producao"] ?? 0)) : 0;
+          nextOrderProductionStatus = allItemsInProduction ? (["pendente", "impresso", "acabamento_finalizado"] as const)[lowestStage] : "pendente";
+          nextOrderStatus = allItemsInProduction ? "em_producao" : "analisando";
+        }
         await db.update(ordersT)
-          .set({ productionStatus: input.productionStatus } as any)
+          .set({ productionStatus: nextOrderProductionStatus, ...(nextOrderStatus ? { status: nextOrderStatus } : {}) } as any)
           .where(eq(ordersT.id, input.orderId));
-        if (previousProductionStatus !== input.productionStatus) {
+        if (previousProductionStatus !== nextOrderProductionStatus) {
           await recordProductionStatusHistory(
             input.orderId,
             previousProductionStatus,
-            input.productionStatus,
+            nextOrderProductionStatus,
             { id: (ctx as any).adminUser?.adminId ?? (ctx as any).adminUser?.id, name: (ctx as any).adminUser?.name },
-            `Status de Produção atualizado para ${input.productionStatus}.`,
+            input.orderItemId ? `Status do item #${input.orderItemId} atualizado para ${input.productionStatus}.` : `Status de Produção atualizado para ${input.productionStatus}.`,
           );
         }
         const allOrderItems = await db.select({ id: orderItemsT.id }).from(orderItemsT).where(eq(orderItemsT.orderId, input.orderId));
@@ -770,7 +797,8 @@ export const appRouter = router({
           // O pedido permanece em Acabamento Finalizado até a conferência física.
           // Cada item recebe sua fila de expedição para impressão de etiqueta e
           // atualização individual por QR Code, sem pular diretamente para entrega.
-          await Promise.all(allOrderItems.map((item) =>
+          const finishedItems = input.orderItemId ? allOrderItems.filter((item) => item.id === input.orderItemId) : allOrderItems;
+          await Promise.all(finishedItems.map((item) =>
             db.insert(orderItemExpeditionsT).values({
               orderId: input.orderId,
               orderItemId: item.id,
@@ -781,7 +809,7 @@ export const appRouter = router({
         }
         if (firstItem) {
           await db.insert(orderItemLogsT).values({
-            orderItemId: firstItem.id,
+            orderItemId: input.orderItemId ?? firstItem.id,
             orderId: input.orderId,
             action: input.productionStatus === "acabamento_finalizado"
               ? "Produção: Acabamento finalizado — itens disponíveis para expedição e etiqueta QR Code"
@@ -1885,7 +1913,7 @@ export const appRouter = router({
           drizzleSql`SELECT oi.*, p.imageUrl as productImage FROM orderItems oi LEFT JOIN products p ON oi.productId = p.id WHERE oi.orderId = ${order.id}`
         ) as any;
         const items = (itemRows[0] ?? []) as any[];
-        return { order, items };
+        return { order: { ...order, status: deriveCustomerOrderStatus(order.status, items) }, items };
       }),
     getOrderByToken: publicProcedure
       .input(z.object({ token: z.string() }))
@@ -1903,7 +1931,7 @@ export const appRouter = router({
         ) as any;
         const items = (itemRows[0] ?? []) as any[];
         const history = await dbInstance.select().from(orderStatusHistory).where(eq(orderStatusHistory.orderId, order.id));
-        return { order, items, history };
+        return { order: { ...order, status: deriveCustomerOrderStatus(order.status, items) }, items, history };
       }),
 
     getMyOrders: protectedProcedure.query(async ({ ctx }) => {

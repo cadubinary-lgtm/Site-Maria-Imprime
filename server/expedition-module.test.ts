@@ -52,6 +52,18 @@ describe("módulo de expedição por QR Code", () => {
     expect(labelSource).toContain("trackingUrl");
   });
 
+  it("filtra a fila de expedição pelo estágio do OrderItem, não pelo pedido inteiro", () => {
+    const routerSource = projectFile("server/expeditionRouter.ts");
+    const productionScreenSource = projectFile("client/src/pages/admin/AdminStatusProducao.tsx");
+
+    expect(routerSource).toContain('eq(orderItems.preProductionStatus, "acabamento_finalizado")');
+    expect(routerSource).toContain('preProductionStatus: orderItems.preProductionStatus');
+    expect(routerSource).toContain('item.preProductionStatus !== "acabamento_finalizado"');
+    expect(productionScreenSource).toContain("itemsReadyForExpedition.length > 0");
+    expect(productionScreenSource).toContain("ordersWithItemStage");
+    expect(productionScreenSource).toContain("visibleProductionItems");
+  });
+
   it("preserva Acabamento Finalizado até a confirmação da expedição", () => {
     const productionRouterSource = projectFile("server/routers.ts");
     expect(productionRouterSource).toContain("itens disponíveis para expedição e etiqueta QR Code");

@@ -1,7 +1,10 @@
 
-## Ajuste — Separação de filas por item no mesmo pedido
-- [x] Manter o item já em produção na fila Arte Final Aprovada
-- [x] Manter o item ainda pendente na fila Analisando
-- [x] Alinhar os badges e filtros com os itens aprovados e em produção
-- [x] Validar TypeScript, 18 regressões focadas, dados reais do PD-1790954939073-845, build e diff
-- [x] Criar checkpoint WebDev (7ee9d9c7)
+## Correção — Sincronização independente entre itens e pedido geral
+- [x] Produzir Item altera somente o OrderItem selecionado para Em Produção
+- [x] O item produzido sai de Arte Final Aprovada e entra em Status de Produção como Pendente
+- [x] Itens restantes continuam em Analisando ou na etapa original do próprio item
+- [x] Consultas de Pré-Impressão, Produção e Expedição usam os estágios individuais, incluindo a elegibilidade por OrderItem
+- [x] O status macro do cliente segue o menor progresso até todos os itens entrarem em produção
+- [x] Adicionar regressão do fallback macro e atualizar testes de filas
+- [x] Validar TypeScript, 26 testes focados, build, diff, dados reais e preview visual
+- [ ] Criar checkpoint WebDev
