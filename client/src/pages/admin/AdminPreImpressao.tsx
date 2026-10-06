@@ -18,6 +18,7 @@ import { getEffectivePrepressStatus, getPrepressIndicators, hasPrepressItemInSta
 const PRE_PRODUCTION_STATUS: Record<string, { label: string; color: string }> = {
   aguardando_liberacao_comercial: { label: "Aguardando Liberação", color: PRE_PRODUCTION_STATUS_COLORS.aguardando_liberacao_comercial },
   liberado_analise: { label: "Analisando", color: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
+  aguardando_reenvio: { label: "Aguardando Reenvio", color: PRE_PRODUCTION_STATUS_COLORS.nova_arte_reenviada },
   nova_arte_reenviada: { label: "Nova Arte Recebida", color: PRE_PRODUCTION_STATUS_COLORS.nova_arte_reenviada },
   arte_final_aprovada: { label: "Arte Final Aprovada", color: PRE_PRODUCTION_STATUS_COLORS.arte_final_aprovada },
   em_producao: { label: "Em Produção", color: ORDER_STATUS_COLORS.em_producao },
@@ -99,7 +100,7 @@ export default function AdminPreImpressao() {
             ? isApprovedOrProducing
             : filterStatus === "liberado_analise"
               ? isAnalyzing
-            : filterStatus === "nova_arte_reenviada"
+            : filterStatus === "aguardando_reenvio" || filterStatus === "nova_arte_reenviada"
               ? isNewArt
             : effectivePreProductionStatus === filterStatus;
         const matchesSearch = !search

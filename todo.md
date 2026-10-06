@@ -10,3 +10,8 @@
 - [x] Ampliar os containers de filtros e histórico
 - [x] Distribuir filtros e tabela sem alterar funcionalidades
 - [x] Atualizar regressão, validar build e criar checkpoint
+
+## Dashboard de Vendas — cards e rotas
+- [x] Substituir o topo por cinco cards em uma fileira ampla
+- [x] Corrigir contadores e links para as páginas correspondentes
+- [x] Atualizar regressões, validar build e criar checkpoint

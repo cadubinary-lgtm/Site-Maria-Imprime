@@ -118,15 +118,17 @@ export default function AdminDashboard() {
   }, [adminUser, myPermissions, permLoading, navigate]);
 
   const { data: orders, isLoading } = trpc.admin.getAllOrders.useQuery();
+  const { data: dashboardSummary } = trpc.admin.getSalesDashboardSummary.useQuery(undefined, { refetchInterval: 30_000 });
   const { data: products } = trpc.products.getAll.useQuery();
   const allOrders = (orders ?? []) as any[];
 
   const today = new Date().toISOString().slice(0, 10);
   const todayOrders = allOrders.filter((o) => o.createdAt && new Date(o.createdAt).toISOString().slice(0, 10) === today);
-  const todayRevenue = todayOrders.filter((order) => order.paymentStatus === "pago").reduce((acc, o) => acc + parseFloat(o.totalPrice?.toString() ?? "0"), 0);
-  const inProduction = allOrders.filter((o) => o.status === "em_producao").length;
-  const readyToShip = allOrders.filter((o) => o.status === "pronto_entrega" || o.status === "pronto_retirada").length;
-  const withProblems = allOrders.filter((o) => o.status === "com_problemas").length;
+  const todayRevenue = dashboardSummary?.todayRevenue ?? 0;
+  const inProduction = dashboardSummary?.inProduction ?? 0;
+  const readyToShip = dashboardSummary?.readyToShip ?? 0;
+  const withProblems = dashboardSummary?.withProblems ?? 0;
+  const todayOrdersCount = dashboardSummary?.todayOrders ?? todayOrders.length;
 
   const chartData = useMemo(() => buildChartData(allOrders), [allOrders]);
   const pieData = useMemo(() => buildPieData(allOrders), [allOrders]);
@@ -166,7 +168,7 @@ export default function AdminDashboard() {
 
   return (
     <AdminLayout>
-      <div className="p-5 space-y-5">
+        <div className="w-full max-w-none p-5 space-y-5">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
@@ -180,12 +182,12 @@ export default function AdminDashboard() {
         </div>
 
         {/* KPIs */}
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3" aria-label="Indicadores principais" aria-live="polite">
-          <KpiCard icon={<ShoppingCart className="w-5 h-5 text-blue-600" />}   iconBg="bg-blue-100"   title="Pedidos Hoje"      value={todayOrders.length}  sub={`${allOrders.length} total`}                                               href="/admin/pedidos" />
-          <KpiCard icon={<DollarSign className="w-5 h-5 text-green-600" />}   iconBg="bg-green-100"  title="Faturamento Hoje"  value={fmt(todayRevenue)}   sub={`Total recebido: ${fmt(allOrders.filter((order) => order.paymentStatus === "pago").reduce((a,o)=>a+parseFloat(o.totalPrice?.toString()??"0"),0))}`} subColor="text-green-600" href="/admin/financeiro" />
-          <KpiCard icon={<Printer className="w-5 h-5 text-pink-600" aria-hidden="true" />}     iconBg="bg-pink-100" title="Em Produção"       value={inProduction}        sub="Ver produção →"                                                             href="/admin/pedidos/kanban" />
-          <KpiCard icon={<Package className="w-5 h-5 text-teal-600" />}       iconBg="bg-teal-100"   title="Prontos p/ Envio"  value={readyToShip}         sub="Ver expedição →"                                                            href="/admin/pedidos" />
-          <KpiCard icon={<AlertTriangle className="w-5 h-5 text-red-600" />}  iconBg="bg-red-100"    title="Com Problemas"     value={withProblems}        sub={withProblems > 0 ? "Atenção necessária" : "Tudo ok"} subColor={withProblems > 0 ? "text-red-600" : "text-green-600"} href="/admin/pedidos" />
+        <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5" aria-label="Indicadores principais" aria-live="polite">
+          <KpiCard icon={<ShoppingCart className="w-5 h-5 text-blue-600" />} iconBg="bg-blue-100" title="Pedidos Hoje" value={todayOrdersCount} href="/admin/pedidos/novos" />
+          <KpiCard icon={<AlertTriangle className="w-5 h-5 text-red-600" />} iconBg="bg-red-100" title="Com Problemas" value={withProblems} sub={withProblems > 0 ? "Atenção necessária" : "Tudo ok"} subColor={withProblems > 0 ? "text-red-600" : "text-green-600"} href="/admin/pre-impressao?status=aguardando_reenvio" />
+          <KpiCard icon={<Printer className="w-5 h-5 text-pink-600" aria-hidden="true" />} iconBg="bg-pink-100" title="Em Produção" value={inProduction} href="/admin/producao/kanban" />
+          <KpiCard icon={<Package className="w-5 h-5 text-teal-600" />} iconBg="bg-teal-100" title="Prontos p/ Envio" value={readyToShip} href="/admin/logistica/expedicao" />
+          <KpiCard icon={<DollarSign className="w-5 h-5 text-green-600" />} iconBg="bg-green-100" title="Faturamento Hoje" value={fmt(todayRevenue)} subColor="text-green-600" href="/admin/financeiro/fluxo" />
         </div>
 
         {/* Gráficos + Lateral */}

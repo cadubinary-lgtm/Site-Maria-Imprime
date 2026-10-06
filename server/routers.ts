@@ -480,6 +480,21 @@ export const appRouter = router({
       requireOrderOperationalAccess(ctx);
       return getAllOrders();
     }),
+    getSalesDashboardSummary: adminAnyProcedure.query(async ({ ctx }) => {
+      requireOrderOperationalAccess(ctx);
+      const orders = await getAllOrders();
+      const today = new Date().toISOString().slice(0, 10);
+      const todayOrders = orders.filter((order: any) => order.createdAt && new Date(order.createdAt).toISOString().slice(0, 10) === today);
+      return {
+        todayOrders: todayOrders.length,
+        withProblems: orders.filter((order: any) => order.status === "com_problemas" || (order.prepressItems ?? []).some((item: any) => item.preProductionStatus === "nova_arte_reenviada")).length,
+        inProduction: orders.filter((order: any) => order.status === "em_producao" || (order.prepressItems ?? []).some((item: any) => ["em_producao", "impresso"].includes(item.preProductionStatus))).length,
+        readyToShip: orders.filter((order: any) => ["pronto_entrega", "pronto_retirada"].includes(order.status) || (order.prepressItems ?? []).some((item: any) => item.preProductionStatus === "acabamento_finalizado")).length,
+        todayRevenue: todayOrders
+          .filter((order: any) => order.paymentStatus === "pago")
+          .reduce((total: number, order: any) => total + Number(order.totalPrice || 0), 0),
+      };
+    }),
     getPrepressMenuIndicators: adminAnyProcedure.query(async ({ ctx }) => {
       requireOrderOperationalAccess(ctx);
       const db = await getDb();
