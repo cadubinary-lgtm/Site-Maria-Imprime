@@ -1,10 +1,10 @@
 
-## Exclusão de pedidos — cascata, faxina e auditoria
-- [x] Auditar órfãos e obter autorização explícita para a limpeza destrutiva
-- [x] Limpar os 7 pedidos na lixeira, 9 itens e 3 pagamentos órfãos identificados
-- [x] Criar e aplicar a tabela de auditoria `deletedOrderAudits`
-- [x] Substituir a exclusão da lista principal por exclusão em cascata com motivo obrigatório
-- [x] Preservar restauração da lixeira legada e exclusão definitiva restrita ao superadmin
-- [x] Criar a página e o item de menu `Pedidos Excluídos`
-- [x] Validar TypeScript, regressões, build, diff, banco e preview visual
-- [x] Criar checkpoint WebDev (c2a90232)
+## Evolução — Pedidos Excluídos com filtros, restauração e exportações
+- [x] Criar snapshot completo dos dados do pedido antes da exclusão permanente
+- [x] Adicionar restauração transacional do pedido e dos registros vinculados
+- [x] Registrar data, administrador e ação de restauração no histórico de auditoria
+- [x] Implementar filtros dinâmicos por ID, administrador e intervalo de datas
+- [x] Implementar exportação CSV e PDF respeitando exatamente os registros filtrados
+- [x] Aplicar e verificar a migração no banco
+- [x] Validar TypeScript, regressões, build, diff e preview visual
+- [ ] Criar checkpoint WebDev

@@ -360,6 +360,10 @@ export const deletedOrderAudits = mysqlTable("deletedOrderAudits", {
   deletedByAdminName: varchar("deletedByAdminName", { length: 255 }),
   deletionReason: varchar("deletionReason", { length: 1000 }).notNull(),
   deletedAt: bigint("deletedAt", { mode: "number" }).notNull(),
+  snapshotJson: longtext("snapshotJson"),
+  restoredAt: bigint("restoredAt", { mode: "number" }),
+  restoredByAdminId: int("restoredByAdminId"),
+  restoredByAdminName: varchar("restoredByAdminName", { length: 255 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 

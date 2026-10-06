@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, inArray, or } from "drizzle-orm";
+import { and, desc, eq, gte, lte, inArray, like, or } from "drizzle-orm";
 import { z } from "zod";
 import {
   automationLogs,
@@ -45,6 +45,146 @@ function isUnavailableProductionStorage(error: unknown) {
   return candidate?.code === "ER_NO_SUCH_TABLE"
     || candidate?.errno === 1146
     || /production(Job|StatusHistory)/i.test(message) && /doesn't exist|unknown table|not found/i.test(message);
+}
+
+type OrderSnapshot = {
+  version: 1;
+  order: Record<string, unknown>;
+  [collection: string]: Record<string, unknown> | Array<Record<string, unknown>> | 1;
+};
+
+async function readSnapshotRows(db: any, table: any, condition: any, optional = false) {
+  try {
+    return await db.select().from(table).where(condition);
+  } catch (error) {
+    if (optional && isUnavailableProductionStorage(error)) return [];
+    throw error;
+  }
+}
+
+async function buildOrderSnapshot(db: any, orderId: number): Promise<OrderSnapshot> {
+  const [order] = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
+  if (!order) throw new TRPCError({ code: "NOT_FOUND", message: "Pedido não encontrado para criar o snapshot." });
+  const itemRows = await readSnapshotRows(db, orderItems, eq(orderItems.orderId, orderId));
+  const itemIds = itemRows.map((item: { id: number }) => item.id);
+  const itemCondition = (column: any) => itemIds.length > 0 ? inArray(column, itemIds) : eq(column, -1);
+  const [financeiroRows, financialRecordRows, fiscalNoteRows, commissionRows, productionJobRows] = await Promise.all([
+    readSnapshotRows(db, financeiro, eq(financeiro.pedidoId, orderId)),
+    readSnapshotRows(db, financialRecords, eq(financialRecords.orderId, orderId)),
+    readSnapshotRows(db, fiscalNotes, eq(fiscalNotes.orderId, orderId)),
+    readSnapshotRows(db, sellerCommissions, eq(sellerCommissions.orderId, orderId)),
+    readSnapshotRows(db, productionJobs, eq(productionJobs.orderId, orderId), true),
+  ]);
+  const financeiroIds = financeiroRows.map((row: { id: number }) => row.id);
+  const financialRecordIds = financialRecordRows.map((row: { id: number }) => row.id);
+  const fiscalNoteIds = fiscalNoteRows.map((row: { id: number }) => row.id);
+  const commissionIds = commissionRows.map((row: { id: number }) => row.id);
+  const productionJobIds = productionJobRows.map((row: { id: number }) => row.id);
+  const cashFlowConditions = [
+    and(eq(cashFlowEntries.referenceType, "pedido"), eq(cashFlowEntries.referenceId, orderId)),
+    and(eq(cashFlowEntries.referenceType, "order"), eq(cashFlowEntries.referenceId, orderId)),
+  ];
+  if (financeiroIds.length > 0) cashFlowConditions.push(and(eq(cashFlowEntries.referenceType, "financeiro"), inArray(cashFlowEntries.referenceId, financeiroIds)));
+  if (financialRecordIds.length > 0) cashFlowConditions.push(and(eq(cashFlowEntries.referenceType, "financial_record"), inArray(cashFlowEntries.referenceId, financialRecordIds)));
+  const rows = await Promise.all([
+    readSnapshotRows(db, fileChecks, itemCondition(fileChecks.orderItemId)),
+    readSnapshotRows(db, orderItemAttributes, itemCondition(orderItemAttributes.orderItemId)),
+    readSnapshotRows(db, orderItemExpeditions, or(eq(orderItemExpeditions.orderId, orderId), itemCondition(orderItemExpeditions.orderItemId))),
+    readSnapshotRows(db, orderItemLogs, eq(orderItemLogs.orderId, orderId)),
+    readSnapshotRows(db, orderItemVariations, itemCondition(orderItemVariations.orderItemId)),
+    readSnapshotRows(db, expeditionAuditLogs, eq(expeditionAuditLogs.orderId, orderId)),
+    readSnapshotRows(db, orderStatusHistory, eq(orderStatusHistory.orderId, orderId)),
+    readSnapshotRows(db, orderArtPreviews, eq(orderArtPreviews.orderId, orderId)),
+    readSnapshotRows(db, orderProductionStatusHistory, eq(orderProductionStatusHistory.orderId, orderId)),
+    readSnapshotRows(db, productionStatusHistory, productionJobIds.length > 0 ? inArray(productionStatusHistory.productionJobId, productionJobIds) : eq(productionStatusHistory.productionJobId, -1), true),
+    readSnapshotRows(db, financeiroNotificacoes, financeiroIds.length > 0 ? inArray(financeiroNotificacoes.financeiroId, financeiroIds) : eq(financeiroNotificacoes.financeiroId, -1)),
+    readSnapshotRows(db, cashFlowEntries, or(...cashFlowConditions)),
+    readSnapshotRows(db, paymentReceipts, eq(paymentReceipts.orderId, orderId)),
+    readSnapshotRows(db, deletedReceivedAccounts, eq(deletedReceivedAccounts.orderId, orderId)),
+    readSnapshotRows(db, fileValidations, eq(fileValidations.orderId, orderId)),
+    readSnapshotRows(db, automationLogs, eq(automationLogs.orderId, orderId)),
+    readSnapshotRows(db, shipments, eq(shipments.orderId, orderId)),
+    readSnapshotRows(db, fiscalNoteItems, fiscalNoteIds.length > 0 ? inArray(fiscalNoteItems.fiscalNoteId, fiscalNoteIds) : eq(fiscalNoteItems.fiscalNoteId, -1)),
+    readSnapshotRows(db, sellerCommissionPayments, commissionIds.length > 0 ? inArray(sellerCommissionPayments.commissionId, commissionIds) : eq(sellerCommissionPayments.commissionId, -1)),
+    readSnapshotRows(db, orderPayments, eq(orderPayments.orderId, orderId)),
+    readSnapshotRows(db, emailHistory, eq(emailHistory.orderId, orderId)),
+    readSnapshotRows(db, deletedReceipts, eq(deletedReceipts.orderId, orderId)),
+  ]);
+  const [fileChecksRows, orderItemAttributesRows, orderItemExpeditionsRows, orderItemLogsRows, orderItemVariationsRows, expeditionAuditLogsRows, orderStatusHistoryRows, orderArtPreviewsRows, orderProductionStatusHistoryRows, productionStatusHistoryRows, financeiroNotificacoesRows, cashFlowEntriesRows, paymentReceiptsRows, deletedReceivedAccountsRows, fileValidationsRows, automationLogsRows, shipmentsRows, fiscalNoteItemsRows, sellerCommissionPaymentsRows, orderPaymentsRows, emailHistoryRows, deletedReceiptsRows] = rows;
+  return {
+    version: 1,
+    order,
+    orderItems: itemRows,
+    fileChecks: fileChecksRows,
+    orderItemAttributes: orderItemAttributesRows,
+    orderItemExpeditions: orderItemExpeditionsRows,
+    orderItemLogs: orderItemLogsRows,
+    orderItemVariations: orderItemVariationsRows,
+    expeditionAuditLogs: expeditionAuditLogsRows,
+    orderStatusHistory: orderStatusHistoryRows,
+    orderArtPreviews: orderArtPreviewsRows,
+    orderProductionStatusHistory: orderProductionStatusHistoryRows,
+    productionJobs: productionJobRows,
+    productionStatusHistory: productionStatusHistoryRows,
+    financeiro: financeiroRows,
+    financeiroNotificacoes: financeiroNotificacoesRows,
+    financialRecords: financialRecordRows,
+    cashFlowEntries: cashFlowEntriesRows,
+    paymentReceipts: paymentReceiptsRows,
+    deletedReceivedAccounts: deletedReceivedAccountsRows,
+    fileValidations: fileValidationsRows,
+    automationLogs: automationLogsRows,
+    shipments: shipmentsRows,
+    fiscalNotes: fiscalNoteRows,
+    fiscalNoteItems: fiscalNoteItemsRows,
+    sellerCommissions: commissionRows,
+    sellerCommissionPayments: sellerCommissionPaymentsRows,
+    orderPayments: orderPaymentsRows,
+    emailHistory: emailHistoryRows,
+    deletedReceipts: deletedReceiptsRows,
+  } as OrderSnapshot;
+}
+
+async function insertSnapshotRows(tx: any, table: any, rows: Array<Record<string, unknown>>, optional = false) {
+  if (rows.length === 0) return;
+  try {
+    await tx.insert(table).values(rows as any);
+  } catch (error) {
+    if (optional && isUnavailableProductionStorage(error)) return;
+    throw error;
+  }
+}
+
+async function restoreOrderSnapshot(tx: any, snapshot: OrderSnapshot) {
+  await insertSnapshotRows(tx, orders, [snapshot.order]);
+  await insertSnapshotRows(tx, orderItems, snapshot.orderItems as Array<Record<string, unknown>>);
+  await insertSnapshotRows(tx, financeiro, snapshot.financeiro as Array<Record<string, unknown>>);
+  await insertSnapshotRows(tx, financialRecords, snapshot.financialRecords as Array<Record<string, unknown>>);
+  await insertSnapshotRows(tx, fiscalNotes, snapshot.fiscalNotes as Array<Record<string, unknown>>);
+  await insertSnapshotRows(tx, sellerCommissions, snapshot.sellerCommissions as Array<Record<string, unknown>>);
+  await insertSnapshotRows(tx, productionJobs, snapshot.productionJobs as Array<Record<string, unknown>>, true);
+  await insertSnapshotRows(tx, fileChecks, snapshot.fileChecks as Array<Record<string, unknown>>);
+  await insertSnapshotRows(tx, orderItemAttributes, snapshot.orderItemAttributes as Array<Record<string, unknown>>);
+  await insertSnapshotRows(tx, orderItemExpeditions, snapshot.orderItemExpeditions as Array<Record<string, unknown>>);
+  await insertSnapshotRows(tx, orderItemLogs, snapshot.orderItemLogs as Array<Record<string, unknown>>);
+  await insertSnapshotRows(tx, orderItemVariations, snapshot.orderItemVariations as Array<Record<string, unknown>>);
+  await insertSnapshotRows(tx, expeditionAuditLogs, snapshot.expeditionAuditLogs as Array<Record<string, unknown>>);
+  await insertSnapshotRows(tx, orderStatusHistory, snapshot.orderStatusHistory as Array<Record<string, unknown>>);
+  await insertSnapshotRows(tx, orderArtPreviews, snapshot.orderArtPreviews as Array<Record<string, unknown>>);
+  await insertSnapshotRows(tx, orderProductionStatusHistory, snapshot.orderProductionStatusHistory as Array<Record<string, unknown>>);
+  await insertSnapshotRows(tx, productionStatusHistory, snapshot.productionStatusHistory as Array<Record<string, unknown>>, true);
+  await insertSnapshotRows(tx, financeiroNotificacoes, snapshot.financeiroNotificacoes as Array<Record<string, unknown>>);
+  await insertSnapshotRows(tx, cashFlowEntries, snapshot.cashFlowEntries as Array<Record<string, unknown>>);
+  await insertSnapshotRows(tx, paymentReceipts, snapshot.paymentReceipts as Array<Record<string, unknown>>);
+  await insertSnapshotRows(tx, deletedReceivedAccounts, snapshot.deletedReceivedAccounts as Array<Record<string, unknown>>);
+  await insertSnapshotRows(tx, fileValidations, snapshot.fileValidations as Array<Record<string, unknown>>);
+  await insertSnapshotRows(tx, automationLogs, snapshot.automationLogs as Array<Record<string, unknown>>);
+  await insertSnapshotRows(tx, shipments, snapshot.shipments as Array<Record<string, unknown>>);
+  await insertSnapshotRows(tx, fiscalNoteItems, snapshot.fiscalNoteItems as Array<Record<string, unknown>>);
+  await insertSnapshotRows(tx, sellerCommissionPayments, snapshot.sellerCommissionPayments as Array<Record<string, unknown>>);
+  await insertSnapshotRows(tx, orderPayments, snapshot.orderPayments as Array<Record<string, unknown>>);
+  await insertSnapshotRows(tx, emailHistory, snapshot.emailHistory as Array<Record<string, unknown>>);
+  await insertSnapshotRows(tx, deletedReceipts, snapshot.deletedReceipts as Array<Record<string, unknown>>);
 }
 
 async function deleteProductionDependenciesForOrder(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, orderId: number) {
@@ -202,12 +342,39 @@ export const ordersTrashRouter = router({
       .orderBy(desc(deletedOrders.deletedAt));
   }),
 
-  listAudits: adminOrManusAuthProcedure.query(async ({ ctx }) => {
-    requireAdmin(ctx);
-    const db = await getDb();
-    if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível." });
-    return db.select().from(deletedOrderAudits).orderBy(desc(deletedOrderAudits.deletedAt));
-  }),
+  listAudits: adminOrManusAuthProcedure
+    .input(z.object({
+      orderNumber: z.string().trim().max(100).optional(),
+      adminName: z.string().trim().max(255).optional(),
+      dateFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+      dateTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    }).optional())
+    .query(async ({ ctx, input }) => {
+      requireAdmin(ctx);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível." });
+      const conditions = [] as any[];
+      const orderSearch = input?.orderNumber?.trim();
+      if (orderSearch) {
+        const numericOrderId = Number(orderSearch);
+        conditions.push(Number.isInteger(numericOrderId) && numericOrderId > 0
+          ? or(like(deletedOrderAudits.orderNumber, `%${orderSearch}%`), eq(deletedOrderAudits.orderId, numericOrderId))
+          : like(deletedOrderAudits.orderNumber, `%${orderSearch}%`));
+      }
+      if (input?.adminName) conditions.push(eq(deletedOrderAudits.deletedByAdminName, input.adminName));
+      if (input?.dateFrom) conditions.push(gte(deletedOrderAudits.deletedAt, Date.parse(`${input.dateFrom}T00:00:00-03:00`)));
+      if (input?.dateTo) conditions.push(lte(deletedOrderAudits.deletedAt, Date.parse(`${input.dateTo}T23:59:59.999-03:00`)));
+      const [auditRows, administratorRows] = await Promise.all([
+        db.select().from(deletedOrderAudits)
+          .where(conditions.length > 0 ? and(...conditions) : undefined)
+          .orderBy(desc(deletedOrderAudits.deletedAt)),
+        db.select({ name: deletedOrderAudits.deletedByAdminName }).from(deletedOrderAudits).orderBy(deletedOrderAudits.deletedByAdminName),
+      ]);
+      return {
+        audits: auditRows,
+        administrators: Array.from(new Set(administratorRows.map((row) => row.name).filter((name): name is string => Boolean(name)))),
+      };
+    }),
 
   moveToTrash: adminOrManusAuthProcedure
     .input(z.object({ orderId: z.number().int().positive(), reason: z.string().trim().min(3, "Informe um motivo com pelo menos 3 caracteres.").max(1000) }))
@@ -240,6 +407,7 @@ export const ordersTrashRouter = router({
 
       const deletedAt = Date.now();
       await db.transaction(async (tx) => {
+        const snapshot = await buildOrderSnapshot(tx, input.orderId);
         await tx.insert(deletedOrderAudits).values({
           orderId: order.id,
           orderNumber: order.orderNumber,
@@ -248,6 +416,7 @@ export const ordersTrashRouter = router({
           deletedByAdminName: adminUser.name,
           deletionReason: input.reason.trim(),
           deletedAt,
+          snapshotJson: JSON.stringify(snapshot),
         });
         await permanentlyDeleteOrder(tx, input.orderId);
       });
@@ -263,6 +432,47 @@ export const ordersTrashRouter = router({
         ipAddress: ctx.req.ip,
       });
       return { success: true, orderNumber: order.orderNumber };
+    }),
+
+  restoreAudit: adminOrManusAuthProcedure
+    .input(z.object({ auditId: z.number().int().positive() }))
+    .mutation(async ({ ctx, input }) => {
+      const adminUser = requireAdmin(ctx);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível." });
+      const [audit] = await db.select().from(deletedOrderAudits).where(eq(deletedOrderAudits.id, input.auditId)).limit(1);
+      if (!audit) throw new TRPCError({ code: "NOT_FOUND", message: "Registro de exclusão não encontrado." });
+      if (audit.restoredAt) throw new TRPCError({ code: "CONFLICT", message: "Este pedido já foi restaurado." });
+      if (!audit.snapshotJson) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Esta exclusão foi realizada antes do snapshot restaurável e não pode ser reconstituída automaticamente." });
+      let snapshot: OrderSnapshot;
+      try {
+        snapshot = JSON.parse(audit.snapshotJson) as OrderSnapshot;
+        if (snapshot.version !== 1 || !snapshot.order || !Array.isArray(snapshot.orderItems)) throw new Error("snapshot inválido");
+      } catch {
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "O snapshot do pedido está inválido e não pode ser restaurado." });
+      }
+      const [existingOrder] = await db.select({ id: orders.id }).from(orders).where(eq(orders.id, audit.orderId)).limit(1);
+      if (existingOrder) throw new TRPCError({ code: "CONFLICT", message: "Já existe um pedido ativo com este identificador." });
+      const restoredAt = Date.now();
+      await db.transaction(async (tx) => {
+        await restoreOrderSnapshot(tx, snapshot);
+        await tx.update(deletedOrderAudits).set({
+          restoredAt,
+          restoredByAdminId: adminUser.adminId,
+          restoredByAdminName: adminUser.name,
+        }).where(eq(deletedOrderAudits.id, audit.id));
+      });
+      await logAudit({
+        adminId: adminUser.adminId,
+        adminName: adminUser.name,
+        action: "restore_deleted_order",
+        entity: "deletedOrderAudits",
+        entityId: String(audit.id),
+        before: { orderId: audit.orderId, orderNumber: audit.orderNumber, deletedAt: audit.deletedAt },
+        after: { restoredAt, restoredOrderId: audit.orderId },
+        ipAddress: ctx.req.ip,
+      });
+      return { success: true, orderNumber: audit.orderNumber };
     }),
 
   restore: adminOrManusAuthProcedure

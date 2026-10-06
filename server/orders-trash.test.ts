@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 const routerPath = resolve(process.cwd(), "server/ordersTrashRouter.ts");
 const pagePath = resolve(process.cwd(), "client/src/pages/admin/AdminOrders.tsx");
+const deletedOrdersPagePath = resolve(process.cwd(), "client/src/pages/admin/AdminDeletedOrders.tsx");
 const schemaPath = resolve(process.cwd(), "drizzle/schema.ts");
 const financialRecordsMigrationPath = resolve(process.cwd(), "drizzle/0077_ensure_financial_records.sql");
 
@@ -90,5 +91,37 @@ describe("lixeira de Todos os Pedidos", () => {
     expect(cleanupSource).toContain("sellerCommissions.orderId");
     expect(cleanupSource.indexOf("db.delete(sellerCommissionPayments)")).toBeLessThan(cleanupSource.indexOf("db.delete(sellerCommissions)"));
     expect(cleanupSource.indexOf("db.delete(sellerCommissions)")).toBeLessThan(cleanupSource.indexOf("db.delete(orders).where(eq(orders.id, orderId));"));
+  });
+
+  it("guarda um snapshot completo e restaura o pedido com seus dados vinculados", () => {
+    const source = readFileSync(routerPath, "utf8");
+    const schema = readFileSync(schemaPath, "utf8");
+
+    expect(schema).toContain('snapshotJson: longtext("snapshotJson")');
+    expect(schema).toContain('restoredAt: bigint("restoredAt"');
+    expect(schema).toContain('restoredByAdminName: varchar("restoredByAdminName"');
+    expect(source).toContain("type OrderSnapshot");
+    expect(source).toContain("buildOrderSnapshot");
+    expect(source).toContain("snapshotJson: JSON.stringify(snapshot)");
+    expect(source).toContain("restoreAudit: adminOrManusAuthProcedure");
+    expect(source).toContain("restoreOrderSnapshot(tx, snapshot)");
+    expect(source).toContain('action: "restore_deleted_order"');
+  });
+
+  it("oferece filtros server-side e ações de exportação na nova tela", () => {
+    const source = readFileSync(routerPath, "utf8");
+    const page = readFileSync(deletedOrdersPagePath, "utf8");
+
+    expect(source).toContain("dateFrom: z.string()");
+    expect(source).toContain("dateTo: z.string()");
+    expect(source).toContain("like(deletedOrderAudits.orderNumber");
+    expect(source).toContain("administratorRows");
+    expect(page).toContain("Buscar por ID do Pedido");
+    expect(page).toContain("Administrador responsável");
+    expect(page).toContain('type="date"');
+    expect(page).toContain("Exportar CSV");
+    expect(page).toContain("Exportar PDF");
+    expect(page).toContain("trpc.ordersTrash.restoreAudit.useMutation");
+    expect(page).toContain("Restaurar");
   });
 });
