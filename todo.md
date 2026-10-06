@@ -7,4 +7,4 @@
 - [x] Implementar exportação CSV e PDF respeitando exatamente os registros filtrados
 - [x] Aplicar e verificar a migração no banco
 - [x] Validar TypeScript, regressões, build, diff e preview visual
-- [ ] Criar checkpoint WebDev
+- [x] Criar checkpoint WebDev (158342d4)
