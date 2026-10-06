@@ -21,6 +21,7 @@ import {
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
+import { whatsappHref } from "@/lib/contact";
 
 const TYPE_LABELS: Record<string, string> = {
   balcao: "Balcão", site: "Site", revendedor: "Revendedor",
@@ -419,7 +420,7 @@ export default function ClientesBalcao() {
                           <td className="px-4 py-3">
                             {client.phone ? (
                               <div className="flex items-center gap-1 text-gray-600">
-                                <Phone className="w-3.5 h-3.5" />{client.phone}
+                                <Phone className="w-3.5 h-3.5" /><a href={whatsappHref(client.phone) ?? undefined} target="_blank" rel="noopener noreferrer" className="text-pink-600 hover:underline">{client.phone}</a>
                               </div>
                             ) : (
                               <span className="text-gray-400 italic text-xs">Não informado</span>

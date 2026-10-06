@@ -20,6 +20,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import { ADMIN_VISUAL_SYSTEM } from "@/lib/admin-visual-system";
+import { whatsappHref } from "@/lib/contact";
 
 const TYPE_LABELS: Record<string, { label: string; color: string }> = {
   balcao:      { label: "Cliente Balcão", color: "bg-blue-100 text-blue-800" },
@@ -236,6 +237,14 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
     onSuccess: () => { toast.success("Status atualizado com sucesso!"); refetch(); },
     onError: (error) => toast.error(error.message),
   });
+  const toggleStorePickup = trpc.customerAuth.adminToggleStorePickup.useMutation({
+    onSuccess: () => { toast.success("Retirada atualizada com sucesso!"); refetch(); },
+    onError: (error) => toast.error(error.message),
+  });
+  const toggleLegacyPickup = trpc.crm.adminToggleBalcaoPickup.useMutation({
+    onSuccess: () => { toast.success("Retirada atualizada com sucesso!"); refetch(); },
+    onError: (error) => toast.error(error.message),
+  });
   const resendCustomerAccess = trpc.customerAuth.adminResendPartnerInvite.useMutation({
     onSuccess: () => toast.success("Novo link para definição de senha enviado por e-mail."),
     onError: (error) => toast.error(error.message),
@@ -286,6 +295,13 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
     }
     updateLegacyStatus.mutate({ clientId: client.id, data: { isActive: !client.isActive } });
   };
+  const handleTogglePickup = (client: any) => {
+    if (client.source === "site") {
+      toggleStorePickup.mutate({ customerId: client.externalId, allow: !client.allowStorePickup });
+    } else {
+      toggleLegacyPickup.mutate({ clientId: client.id, allow: !client.allowStorePickup });
+    }
+  };
 
   const getCustomerActionKey = (client: any) => `${client.source ?? "legacy"}-${client.externalId ?? client.id}`;
 
@@ -328,7 +344,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
   return (
     <AdminLayout>
     <div className="admin-visual-system min-h-screen bg-gray-50 py-8">
-      <div className="max-w-7xl mx-auto px-4">
+      <div className="max-w-[90rem] mx-auto px-4">
         <Link href="/admin">
           <Button variant="ghost" className="mb-6">
             <ArrowLeft className="w-4 h-4 mr-2" />
@@ -626,7 +642,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
                           <span className={`mt-1 inline-block px-2 py-0.5 text-[11px] font-semibold rounded ${TYPE_LABELS[client.clientType]?.color ?? "bg-gray-100 text-gray-700"}`}>{TYPE_LABELS[client.clientType]?.label ?? client.clientType}</span>
                         </td>
                         <td className="py-3 px-4 text-sm text-gray-700">
-                          {client.phone || client.whatsapp || "Não informado"}
+                          {(() => { const contact = client.phone || client.whatsapp; const href = whatsappHref(contact); return href ? <a href={href} target="_blank" rel="noopener noreferrer" className="text-pink-600 hover:underline">{contact}</a> : "Não informado"; })()}
                         </td>
                         <td className="py-3 px-4 text-sm text-gray-700">
                           {client.email || "Não informado"}
@@ -640,7 +656,9 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
                         <td className="py-3 px-4 text-sm text-gray-700">{client.priceTier === "reseller" ? "Revendedor" : "Cliente final"}</td>
                         <td className="py-3 px-4 text-sm font-semibold text-gray-900">{formatCurrency(client.totalSpent)}</td>
                         <td className="py-3 px-4 text-sm text-gray-600">
-                          {client.allowStorePickup ? "Liberado" : "Não informado"}
+                          <Button variant="outline" size="sm" type="button" className={client.allowStorePickup ? "text-green-700 border-green-200 hover:bg-green-50 text-xs" : "text-gray-500 border-gray-200 hover:bg-pink-50 hover:text-pink-600 text-xs"} onClick={() => handleTogglePickup(client)} disabled={toggleStorePickup.isPending || toggleLegacyPickup.isPending} aria-busy={toggleStorePickup.isPending || toggleLegacyPickup.isPending}>
+                            <Store className="w-3.5 h-3.5 mr-1" aria-hidden="true" /> {client.allowStorePickup ? "Liberado" : "Liberar"}
+                          </Button>
                         </td>
                         <td className="py-3 px-4">
                           <div data-customer-actions>

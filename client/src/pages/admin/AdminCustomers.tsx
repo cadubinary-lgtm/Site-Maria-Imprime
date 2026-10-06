@@ -22,6 +22,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { ORDER_STATUS_COLORS } from "@/lib/statusStyles";
+import { whatsappHref } from "@/lib/contact";
 
 const STATUS_LABELS: Record<string, string> = {
   active: "Ativo",
@@ -694,7 +695,7 @@ export default function AdminCustomers() {
                             {customer.phone ? (
                               <div className="flex items-center gap-1 text-gray-600">
                                 <Phone className="w-3.5 h-3.5" />
-                                {customer.phone}
+                                <a href={whatsappHref(customer.phone) ?? undefined} target="_blank" rel="noopener noreferrer" className="text-pink-600 hover:underline">{customer.phone}</a>
                               </div>
                             ) : (
                               <span className="text-gray-400 italic text-xs">Não informado</span>
