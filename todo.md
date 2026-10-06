@@ -5,4 +5,4 @@
 - [x] Reidratar qualquer timestamp ISO armazenado no snapshot antes do insert
 - [x] Cobrir a reidratação funcionalmente em regressão
 - [x] Validar TypeScript, testes, build, diff e snapshot real
-- [ ] Criar checkpoint WebDev
+- [x] Criar checkpoint WebDev (507f6f7c)
