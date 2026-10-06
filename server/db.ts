@@ -353,16 +353,16 @@ export async function getAllOrders() {
         customDimensions: orderItems.customDimensions,
         preProductionStatus: orderItems.preProductionStatus,
       })
-      .from(orderItems)
-      .where(or(
-        eq(orderItems.preProductionStatus, "nova_arte_reenviada"),
-        eq(orderItems.preProductionStatus, "arte_final_aprovada"),
-      )),
+      .from(orderItems),
   ]);
 
   const newArtByOrder = new Map<number, typeof workflowItems>();
   const approvedByOrder = new Map<number, typeof workflowItems>();
+  const prepressItemsByOrder = new Map<number, typeof workflowItems>();
   for (const item of workflowItems) {
+    const allItems = prepressItemsByOrder.get(item.orderId) ?? [];
+    allItems.push(item);
+    prepressItemsByOrder.set(item.orderId, allItems);
     if (item.preProductionStatus === "arte_final_aprovada") {
       const current = approvedByOrder.get(item.orderId) ?? [];
       current.push(item);
@@ -375,6 +375,7 @@ export async function getAllOrders() {
   }
   return result.map((order) => ({
     ...order,
+    prepressItems: prepressItemsByOrder.get(order.id) ?? [],
     newArtReceivedItems: newArtByOrder.get(order.id) ?? [],
     hasNewArtReceived: newArtByOrder.has(order.id),
     approvedItems: approvedByOrder.get(order.id) ?? [],

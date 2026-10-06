@@ -76,7 +76,7 @@ import {
   getEmailHistoryByOrderItem,
   addEmailToHistory,
 } from "./db";
-import { desc, inArray, and } from "drizzle-orm";
+import { desc, inArray, and, or } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { products, orders, orderItems, orderProductionStatusHistory, segments, sellers } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
@@ -504,7 +504,14 @@ export const appRouter = router({
       const approvedItemRows = await db
         .select({ orderId: orderItems.orderId })
         .from(orderItems)
-        .where(eq(orderItems.preProductionStatus, "arte_final_aprovada"));
+        .where(or(
+          eq(orderItems.preProductionStatus, "arte_final_aprovada"),
+          eq(orderItems.preProductionStatus, "em_producao"),
+        ));
+      const analyzingItemRows = await db
+        .select({ orderId: orderItems.orderId })
+        .from(orderItems)
+        .where(eq(orderItems.preProductionStatus, "liberado_analise"));
 
       const completedOrderStatuses = new Set([
         "pronto_entrega",
@@ -540,10 +547,17 @@ export const appRouter = router({
           .map((item) => item.orderId)
           .filter((orderId) => activePrepressOrderIds.has(orderId)),
       );
+      const ordersWithAnalyzingItem = new Set(
+        analyzingItemRows
+          .map((item) => item.orderId)
+          .filter((orderId) => activePrepressOrderIds.has(orderId)),
+      );
 
       return {
         aguardandoLiberacaoComercial: activePrepressOrders.filter((order) => effectiveStatus(order) === "aguardando_liberacao_comercial").length,
-        liberadoParaAnalise: activePrepressOrders.filter((order) => effectiveStatus(order) === "liberado_analise").length,
+        liberadoParaAnalise: activePrepressOrders.filter((order) =>
+          ordersWithAnalyzingItem.has(order.orderId) || effectiveStatus(order) === "liberado_analise"
+        ).length,
         novaArteRecebida: ordersWithNewArt.size,
         arteFinalAprovada: activePrepressOrders.filter((order) =>
           ordersWithApprovedItem.has(order.orderId)

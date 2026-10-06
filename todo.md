@@ -1,9 +1,7 @@
 
-## Ajuste — Item produzido permanece em Arte Final Aprovada
-- [x] Manter o item aprovado na fila Arte Final Aprovada após o botão Produzir
-- [x] Registrar produção como Pendente sem mudar o pedido global de Analisando
-- [x] Fazer badges e lista usarem os itens aprovados da base enriquecida
-- [x] Preservar o envio global do rodapé para iniciar a produção consolidada
-- [x] Mostrar status individual ao cliente e validar pedido PD-1790954939073-845
-- [x] Validar TypeScript, 17 testes focados, build e diff
-- [x] Criar checkpoint WebDev (f232cfa1)
+## Ajuste — Separação de filas por item no mesmo pedido
+- [x] Manter o item já em produção na fila Arte Final Aprovada
+- [x] Manter o item ainda pendente na fila Analisando
+- [x] Alinhar os badges e filtros com os itens aprovados e em produção
+- [x] Validar TypeScript, 18 regressões focadas, dados reais do PD-1790954939073-845, build e diff
+- [ ] Criar checkpoint WebDev

@@ -13,7 +13,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { ORDER_STATUS_COLORS, PRE_PRODUCTION_STATUS_COLORS } from "@/lib/statusStyles";
 import { getProductionDashboardOverview } from "@/lib/production-dashboard";
-import { getEffectivePrepressStatus, getPrepressIndicators, isActivePrepressOrder } from "@/lib/prepressIndicators";
+import { getEffectivePrepressStatus, getPrepressIndicators, hasPrepressItemInStatus, isActivePrepressOrder } from "@/lib/prepressIndicators";
 
 const PRE_PRODUCTION_STATUS: Record<string, { label: string; color: string }> = {
   aguardando_liberacao_comercial: { label: "Aguardando Liberação", color: PRE_PRODUCTION_STATUS_COLORS.aguardando_liberacao_comercial },
@@ -89,11 +89,18 @@ export default function AdminPreImpressao() {
     return activeOrders
       .filter((order) => {
         const effectivePreProductionStatus = getEffectivePrepressStatus(order);
-        const isApprovedOrProducing = ["arte_final_aprovada", "em_producao"].includes(effectivePreProductionStatus);
+        const hasItems = (order.prepressItems ?? []).length > 0;
+        const isApprovedOrProducing = hasPrepressItemInStatus(order, "arte_final_aprovada") || hasPrepressItemInStatus(order, "em_producao") || (!hasItems && ["arte_final_aprovada", "em_producao"].includes(effectivePreProductionStatus));
+        const isAnalyzing = hasPrepressItemInStatus(order, "liberado_analise") || (!hasItems && effectivePreProductionStatus === "liberado_analise");
+        const isNewArt = hasPrepressItemInStatus(order, "nova_arte_reenviada") || (!hasItems && effectivePreProductionStatus === "nova_arte_reenviada");
         const matchesStatus = filterStatus === "todos"
           ? true
           : filterStatus === "arte_final_aprovada"
             ? isApprovedOrProducing
+            : filterStatus === "liberado_analise"
+              ? isAnalyzing
+            : filterStatus === "nova_arte_reenviada"
+              ? isNewArt
             : effectivePreProductionStatus === filterStatus;
         const matchesSearch = !search
           || order.orderNumber?.toLowerCase().includes(search.toLowerCase())
@@ -106,9 +113,9 @@ export default function AdminPreImpressao() {
 
   const preProductionOrdersByStatus = useMemo(() => ({
     aguardando_liberacao_comercial: activeOrders.filter((order) => getEffectivePrepressStatus(order) === "aguardando_liberacao_comercial"),
-    liberado_analise: activeOrders.filter((order) => getEffectivePrepressStatus(order) === "liberado_analise"),
-    nova_arte_reenviada: activeOrders.filter((order) => getEffectivePrepressStatus(order) === "nova_arte_reenviada"),
-    arte_final_aprovada: activeOrders.filter((order) => ["arte_final_aprovada", "em_producao"].includes(getEffectivePrepressStatus(order))),
+    liberado_analise: activeOrders.filter((order) => hasPrepressItemInStatus(order, "liberado_analise") || getEffectivePrepressStatus(order) === "liberado_analise"),
+    nova_arte_reenviada: activeOrders.filter((order) => hasPrepressItemInStatus(order, "nova_arte_reenviada") || getEffectivePrepressStatus(order) === "nova_arte_reenviada"),
+    arte_final_aprovada: activeOrders.filter((order) => hasPrepressItemInStatus(order, "arte_final_aprovada") || hasPrepressItemInStatus(order, "em_producao") || ["arte_final_aprovada", "em_producao"].includes(getEffectivePrepressStatus(order))),
   }) as Record<string, any[]>, [activeOrders]);
 
   const productionDashboardOverview = useMemo(
@@ -262,7 +269,14 @@ export default function AdminPreImpressao() {
             <section className="space-y-3" aria-label="Pedidos ativos de pré-impressão">
               {filtered.map((order: any) => {
                 const currentPreStatus = getEffectivePrepressStatus(order);
-                const statusConfig = PRE_PRODUCTION_STATUS[currentPreStatus];
+                const displayStatus = filterStatus !== "todos" && PRE_PRODUCTION_STATUS[filterStatus] ? filterStatus : currentPreStatus;
+                const statusConfig = PRE_PRODUCTION_STATUS[displayStatus];
+                const stageItems = (order.prepressItems ?? []).filter((item: any) => {
+                  if (filterStatus === "arte_final_aprovada") return ["arte_final_aprovada", "em_producao"].includes(item.preProductionStatus);
+                  if (filterStatus === "liberado_analise") return item.preProductionStatus === "liberado_analise";
+                  if (filterStatus === "nova_arte_reenviada") return item.preProductionStatus === "nova_arte_reenviada";
+                  return true;
+                });
                 return (
                   <Card key={order.orderId ?? order.id} className="border-slate-200 bg-white transition-shadow hover:shadow-md">
                     <CardContent className="p-4 sm:p-5">
@@ -276,6 +290,16 @@ export default function AdminPreImpressao() {
                           </div>
                           <p className="mt-1.5 text-sm font-medium text-slate-700">{order.deliveryFullName || "Cliente não informado"}</p>
                           <p className="mt-1 text-xs text-slate-500">{order.deliveryPhone || "Telefone não informado"} <span aria-hidden="true">•</span> criado em {fmtDate(order.createdAt)} às {fmtTime(order.createdAt)}</p>
+                          {stageItems.length > 0 && (
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="Produtos nesta etapa">
+                              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Produtos nesta etapa:</span>
+                              {stageItems.map((item: any) => (
+                                <span key={item.id} className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] text-slate-600">
+                                  {item.productName || "Item do pedido"}
+                                </span>
+                              ))}
+                            </div>
+                          )}
                         </div>
 
                         <div className="flex w-full items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5 lg:w-auto lg:min-w-[230px]">
