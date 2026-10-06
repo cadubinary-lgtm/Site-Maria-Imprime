@@ -145,10 +145,19 @@ async function buildOrderSnapshot(db: any, orderId: number): Promise<OrderSnapsh
   } as OrderSnapshot;
 }
 
+function reviveSnapshotRow(row: Record<string, unknown>) {
+  return Object.fromEntries(Object.entries(row).map(([key, value]) => {
+    const looksLikeDate = typeof value === "string"
+      && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)
+      && /(At|Date|Time|Timestamp|Deadline)$/i.test(key);
+    return [key, looksLikeDate ? new Date(value as string) : value];
+  }));
+}
+
 async function insertSnapshotRows(tx: any, table: any, rows: Array<Record<string, unknown>>, optional = false) {
   if (rows.length === 0) return;
   try {
-    await tx.insert(table).values(rows as any);
+    await tx.insert(table).values(rows.map(reviveSnapshotRow) as any);
   } catch (error) {
     if (optional && isUnavailableProductionStorage(error)) return;
     throw error;

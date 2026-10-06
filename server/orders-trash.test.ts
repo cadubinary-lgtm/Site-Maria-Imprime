@@ -102,6 +102,8 @@ describe("lixeira de Todos os Pedidos", () => {
     expect(schema).toContain('restoredByAdminName: varchar("restoredByAdminName"');
     expect(source).toContain("type OrderSnapshot");
     expect(source).toContain("buildOrderSnapshot");
+    expect(source).toContain("reviveSnapshotRow");
+    expect(source).toContain("new Date(value as string)");
     expect(source).toContain("snapshotJson: JSON.stringify(snapshot)");
     expect(source).toContain("restoreAudit: adminOrManusAuthProcedure");
     expect(source).toContain("restoreOrderSnapshot(tx, snapshot)");
