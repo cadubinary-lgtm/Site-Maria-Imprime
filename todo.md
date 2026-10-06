@@ -7,4 +7,4 @@
 - [x] O status macro do cliente segue o menor progresso até todos os itens entrarem em produção
 - [x] Adicionar regressão do fallback macro e atualizar testes de filas
 - [x] Validar TypeScript, 26 testes focados, build, diff, dados reais e preview visual
-- [ ] Criar checkpoint WebDev
+- [x] Criar checkpoint WebDev (f361d33b)
