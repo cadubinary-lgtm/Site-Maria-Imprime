@@ -311,6 +311,23 @@ export async function sendOrderStatusUpdateEmail(to: string, firstName: string, 
   return send(to, `Pedido #${orderNumber} atualizado — Maria Imprime`, templateOrderStatusUpdate(firstName, orderNumber, newStatus, trackUrl));
 }
 
+export function templateProductionStarted(firstName: string, orderNumber: string, productName: string, trackUrl: string): string {
+  return baseTemplate("Seu produto entrou em produção!", `
+    ${h1("Seu produto entrou em produção! 🚀")}
+    ${p(`Olá, <strong>${escapeHtml(firstName || "cliente")}</strong>! Temos novidades sobre o seu pedido <strong>#${escapeHtml(orderNumber)}</strong>.`)}
+    <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:10px;padding:18px;margin:20px 0;">
+      ${p(`<strong>${escapeHtml(productName)}</strong> acabou de entrar na nossa esteira de produção!`)}
+    </div>
+    ${p("Você pode acompanhar a linha do tempo individual deste item em tempo real acessando a sua conta no nosso site.")}
+    <div style="text-align:center;">${btn("Acompanhar meu pedido", trackUrl)}</div>
+    ${p("Atenciosamente,<br/><strong>Equipe Maria Imprime</strong>")}
+  `);
+}
+
+export async function sendProductionStartedEmail(to: string, firstName: string, orderNumber: string, productName: string, trackUrl: string): Promise<SendResult> {
+  return send(to, "Seu produto entrou em produção! 🚀", templateProductionStarted(firstName, orderNumber, productName, trackUrl));
+}
+
 // ── Template: Pagamento PIX Confirmado (identidade visual rosa) ────────────────────────────────────────
 
 export function templatePixPaymentConfirmed(

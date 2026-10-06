@@ -67,6 +67,47 @@ function getItemStatus(item: any) {
   };
 }
 
+const ITEM_TIMELINE_STEPS = [
+  { key: "analise", label: "Arte em análise", emoji: "🔎" },
+  { key: "aprovada", label: "Arte aprovada", emoji: "✓" },
+  { key: "producao", label: "Em produção", emoji: "⚙" },
+  { key: "acabamento", label: "Acabamento", emoji: "✦" },
+  { key: "transporte", label: "Pronto / transporte", emoji: "▣" },
+  { key: "entregue", label: "Entregue", emoji: "✓" },
+] as const;
+
+function getItemTimelineIndex(item: any, orderStatus?: string) {
+  const preStatus = String(item.preProductionStatus ?? "liberado_analise");
+  const expeditionStatus = String(item.expeditionStatus ?? "");
+  if (expeditionStatus === "entregue" || orderStatus === "entregue") return 5;
+  if (["pronto_retirada", "em_transporte"].includes(expeditionStatus) || ["pronto_entrega", "pronto_retirada", "saiu_entrega", "em_transporte"].includes(orderStatus ?? "")) return 4;
+  if (preStatus === "acabamento_finalizado") return 3;
+  if (["em_producao", "impresso"].includes(preStatus)) return 2;
+  if (["arte_final_aprovada", "aguardando_aprovacao_cliente"].includes(preStatus)) return 1;
+  return 0;
+}
+
+function ItemProgressTimeline({ item, orderStatus }: { item: any; orderStatus?: string }) {
+  const currentIndex = getItemTimelineIndex(item, orderStatus);
+  return (
+    <div className="rounded-xl border border-pink-100 bg-pink-50/40 p-3" aria-label={`Linha do tempo de ${item.productName ?? "produto"}`}>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-pink-700">Progresso deste produto</p>
+        <span className="text-[11px] font-semibold text-slate-500">Etapa {currentIndex + 1} de {ITEM_TIMELINE_STEPS.length}</span>
+      </div>
+      <div className="relative grid grid-cols-6 gap-1">
+        <div className="absolute left-[8%] right-[8%] top-3 h-0.5 bg-slate-200" aria-hidden="true" />
+        <div className="absolute left-[8%] top-3 h-0.5 bg-pink-500 transition-all duration-300" style={{ width: `${(currentIndex / (ITEM_TIMELINE_STEPS.length - 1)) * 84}%` }} aria-hidden="true" />
+        {ITEM_TIMELINE_STEPS.map((step, index) => {
+          const isCurrent = index === currentIndex;
+          const isDone = index < currentIndex;
+          return <div key={step.key} className="relative z-10 flex min-w-0 flex-col items-center gap-1 text-center"><span className={`flex h-6 w-6 items-center justify-center rounded-full border-2 text-[10px] font-bold ${isCurrent ? "border-pink-600 bg-pink-600 text-white ring-4 ring-pink-100" : isDone ? "border-pink-400 bg-pink-400 text-white" : "border-slate-200 bg-white text-slate-300"}`}>{isDone ? <CheckCircle2 className="h-3.5 w-3.5" /> : step.emoji}</span><span className={`max-w-[72px] text-[9px] leading-tight ${isCurrent ? "font-bold text-pink-700" : isDone ? "text-pink-600" : "text-slate-400"}`}>{step.label}</span></div>;
+        })}
+      </div>
+    </div>
+  );
+}
+
 // ─── Alerta de resolução dinâmico ────────────────────────────────────────────
 // Determina qual alerta exibir abaixo da prévia com base no status de pré-impressão
 // e na ação de correção registrada pelo operador.
@@ -941,6 +982,7 @@ export default function OrderDetailPage() {
 
                         {/* Corpo: specs + prévia aprovada + ação de correção */}
                         <div className="p-4 space-y-3">
+                          <ItemProgressTimeline item={item} orderStatus={order.status} />
                           {/* Especificações técnicas padronizadas */}
                           <OrderItemSpecs
                             customDimensions={item.customDimensions}

@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, like, lte, or, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { getDb, recordProductionStatusHistory } from "./db";
@@ -100,11 +100,29 @@ export const expeditionRouter = router({
       return { success: true };
     }),
 
-  listAuditLogs: adminOrManusAuthProcedure.query(async ({ ctx }) => {
+  listAuditLogs: adminOrManusAuthProcedure
+    .input(z.object({
+      operator: z.string().trim().max(150).optional(),
+      sector: z.enum(["todos", "Produção", "Acabamento", "Expedição"]).default("todos"),
+      dateFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+      dateTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    }).optional())
+    .query(async ({ ctx, input }) => {
     requireExpeditionSettingsAdmin(ctx);
     const db = await getDb();
     if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível" });
-    return db.select().from(expeditionAuditLogs).orderBy(desc(expeditionAuditLogs.createdAt)).limit(200);
+    const filters = [] as any[];
+    if (input?.operator) filters.push(like(expeditionAuditLogs.operatorName, `%${input.operator}%`));
+    if (input?.sector && input.sector !== "todos") filters.push(eq(expeditionAuditLogs.sector, input.sector));
+    if (input?.dateFrom) filters.push(gte(expeditionAuditLogs.createdAt, new Date(`${input.dateFrom}T00:00:00.000Z`)));
+    if (input?.dateTo) {
+      const nextDay = new Date(`${input.dateTo}T00:00:00.000Z`);
+      nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+      filters.push(lte(expeditionAuditLogs.createdAt, new Date(nextDay.getTime() - 1)));
+    }
+    return db.select().from(expeditionAuditLogs)
+      .where(filters.length ? and(...filters) : undefined)
+      .orderBy(desc(expeditionAuditLogs.createdAt)).limit(500);
   }),
 
   listReadyItems: adminOrManusAuthProcedure.query(async ({ ctx }) => {

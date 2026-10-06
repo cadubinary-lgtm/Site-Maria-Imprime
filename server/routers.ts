@@ -703,6 +703,10 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
         const { orderItems: orderItemsT, orders: ordersT, orderItemLogs: orderItemLogsT } = await import("../drizzle/schema.js");
+        const [targetItemBefore] = await db.select({ id: orderItemsT.id, productName: orderItemsT.productName, preProductionStatus: orderItemsT.preProductionStatus })
+          .from(orderItemsT).where(and(eq(orderItemsT.id, input.orderItemId), eq(orderItemsT.orderId, input.orderId))).limit(1);
+        if (!targetItemBefore) throw new TRPCError({ code: "NOT_FOUND", message: "Item do pedido não encontrado." });
+        const isEnteringProduction = targetItemBefore.preProductionStatus !== "em_producao";
         // 1. Produzir Item libera somente o item selecionado para a fila de produção.
         // Os demais itens do mesmo pedido permanecem exatamente em seu estágio atual.
         await db.update(orderItemsT)
@@ -747,6 +751,53 @@ export const appRouter = router({
           } as any);
         } catch (logErr) {
           console.error("[LOG] Erro ao registrar log de produção:", logErr);
+        }
+        // O aviso é específico do item e não pode impedir a mudança de status
+        // caso o provedor de e-mail esteja indisponível.
+        try {
+          if (!isEnteringProduction) return { success: true };
+          const { customerAccounts, users } = await import("../drizzle/schema.js");
+          const { sendProductionStartedEmail } = await import("./emailService.js");
+          const [orderRow] = await db.select().from(ordersT).where(eq(ordersT.id, input.orderId)).limit(1);
+          const itemRow = targetItemBefore;
+          if (orderRow && itemRow) {
+            let recipientEmail: string | null = null;
+            let recipientName = String((orderRow as any).guestName || "Cliente").split(" ")[0];
+            if ((orderRow as any).customerId) {
+              const [customer] = await db.select({ email: customerAccounts.email, firstName: customerAccounts.firstName })
+                .from(customerAccounts).where(eq(customerAccounts.id, (orderRow as any).customerId)).limit(1);
+              recipientEmail = customer?.email ?? null;
+              recipientName = customer?.firstName || recipientName;
+            }
+            if (!recipientEmail && (orderRow as any).userId) {
+              const [user] = await db.select({ email: users.email, name: users.name }).from(users).where(eq(users.id, (orderRow as any).userId)).limit(1);
+              recipientEmail = user?.email ?? null;
+              recipientName = (user?.name || recipientName).split(" ")[0];
+            }
+            if (!recipientEmail) recipientEmail = (orderRow as any).guestEmail ?? null;
+            if (recipientEmail) {
+              const orderNumber = String((orderRow as any).orderNumber || orderRow.id);
+              const siteUrl = process.env.VITE_SITE_URL || "https://graficaapp-uwgro8uv.manus.space";
+              const trackUrl = (orderRow as any).guestToken
+                ? `${siteUrl}/pedido/acompanhar/${(orderRow as any).guestToken}`
+                : `${siteUrl}/pedido/${orderRow.id}`;
+              const subject = "Seu produto entrou em produção! 🚀";
+              const result = await sendProductionStartedEmail(recipientEmail, recipientName, orderNumber, String(itemRow.productName || `Item #${input.orderItemId}`), trackUrl);
+              await addEmailToHistory({
+                orderId: input.orderId,
+                orderItemId: input.orderItemId,
+                recipientEmail,
+                recipientName,
+                emailType: "production_started",
+                subject,
+                templateName: "sendProductionStartedEmail",
+                status: result.success ? "sent" : "failed",
+                errorMessage: result.success ? null : result.error,
+              });
+            }
+          }
+        } catch (emailErr) {
+          console.error("[EMAIL] Erro ao avisar início de produção:", emailErr);
         }
         return { success: true };
       }),
@@ -1908,9 +1959,9 @@ export const appRouter = router({
           order = byIdRows[0] ?? null;
         }
         if (!order) return null;
-        // Fetch items with product image
+        // Fetch items with product image and individual expedition status
         const itemRows = await dbInstance.execute(
-          drizzleSql`SELECT oi.*, p.imageUrl as productImage FROM orderItems oi LEFT JOIN products p ON oi.productId = p.id WHERE oi.orderId = ${order.id}`
+          drizzleSql`SELECT oi.*, p.imageUrl as productImage, e.status as expeditionStatus FROM orderItems oi LEFT JOIN products p ON oi.productId = p.id LEFT JOIN orderItemExpeditions e ON e.orderItemId = oi.id WHERE oi.orderId = ${order.id}`
         ) as any;
         const items = (itemRows[0] ?? []) as any[];
         return { order: { ...order, status: deriveCustomerOrderStatus(order.status, items) }, items };
@@ -1927,7 +1978,7 @@ export const appRouter = router({
         const order = orderRows[0] ?? null;
         if (!order) return null;
         const itemRows = await dbInstance.execute(
-          drizzleSql`SELECT oi.*, p.imageUrl as productImage FROM orderItems oi LEFT JOIN products p ON oi.productId = p.id WHERE oi.orderId = ${order.id}`
+          drizzleSql`SELECT oi.*, p.imageUrl as productImage, e.status as expeditionStatus FROM orderItems oi LEFT JOIN products p ON oi.productId = p.id LEFT JOIN orderItemExpeditions e ON e.orderItemId = oi.id WHERE oi.orderId = ${order.id}`
         ) as any;
         const items = (itemRows[0] ?? []) as any[];
         const history = await dbInstance.select().from(orderStatusHistory).where(eq(orderStatusHistory.orderId, order.id));

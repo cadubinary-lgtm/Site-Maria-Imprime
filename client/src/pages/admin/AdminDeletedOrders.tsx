@@ -91,6 +91,21 @@ export default function AdminDeletedOrders() {
     setDateTo("");
   };
 
+  const downloadSnapshotJson = (audit: DeletedAudit) => {
+    if (!audit.snapshotJson) {
+      toast.error("Este registro não possui snapshot JSON disponível.");
+      return;
+    }
+    try {
+      const parsed = JSON.parse(audit.snapshotJson);
+      const content = JSON.stringify(parsed, null, 2);
+      downloadTextFile(content, `snapshot-${String(audit.orderNumber).replace(/[^a-zA-Z0-9-]/g, "-")}-${audit.id}.json`, "application/json;charset=utf-8");
+      toast.success("Snapshot JSON baixado", { description: `Dados brutos do pedido ${audit.orderNumber}.` });
+    } catch (error) {
+      toast.error("Não foi possível ler o snapshot JSON", { description: error instanceof Error ? error.message : "Formato inválido." });
+    }
+  };
+
   const exportCsv = () => {
     if (audits.length === 0) {
       toast.error("Não há registros para exportar com os filtros atuais.");
@@ -298,6 +313,10 @@ export default function AdminDeletedOrders() {
                             <td className="px-4 py-4 text-slate-700">{audit.deletedByAdminName || "Usuário não informado"}</td>
                             <td className="max-w-sm whitespace-normal px-4 py-4 text-slate-600">{audit.deletionReason}</td>
                             <td className="px-4 py-4">
+                              <div className="flex flex-wrap gap-2">
+                              <Button size="sm" variant="outline" disabled={!audit.snapshotJson} title={audit.snapshotJson ? "Baixar snapshot JSON completo" : "Snapshot não disponível"} onClick={() => downloadSnapshotJson(audit)} className="border-slate-200 text-slate-700 hover:bg-slate-50">
+                                <FileDown className="mr-2 h-4 w-4" aria-hidden="true" /> Baixar JSON
+                              </Button>
                               {restored ? (
                                 <div className="space-y-1">
                                   <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100">Restaurado</Badge>
@@ -317,6 +336,7 @@ export default function AdminDeletedOrders() {
                                   {canRestore ? "Restaurar" : "Indisponível"}
                                 </Button>
                               )}
+                              </div>
                             </td>
                           </tr>
                         );
