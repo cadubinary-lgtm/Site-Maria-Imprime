@@ -3,6 +3,7 @@ import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { BarChart2, TrendingUp, DollarSign, ShoppingBag, RefreshCw, Printer, Package, CreditCard } from "lucide-react";
 import AdminLayout from "@/components/AdminLayout";
@@ -32,11 +33,16 @@ export default function FinanceiroRelatorios() {
   const [customStart, setCustomStart] = useState("");
   const [customEnd, setCustomEnd] = useState("");
   const [useCustom, setUseCustom] = useState(false);
+  const [sellerId, setSellerId] = useState("todos");
+  const [clientType, setClientType] = useState("todos");
+  const { data: sellerOptions } = trpc.sellers.admin.list.useQuery();
 
   const { data, isLoading, refetch } = trpc.financeiro.getRelatorio.useQuery({
     tipo,
     startDate: useCustom && customStart ? new Date(customStart).getTime() : undefined,
     endDate: useCustom && customEnd ? new Date(customEnd).getTime() : undefined,
+    sellerId: sellerId === "todos" ? undefined : Number(sellerId),
+    clientType: clientType === "todos" ? undefined : clientType as "site" | "balcao" | "revendedor" | "agencia",
   });
 
   const handlePrint = () => window.print();
@@ -105,6 +111,16 @@ export default function FinanceiroRelatorios() {
               </Button>
             </div>
           )}
+          <div className="flex flex-wrap gap-3 border-t pt-3">
+            <Select value={sellerId} onValueChange={setSellerId}>
+              <SelectTrigger className="w-56" aria-label="Filtrar faturamento por vendedor"><SelectValue placeholder="Todos os vendedores" /></SelectTrigger>
+              <SelectContent><SelectItem value="todos">Todos os vendedores</SelectItem>{(sellerOptions ?? []).map((seller) => <SelectItem key={seller.id} value={String(seller.id)}>{seller.name}</SelectItem>)}</SelectContent>
+            </Select>
+            <Select value={clientType} onValueChange={setClientType}>
+              <SelectTrigger className="w-56" aria-label="Filtrar faturamento por segmento de cliente"><SelectValue placeholder="Todos os segmentos" /></SelectTrigger>
+              <SelectContent><SelectItem value="todos">Todos os segmentos</SelectItem><SelectItem value="site">Cliente Site</SelectItem><SelectItem value="balcao">Cliente Balcão</SelectItem><SelectItem value="revendedor">Revendedor</SelectItem><SelectItem value="agencia">Agência</SelectItem></SelectContent>
+            </Select>
+          </div>
         </CardContent>
       </Card>
 

@@ -34,6 +34,8 @@ import {
   productionStatusHistory,
   products,
   storeSettings,
+  clients,
+  customerAccounts,
 } from "../drizzle/schema";
 import { eq, ne, and, gte, lte, lt, desc, sql, or, like, isNull, isNotNull, inArray } from "drizzle-orm";
 import { sendPaymentReceiptEmail, sendStandaloneReceiptEmail } from "./emailService";
@@ -1607,6 +1609,8 @@ export const financeiroRouter = router({
       tipo: z.enum(["diario", "semanal", "mensal", "anual"]),
       startDate: z.number().optional(),
       endDate: z.number().optional(),
+      sellerId: z.number().optional(),
+      clientType: z.enum(["site", "balcao", "revendedor", "agencia"]).optional(),
     }))
     .query(async ({ input }) => {
       const db = await getDb();
@@ -1636,11 +1640,22 @@ export const financeiroRouter = router({
         end.setHours(23, 59, 59, 999);
       }
 
-      const allOrders = await db.select().from(orders)
+      let allOrders = await db.select().from(orders)
         .where(and(
           gte(orders.createdAt, start),
           lte(orders.createdAt, end)
         ));
+      if (input.sellerId) allOrders = allOrders.filter((order) => order.sellerId === input.sellerId);
+      if (input.clientType) {
+        const accountType = input.clientType === "site" ? "customer" : input.clientType === "revendedor" ? "reseller" : input.clientType === "agencia" ? "agency" : "balcao";
+        const [legacyIds, accountIds] = await Promise.all([
+          db.select({ id: clients.id }).from(clients).where(eq(clients.clientType, input.clientType)),
+          db.select({ id: customerAccounts.id }).from(customerAccounts).where(eq(customerAccounts.accountType, accountType as any)),
+        ]);
+        const allowedLegacy = new Set(legacyIds.map((row) => row.id));
+        const allowedAccounts = new Set(accountIds.map((row) => row.id));
+        allOrders = allOrders.filter((order) => (order.clientId ? allowedLegacy.has(order.clientId) : false) || (order.customerId ? allowedAccounts.has(order.customerId) : false));
+      }
 
       const paidOrders = allOrders.filter(o => o.paymentStatus === "pago" || o.status === "entregue");
       const pendingOrders = allOrders.filter(o => o.paymentStatus === "pendente" && o.status !== "cancelado");

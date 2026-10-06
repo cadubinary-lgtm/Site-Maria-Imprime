@@ -315,7 +315,7 @@ export default function ClientesBalcao() {
   return (
     <AdminLayout>
       <div className="admin-visual-system min-h-screen bg-gray-50 p-6">
-        <div className="max-w-7xl mx-auto">
+        <div className="max-w-[90rem] mx-auto">
           {/* Header */}
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-4">
@@ -404,6 +404,7 @@ export default function ClientesBalcao() {
                         <th className="text-left px-4 py-3 font-medium text-gray-600">Status</th>
                         <th className="text-left px-4 py-3 font-medium text-gray-600">Cadastro</th>
                         <th className="text-left px-4 py-3 font-medium text-gray-600">Tabela de Preços</th>
+                        <th className="text-left px-4 py-3 font-medium text-gray-600">Total Gasto (LTV)</th>
                         <th className="text-left px-4 py-3 font-medium text-gray-600">Retirada</th>
                         <th className="text-left px-4 py-3 font-medium text-gray-600">Ações</th>
                       </tr>
@@ -444,6 +445,7 @@ export default function ClientesBalcao() {
                               <SelectContent><SelectItem value="final">Cliente final</SelectItem><SelectItem value="reseller">Revendedor</SelectItem></SelectContent>
                             </Select>
                           </td>
+                          <td className="px-4 py-3 font-semibold text-gray-900">{new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(client.totalSpent) || 0)}</td>
                           <td className="px-4 py-3">
                             {client.allowStorePickup ? (
                               <Button

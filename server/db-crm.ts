@@ -152,6 +152,7 @@ export async function getOperationalCrmDashboard(options: {
         cpfCnpj: customerAccounts.cpfCnpj,
         status: customerAccounts.status,
         accountType: customerAccounts.accountType,
+        priceTier: customerAccounts.priceTier,
         allowStorePickup: customerAccounts.allowStorePickup,
         createdAt: customerAccounts.createdAt,
       })
@@ -179,11 +180,11 @@ export async function getOperationalCrmDashboard(options: {
     : undefined;
 
   const legacyOrderRows = legacyOrderCondition ? await db
-    .select({ clientId: orders.clientId, totalPrice: orders.totalPrice, createdAt: orders.createdAt })
+    .select({ clientId: orders.clientId, totalPrice: orders.totalPrice, createdAt: orders.createdAt, paymentStatus: orders.paymentStatus, status: orders.status })
     .from(orders)
     .where(legacyOrderCondition) : [];
   const siteOrderRows = siteOrderCondition ? await db
-    .select({ customerId: orders.customerId, totalPrice: orders.totalPrice, createdAt: orders.createdAt })
+    .select({ customerId: orders.customerId, totalPrice: orders.totalPrice, createdAt: orders.createdAt, paymentStatus: orders.paymentStatus, status: orders.status })
     .from(orders)
     .where(siteOrderCondition) : [];
 
@@ -200,7 +201,7 @@ export async function getOperationalCrmDashboard(options: {
 
   const orderRows = [
     ...legacyOrderRows,
-    ...siteOrderRows.flatMap((order) => order.customerId ? [{ clientId: -order.customerId, totalPrice: order.totalPrice, createdAt: order.createdAt }] : []),
+    ...siteOrderRows.flatMap((order) => order.customerId ? [{ clientId: -order.customerId, totalPrice: order.totalPrice, createdAt: order.createdAt, paymentStatus: order.paymentStatus, status: order.status }] : []),
   ];
   const productRows = [
     ...legacyProductRows,

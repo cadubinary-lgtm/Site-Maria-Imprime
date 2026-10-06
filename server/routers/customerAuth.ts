@@ -15,8 +15,9 @@ import {
   customerAccounts,
   customerSessions,
   clients,
+  orders,
 } from "../../drizzle/schema";
-import { eq, and, gt, or } from "drizzle-orm";
+import { eq, and, gt, or, inArray } from "drizzle-orm";
 import {
   sendWelcomeEmail,
   sendPasswordResetEmail,
@@ -614,6 +615,17 @@ export const customerAuthRouter = router({
       }
       if (input.accountType) filtered = filtered.filter((c) => c.accountType === input.accountType);
 
+      const accountIds = filtered.map((customer) => customer.id);
+      const ltvByCustomer = new Map<number, number>();
+      if (accountIds.length) {
+        const orderRows = await db.select({ customerId: orders.customerId, totalPrice: orders.totalPrice, paymentStatus: orders.paymentStatus, status: orders.status })
+          .from(orders).where(inArray(orders.customerId, accountIds));
+        for (const order of orderRows) {
+          if (!order.customerId || (order.paymentStatus !== "pago" && !["entregue", "finalizado", "concluido"].includes(order.status || ""))) continue;
+          ltvByCustomer.set(order.customerId, (ltvByCustomer.get(order.customerId) || 0) + Number(order.totalPrice || 0));
+        }
+      }
+      filtered = filtered.map((customer) => ({ ...customer, totalSpent: ltvByCustomer.get(customer.id) || 0 }));
       const total = filtered.length;
       const paginated = filtered.slice(input.offset, input.offset + input.limit);
 

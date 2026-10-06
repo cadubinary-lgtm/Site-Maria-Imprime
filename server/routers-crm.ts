@@ -14,7 +14,7 @@ import {
   updateClientStats,
 } from "./db-crm";
 import { getDb } from "./db";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, inArray } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { adminOrManusAuthProcedure } from "./routers-admin-auth";
 
@@ -172,7 +172,7 @@ export const crmRouter = router({
       offset: z.number().default(0),
     }))
     .query(async ({ input }) => {
-      const { clients } = await import("../drizzle/schema.js");
+      const { clients, orders } = await import("../drizzle/schema.js");
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
       const conditions: any[] = [eq(clients.isActive, true)];
@@ -193,7 +193,16 @@ export const crmRouter = router({
           c.cpfCnpj?.includes(s)
         );
       }
-      return { clients: rows, total: rows.length };
+      const ltvByClient = new Map<number, number>();
+      if (rows.length) {
+        const orderRows = await db.select({ clientId: orders.clientId, totalPrice: orders.totalPrice, paymentStatus: orders.paymentStatus, status: orders.status })
+          .from(orders).where(inArray(orders.clientId, rows.map((row) => row.id)));
+        for (const order of orderRows) {
+          if (!order.clientId || (order.paymentStatus !== "pago" && !["entregue", "finalizado", "concluido"].includes(order.status || ""))) continue;
+          ltvByClient.set(order.clientId, (ltvByClient.get(order.clientId) || 0) + Number(order.totalPrice || 0));
+        }
+      }
+      return { clients: rows.map((client) => ({ ...client, totalSpent: ltvByClient.get(client.id) || 0 })), total: rows.length };
     }),
 
   adminGetBalcaoClientDetail: adminOrManusAuthProcedure

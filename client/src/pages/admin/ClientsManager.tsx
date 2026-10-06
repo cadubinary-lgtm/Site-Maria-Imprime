@@ -328,7 +328,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
   return (
     <AdminLayout>
     <div className="admin-visual-system min-h-screen bg-gray-50 py-8">
-      <div className="max-w-6xl mx-auto px-4">
+      <div className="max-w-7xl mx-auto px-4">
         <Link href="/admin">
           <Button variant="ghost" className="mb-6">
             <ArrowLeft className="w-4 h-4 mr-2" />
@@ -608,6 +608,8 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
                       <th scope="col" className="text-left py-2 px-4 font-semibold">E-mail</th>
                       <th scope="col" className="text-left py-2 px-4 font-semibold">Status</th>
                       <th scope="col" className="text-left py-2 px-4 font-semibold">Cadastro</th>
+                      <th scope="col" className="text-left py-2 px-4 font-semibold">Tabela de Preços</th>
+                      <th scope="col" className="text-left py-2 px-4 font-semibold">Total Gasto (LTV)</th>
                       <th scope="col" className="text-left py-2 px-4 font-semibold">Retirada</th>
                       <th scope="col" className="text-left py-2 px-4 font-semibold">Ações</th>
                     </tr>
@@ -635,6 +637,8 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
                         <td className="py-3 px-4 text-sm text-gray-600">
                           {client.createdAt ? formatDate(client.createdAt) : "—"}
                         </td>
+                        <td className="py-3 px-4 text-sm text-gray-700">{client.priceTier === "reseller" ? "Revendedor" : "Cliente final"}</td>
+                        <td className="py-3 px-4 text-sm font-semibold text-gray-900">{formatCurrency(client.totalSpent)}</td>
                         <td className="py-3 px-4 text-sm text-gray-600">
                           {client.allowStorePickup ? "Liberado" : "Não informado"}
                         </td>

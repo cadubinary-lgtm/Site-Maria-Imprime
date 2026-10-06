@@ -10,6 +10,8 @@ type CrmOrderRow = {
   clientId: number;
   totalPrice: string | number;
   createdAt: Date;
+  paymentStatus?: string | null;
+  status?: string | null;
 };
 
 type CrmProductRow = {
@@ -27,6 +29,7 @@ export type SiteCustomerAccountRow = {
   cpfCnpj: string | null;
   status: string;
   accountType: "customer" | "balcao" | "reseller" | "agency";
+  priceTier: "final" | "reseller";
   allowStorePickup: boolean;
   createdAt: number;
 };
@@ -43,6 +46,7 @@ export function toSiteDashboardClients(accounts: SiteCustomerAccountRow[]): CrmC
     cpfCnpj: account.cpfCnpj,
     accountStatus: account.status,
     clientType: account.accountType === "balcao" ? "balcao" : account.accountType === "reseller" ? "revendedor" : account.accountType === "agency" ? "agencia" : "site",
+    priceTier: account.priceTier,
     isActive: account.status === "active",
     allowStorePickup: account.allowStorePickup,
     createdAt: new Date(account.createdAt),
@@ -78,12 +82,13 @@ export function aggregateCrmDashboardClients(
   const summaries = new Map<number, {
     totalOrders: number;
     totalVolume: number;
+    totalSpent: number;
     lastPurchase: Date | null;
     products: Map<string, number>;
   }>();
 
   for (const client of clientRows) {
-    summaries.set(client.id, { totalOrders: 0, totalVolume: 0, lastPurchase: null, products: new Map() });
+    summaries.set(client.id, { totalOrders: 0, totalVolume: 0, totalSpent: 0, lastPurchase: null, products: new Map() });
   }
 
   for (const order of orderRows) {
@@ -91,6 +96,9 @@ export function aggregateCrmDashboardClients(
     if (!summary) continue;
     summary.totalOrders += 1;
     summary.totalVolume += Number(order.totalPrice) || 0;
+    if (order.paymentStatus === "pago" || ["entregue", "finalizado", "concluido"].includes(order.status || "")) {
+      summary.totalSpent += Number(order.totalPrice) || 0;
+    }
     if (!summary.lastPurchase || order.createdAt.getTime() > summary.lastPurchase.getTime()) {
       summary.lastPurchase = order.createdAt;
     }
@@ -114,6 +122,7 @@ export function aggregateCrmDashboardClients(
       ...client,
       totalOrders: summary.totalOrders,
       totalVolume: summary.totalVolume,
+      totalSpent: summary.totalSpent,
       averageTicket: summary.totalOrders > 0 ? summary.totalVolume / summary.totalOrders : 0,
       lastPurchase: summary.lastPurchase,
       daysWithoutPurchase: operationalStatus.daysWithoutPurchase,
