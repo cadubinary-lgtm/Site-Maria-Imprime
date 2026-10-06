@@ -208,7 +208,7 @@ export default function AdminDeletedOrders() {
   return (
     <AdminLayout>
       <div className="min-h-screen bg-slate-50 p-4 sm:p-6">
-        <div className="mx-auto max-w-7xl space-y-6">
+        <div className="w-full max-w-none space-y-6">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
             <div>
               <div className="flex items-center gap-2 text-pink-600">
@@ -233,7 +233,7 @@ export default function AdminDeletedOrders() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 p-4">
-              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
                 <div className="space-y-1.5">
                   <label htmlFor="deleted-order-number" className="text-xs font-semibold text-slate-600">Buscar por ID do Pedido</label>
                   <div className="relative">
@@ -303,8 +303,8 @@ export default function AdminDeletedOrders() {
                   <p className="mt-1 text-sm text-slate-400">Ajuste os filtros ou aguarde novas exclusões.</p>
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[1120px] text-sm">
+                <div className="w-full overflow-visible">
+                  <table className="w-full table-auto text-sm">
                     <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                       <tr>
                         <th className="px-4 py-3 font-semibold">Data e hora</th>
@@ -324,9 +324,9 @@ export default function AdminDeletedOrders() {
                           <tr key={audit.id} className="align-top hover:bg-slate-50">
                             <td className="whitespace-nowrap px-4 py-4 text-xs text-slate-600">{displayDate(audit.deletedAt)}</td>
                             <td className="px-4 py-4 font-mono text-xs font-semibold text-pink-700">{audit.orderNumber}</td>
-                            <td className="px-4 py-4 font-medium text-slate-800">{audit.clientName || "Cliente não informado"}</td>
-                            <td className="px-4 py-4 text-slate-700">{audit.deletedByAdminName || "Usuário não informado"}</td>
-                            <td className="max-w-sm whitespace-normal px-4 py-4 text-slate-600">{audit.deletionReason}</td>
+                            <td className="whitespace-nowrap px-4 py-4 font-medium text-slate-800">{audit.clientName || "Cliente não informado"}</td>
+                            <td className="whitespace-nowrap px-4 py-4 text-slate-700">{audit.deletedByAdminName || "Usuário não informado"}</td>
+                            <td className="w-[35%] whitespace-normal px-4 py-4 text-slate-600">{audit.deletionReason}</td>
                             <td className="px-4 py-4">
                               <div className="flex flex-wrap gap-2">
                               {permanentlyDeleted ? (

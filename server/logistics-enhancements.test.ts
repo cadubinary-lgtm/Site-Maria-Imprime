@@ -40,4 +40,14 @@ describe("melhorias de expedição, acompanhamento e auditoria", () => {
     expect(page).toContain("application/json;charset=utf-8");
     expect(page).toContain("Baixar JSON");
   });
+
+  it("mantém filtros e histórico em containers amplos e sem rolagem interna", () => {
+    const page = read("client/src/pages/admin/AdminDeletedOrders.tsx");
+    expect(page).toContain('className="w-full max-w-none space-y-6"');
+    expect(page).toContain('className="w-full overflow-visible"');
+    expect(page).toContain('className="w-full table-auto text-sm"');
+    expect(page).toContain('className="w-[35%] whitespace-normal');
+    expect(page).not.toContain("max-w-7xl");
+    expect(page).not.toContain("overflow-x-auto");
+  });
 });
