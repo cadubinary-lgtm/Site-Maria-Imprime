@@ -709,9 +709,9 @@ export default function AdminCustomers() {
                             )}
                           </td>
                           <td className="px-4 py-3">
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex min-w-0 max-w-[16rem] items-center gap-1.5">
                               <Mail className="w-3.5 h-3.5 text-gray-400" />
-                              <span className="text-gray-700">{customer.email}</span>
+                              <span title={customer.email || undefined} className="min-w-0 max-w-[14rem] overflow-hidden text-ellipsis whitespace-nowrap text-gray-700">{customer.email}</span>
                               {customer.emailVerified ? (
                                 <CheckCircle className="w-3.5 h-3.5 text-green-500"  />
                               ) : (

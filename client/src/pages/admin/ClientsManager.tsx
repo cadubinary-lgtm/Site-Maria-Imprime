@@ -678,8 +678,10 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
                         <td className="py-3 px-4 text-sm text-gray-700">
                           <WhatsAppContact value={client.phone || client.whatsapp} />
                         </td>
-                        <td className="py-3 px-4 text-sm text-gray-700">
-                          {client.email || "Não informado"}
+                        <td className="max-w-[16rem] py-3 px-4 text-sm text-gray-700">
+                          <span title={client.email || undefined} className="block max-w-[14rem] overflow-hidden text-ellipsis whitespace-nowrap">
+                            {client.email || "Não informado"}
+                          </span>
                         </td>
                         <td className="py-3 px-4">
                           <Badge variant="outline" className={client.accountStatus === "blocked" ? "border-red-200 bg-red-50 text-red-700" : client.accountStatus === "inactive" ? "border-gray-200 bg-gray-100 text-gray-700" : "border-emerald-200 bg-emerald-50 text-emerald-700"}>{client.accountStatus === "blocked" ? "Bloqueado" : client.accountStatus === "inactive" ? "Inativo" : "Ativo"}</Badge>
