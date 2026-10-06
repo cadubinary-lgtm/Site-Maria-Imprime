@@ -21,6 +21,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Separator } from "@/components/ui/separator";
 import { ADMIN_VISUAL_SYSTEM } from "@/lib/admin-visual-system";
 import { WhatsAppContact } from "@/components/WhatsAppContact";
+import { CustomerEditDialog } from "./AdminCustomers";
 
 const TYPE_LABELS: Record<string, { label: string; color: string }> = {
   balcao:      { label: "Cliente Balcão", color: "bg-blue-100 text-blue-800" },
@@ -171,6 +172,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
   const [quickStatusFilter, setQuickStatusFilter] = useState<"todos" | "ativos" | "nao_verificados" | "bloqueados">("todos");
   const [pendingDeleteClient, setPendingDeleteClient] = useState<any | null>(null);
   const [selectedClient, setSelectedClient] = useState<any | null>(null);
+  const [editingStoreCustomer, setEditingStoreCustomer] = useState<any | null>(null);
   const [expandedActionClientIds, setExpandedActionClientIds] = useState<Set<string>>(() => new Set());
   const [formData, setFormData] = useState({
     name: "",
@@ -280,6 +282,24 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
     setEditingId(client.id);
     setShowForm(true);
   };
+  const handleEditFromAllClients = (client: any) => {
+    if (client.source !== "site") {
+      handleEdit(client);
+      return;
+    }
+    const nameParts = String(client.name || "Cliente").trim().split(/\s+/);
+    setEditingStoreCustomer({
+      id: client.externalId,
+      firstName: nameParts.shift() || "Cliente",
+      lastName: nameParts.join(" ") || "",
+      email: client.email || "",
+      phone: client.phone || "",
+      cpfCnpj: client.cpfCnpj || "",
+      priceTier: client.priceTier,
+      accountType: client.accountType || "customer",
+      allowStorePickup: client.allowStorePickup,
+    });
+  };
 
   const handleDelete = (client: any) => {
     if (client.source === "site") {
@@ -356,7 +376,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
   return (
     <AdminLayout>
     <div className="admin-visual-system min-h-screen bg-gray-50 py-8">
-      <div className="max-w-[90rem] mx-auto px-4">
+      <div className="w-full max-w-none mx-auto px-4">
         <Link href="/admin">
           <Button variant="ghost" className="mb-6">
             <ArrowLeft className="w-4 h-4 mr-2" />
@@ -442,7 +462,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
               {isLoadingTopCustomers ? (
                 <div className="py-8 text-center text-sm text-gray-500">Carregando ranking comercial...</div>
               ) : topCustomersData?.customers?.length ? (
-                <div className="overflow-x-auto">
+                <div className="overflow-visible">
                   <table className="customer-list-standard w-full text-sm">
                     <thead>
                       <tr className="border-y bg-gray-50">
@@ -649,7 +669,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
                 <p className="text-gray-500">Carregando clientes...</p>
               </div>
             ) : filtered.length > 0 ? (
-              <div className="w-full overflow-x-auto">
+              <div className="w-full overflow-visible">
                 <table className="customer-list-standard min-w-max w-full text-[11px]">
                   <thead>
                     <tr className="border-b">
@@ -697,7 +717,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
                           </Button>
                         </td>
                         <td className="py-3 px-4">
-                          <div data-customer-actions>
+                          <div data-customer-actions className="relative">
                             <Button
                               size="sm"
                               variant="ghost"
@@ -717,21 +737,15 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
                             >
                               <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${isActionExpanded ? "rotate-180" : ""}`} />
                             </Button>
-                            {isActionExpanded && <>
-                            {client.source === "site" ? (
-                              <Link href="/admin/clientes-loja" className="inline-flex h-8 items-center gap-2 text-xs font-medium text-gray-600 transition-colors hover:text-pink-600">
-                                <Edit2 className="w-4 h-4" /> Editar
-                              </Link>
-                            ) : (
+                            {isActionExpanded && <div className="absolute right-0 top-full z-30 mt-1 flex min-w-44 flex-col items-stretch gap-1 rounded-lg border border-gray-200 bg-white p-1.5 shadow-lg">
                             <Button
                               size="sm"
                               variant="ghost"
                               className={ADMIN_VISUAL_SYSTEM.iconAction}
-                              onClick={() => handleEdit(client)}
+                              onClick={() => handleEditFromAllClients(client)}
                             >
                               <Edit2 className="w-4 h-4" /> Editar
                             </Button>
-                            )}
                             {(client.source === "site" ? client.externalId : client.email) && (
                               <Button
                                 size="sm"
@@ -763,7 +777,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
                             >
                               <Trash2 className="w-4 h-4" /> Excluir
                             </Button>
-                            </>}
+                            </div>}
                           </div>
                         </td>
                       </tr>
@@ -780,6 +794,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
         </Card>
 
         <CustomerDetailsDialog selectedClient={selectedClient} open={selectedClient !== null} onClose={() => setSelectedClient(null)} onRefetch={refetch} />
+        <CustomerEditDialog customer={editingStoreCustomer} open={editingStoreCustomer !== null} onClose={() => setEditingStoreCustomer(null)} onSaved={refetch} />
 
         <AlertDialog open={pendingDeleteClient !== null} onOpenChange={(open) => !open && setPendingDeleteClient(null)}>
           <AlertDialogContent>

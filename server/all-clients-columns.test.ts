@@ -2,16 +2,15 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 
 describe("lista Todos os Clientes", () => {
-  it("reproduz as sete colunas enxutas da referência e preserva a tag de tipo", () => {
+  it("mantém as colunas comerciais completas e preserva a tag de tipo", () => {
     const page = readFileSync("client/src/pages/admin/ClientsManager.tsx", "utf8");
     const generalCustomerTable = page.slice(page.indexOf("{/* Lista de clientes */}"), page.indexOf("<CustomerDetailsDialog"));
-    ["Cliente", "Contato", "E-mail", "Status", "Cadastro", "Retirada", "Ações"].forEach((column) => {
+    ["Cliente", "Contato", "E-mail", "Status", "Cadastro", "Tabela de Preços", "Total Gasto (LTV)", "Retirada", "Ações"].forEach((column) => {
       expect(generalCustomerTable).toContain(`>${column}</th>`);
     });
     ["Compras", "Produtos", "Última compra", "Situação"].forEach((column) => {
       expect(generalCustomerTable).not.toContain(`>${column}</th>`);
     });
-    expect(generalCustomerTable).not.toContain(">Tabela de Preços</th>");
     expect(page).toContain("TYPE_LABELS[client.clientType]");
   });
 
@@ -47,7 +46,7 @@ describe("lista Todos os Clientes", () => {
     expect(page).toContain("toggleActionExpansion");
     expect(page).toContain("ChevronDown");
     expect(page).toContain("text-gray-400 hover:bg-transparent hover:text-pink-600");
-    expect(page).toContain("{isActionExpanded && <>");
+    expect(page).toContain("isActionExpanded && <div className=\"absolute right-0 top-full");
   });
 
   it("inclui no Dashboard de Clientes o ranking dos 30 maiores compradores recentes", () => {
@@ -71,7 +70,8 @@ describe("lista Todos os Clientes", () => {
     });
 
     const styles = readFileSync("client/src/index.css", "utf8");
-    expect(styles).toContain("overflow-wrap: anywhere");
+    expect(styles).toContain("overflow-wrap: normal");
+    expect(styles).toContain("white-space: nowrap");
     expect(styles).toContain("data-customer-actions");
   });
 });

@@ -14,7 +14,7 @@ import {
   updateClientStats,
 } from "./db-crm";
 import { getDb } from "./db";
-import { eq, desc, and, inArray } from "drizzle-orm";
+import { eq, desc, asc, and, inArray } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { adminOrManusAuthProcedure } from "./routers-admin-auth";
 
@@ -181,7 +181,7 @@ export const crmRouter = router({
         .select()
         .from(clients)
         .where(conditions.length > 1 ? and(...conditions) : conditions[0])
-        .orderBy(desc(clients.createdAt))
+        .orderBy(asc(clients.name), asc(clients.id))
         .limit(input.limit)
         .offset(input.offset);
       if (input.search) {

@@ -1,6 +1,6 @@
 import { getDb } from "./db";
 import { clients, customerAccounts, orders, orderItems } from "../drizzle/schema";
-import { eq, desc, sql, and, like, or, inArray, ne, gte, isNotNull } from "drizzle-orm";
+import { eq, desc, asc, sql, and, like, or, inArray, ne, gte, isNotNull } from "drizzle-orm";
 import { aggregateCrmDashboardClients, summarizeCrmDashboard, toSiteDashboardClients } from "./crm-dashboard";
 import { getTwoMonthsAgo, rankTopCustomersLastTwoMonths } from "./crm-top-customers";
 
@@ -99,7 +99,7 @@ export async function listClients(options: {
     .select()
     .from(clients)
     .where(conditions.length > 1 ? and(...conditions) : conditions.length === 1 ? conditions[0] : undefined)
-    .orderBy(desc(clients.createdAt))
+    .orderBy(asc(clients.name), asc(clients.id))
     .limit(limit)
     .offset(offset);
 
@@ -128,7 +128,7 @@ export async function getOperationalCrmDashboard(options: {
     .select()
     .from(clients)
     .where(conditions.length > 1 ? and(...conditions) : conditions.length === 1 ? conditions[0] : undefined)
-    .orderBy(desc(clients.createdAt))
+    .orderBy(asc(clients.name), asc(clients.id))
     .limit(limit)
     .offset(offset);
 
@@ -159,13 +159,14 @@ export async function getOperationalCrmDashboard(options: {
       })
       .from(customerAccounts)
       .where(requestedAccountType ? eq(customerAccounts.accountType, requestedAccountType) : undefined)
-      .orderBy(desc(customerAccounts.createdAt))
+      .orderBy(asc(customerAccounts.firstName), asc(customerAccounts.lastName), asc(customerAccounts.id))
     : [];
 
   const clientRows = [
     ...legacyClientRows.map((client) => ({ ...client, source: "crm", accountStatus: client.isActive ? "active" : "inactive", allowStorePickup: false })),
     ...toSiteDashboardClients(siteAccountRows),
   ];
+  clientRows.sort((left, right) => left.name.localeCompare(right.name, "pt-BR", { sensitivity: "base" }));
 
   if (clientRows.length === 0) {
     return { clients: [], metrics: summarizeCrmDashboard([]) };
@@ -209,12 +210,9 @@ export async function getOperationalCrmDashboard(options: {
     ...siteProductRows.flatMap((item) => item.customerId ? [{ clientId: -item.customerId, productName: item.productName, quantity: item.quantity }] : []),
   ];
 
-  const operationalPriority: Record<string, number> = { atencao: 0, reativar: 1, sem_compras: 2, ativo: 3 };
-  const dashboardClients = aggregateCrmDashboardClients(clientRows, orderRows, productRows).sort((left, right) => {
-    const priorityDifference = operationalPriority[left.operationalStatus] - operationalPriority[right.operationalStatus];
-    if (priorityDifference !== 0) return priorityDifference;
-    return (left.daysWithoutPurchase ?? -1) - (right.daysWithoutPurchase ?? -1);
-  });
+  const dashboardClients = aggregateCrmDashboardClients(clientRows, orderRows, productRows).sort((left, right) =>
+    left.name.localeCompare(right.name, "pt-BR", { sensitivity: "base" }),
+  );
   return { clients: dashboardClients, metrics: summarizeCrmDashboard(dashboardClients) };
 }
 

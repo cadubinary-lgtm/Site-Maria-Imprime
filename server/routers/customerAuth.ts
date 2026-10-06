@@ -17,7 +17,7 @@ import {
   clients,
   orders,
 } from "../../drizzle/schema";
-import { eq, and, gt, or, inArray } from "drizzle-orm";
+import { eq, and, gt, or, inArray, asc } from "drizzle-orm";
 import {
   sendWelcomeEmail,
   sendPasswordResetEmail,
@@ -595,7 +595,8 @@ export const customerAuthRouter = router({
           createdAt: customerAccounts.createdAt,
           allowStorePickup: customerAccounts.allowStorePickup,
         })
-        .from(customerAccounts);
+        .from(customerAccounts)
+        .orderBy(asc(customerAccounts.firstName), asc(customerAccounts.lastName), asc(customerAccounts.id));
 
       const rows = await query;
 

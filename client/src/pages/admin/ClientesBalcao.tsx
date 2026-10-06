@@ -322,7 +322,7 @@ export default function ClientesBalcao() {
   return (
     <AdminLayout>
       <div className="admin-visual-system min-h-screen bg-gray-50 p-6">
-        <div className="max-w-[90rem] mx-auto">
+        <div className="w-full max-w-none mx-auto">
           {/* Header */}
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-4">
@@ -405,7 +405,7 @@ export default function ClientesBalcao() {
                   <p className="text-gray-500">Nenhum cliente encontrado</p>
                 </div>
               ) : (
-                <div className="overflow-x-auto">
+                <div className="overflow-visible">
                   <table className="customer-list-standard min-w-max w-full text-sm">
                     <thead>
                       <tr className="border-b bg-gray-50">
