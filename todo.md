@@ -4,4 +4,4 @@
 - [x] Manter o item ainda pendente na fila Analisando
 - [x] Alinhar os badges e filtros com os itens aprovados e em produção
 - [x] Validar TypeScript, 18 regressões focadas, dados reais do PD-1790954939073-845, build e diff
-- [ ] Criar checkpoint WebDev
+- [x] Criar checkpoint WebDev (7ee9d9c7)
