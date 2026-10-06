@@ -12,4 +12,4 @@
 - [x] Implementar queries e interface do dashboard de faturamento
 - [x] Criar regressões focadas
 - [x] Validar TypeScript, testes, build e diff
-- [ ] Criar checkpoint publicável
+- [x] Criar checkpoint publicável (f9d536c5)
