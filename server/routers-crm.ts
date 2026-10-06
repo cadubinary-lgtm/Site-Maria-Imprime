@@ -175,12 +175,13 @@ export const crmRouter = router({
       const { clients, orders } = await import("../drizzle/schema.js");
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
-      const conditions: any[] = [eq(clients.isActive, true)];
-      if (input.clientType) conditions.push(eq(clients.clientType, input.clientType as any));
+      // Esta procedure alimenta exclusivamente a página Clientes Balcão.
+      // O perfil não pode ser ampliado pelo cliente da aplicação.
+      const conditions: any[] = [eq(clients.isActive, true), eq(clients.clientType, "balcao")];
       let rows = await db
         .select()
         .from(clients)
-        .where(conditions.length > 1 ? and(...conditions) : conditions[0])
+        .where(and(...conditions))
         .orderBy(asc(clients.name), asc(clients.id))
         .limit(input.limit)
         .offset(input.offset);

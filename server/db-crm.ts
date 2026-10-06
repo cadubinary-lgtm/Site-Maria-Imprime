@@ -162,8 +162,28 @@ export async function getOperationalCrmDashboard(options: {
       .orderBy(asc(customerAccounts.firstName), asc(customerAccounts.lastName), asc(customerAccounts.id))
     : [];
 
+  const otherProfileAccountRows = requestedAccountType
+    ? await db
+      .select({ email: customerAccounts.email, accountType: customerAccounts.accountType })
+      .from(customerAccounts)
+      .where(ne(customerAccounts.accountType, requestedAccountType))
+    : [];
+
+  // Quando uma subpágina solicita um perfil específico, não permita que um
+  // cadastro legacy com o mesmo e-mail de outra categoria atravesse a fronteira
+  // da lista. Isso evita que, por exemplo, uma Agência apareça em Clientes Site
+  // por existir também um registro antigo na tabela clients.
+  const accountEmailsOfOtherProfiles = new Set(
+    otherProfileAccountRows
+      .filter((account) => requestedAccountType && account.accountType !== requestedAccountType)
+      .map((account) => account.email.trim().toLowerCase()),
+  );
+  const filteredLegacyClientRows = clientType
+    ? legacyClientRows.filter((client) => !client.email || !accountEmailsOfOtherProfiles.has(client.email.trim().toLowerCase()))
+    : legacyClientRows;
+
   const clientRows = [
-    ...legacyClientRows.map((client) => ({ ...client, source: "crm", accountStatus: client.isActive ? "active" : "inactive", allowStorePickup: false })),
+    ...filteredLegacyClientRows.map((client) => ({ ...client, source: "crm", accountStatus: client.isActive ? "active" : "inactive", allowStorePickup: false })),
     ...toSiteDashboardClients(siteAccountRows),
   ];
   clientRows.sort((left, right) => left.name.localeCompare(right.name, "pt-BR", { sensitivity: "base" }));
@@ -172,7 +192,7 @@ export async function getOperationalCrmDashboard(options: {
     return { clients: [], metrics: summarizeCrmDashboard([]) };
   }
 
-  const legacyClientIds = legacyClientRows.map((client) => client.id);
+  const legacyClientIds = filteredLegacyClientRows.map((client) => client.id);
   const siteCustomerIds = siteAccountRows.map((account) => account.id);
   const legacyOrderCondition = legacyClientIds.length > 0
     ? and(inArray(orders.clientId, legacyClientIds), ne(orders.status, "cancelado"))

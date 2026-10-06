@@ -596,6 +596,7 @@ export const customerAuthRouter = router({
           allowStorePickup: customerAccounts.allowStorePickup,
         })
         .from(customerAccounts)
+        .where(input.accountType ? eq(customerAccounts.accountType, input.accountType) : undefined)
         .orderBy(asc(customerAccounts.firstName), asc(customerAccounts.lastName), asc(customerAccounts.id));
 
       const rows = await query;
