@@ -673,7 +673,7 @@ export default function AdminCustomers() {
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="customer-list-standard w-full text-sm">
+                  <table className="customer-list-standard min-w-max w-full text-sm">
                     <thead>
                       <tr className="border-b bg-gray-50">
                         <th className="text-left px-4 py-3 font-medium text-gray-600">Cliente</th>
@@ -690,7 +690,7 @@ export default function AdminCustomers() {
                     <tbody className="divide-y">
                       {visibleCustomers.map((customer) => (
                         <tr key={customer.id} className="hover:bg-gray-50 transition">
-                          <td className="px-4 py-3">
+                          <td className="whitespace-nowrap px-4 py-3">
                             <div className="font-medium text-gray-900">
                               {customer.firstName} {customer.lastName}
                             </div>
@@ -699,19 +699,19 @@ export default function AdminCustomers() {
                             )}
                             <span className="mt-1 inline-block rounded bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-800">{customer.accountType === "reseller" ? "Revendedor" : customer.accountType === "agency" ? "Agência" : customer.accountType === "balcao" ? "Cliente Balcão" : "Cliente Site"}</span>
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="whitespace-nowrap px-4 py-3">
                             {customer.phone ? (
-                              <div className="flex items-center gap-1 text-gray-600">
+                              <div className="flex items-center gap-2 whitespace-nowrap text-gray-600">
                                 <WhatsAppContact value={customer.phone} />
                               </div>
                             ) : (
                               <span className="text-gray-400 italic text-xs">Não informado</span>
                             )}
                           </td>
-                          <td className="px-4 py-3">
-                            <div className="flex min-w-0 max-w-[16rem] items-center gap-1.5">
+                          <td className="whitespace-nowrap px-4 py-3">
+                            <div className="flex items-center gap-2 whitespace-nowrap">
                               <Mail className="w-3.5 h-3.5 text-gray-400" />
-                              <span title={customer.email || undefined} className="min-w-0 max-w-[14rem] overflow-hidden text-ellipsis whitespace-nowrap text-gray-700">{customer.email}</span>
+                              <span title={customer.email || undefined} className="whitespace-nowrap text-gray-700">{customer.email}</span>
                               {customer.emailVerified ? (
                                 <CheckCircle className="w-3.5 h-3.5 text-green-500"  />
                               ) : (

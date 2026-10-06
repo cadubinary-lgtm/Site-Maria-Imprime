@@ -649,8 +649,8 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
                 <p className="text-gray-500">Carregando clientes...</p>
               </div>
             ) : filtered.length > 0 ? (
-              <div className="w-full overflow-hidden">
-                <table className="customer-list-standard w-full text-[11px]">
+              <div className="w-full overflow-x-auto">
+                <table className="customer-list-standard min-w-max w-full text-[11px]">
                   <thead>
                     <tr className="border-b">
                       <th scope="col" className="text-left py-2 px-4 font-semibold">Cliente</th>
@@ -670,16 +670,16 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
                       const isActionExpanded = expandedActionClientIds.has(customerActionKey);
                       return (
                       <tr key={customerActionKey} className="border-b hover:bg-gray-50">
-                        <td className="py-3 px-4">
+                        <td className="whitespace-nowrap py-3 px-4">
                           <p className="font-medium text-gray-900">{client.name}</p>
                           {client.cpfCnpj && <p className="text-xs text-gray-500">{client.cpfCnpj}</p>}
                           <span className={`mt-1 inline-block px-2 py-0.5 text-[11px] font-semibold rounded ${TYPE_LABELS[client.clientType]?.color ?? "bg-gray-100 text-gray-700"}`}>{TYPE_LABELS[client.clientType]?.label ?? client.clientType}</span>
                         </td>
-                        <td className="py-3 px-4 text-sm text-gray-700">
+                        <td className="whitespace-nowrap py-3 px-4 text-sm text-gray-700">
                           <WhatsAppContact value={client.phone || client.whatsapp} />
                         </td>
-                        <td className="max-w-[16rem] py-3 px-4 text-sm text-gray-700">
-                          <span title={client.email || undefined} className="block max-w-[14rem] overflow-hidden text-ellipsis whitespace-nowrap">
+                        <td className="whitespace-nowrap py-3 px-4 text-sm text-gray-700">
+                          <span title={client.email || undefined} className="whitespace-nowrap">
                             {client.email || "Não informado"}
                           </span>
                         </td>

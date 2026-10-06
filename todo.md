@@ -13,3 +13,8 @@
 - [x] Criar regressões focadas
 - [x] Validar TypeScript, testes, build e diff
 - [x] Criar checkpoint publicável (f9d536c5)
+
+## CRM — tabelas fluidas sem truncamento
+- [ ] Remover ellipsis e max-width de Cliente, Contato e E-mail
+- [ ] Aplicar nowrap e rolagem horizontal na tabela
+- [ ] Validar TypeScript, testes, build e checkpoint

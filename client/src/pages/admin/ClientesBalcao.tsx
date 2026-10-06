@@ -406,7 +406,7 @@ export default function ClientesBalcao() {
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="customer-list-standard w-full text-sm">
+                  <table className="customer-list-standard min-w-max w-full text-sm">
                     <thead>
                       <tr className="border-b bg-gray-50">
                         <th className="text-left px-4 py-3 font-medium text-gray-600">Cliente</th>
@@ -423,23 +423,23 @@ export default function ClientesBalcao() {
                     <tbody className="divide-y">
                       {visibleClients.map((client: any) => (
                         <tr key={client.id} className="hover:bg-gray-50 transition">
-                          <td className="px-4 py-3">
-                            <div className="font-medium text-gray-900">{client.name}</div>
+                          <td className="whitespace-nowrap px-4 py-3">
+                            <div className="whitespace-nowrap font-medium text-gray-900">{client.name}</div>
                             {client.cpfCnpj && <div className="text-xs text-gray-500">{client.cpfCnpj}</div>}
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="whitespace-nowrap px-4 py-3">
                             {client.phone || client.whatsapp ? (
-                              <div className="flex items-center gap-1 text-gray-600">
+                              <div className="flex items-center gap-2 whitespace-nowrap text-gray-600">
                                 <WhatsAppContact value={client.phone || client.whatsapp} />
                               </div>
                             ) : (
                               <span className="text-gray-400 italic text-xs">Não informado</span>
                             )}
                           </td>
-                          <td className="px-4 py-3">
-                            <div className="flex min-w-0 max-w-[16rem] items-center gap-1.5">
+                          <td className="whitespace-nowrap px-4 py-3">
+                            <div className="flex items-center gap-2 whitespace-nowrap">
                               <Mail className="w-3.5 h-3.5 text-gray-400" />
-                              <span title={client.email || undefined} className="min-w-0 max-w-[14rem] overflow-hidden text-ellipsis whitespace-nowrap text-gray-700">{client.email || "—"}</span>
+                              <span title={client.email || undefined} className="whitespace-nowrap text-gray-700">{client.email || "—"}</span>
                             </div>
                           </td>
                           <td className="px-4 py-3">
