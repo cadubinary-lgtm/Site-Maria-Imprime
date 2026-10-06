@@ -76,11 +76,12 @@ export default function AdminOrders() {
   const [deletionReason, setDeletionReason] = useState("");
   const [orderToRestore, setOrderToRestore] = useState<any | null>(null);
   const [orderToPermanentlyDelete, setOrderToPermanentlyDelete] = useState<any | null>(null);
+  const [permanentDeletePin, setPermanentDeletePin] = useState("");
   const [now, setNow] = useState(() => Date.now());
   const utils = trpc.useUtils();
   const { adminUser } = useAdminAuth();
   const canManageTrash = Boolean(adminUser);
-  const canPermanentlyDelete = adminUser?.role === "superadmin";
+  const canPermanentlyDelete = Boolean(adminUser);
 
   const deleteOrderMutation = trpc.ordersTrash.deleteOrder.useMutation({
     onSuccess: async () => {
@@ -106,6 +107,7 @@ export default function AdminOrders() {
     onSuccess: async () => {
       toast.success("Pedido removido permanentemente da lixeira.");
       setOrderToPermanentlyDelete(null);
+      setPermanentDeletePin("");
       await utils.checkout.getAllOrders.invalidate();
       await utils.ordersTrash.list.invalidate();
     },
@@ -364,8 +366,8 @@ export default function AdminOrders() {
           <DialogContent><DialogHeader><DialogTitle>Restaurar este pedido?</DialogTitle></DialogHeader><p className="text-sm text-gray-600">O pedido {orderToRestore?.orderNumber} voltará imediatamente para a lista ativa de Todos os Pedidos.</p><DialogFooter><Button variant="outline" onClick={() => setOrderToRestore(null)}>Cancelar</Button><Button className="bg-green-600 hover:bg-green-700 text-white" disabled={restoreOrderMutation.isPending} onClick={() => { if (orderToRestore?.orderId) restoreOrderMutation.mutate({ orderId: orderToRestore.orderId }); }}>{restoreOrderMutation.isPending ? "Restaurando..." : "Confirmar restauração"}</Button></DialogFooter></DialogContent>
         </Dialog>
 
-        <Dialog open={Boolean(orderToPermanentlyDelete)} onOpenChange={(open) => !open && setOrderToPermanentlyDelete(null)}>
-          <DialogContent><DialogHeader><DialogTitle className="text-red-600">Excluir pedido permanentemente?</DialogTitle></DialogHeader><p className="text-sm text-gray-600">O pedido {orderToPermanentlyDelete?.orderNumber} e seus registros vinculados serão removidos definitivamente. Esta ação não poderá ser desfeita.</p><DialogFooter><Button variant="outline" onClick={() => setOrderToPermanentlyDelete(null)}>Cancelar</Button><Button variant="destructive" disabled={permanentlyDeleteOrderMutation.isPending} onClick={() => { if (orderToPermanentlyDelete?.orderId) permanentlyDeleteOrderMutation.mutate({ orderId: orderToPermanentlyDelete.orderId }); }}>{permanentlyDeleteOrderMutation.isPending ? "Excluindo..." : "Excluir permanentemente"}</Button></DialogFooter></DialogContent>
+        <Dialog open={Boolean(orderToPermanentlyDelete)} onOpenChange={(open) => { if (!open && !permanentlyDeleteOrderMutation.isPending) { setOrderToPermanentlyDelete(null); setPermanentDeletePin(""); } }}>
+          <DialogContent className="border-red-200"><DialogHeader><DialogTitle className="text-red-600">Excluir pedido permanentemente?</DialogTitle></DialogHeader><p className="text-sm text-gray-600">O pedido {orderToPermanentlyDelete?.orderNumber} e seus registros vinculados serão removidos definitivamente. Esta ação não poderá ser desfeita.</p><div className="space-y-2 rounded-lg border border-red-200 bg-red-50 p-3"><label htmlFor="order-permanent-delete-pin" className="text-sm font-medium text-red-800">PIN de 4 dígitos da Expedição Mobile</label><Input id="order-permanent-delete-pin" type="password" inputMode="numeric" maxLength={4} value={permanentDeletePin} onChange={(event) => setPermanentDeletePin(event.target.value.replace(/\D/g, "").slice(0, 4))} className="bg-white text-center tracking-[0.5em]" /></div><DialogFooter><Button variant="outline" onClick={() => { setOrderToPermanentlyDelete(null); setPermanentDeletePin(""); }}>Cancelar</Button><Button variant="destructive" disabled={permanentDeletePin.length !== 4 || permanentlyDeleteOrderMutation.isPending} onClick={() => { if (orderToPermanentlyDelete?.orderId && permanentDeletePin.length === 4) permanentlyDeleteOrderMutation.mutate({ orderId: orderToPermanentlyDelete.orderId, pin: permanentDeletePin }); }}>{permanentlyDeleteOrderMutation.isPending ? "Excluindo..." : "Excluir permanentemente"}</Button></DialogFooter></DialogContent>
         </Dialog>
       </div>
     </div>

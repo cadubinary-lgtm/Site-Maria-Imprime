@@ -6,3 +6,10 @@
 - [x] Cobrir a reidratação funcionalmente em regressão
 - [x] Validar TypeScript, testes, build, diff e snapshot real
 - [x] Criar checkpoint WebDev (507f6f7c)
+
+## Exclusão definitiva e dashboard de faturamento
+- [x] Implementar confirmação por PIN e auditoria de destruição
+- [x] Implementar queries e interface do dashboard de faturamento
+- [x] Criar regressões focadas
+- [x] Validar TypeScript, testes, build e diff
+- [ ] Criar checkpoint publicável

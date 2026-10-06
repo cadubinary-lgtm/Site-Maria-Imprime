@@ -364,6 +364,9 @@ export const deletedOrderAudits = mysqlTable("deletedOrderAudits", {
   restoredAt: bigint("restoredAt", { mode: "number" }),
   restoredByAdminId: int("restoredByAdminId"),
   restoredByAdminName: varchar("restoredByAdminName", { length: 255 }),
+  permanentlyDeletedAt: bigint("permanentlyDeletedAt", { mode: "number" }),
+  permanentlyDeletedByAdminId: int("permanentlyDeletedByAdminId"),
+  permanentlyDeletedByAdminName: varchar("permanentlyDeletedByAdminName", { length: 255 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 

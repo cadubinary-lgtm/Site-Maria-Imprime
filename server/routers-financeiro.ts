@@ -32,6 +32,8 @@ import {
   standaloneReceipts,
   standaloneReceiptItems,
   productionStatusHistory,
+  products,
+  storeSettings,
 } from "../drizzle/schema";
 import { eq, ne, and, gte, lte, lt, desc, sql, or, like, isNull, isNotNull, inArray } from "drizzle-orm";
 import { sendPaymentReceiptEmail, sendStandaloneReceiptEmail } from "./emailService";
@@ -1629,7 +1631,10 @@ export const financeiroRouter = router({
       }
 
       if (input.startDate) start = new Date(input.startDate);
-      if (input.endDate) end = new Date(input.endDate);
+      if (input.endDate) {
+        end = new Date(input.endDate);
+        end.setHours(23, 59, 59, 999);
+      }
 
       const allOrders = await db.select().from(orders)
         .where(and(
@@ -1637,22 +1642,65 @@ export const financeiroRouter = router({
           lte(orders.createdAt, end)
         ));
 
-      const paidOrders = allOrders.filter(o => o.paymentStatus === "pago");
+      const paidOrders = allOrders.filter(o => o.paymentStatus === "pago" || o.status === "entregue");
       const pendingOrders = allOrders.filter(o => o.paymentStatus === "pendente" && o.status !== "cancelado");
 
       const receitaBruta = paidOrders.reduce((s, o) => s + parseFloat(o.totalPrice || "0"), 0);
       const fretes = paidOrders.reduce((s, o) => s + parseFloat(o.shippingPrice || "0"), 0);
-      const receitaLiquida = receitaBruta - fretes;
-      const ticketMedio = paidOrders.length > 0 ? receitaBruta / paidOrders.length : 0;
+      const ticketMedio = allOrders.length > 0 ? receitaBruta / allOrders.length : 0;
 
-      // Forma de pagamento
+      const [settings] = await db.select({ cardFeePercentage: storeSettings.cardFeePercentage })
+        .from(storeSettings).where(eq(storeSettings.id, 1)).limit(1);
+      const cardFeePercentage = Math.max(0, Number(settings?.cardFeePercentage ?? 0) || 0);
+      const isCardPayment = (method: string) => ["cartao_credito", "cartao_debito", "cartao", "credit_card"].includes(method);
+      const cardFees = paidOrders.reduce((sum, order) => {
+        const gross = parseFloat(order.totalPrice || "0");
+        return sum + (isCardPayment(order.paymentMethod || "") ? gross * (cardFeePercentage / 100) : 0);
+      }, 0);
+      const receitaLiquida = receitaBruta - fretes - cardFees;
+
+      // Forma de pagamento: cartão é exibido líquido, abatendo a taxa global vigente.
       const pagamentos: Record<string, { count: number; valor: number }> = {};
       for (const o of paidOrders) {
         const m = o.paymentMethod || "outro";
-        if (!pagamentos[m]) pagamentos[m] = { count: 0, valor: 0 };
-        pagamentos[m].count++;
-        pagamentos[m].valor += parseFloat(o.totalPrice || "0");
+        const group = isCardPayment(m) ? "cartao" : "pix_dinheiro";
+        if (!pagamentos[group]) pagamentos[group] = { count: 0, valor: 0 };
+        pagamentos[group].count++;
+        const bruto = parseFloat(o.totalPrice || "0");
+        pagamentos[group].valor += isCardPayment(m) ? bruto * (1 - cardFeePercentage / 100) : bruto;
       }
+
+      // Ranking por produto/segmento: priceAtOrder é unitário e quantity é a tiragem.
+      const paidOrderIds = paidOrders.map((o) => o.id);
+      const productRankingMap = new Map<string, { productName: string; category: string; segment: string; quantity: number; revenue: number }>();
+      const categoryRankingMap = new Map<string, { category: string; segment: string; quantity: number; revenue: number }>();
+      if (paidOrderIds.length > 0) {
+        const itemRows = await db.select({
+          productName: orderItems.productName,
+          category: products.category,
+          segment: products.segment,
+          quantity: orderItems.quantity,
+          unitPrice: orderItems.priceAtOrder,
+        }).from(orderItems)
+          .leftJoin(products, eq(orderItems.productId, products.id))
+          .where(inArray(orderItems.orderId, paidOrderIds));
+        for (const item of itemRows) {
+          const productName = item.productName || "Produto sem nome";
+          const key = `${item.category || item.segment || "geral"}::${productName}`;
+          const current = productRankingMap.get(key) || { productName, category: item.category || "Sem categoria", segment: item.segment || "Geral", quantity: 0, revenue: 0 };
+          const quantity = Number(item.quantity || 0);
+          current.quantity += quantity;
+          current.revenue += (Number(item.unitPrice || 0) || 0) * quantity;
+          productRankingMap.set(key, current);
+          const category = item.category || item.segment || "Geral";
+          const categoryCurrent = categoryRankingMap.get(category) || { category, segment: item.segment || "Geral", quantity: 0, revenue: 0 };
+          categoryCurrent.quantity += quantity;
+          categoryCurrent.revenue += (Number(item.unitPrice || 0) || 0) * quantity;
+          categoryRankingMap.set(category, categoryCurrent);
+        }
+      }
+      const produtosMaisVendidos = Array.from(productRankingMap.values()).sort((a, b) => b.revenue - a.revenue).slice(0, 10);
+      const categoriasMaisFaturadas = Array.from(categoryRankingMap.values()).sort((a, b) => b.revenue - a.revenue).slice(0, 10);
 
       // Evolução por dia
       const dailyMap: Record<string, number> = {};
@@ -1678,6 +1726,9 @@ export const financeiroRouter = router({
           valor: data.valor,
         })),
         evolucaoDiaria,
+        cardFeePercentage,
+        produtosMaisVendidos,
+        categoriasMaisFaturadas,
         periodo: { inicio: start.toISOString(), fim: end.toISOString() },
       };
     }),

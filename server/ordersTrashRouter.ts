@@ -1,5 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import { and, desc, eq, gte, lte, inArray, like, or } from "drizzle-orm";
+import bcrypt from "bcryptjs";
 import { z } from "zod";
 import {
   automationLogs,
@@ -33,6 +34,7 @@ import {
   sellerCommissionPayments,
   sellerCommissions,
   shipments,
+  adminAccounts,
 } from "../drizzle/schema";
 import { logAudit } from "./admin-auth";
 import { getDb } from "./db";
@@ -322,14 +324,6 @@ function requireAdmin(ctx: any) {
   return adminUser;
 }
 
-function requireSuperadmin(ctx: any) {
-  const adminUser = requireAdmin(ctx);
-  if (adminUser.role !== "superadmin") {
-    throw new TRPCError({ code: "FORBIDDEN", message: "Apenas Superadmin pode excluir pedidos permanentemente." });
-  }
-  return adminUser;
-}
-
 export const ordersTrashRouter = router({
   list: adminOrManusAuthProcedure.query(async ({ ctx }) => {
     requireAdmin(ctx);
@@ -499,16 +493,50 @@ export const ordersTrashRouter = router({
     }),
 
   permanentlyDelete: adminOrManusAuthProcedure
-    .input(z.object({ orderId: z.number().int().positive() }))
+    .input(z.object({
+      auditId: z.number().int().positive().optional(),
+      orderId: z.number().int().positive().optional(),
+      pin: z.string().regex(/^\d{4}$/, "Informe o PIN de 4 dígitos."),
+    }).refine((value) => Boolean(value.auditId || value.orderId), "Informe o registro que será apagado."))
     .mutation(async ({ ctx, input }) => {
-      const adminUser = requireSuperadmin(ctx);
+      const adminUser = requireAdmin(ctx);
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível." });
-      const [trashItem] = await db.select().from(deletedOrders).where(eq(deletedOrders.orderId, input.orderId)).limit(1);
-      if (!trashItem) throw new TRPCError({ code: "NOT_FOUND", message: "Apenas pedidos na lixeira podem ser excluídos permanentemente." });
-      const [order] = await db.select().from(orders).where(eq(orders.id, input.orderId)).limit(1);
-      await permanentlyDeleteOrder(db, input.orderId);
-      await logAudit({ adminId: adminUser.adminId, adminName: adminUser.name, action: "permanently_delete_order_from_trash", entity: "deletedOrders", entityId: String(input.orderId), before: { orderNumber: order?.orderNumber, deletionReason: trashItem.deletionReason }, after: { permanentlyDeletedAt: Date.now() }, ipAddress: ctx.req.ip });
-      return { success: true };
+      const [operator] = await db.select({ pinHash: adminAccounts.expeditionPinHash })
+        .from(adminAccounts).where(or(eq(adminAccounts.id, adminUser.adminId), eq(adminAccounts.email, adminUser.email ?? ""))).limit(1);
+      if (!operator?.pinHash || !(await bcrypt.compare(input.pin, operator.pinHash))) {
+        throw new TRPCError({ code: "UNAUTHORIZED", message: "PIN inválido. A exclusão definitiva foi bloqueada." });
+      }
+      if (input.orderId) {
+        const [trashItem] = await db.select().from(deletedOrders).where(eq(deletedOrders.orderId, input.orderId)).limit(1);
+        if (!trashItem) throw new TRPCError({ code: "NOT_FOUND", message: "Apenas pedidos na lixeira podem ser excluídos permanentemente." });
+        const [order] = await db.select().from(orders).where(eq(orders.id, input.orderId)).limit(1);
+        await permanentlyDeleteOrder(db, input.orderId);
+        await logAudit({ adminId: adminUser.adminId, adminName: adminUser.name, action: "permanently_delete_order_from_trash", entity: "deletedOrders", entityId: String(input.orderId), before: { orderNumber: order?.orderNumber, deletionReason: trashItem.deletionReason }, after: { permanentlyDeletedAt: Date.now() }, ipAddress: ctx.req.ip });
+        return { success: true, orderNumber: order?.orderNumber ?? String(input.orderId) };
+      }
+      if (!input.auditId) throw new TRPCError({ code: "BAD_REQUEST", message: "Informe o registro de auditoria." });
+      const auditId = input.auditId;
+      const [audit] = await db.select().from(deletedOrderAudits).where(eq(deletedOrderAudits.id, auditId)).limit(1);
+      if (!audit) throw new TRPCError({ code: "NOT_FOUND", message: "Registro de auditoria não encontrado." });
+      if (audit.permanentlyDeletedAt) throw new TRPCError({ code: "CONFLICT", message: "Este registro já foi apagado definitivamente." });
+      const permanentlyDeletedAt = Date.now();
+      await db.update(deletedOrderAudits).set({
+        snapshotJson: null,
+        permanentlyDeletedAt,
+        permanentlyDeletedByAdminId: adminUser.adminId,
+        permanentlyDeletedByAdminName: adminUser.name,
+      }).where(eq(deletedOrderAudits.id, auditId));
+      await logAudit({
+        adminId: adminUser.adminId,
+        adminName: adminUser.name,
+        action: "permanently_delete_order_audit",
+        entity: "deletedOrderAudits",
+        entityId: String(auditId),
+        before: { orderId: audit.orderId, orderNumber: audit.orderNumber, snapshotPresent: true },
+        after: { permanentlyDeletedAt, permanentlyDeletedByAdminName: adminUser.name, snapshotPresent: false },
+        ipAddress: ctx.req.ip,
+      });
+      return { success: true, orderNumber: audit.orderNumber };
     }),
 });

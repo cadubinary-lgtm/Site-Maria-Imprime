@@ -10,15 +10,15 @@ const schemaPath = resolve(process.cwd(), "drizzle/schema.ts");
 const financialRecordsMigrationPath = resolve(process.cwd(), "drizzle/0077_ensure_financial_records.sql");
 
 describe("lixeira de Todos os Pedidos", () => {
-  it("restaura a lixeira reversível para administradores e mantém a exclusão definitiva restrita", () => {
+  it("restaura a lixeira reversível e protege a exclusão definitiva por PIN", () => {
     const source = readFileSync(routerPath, "utf8");
     const schema = readFileSync(schemaPath, "utf8");
 
     expect(schema).toContain('mysqlTable("deletedOrders"');
     expect(schema).toContain('mysqlTable("deletedOrderAudits"');
     expect(source).toContain("function requireAdmin(ctx: any)");
-    expect(source).toContain("function requireSuperadmin(ctx: any)");
-    expect(source).toContain('adminUser.role !== "superadmin"');
+    expect(source).toContain('bcrypt.compare(input.pin, operator.pinHash)');
+    expect(source).toContain('message: "PIN inválido. A exclusão definitiva foi bloqueada."');
     expect(source).toContain("moveToTrash: adminOrManusAuthProcedure");
     expect(source).toContain("restore: adminOrManusAuthProcedure");
     expect(source).toContain("permanentlyDelete: adminOrManusAuthProcedure");
@@ -36,7 +36,7 @@ describe("lixeira de Todos os Pedidos", () => {
 
     expect(source).toContain("Lixeira de Todos os Pedidos");
     expect(source).toContain("const canManageTrash = Boolean(adminUser);");
-    expect(source).toContain('const canPermanentlyDelete = adminUser?.role === "superadmin";');
+    expect(source).toContain("const canPermanentlyDelete = Boolean(adminUser);");
     expect(source).toContain("Por que você está excluindo este pedido?");
     expect(source).toContain("Confirmar restauração");
     expect(source).toContain("Excluir pedido permanentemente?");
