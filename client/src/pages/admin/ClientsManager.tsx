@@ -168,6 +168,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState<string>(defaultType ?? "");
   const [activityFilter, setActivityFilter] = useState("todos");
+  const [quickStatusFilter, setQuickStatusFilter] = useState<"todos" | "ativos" | "nao_verificados" | "bloqueados">("todos");
   const [pendingDeleteClient, setPendingDeleteClient] = useState<any | null>(null);
   const [selectedClient, setSelectedClient] = useState<any | null>(null);
   const [expandedActionClientIds, setExpandedActionClientIds] = useState<Set<string>>(() => new Set());
@@ -324,16 +325,27 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
   const clients = dashboard?.clients ?? [];
   const metrics = dashboard?.metrics;
   const filtered = useMemo(() => clients.filter((c: any) => {
+    const matchesQuickStatus = quickStatusFilter === "todos"
+      || (quickStatusFilter === "ativos" && (c.source === "site" ? c.accountStatus === "active" : c.isActive))
+      || (quickStatusFilter === "nao_verificados" && c.source === "site" && !c.emailVerified)
+      || (quickStatusFilter === "bloqueados" && c.accountStatus === "blocked");
+    if (!matchesQuickStatus) return false;
     const matchesActivity = activityFilter === "todos" || c.operationalStatus === activityFilter;
     if (!matchesActivity) return false;
     if (!search.trim()) return true;
     const q = search.toLowerCase();
     return c.name?.toLowerCase().includes(q) || c.email?.toLowerCase().includes(q) || c.phone?.includes(q) || c.whatsapp?.includes(q);
-  }), [activityFilter, clients, search]);
-  const hasActiveFilters = Boolean(search) || activityFilter !== "todos";
+  }), [activityFilter, clients, quickStatusFilter, search]);
+  const hasActiveFilters = Boolean(search) || activityFilter !== "todos" || quickStatusFilter !== "todos";
   const clearClientFilters = () => {
     setSearch("");
     setActivityFilter("todos");
+    setQuickStatusFilter("todos");
+  };
+  const applyQuickStatusFilter = (filter: typeof quickStatusFilter) => {
+    setQuickStatusFilter(filter);
+    setActivityFilter("todos");
+    if (filter === "todos") setSearch("");
   };
   const siteClientSummary = {
     total: clients.length,
@@ -361,12 +373,13 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
         {!isDashboardView && !isSiteClientsView && (
           <section className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4" aria-label="Indicadores globais de clientes">
             {[
-              { label: "Total", value: clients.length, icon: Users, color: "blue" },
-              { label: "Ativos", value: clients.filter((client: any) => client.source === "site" ? client.accountStatus === "active" : client.isActive).length, icon: UserCheck, color: "green" },
-              { label: "Não verificados", value: clients.filter((client: any) => client.source === "site" && !client.emailVerified).length, icon: AlertCircle, color: "yellow" },
-              { label: "Bloqueados", value: clients.filter((client: any) => client.accountStatus === "blocked").length, icon: Ban, color: "red" },
-            ].map(({ label, value, icon: Icon, color }) => (
-              <Card key={label} className="border-gray-200 shadow-sm">
+              { label: "Total", value: clients.length, icon: Users, color: "blue", filter: "todos" as const },
+              { label: "Ativos", value: clients.filter((client: any) => client.source === "site" ? client.accountStatus === "active" : client.isActive).length, icon: UserCheck, color: "green", filter: "ativos" as const },
+              { label: "Não verificados", value: clients.filter((client: any) => client.source === "site" && !client.emailVerified).length, icon: AlertCircle, color: "yellow", filter: "nao_verificados" as const },
+              { label: "Bloqueados", value: clients.filter((client: any) => client.accountStatus === "blocked").length, icon: Ban, color: "red", filter: "bloqueados" as const },
+            ].map(({ label, value, icon: Icon, color, filter }) => (
+              <button key={label} type="button" onClick={() => applyQuickStatusFilter(filter)} aria-pressed={quickStatusFilter === filter} className="w-full cursor-pointer rounded-xl text-left transition-transform hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-500">
+              <Card className={`border-gray-200 shadow-sm transition-shadow hover:shadow-md ${quickStatusFilter === filter ? "ring-2 ring-pink-300" : ""}`}>
                 <CardContent className="p-4">
                   <div className="flex items-center gap-3">
                     <div className={`flex h-10 w-10 items-center justify-center rounded-lg bg-${color}-100`}><Icon className={`h-5 w-5 text-${color}-600`} aria-hidden="true" /></div>
@@ -374,6 +387,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
                   </div>
                 </CardContent>
               </Card>
+              </button>
             ))}
           </section>
         )}
