@@ -55,3 +55,9 @@
 - [x] Manter checkboxes diretamente nos accordions globais de cada coluna
 - [x] Remover o painel central duplicado sem alterar os vínculos por IDs
 - [x] Validar troca reativa de produto, testes, build e checkpoint
+
+## Correção — estrutura de Gerenciar Variações
+- [x] Remover completamente o bloco Outras variações globais
+- [x] Restaurar Variações do Produto como resumo de opções ativas
+- [x] Preservar checkboxes apenas nos accordions globais de Comunicação Visual e Offset
+- [x] Validar layout, testes, build e checkpoint

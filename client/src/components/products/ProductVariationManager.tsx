@@ -41,10 +41,6 @@ const SCOPE_PRESENTATION: Record<string, { title: string; description: string }>
     title: "Variações Offset",
     description: "Opções globais para produtos de impressão Offset.",
   },
-  padrao: {
-    title: "Outras Variações",
-    description: "Opções globais sem setor específico.",
-  },
 };
 
 function optionPriceLabel(value: string | number) {
@@ -112,13 +108,18 @@ export function ProductVariationManager() {
 
   const communicationVisualTypes = variationTypesByScope.get("comunicacao_visual") ?? [];
   const offsetTypes = variationTypesByScope.get("offset") ?? [];
-  const otherTypes = variationTypesByScope.get("padrao") ?? [];
 
   const savedOptionIdSet = useMemo(() => new Set(savedOptionIds), [savedOptionIds]);
   const draftOptionIdSet = useMemo(() => new Set(draftOptionIds), [draftOptionIds]);
   const selectedProduct = (products as any[]).find((product) => product.id === selectedProductId);
   const isDirty = draftOptionIds.length !== savedOptionIds.length
     || draftOptionIds.some((id) => !savedOptionIdSet.has(id));
+  const activeProductVariations = useMemo(() => (
+    (globalVariationTypes as GlobalVariationType[]).map((variationType) => ({
+      ...variationType,
+      options: (variationType.options ?? []).filter((option) => draftOptionIdSet.has(option.id)),
+    })).filter((variationType) => (variationType.options?.length ?? 0) > 0)
+  ), [globalVariationTypes, draftOptionIdSet]);
 
   const selectProduct = (productId: number) => {
     setSelectedProductId(productId);
@@ -277,17 +278,15 @@ export function ProductVariationManager() {
     );
   };
 
-  return (
-    <div className="space-y-5">
-      <section className="rounded-xl border border-gray-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-gray-50 px-4 py-3">
+  const renderProductVariationSummary = () => (
+    <Card className="min-w-0 border-gray-200 shadow-sm">
+      <CardHeader className="border-b bg-gray-50 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-700">Configuração do produto</h2>
-            <p className="mt-0.5 text-sm text-gray-500">
-              {selectedProduct
-                ? `${selectedProduct.name}: marque as opções diretamente nos blocos globais.`
-                : "Selecione um produto para carregar suas opções vinculadas."}
-            </p>
+            <CardTitle className="text-sm uppercase tracking-wide text-gray-600">Variações do Produto</CardTitle>
+            <CardDescription>
+              {selectedProduct ? `Resumo das opções ativas em ${selectedProduct.name}.` : "Selecione um produto para consultar as opções ativas."}
+            </CardDescription>
           </div>
           {selectedProduct && (
             <div className="flex flex-wrap items-center gap-2">
@@ -308,9 +307,39 @@ export function ProductVariationManager() {
             </div>
           )}
         </div>
-      </section>
+      </CardHeader>
+      <CardContent className="space-y-3 p-3">
+        {!selectedProduct ? (
+          <div className="flex min-h-36 items-center justify-center rounded-lg border border-dashed border-gray-200 bg-gray-50 px-4 text-center text-sm text-gray-500">
+            Selecione um produto ao lado.
+          </div>
+        ) : globalsLoading || selectedOptionsLoading ? (
+          <div className="flex min-h-36 items-center justify-center gap-2 text-sm text-gray-500">
+            <Loader2 className="h-4 w-4 animate-spin" /> Atualizando resumo...
+          </div>
+        ) : activeProductVariations.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-gray-200 bg-gray-50 px-4 py-6 text-center text-sm text-gray-500">
+            Nenhuma opção vinculada a este produto.
+          </div>
+        ) : activeProductVariations.map((variationType) => (
+          <div key={variationType.id} className="rounded-lg border border-gray-200 bg-white p-3">
+            <p className="text-sm font-medium text-gray-800">{variationType.name}</p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {(variationType.options ?? []).map((option) => (
+                <Badge key={option.id} variant="secondary" className="max-w-full whitespace-normal text-left">
+                  {option.name}
+                </Badge>
+              ))}
+            </div>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
 
-      <div className="grid items-start gap-4 2xl:grid-cols-[220px_270px_minmax(320px,1fr)_minmax(320px,1fr)]">
+  return (
+    <div className="space-y-5">
+      <div className="grid items-start gap-4 2xl:grid-cols-[220px_270px_minmax(0,1fr)]">
         <Card className="border-gray-200 shadow-sm">
           <CardHeader className="border-b bg-gray-50 py-4">
             <CardTitle className="text-sm uppercase tracking-wide text-gray-600">Segmentos</CardTitle>
@@ -379,23 +408,14 @@ export function ProductVariationManager() {
           </CardContent>
         </Card>
 
-        {renderGlobalColumn("comunicacao_visual", communicationVisualTypes)}
-        {renderGlobalColumn("offset", offsetTypes)}
+        <div className="min-w-0 space-y-4">
+          {renderProductVariationSummary()}
+          <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+            {renderGlobalColumn("comunicacao_visual", communicationVisualTypes)}
+            {renderGlobalColumn("offset", offsetTypes)}
+          </div>
+        </div>
       </div>
-
-      {otherTypes.length > 0 && (
-        <Card className="border-gray-200 shadow-sm">
-          <CardHeader className="border-b bg-gray-50 py-4">
-            <CardTitle className="text-sm uppercase tracking-wide text-gray-600">Outras variações globais</CardTitle>
-            <CardDescription>Grupos adicionais ficam abaixo para não estreitar as colunas principais.</CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-3 p-3 md:grid-cols-2 2xl:grid-cols-3">
-            {selectedProduct && !globalsLoading && !selectedOptionsLoading
-              ? otherTypes.map(renderVariationType)
-              : <p className="col-span-full rounded-lg border border-dashed border-gray-200 px-3 py-5 text-center text-sm text-gray-500">Selecione um produto para configurar estes grupos.</p>}
-          </CardContent>
-        </Card>
-      )}
 
       {selectedProduct && (
         <div className="sticky bottom-4 flex justify-end">

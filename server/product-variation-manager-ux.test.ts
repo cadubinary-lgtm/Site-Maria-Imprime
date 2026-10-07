@@ -19,13 +19,17 @@ describe("gestão de variações de produto", () => {
     expect(source).toContain('aria-label={`Vincular ${option.name} a ${selectedProduct?.name ?? "produto"}`}');
   });
 
-  it("mantém Comunicação Visual e Offset como colunas globais amplas", () => {
-    expect(source).toContain('2xl:grid-cols-[220px_270px_minmax(320px,1fr)_minmax(320px,1fr)]');
+  it("mantém o resumo do produto e os dois blocos globais na área ampla", () => {
+    expect(source).toContain('2xl:grid-cols-[220px_270px_minmax(0,1fr)]');
+    expect(source).toContain('Variações do Produto');
+    expect(source).toContain('renderProductVariationSummary()');
+    expect(source).toContain('const activeProductVariations = useMemo');
+    expect(source).toContain('className="min-w-0 space-y-4"');
+    expect(source).toContain('xl:grid-cols-2');
     expect(source).toContain('renderGlobalColumn("comunicacao_visual", communicationVisualTypes)');
     expect(source).toContain('renderGlobalColumn("offset", offsetTypes)');
     expect(source).toContain('Selecione um produto para marcar as opções deste grupo.');
-    expect(source).toContain('Outras variações globais');
-    expect(source).not.toContain('xl:grid-cols-[250px_310px_minmax(0,1fr)]');
+    expect(source).not.toContain('Outras variações globais');
   });
 
   it("recarrega os checks globais ao trocar o produto ativo", () => {
