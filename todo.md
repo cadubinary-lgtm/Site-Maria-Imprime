@@ -128,3 +128,8 @@
 - [x] Adicionar drag-and-drop otimista para grupos e opções do resumo
 - [x] Criar mutações, migração e regressões de ordenação
 - [x] Validar interface, TypeScript, testes, build e checkpoint
+
+## Gerenciar Variações — separação visual do resumo
+- [x] Adicionar faixa cinza discreta atrás de cada grupo de variações
+- [x] Preservar drag-and-drop, lixeira e layout atual
+- [x] Validar TypeScript, regressão, build, captura visual e checkpoint

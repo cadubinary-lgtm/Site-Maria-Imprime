@@ -83,7 +83,7 @@ describe("gestão de variações de produto", () => {
     expect(source).toContain("<Trash2 className=\"h-3.5 w-3.5\" />");
 	  });
 
-	  it("permite reordenar grupos e opções com atualização otimista e persistência automática", () => {
+  it("permite reordenar grupos e opções com atualização otimista e persistência automática", () => {
 	    expect(source).toContain("const [draftTypeOrderIds, setDraftTypeOrderIds] = useState<number[]>([])");
 	    expect(source).toContain("const [draftOptionOrderByType, setDraftOptionOrderByType] = useState<Record<number, number[]>>({})");
 	    expect(source).toContain("const reorderProductGroups = trpc.adminVariations.reorderProductGroups.useMutation();");
@@ -93,6 +93,10 @@ describe("gestão de variações de produto", () => {
 	    expect(source).toContain("setDraggedOption({ typeId: variationType.id, optionId: option.id })");
 	    expect(source).toContain("reorderProductGroups.mutateAsync");
 	    expect(source).toContain("reorderProductOptions.mutateAsync");
-	    expect(source).toContain("queueOrderSave");
-	  });
+    expect(source).toContain("queueOrderSave");
+  });
+
+  it("separa visualmente cada grupo ativo com uma faixa cinza discreta", () => {
+    expect(source).toContain('className="space-y-2 rounded-md border border-gray-200 bg-gray-50 px-2.5 py-2"');
+  });
 });

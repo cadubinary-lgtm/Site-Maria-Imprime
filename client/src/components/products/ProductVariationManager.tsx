@@ -526,7 +526,7 @@ export function ProductVariationManager() {
         ) : activeProductVariations.map((variationType) => (
           <section
             key={variationType.id}
-            className="space-y-2 rounded-md"
+            className="space-y-2 rounded-md border border-gray-200 bg-gray-50 px-2.5 py-2"
             draggable
             onDragStart={() => setDraggedGroupId(variationType.id)}
             onDragOver={(event) => event.preventDefault()}
