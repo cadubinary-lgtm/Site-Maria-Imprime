@@ -37,8 +37,11 @@ describe("cópia de configuração de variações", () => {
   });
 
   it("oferece modal pesquisável, múltiplos destinos e feedback após a cópia", () => {
-    expect(manager).toContain("Copiar configuração para...");
-    expect(manager).toContain('id="copy-configuration-search"');
+		expect(manager).toContain("Copiar Variação do Produto");
+		expect(manager).toContain("min-w-[210px] whitespace-nowrap");
+		expect(manager).toContain('id="copy-configuration-search"');
+		expect(manager).toContain("Selecionar todos");
+		expect(manager).toContain("const selectAllCopyTargets = () =>");
     expect(manager).toContain('id={`copy-configuration-product-${product.id}`}');
     expect(manager).toContain("copyProductOptions.mutateAsync");
     expect(manager).toContain("utils.adminVariations.getProductOptionLinks.invalidate({ productId })");

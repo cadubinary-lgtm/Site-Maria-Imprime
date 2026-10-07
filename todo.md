@@ -117,3 +117,8 @@
 - [x] Remover o botão Salvar opções e disparar autosave ao marcar/desmarcar
 - [x] Exibir indicador discreto Salvando/Alterações salvas com tratamento de erro
 - [x] Atualizar regressões, validar TypeScript, build e checkpoint
+
+## Gerenciar Variações — clareza do botão de cópia
+- [x] Exibir o rótulo completo Copiar Variação do Produto sem truncamento
+- [x] Preservar busca, seleção em lote e botão Selecionar todos no modal
+- [x] Atualizar regressão, validar interface, build e checkpoint

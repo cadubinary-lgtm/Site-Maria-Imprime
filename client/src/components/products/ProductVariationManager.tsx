@@ -220,6 +220,12 @@ export function ProductVariationManager() {
     });
   };
 
+  const selectAllCopyTargets = () => {
+    setCopyTargetIds((current) => (
+      current.length === copyCandidates.length ? [] : copyCandidates.map((product) => product.id)
+    ));
+  };
+
   const openCopyDialog = () => {
     if (autoSaveStatus === "saving") {
       toast.error("Aguarde o salvamento automático terminar antes de copiar a configuração.");
@@ -352,9 +358,9 @@ export function ProductVariationManager() {
                 <Check className="h-3.5 w-3.5 text-gray-500" aria-hidden="true" />
                 {draftOptionIds.length} selecionada(s)
               </span>
-              <Button type="button" size="sm" variant="outline" onClick={openCopyDialog}>
+              <Button type="button" size="sm" variant="outline" className="min-w-[210px] whitespace-nowrap" onClick={openCopyDialog}>
                 <Copy className="mr-2 h-4 w-4" />
-                Copiar configuração para...
+                Copiar Variação do Produto
               </Button>
               <span
                 className={`inline-flex items-center gap-1.5 text-xs font-medium ${
@@ -508,6 +514,11 @@ export function ProductVariationManager() {
                 value={copySearchQuery}
                 onChange={(event) => setCopySearchQuery(event.target.value)}
               />
+            </div>
+            <div className="flex justify-end">
+              <Button type="button" variant="ghost" size="sm" onClick={selectAllCopyTargets} disabled={copyCandidates.length === 0 || copyProductOptions.isPending}>
+                {copyTargetIds.length === copyCandidates.length && copyCandidates.length > 0 ? "Desmarcar todos" : "Selecionar todos"}
+              </Button>
             </div>
             <div className="max-h-72 space-y-2 overflow-y-auto rounded-lg border bg-gray-50 p-2">
               {copyCandidates.length === 0 ? (
