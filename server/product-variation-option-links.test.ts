@@ -48,7 +48,8 @@ describe("vínculo individual de opções globais por produto", () => {
   it("mantém estado isolado por produto e checkboxes reativos no painel", () => {
     expect(manager).toContain("const [draftOptionIds, setDraftOptionIds] = useState<number[]>([])");
     expect(manager).toContain("useEffect(() => {");
-    expect(manager).toContain("setDraftOptionIds(savedOptionIds)");
+    expect(manager).toContain("const EMPTY_OPTION_IDS: number[] = [];");
+    expect(manager).toContain("hasSameOptionIds(current, savedOptionIds) ? current : savedOptionIds");
     expect(manager).toContain("onCheckedChange={(value) => toggleOption(option.id, value === true)}");
     expect(manager).toContain("saveProductOptions.mutateAsync({ productId: selectedProductId, optionIds: draftOptionIds })");
     expect(manager).toContain('Vincular ${option.name} a ${selectedProduct?.name ?? "produto"}');

@@ -73,3 +73,8 @@
 - [x] Converter o resumo em lista vertical preta sem badges ou fundo rosa
 - [x] Padronizar contador com ícone e a cor do botão Salvar opções
 - [x] Atualizar regressões, validar visualmente, build e checkpoint
+
+## Correção — ciclo de atualização em Gerenciar Variações
+- [x] Estabilizar o fallback da query de opções vinculadas
+- [x] Evitar setState quando a seleção carregada não mudou
+- [x] Cobrir a sincronização por regressão, validar build e criar checkpoint

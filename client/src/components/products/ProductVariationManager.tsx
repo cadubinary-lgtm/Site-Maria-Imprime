@@ -42,10 +42,16 @@ const SCOPE_PRESENTATION: Record<string, { title: string; description: string }>
   },
 };
 
+const EMPTY_OPTION_IDS: number[] = [];
+
 function optionPriceLabel(value: string | number) {
   const parsed = Number(value ?? 0);
   if (!Number.isFinite(parsed) || parsed === 0) return null;
   return `${parsed > 0 ? "+" : ""}R$ ${parsed.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function hasSameOptionIds(current: number[], next: number[]) {
+  return current.length === next.length && current.every((optionId, index) => optionId === next[index]);
 }
 
 export function ProductVariationManager() {
@@ -66,17 +72,20 @@ export function ProductVariationManager() {
     { enabled: selectedSegmentId !== null },
   );
   const { data: globalVariationTypes = [], isLoading: globalsLoading } = trpc.variations.getGlobal.useQuery();
-  const { data: savedOptionIds = [], isLoading: selectedOptionsLoading } = trpc.adminVariations.getProductOptionLinks.useQuery(
+  const { data: loadedOptionIds, isLoading: selectedOptionsLoading } = trpc.adminVariations.getProductOptionLinks.useQuery(
     { productId: selectedProductId ?? 0 },
     { enabled: selectedProductId !== null },
   );
+  const savedOptionIds = loadedOptionIds ?? EMPTY_OPTION_IDS;
   const saveProductOptions = trpc.adminVariations.saveProductOptionLinks.useMutation();
   const copyProductOptions = trpc.adminVariations.copyProductOptionLinks.useMutation();
 
   useEffect(() => {
-    if (selectedProductId !== null) {
-      setDraftOptionIds(savedOptionIds);
-    }
+    if (selectedProductId === null) return;
+
+    setDraftOptionIds((current) => (
+      hasSameOptionIds(current, savedOptionIds) ? current : savedOptionIds
+    ));
   }, [selectedProductId, savedOptionIds]);
 
   const filteredProducts = useMemo(() => {

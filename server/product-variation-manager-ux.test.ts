@@ -47,7 +47,10 @@ describe("gestão de variações de produto", () => {
   it("recarrega os checks globais ao trocar o produto ativo", () => {
     expect(source).toContain("setSelectedProductId(productId)");
     expect(source).toContain("setDraftOptionIds([])");
-    expect(source).toContain("setDraftOptionIds(savedOptionIds)");
+    expect(source).toContain("const EMPTY_OPTION_IDS: number[] = [];");
+    expect(source).toContain("const savedOptionIds = loadedOptionIds ?? EMPTY_OPTION_IDS;");
+    expect(source).toContain("function hasSameOptionIds(current: number[], next: number[])");
+    expect(source).toContain("hasSameOptionIds(current, savedOptionIds) ? current : savedOptionIds");
     expect(source).toContain("}, [selectedProductId, savedOptionIds]);");
     expect(source).toContain("const checked = draftOptionIdSet.has(option.id)");
   });
