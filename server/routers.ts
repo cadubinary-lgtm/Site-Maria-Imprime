@@ -33,6 +33,9 @@ import {
   getCategoriesBySegment,
   getProductsByCategory,
   getVariationTypesByProduct,
+  getProductVariationConfiguration,
+  getProductVariationOptionIds,
+  replaceProductVariationOptionLinks,
   getGlobalVariationTypes,
   linkGlobalVariationToProduct,
   getVariationOptionsByType,
@@ -1035,14 +1038,7 @@ export const appRouter = router({
     getByProduct: publicProcedure
       .input(z.object({ productId: z.number() }))
       .query(async ({ input }) => {
-        const types = await getVariationTypesByProduct(input.productId);
-        const typesWithOptions = await Promise.all(
-          types.map(async (type) => ({
-            ...type,
-            options: await getVariationOptionsByType(type.id),
-          }))
-        );
-        return typesWithOptions;
+        return await getProductVariationConfiguration(input.productId);
       }),
     getGlobal: publicProcedure
       .query(async () => {
@@ -1148,6 +1144,19 @@ export const appRouter = router({
       }))
       .mutation(async ({ input }) => {
         return await reorderVariationOptions(input.updates);
+      }),
+    getProductOptionLinks: adminProcedure
+      .input(z.object({ productId: z.number() }))
+      .query(async ({ input }) => {
+        return await getProductVariationOptionIds(input.productId);
+      }),
+    saveProductOptionLinks: adminProcedure
+      .input(z.object({
+        productId: z.number(),
+        optionIds: z.array(z.number().int().positive()).max(1000),
+      }))
+      .mutation(async ({ input }) => {
+        return await replaceProductVariationOptionLinks(input.productId, input.optionIds);
       }),
     linkGlobal: adminProcedure
       .input(z.object({

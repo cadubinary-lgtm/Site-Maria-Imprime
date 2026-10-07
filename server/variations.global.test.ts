@@ -1,51 +1,32 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { getDb, getGlobalVariationTypes, createVariationType, getVariationOptions } from "./db";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
 
-describe("Global Variation Types", () => {
-  let db: any;
+const dbSource = readFileSync(resolve(import.meta.dirname, "../server/db.ts"), "utf8");
+const routerSource = readFileSync(resolve(import.meta.dirname, "../server/routers.ts"), "utf8");
 
-  beforeAll(async () => {
-    db = await getDb();
+describe("tipos de variação globais", () => {
+  it("consulta somente tipos globais ao carregar a raiz de variações", () => {
+    const start = dbSource.indexOf("export async function getGlobalVariationTypes()");
+    const end = dbSource.indexOf("export async function linkGlobalVariationToProduct", start);
+    const implementation = dbSource.slice(start, end);
+    expect(implementation).toContain("isNull(variationTypes.productId)");
+    expect(implementation).toContain("orderBy(variationTypes.order)");
   });
 
-  it("should fetch global variation types (productId = null)", async () => {
-    const globalTypes = await getGlobalVariationTypes();
-    expect(Array.isArray(globalTypes)).toBe(true);
-    
-    // All global types should have productId = null
-    globalTypes.forEach((type: any) => {
-      expect(type.productId).toBeNull();
-    });
+  it("expõe tipos globais e suas opções pela procedure pública", () => {
+    const start = routerSource.indexOf("getGlobal: publicProcedure");
+    const end = routerSource.indexOf("// Admin - Gerenciar variações", start);
+    const implementation = routerSource.slice(start, end);
+    expect(implementation).toContain("getGlobalVariationTypes()");
+    expect(implementation).toContain("getVariationOptionsByType(type.id)");
   });
 
-  it("should create a global variation type", async () => {
-    const result = await createVariationType({
-      productId: null as any,
-      name: "Test Global Type",
-      type: "material",
-      isRequired: true,
-    });
-
-    expect(result).toBeDefined();
-  });
-
-  it("should fetch global types with their options", async () => {
-    const globalTypes = await getGlobalVariationTypes();
-    
-    if (globalTypes.length > 0) {
-      const firstType = globalTypes[0];
-      const options = await getVariationOptions(firstType.id);
-      
-      expect(Array.isArray(options)).toBe(true);
-    }
-  });
-
-  it("should distinguish between product-specific and global types", async () => {
-    const globalTypes = await getGlobalVariationTypes();
-    
-    // All should be global (productId = null)
-    globalTypes.forEach((type: any) => {
-      expect(type.productId).toBeNull();
-    });
+  it("cria novos tipos globais sem vinculá-los automaticamente a produtos", () => {
+    const start = routerSource.indexOf("createType: adminProcedure");
+    const end = routerSource.indexOf("createOption: adminProcedure", start);
+    const implementation = routerSource.slice(start, end);
+    expect(implementation).toContain("productId: z.number().nullable()");
+    expect(implementation).toContain("productId: input.productId as any");
   });
 });

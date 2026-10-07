@@ -1,6 +1,6 @@
 import { drizzle } from "drizzle-orm/mysql2";
 import * as schema from "../drizzle/schema";
-import { InsertUser, users, products, orders, orderItems, orderStatusHistory, orderProductionStatusHistory, segments, categories, productCategories, variationTypes, variationOptions, orderItemVariations, fileChecks, customerAccounts } from "../drizzle/schema";
+import { InsertUser, users, products, orders, orderItems, orderStatusHistory, orderProductionStatusHistory, segments, categories, productCategories, variationTypes, variationOptions, productVariationOptionLinks, orderItemVariations, fileChecks, customerAccounts } from "../drizzle/schema";
 import { productSegments } from "../drizzle/schema";
 import type { InsertVariationType, InsertVariationOption, InsertOrderItemVariation, InsertFileCheck } from "../drizzle/schema";
 import type { InsertOrder } from "../drizzle/schema";
@@ -533,14 +533,77 @@ export async function updateOrderStatus(orderId: number, status: string, notes?:
 }
 
 // Variation Types queries
-export async function getVariationTypesByProduct(productId: number) {
+// Produtos apontam diretamente para opções globais. Nunca há cópia de texto ou de preço.
+export async function getProductVariationConfiguration(productId: number) {
   const db = await getDb();
   if (!db) return [];
-  
-  const result = await db.select().from(variationTypes)
-    .where(eq(variationTypes.productId, productId))
-    .orderBy(variationTypes.order);
-  return result;
+
+  const rows = await db.select({
+    type: getTableColumns(variationTypes),
+    option: getTableColumns(variationOptions),
+  })
+    .from(productVariationOptionLinks)
+    .innerJoin(variationOptions, eq(productVariationOptionLinks.variationOptionId, variationOptions.id))
+    .innerJoin(variationTypes, eq(variationOptions.variationTypeId, variationTypes.id))
+    .where(and(
+      eq(productVariationOptionLinks.productId, productId),
+      isNull(variationTypes.productId),
+    ))
+    .orderBy(asc(variationTypes.order), asc(variationTypes.id), asc(variationOptions.order), asc(variationOptions.id));
+
+  const types = new Map<number, any>();
+  for (const row of rows) {
+    const current = types.get(row.type.id) ?? { ...row.type, options: [] };
+    current.options.push(row.option);
+    types.set(row.type.id, current);
+  }
+  return Array.from(types.values());
+}
+
+export async function getVariationTypesByProduct(productId: number) {
+  const configured = await getProductVariationConfiguration(productId);
+  return configured.map(({ options: _options, ...type }) => type);
+}
+
+export async function getProductVariationOptionIds(productId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  const links = await db.select({ optionId: productVariationOptionLinks.variationOptionId })
+    .from(productVariationOptionLinks)
+    .where(eq(productVariationOptionLinks.productId, productId));
+  return links.map((link) => link.optionId);
+}
+
+export async function replaceProductVariationOptionLinks(productId: number, optionIds: number[]) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const uniqueOptionIds = Array.from(new Set(optionIds));
+  await db.transaction(async (tx: any) => {
+    if (uniqueOptionIds.length > 0) {
+      const eligibleOptions = await tx.select({ id: variationOptions.id })
+        .from(variationOptions)
+        .innerJoin(variationTypes, eq(variationOptions.variationTypeId, variationTypes.id))
+        .where(and(
+          inArray(variationOptions.id, uniqueOptionIds),
+          isNull(variationTypes.productId),
+        ));
+      if (eligibleOptions.length !== uniqueOptionIds.length) {
+        throw new Error("Uma ou mais opções de variação são inválidas ou não são globais.");
+      }
+    }
+
+    await tx.delete(productVariationOptionLinks)
+      .where(eq(productVariationOptionLinks.productId, productId));
+
+    if (uniqueOptionIds.length > 0) {
+      await tx.insert(productVariationOptionLinks).values(
+        uniqueOptionIds.map((variationOptionId) => ({ productId, variationOptionId })),
+      );
+    }
+  });
+
+  return { success: true, productId, optionIds: uniqueOptionIds };
 }
 
 // Variações globais filtradas por scope (null = comunicação visual, "offset" = offset)
@@ -586,60 +649,17 @@ export async function linkGlobalVariationToProduct(globalVariationId: number, pr
     throw new Error("Global variation not found");
   }
   
-  const gv = globalVariation[0];
-  
-  // Create a new variation for this product based on the global one
-  // Save globalVariationId to track the link for future sync
-  const insertResult = await db.insert(variationTypes).values({
-    productId,
-    globalVariationId,
-    type: gv.type,
-    name: gv.name,
-    slug: gv.slug,
-    description: gv.description,
-    selectionType: gv.selectionType,
-    visualType: gv.visualType,
-    order: gv.order,
-    isRequired: gv.isRequired,
-    isActive: gv.isActive,
-  });
-  
-  // Get the new variation ID from the insert result
-  // With Drizzle + MySQL, we need to query the newly inserted row
-  let newVariationId: number;
-  
-  // Try to get insertId from the result
-  if ((insertResult as any).insertId) {
-    newVariationId = (insertResult as any).insertId;
-  } else {
-    // Fallback: query the newly inserted row by product and get the latest
-    const newVariation = await db.select().from(variationTypes)
-      .where(eq(variationTypes.productId, productId))
-      .orderBy(desc(variationTypes.id))
-      .limit(1);
-    if (newVariation.length === 0) {
-      throw new Error("Failed to retrieve newly inserted variation");
-    }
-    newVariationId = newVariation[0].id;
-  }
-  
-  // Copy all options from the global variation (ordenadas por order)
+  // Compatibilidade com o endpoint legado: adiciona todas as opções por ID,
+  // sem duplicar o tipo nem qualquer texto de opção para o produto.
   const options = await db.select().from(variationOptions)
     .where(eq(variationOptions.variationTypeId, globalVariationId))
     .orderBy(asc(variationOptions.order), asc(variationOptions.id));
-  
-  for (const option of options) {
-    await db.insert(variationOptions).values({
-      variationTypeId: newVariationId,
-      name: option.name,
-      description: option.description,
-      priceModifier: option.priceModifier,
-      calculationType: option.calculationType ?? "unit",
-      order: option.order ?? 0,
-    });
-  }
-  
-  return { success: true, variationId: newVariationId };
+
+  const currentOptionIds = await getProductVariationOptionIds(productId);
+  const nextOptionIds = Array.from(new Set([...currentOptionIds, ...options.map((option) => option.id)]));
+  await replaceProductVariationOptionLinks(productId, nextOptionIds);
+
+  return { success: true, variationId: globalVariationId, linkedOptionIds: options.map((option) => option.id) };
 }
 
 export async function createVariationType(data: InsertVariationType) {
@@ -710,6 +730,10 @@ export async function deleteVariationOption(id: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   
+  // Remove vínculos atuais de produtos. A FK também protege este fluxo no banco.
+  await db.delete(productVariationOptionLinks)
+    .where(eq(productVariationOptionLinks.variationOptionId, id));
+
   // Delete order item variations first (cascade)
   await db.delete(orderItemVariations)
     .where(eq(orderItemVariations.variationOptionId, id));
@@ -765,48 +789,15 @@ export async function syncGlobalVariationName(globalVariationId: number, newName
  * Chamada após criar, editar ou excluir uma opção na variação global.
  */
 export async function syncGlobalVariationOptions(globalVariationId: number) {
+  // Opções globais são referenciadas diretamente: nome, preço e ordem já ficam
+  // disponíveis a todos os produtos vinculados, sem operação de cópia.
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-
-  // Buscar todas as cópias de produto vinculadas a esta variação global
-  const linkedCopies = await db.select({ id: variationTypes.id })
-    .from(variationTypes)
-    .where(eq(variationTypes.globalVariationId, globalVariationId));
-
-  if (linkedCopies.length === 0) return { synced: 0 };
-
-  // Buscar as opções atuais da variação global (ordenadas por order)
-  const globalOptions = await db.select().from(variationOptions)
-    .where(eq(variationOptions.variationTypeId, globalVariationId))
-    .orderBy(asc(variationOptions.order), asc(variationOptions.id));
-
-  for (const copy of linkedCopies) {
-    // Remover todas as opções atuais da cópia
-    const existingOptions = await db.select({ id: variationOptions.id })
-      .from(variationOptions)
-      .where(eq(variationOptions.variationTypeId, copy.id));
-
-    for (const opt of existingOptions) {
-      await db.delete(orderItemVariations)
-        .where(eq(orderItemVariations.variationOptionId, opt.id));
-    }
-    await db.delete(variationOptions)
-      .where(eq(variationOptions.variationTypeId, copy.id));
-
-    // Recriar as opções a partir da variação global (mantendo calculationType e order)
-    for (const option of globalOptions) {
-      await db.insert(variationOptions).values({
-        variationTypeId: copy.id,
-        name: option.name,
-        description: option.description,
-        priceModifier: option.priceModifier,
-        calculationType: option.calculationType ?? "unit",
-        order: option.order ?? 0,
-      });
-    }
-  }
-
-  return { synced: linkedCopies.length };
+  const links = await db.select({ productId: productVariationOptionLinks.productId })
+    .from(productVariationOptionLinks)
+    .innerJoin(variationOptions, eq(productVariationOptionLinks.variationOptionId, variationOptions.id))
+    .where(eq(variationOptions.variationTypeId, globalVariationId));
+  return { synced: new Set(links.map((link) => link.productId)).size };
 }
 
 export async function updateVariationType(id: number, data: Partial<InsertVariationType>) {

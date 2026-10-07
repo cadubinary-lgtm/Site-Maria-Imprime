@@ -2,30 +2,29 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const source = readFileSync(resolve(import.meta.dirname, "../client/src/components/products/ProductVariationManager.tsx"), "utf8");
+const dbSource = readFileSync(resolve(import.meta.dirname, "../server/db.ts"), "utf8");
+const cvSource = readFileSync(resolve(import.meta.dirname, "../client/src/pages/admin/AdminVariationsCv.tsx"), "utf8");
+const offsetSource = readFileSync(resolve(import.meta.dirname, "../client/src/pages/admin/AdminVariationsOffset.tsx"), "utf8");
 
-describe("exclusões de variações de produto", () => {
-  it("substitui todas as confirmações nativas por um diálogo acessível", () => {
-    expect(source).toContain("<AlertDialog open={Boolean(pendingDeletion)}");
-    expect(source).toContain("handleConfirmDelete");
-    expect(source).not.toContain("confirm(");
+describe("exclusões de variações globais", () => {
+  it("mantém diálogos acessíveis nas raízes de Comunicação Visual e Offset", () => {
+    expect(cvSource).toContain("<AlertDialog");
+    expect(offsetSource).toContain("<AlertDialog");
+    expect(cvSource).not.toContain("confirm(");
+    expect(offsetSource).not.toContain("confirm(");
   });
 
-  it("preserva os quatro fluxos persistentes de exclusão", () => {
-    expect(source).toContain('pendingDeletion.kind === "variation"');
-    expect(source).toContain('pendingDeletion.kind === "option"');
-    expect(source).toContain('pendingDeletion.kind === "cv"');
-    expect(source).toContain("deleteOffsetTypeMutation.mutateAsync");
+  it("remove o vínculo de todos os produtos antes da exclusão da opção", () => {
+    const start = dbSource.indexOf("export async function deleteVariationOption");
+    const end = dbSource.indexOf("export async function deleteVariationType", start);
+    const deleteOption = dbSource.slice(start, end);
+    expect(deleteOption).toContain("db.delete(productVariationOptionLinks)");
+    expect(deleteOption).toContain("db.delete(variationOptions)");
   });
 
-  it("comunica processamento e nomeia a exclusão da variação do produto", () => {
-    expect(source).toContain("aria-busy={isDeleting}");
-    expect(source).toContain('aria-label={`Excluir variação ${vt.name}`}');
-    expect(source).toContain("setPendingDeletion(null)");
-  });
-
-  it("mantém o destaque de expansão na identidade rosa", () => {
-    expect(source).toContain('"bg-pink-50 border-b border-pink-300"');
-    expect(source).not.toContain('"bg-orange-50 border-b border-orange-300"');
+  it("preserva a exclusão segura de tipos e suas opções", () => {
+    expect(dbSource).toContain("export async function deleteVariationType");
+    expect(dbSource).toContain("db.delete(variationOptions)");
+    expect(dbSource).toContain("db.delete(variationTypes)");
   });
 });

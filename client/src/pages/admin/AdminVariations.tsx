@@ -14,7 +14,7 @@ export default function AdminVariations() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Gerenciar Variações</h1>
-            <p className="text-sm text-gray-500 mt-1">Configure tipos de variação e opções para os produtos</p>
+            <p className="text-sm text-gray-500 mt-1">Selecione as opções globais disponíveis para cada produto, com vínculo individual por ID.</p>
           </div>
           <Button
             type="button"

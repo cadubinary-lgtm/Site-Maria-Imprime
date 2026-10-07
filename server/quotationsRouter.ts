@@ -821,7 +821,7 @@ export const quotationsRouter = router({
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
       const { products } = await import("../drizzle/schema.js");
-      const { getVariationTypesByProduct, getVariationOptionsByType } = await import("./db.js");
+      const { getProductVariationConfiguration } = await import("./db.js");
       const { getProductAttributes } = await import("./db-attributes.js");
 
       // Dados base do produto
@@ -835,22 +835,17 @@ export const quotationsRouter = router({
       if (!product) return null;
 
       // Variações com priceModifier e calculationType
-      const varTypes = await getVariationTypesByProduct(input.productId);
-      const variationsWithPricing = await Promise.all(
-        varTypes.map(async (vt) => {
-          const options = await getVariationOptionsByType(vt.id);
-          return {
-            id: vt.id,
-            name: vt.name,
-            options: options.map((o: any) => ({
-              id: o.id,
-              name: o.name,
-              priceModifier: parseFloat(o.priceModifier?.toString() ?? "0"),
-              calculationType: o.calculationType ?? "unit",
-            })),
-          };
-        })
-      );
+      const varTypes = await getProductVariationConfiguration(input.productId);
+      const variationsWithPricing = varTypes.map((vt: any) => ({
+        id: vt.id,
+        name: vt.name,
+        options: (vt.options ?? []).map((o: any) => ({
+          id: o.id,
+          name: o.name,
+          priceModifier: parseFloat(o.priceModifier?.toString() ?? "0"),
+          calculationType: o.calculationType ?? "unit",
+        })),
+      }));
 
       // Atributos com priceModifier
       const attrs = await getProductAttributes(input.productId);
@@ -877,19 +872,17 @@ export const quotationsRouter = router({
   getProductOptions: adminAnyProcedure
     .input(z.object({ productId: z.number() }))
     .query(async ({ input }) => {
-      const { getVariationTypesByProduct, getVariationOptionsByType } = await import("./db.js");
+      const { getProductVariationConfiguration } = await import("./db.js");
       const { getProductAttributes } = await import("./db-attributes.js");
 
       // Variações (material, acabamento) - sistema variationTypes
-      const varTypes = await getVariationTypesByProduct(input.productId);
-      const variationsWithOptions = await Promise.all(
-        varTypes.map(async (vt) => ({
-          id: vt.id,
-          name: vt.name,
-          type: vt.type,
-          options: await getVariationOptionsByType(vt.id),
-        }))
-      );
+      const varTypes = await getProductVariationConfiguration(input.productId);
+      const variationsWithOptions = varTypes.map((vt: any) => ({
+        id: vt.id,
+        name: vt.name,
+        type: vt.type,
+        options: vt.options ?? [],
+      }));
 
       // Atributos (impressão, etc.) - sistema productAttributes
       const attrs = await getProductAttributes(input.productId);

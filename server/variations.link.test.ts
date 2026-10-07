@@ -1,66 +1,23 @@
-import { describe, it, expect, beforeAll } from "vitest";
-import { linkGlobalVariationToProduct, getVariationTypesByProduct, getVariationOptions } from "./db";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
 
-describe("Link Global Variation to Product", () => {
-  // Use known product ID from the database
-  const testProductId = 90014;
-  let globalVariationId: number;
+const dbSource = readFileSync(resolve(import.meta.dirname, "../server/db.ts"), "utf8");
 
-  beforeAll(async () => {
-    // Get a global variation to link (should exist from previous tests)
-    const { getGlobalVariationTypes } = await import("./db");
-    const globalTypes = await getGlobalVariationTypes();
-    
-    if (globalTypes.length > 0) {
-      globalVariationId = globalTypes[0].id;
-    }
+describe("vínculo de variação global ao produto", () => {
+  it("mantém compatibilidade sem duplicar tipos ou opções", () => {
+    const start = dbSource.indexOf("export async function linkGlobalVariationToProduct");
+    const end = dbSource.indexOf("export async function createVariationType", start);
+    const implementation = dbSource.slice(start, end);
+    expect(implementation).toContain("replaceProductVariationOptionLinks(productId, nextOptionIds)");
+    expect(implementation).toContain("linkedOptionIds");
+    expect(implementation).not.toContain("db.insert(variationTypes).values");
+    expect(implementation).not.toContain("db.insert(variationOptions).values");
   });
 
-  it("should link a global variation to a product", async () => {
-    if (!globalVariationId) {
-      console.warn("No global variation found to test linking");
-      return;
-    }
-
-    const result = await linkGlobalVariationToProduct(globalVariationId, testProductId);
-    expect(result).toBeDefined();
-    expect(result.success).toBe(true);
-    expect(result.variationId).toBeDefined();
-    expect(typeof result.variationId).toBe('number');
-  });
-
-  it("should create product-specific variation with copied options", async () => {
-    if (!globalVariationId) {
-      console.warn("No global variation found to test linking");
-      return;
-    }
-
-    // Link the variation
-    const linkResult = await linkGlobalVariationToProduct(globalVariationId, testProductId);
-    expect(linkResult.variationId).toBeDefined();
-
-    // Get product variations
-    const productVariations = await getVariationTypesByProduct(testProductId);
-    expect(productVariations.length).toBeGreaterThan(0);
-
-    // Check that the linked variation has options
-    const linkedVariation = productVariations.find(v => v.id === linkResult.variationId);
-    expect(linkedVariation).toBeDefined();
-    
-    if (linkedVariation) {
-      const options = await getVariationOptions(linkedVariation.id);
-      expect(Array.isArray(options)).toBe(true);
-      // Should have at least one option copied from the global variation
-      expect(options.length).toBeGreaterThan(0);
-    }
-  });
-
-  it("should not link a non-existent global variation", async () => {
-    try {
-      await linkGlobalVariationToProduct(99999, testProductId);
-      expect.fail("Should have thrown an error");
-    } catch (error: any) {
-      expect(error.message).toContain("Global variation not found");
-    }
+  it("recusa tipos globais inexistentes", () => {
+    const start = dbSource.indexOf("export async function linkGlobalVariationToProduct");
+    const end = dbSource.indexOf("export async function createVariationType", start);
+    expect(dbSource.slice(start, end)).toContain('throw new Error("Global variation not found")');
   });
 });

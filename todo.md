@@ -36,3 +36,10 @@
 - [x] Restaurar o atalho Gerenciar Variações no menu Produtos
 - [x] Confirmar rota e formulário de variações preservados
 - [x] Validar e criar checkpoint corretivo
+
+## Variações — vínculo individual por opção
+- [x] Criar tabela de junção produto–opção por IDs com chaves únicas e cascata
+- [x] Migrar vínculos legados sem duplicar tipos ou textos de variação
+- [x] Refatorar queries e procedures para selecionar opções globais por produto
+- [x] Substituir vínculo de grupo por checkboxes reativos por produto no painel
+- [x] Validar renomeação e exclusão global, executar migração, testes, build e checkpoint

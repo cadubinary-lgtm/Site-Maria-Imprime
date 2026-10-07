@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, decimal, longtext, boolean, date, bigint, tinyint } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, decimal, longtext, boolean, date, bigint, tinyint, uniqueIndex, foreignKey } from "drizzle-orm/mysql-core";
 import { relations } from "drizzle-orm";
 
 /**
@@ -502,6 +502,28 @@ export const variationOptions = mysqlTable("variationOptions", {
 
 export type VariationOption = typeof variationOptions.$inferSelect;
 export type InsertVariationOption = typeof variationOptions.$inferInsert;
+
+/**
+ * Product variation option links - seleção individual de opções globais por produto.
+ * O vínculo é sempre por ID: renomear uma opção atualiza todos os produtos sem cópias.
+ */
+export const productVariationOptionLinks = mysqlTable(
+  "productVariationOptionLinks",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    productId: int("productId").notNull(),
+    variationOptionId: int("variationOptionId").notNull(),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("productVariationOptionLinks_product_option_unique").on(table.productId, table.variationOptionId),
+    foreignKey({ columns: [table.productId], foreignColumns: [products.id], name: "pvopt_product_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [table.variationOptionId], foreignColumns: [variationOptions.id], name: "pvopt_option_fk" }).onDelete("cascade"),
+  ],
+);
+
+export type ProductVariationOptionLink = typeof productVariationOptionLinks.$inferSelect;
+export type InsertProductVariationOptionLink = typeof productVariationOptionLinks.$inferInsert;
 
 /**
  * Order item variations - variações selecionadas para cada item do pedido

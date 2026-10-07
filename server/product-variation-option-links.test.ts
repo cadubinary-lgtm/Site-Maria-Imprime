@@ -1,0 +1,62 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const schema = readFileSync(resolve(import.meta.dirname, "../drizzle/schema.ts"), "utf8");
+const db = readFileSync(resolve(import.meta.dirname, "../server/db.ts"), "utf8");
+const router = readFileSync(resolve(import.meta.dirname, "../server/routers.ts"), "utf8");
+const manager = readFileSync(resolve(import.meta.dirname, "../client/src/components/products/ProductVariationManager.tsx"), "utf8");
+const migration = readFileSync(resolve(import.meta.dirname, "../drizzle/0094_create_product_variation_option_links.sql"), "utf8");
+
+// Regressões estáticas: não inserem dados de teste no banco operacional.
+describe("vínculo individual de opções globais por produto", () => {
+  it("persiste relação exclusiva por IDs com cascata de produto e opção", () => {
+    expect(schema).toContain('export const productVariationOptionLinks = mysqlTable(');
+    expect(schema).toContain('uniqueIndex("productVariationOptionLinks_product_option_unique")');
+    expect(schema).toContain('name: "pvopt_product_fk"');
+    expect(schema).toContain('name: "pvopt_option_fk"');
+    expect(schema).toContain('onDelete("cascade")');
+  });
+
+  it("substitui a seleção do produto de forma transacional e valida opções globais", () => {
+    expect(db).toContain("export async function replaceProductVariationOptionLinks");
+    expect(db).toContain("await db.transaction");
+    expect(db).toContain("Uma ou mais opções de variação são inválidas ou não são globais.");
+    expect(db).toContain("tx.delete(productVariationOptionLinks)");
+    expect(db).toContain("tx.insert(productVariationOptionLinks).values");
+  });
+
+  it("consulta o catálogo pelo vínculo em vez de copiar texto das opções", () => {
+    expect(db).toContain("export async function getProductVariationConfiguration");
+    expect(db).toContain(".from(productVariationOptionLinks)");
+    expect(db).toContain("eq(productVariationOptionLinks.variationOptionId, variationOptions.id)");
+    expect(db).toContain("isNull(variationTypes.productId)");
+    expect(db).toContain("Opções globais são referenciadas diretamente");
+  });
+
+  it("remove vínculos de produtos ao excluir uma opção global", () => {
+    expect(db).toContain("await db.delete(productVariationOptionLinks)");
+    expect(db).toContain("eq(productVariationOptionLinks.variationOptionId, id)");
+  });
+
+  it("expõe seleção e salvamento de opções no contrato administrativo", () => {
+    expect(router).toContain("getProductOptionLinks: adminProcedure");
+    expect(router).toContain("saveProductOptionLinks: adminProcedure");
+    expect(router).toContain("replaceProductVariationOptionLinks(input.productId, input.optionIds)");
+  });
+
+  it("mantém estado isolado por produto e checkboxes reativos no painel", () => {
+    expect(manager).toContain("const [draftOptionIds, setDraftOptionIds] = useState<number[]>([])");
+    expect(manager).toContain("useEffect(() => {");
+    expect(manager).toContain("setDraftOptionIds(savedOptionIds)");
+    expect(manager).toContain("onCheckedChange={(value) => toggleOption(option.id, value === true)}");
+    expect(manager).toContain("saveProductOptions.mutateAsync({ productId: selectedProductId, optionIds: draftOptionIds })");
+    expect(manager).toContain("Vincular ${option.name} a ${selectedProduct.name}");
+  });
+
+  it("migra somente configurações associadas a produtos ainda existentes", () => {
+    expect(migration).toContain("JOIN `products` product ON product.`id` = legacyType.`productId`");
+    expect(migration).toContain("INSERT IGNORE INTO `productVariationOptionLinks`");
+    expect(migration).toContain("globalOption.`id`");
+  });
+});
