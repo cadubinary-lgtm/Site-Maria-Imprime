@@ -13,9 +13,16 @@ export async function ensurePaymentReceipt(
   paymentMethod: string,
   paidAt: number,
   issuer?: ReceiptIssuer,
+  amount?: string | number,
 ) {
   const [existing] = await db.select().from(paymentReceipts).where(eq(paymentReceipts.orderId, order.id)).limit(1);
-  if (existing) return existing;
+  if (existing) {
+    if (amount !== undefined && Number(existing.amount) !== Number(amount)) {
+      await db.update(paymentReceipts).set({ amount: String(amount), paymentMethod, paidAt, updatedAt: new Date() }).where(eq(paymentReceipts.id, existing.id));
+      return { ...existing, amount: String(amount), paymentMethod, paidAt };
+    }
+    return existing;
+  }
 
   const receiptNumber = `REC-${new Date(paidAt).getFullYear()}-${String(order.id).padStart(6, "0")}`;
   await db.insert(paymentReceipts).values({
@@ -26,7 +33,7 @@ export async function ensurePaymentReceipt(
     customerName: order.guestName || order.deliveryFullName || "Cliente",
     customerEmail: order.guestEmail || null,
     customerPhone: order.deliveryPhone || null,
-    amount: order.totalPrice,
+    amount: amount === undefined ? order.totalPrice : String(amount),
     paymentMethod,
     paidAt,
     issuedAt: Date.now(),

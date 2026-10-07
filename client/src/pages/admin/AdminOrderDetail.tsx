@@ -1386,6 +1386,7 @@ export function OrderDetailContent({
   const [isUpdating, setIsUpdating] = useState(false);
   const [isReceiveDialogOpen, setIsReceiveDialogOpen] = useState(false);
   const [receivedPaymentMethod, setReceivedPaymentMethod] = useState<ReceivedPaymentMethod>("pix");
+  const [receivedPaymentAmount, setReceivedPaymentAmount] = useState("");
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [showSendToProductionConfirm, setShowSendToProductionConfirm] = useState(false);
@@ -1627,6 +1628,13 @@ export function OrderDetailContent({
               <Badge className={`${sc.color} px-3 py-1.5 text-sm`}>
                 {sc.icon} {sc.label}
               </Badge>
+            </div>
+          )}
+
+          {(o.status === "pronto_entrega" || o.status === "pronto_retirada") && (
+            <div role="alert" className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950 shadow-sm">
+              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" aria-hidden="true" />
+              <p className="text-sm font-semibold">📢 Pedido Pronto! Verifique se há saldo devedor pendente antes de realizar a liberação ao cliente.</p>
             </div>
           )}
 
@@ -2172,11 +2180,13 @@ export function OrderDetailContent({
                       <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Pagamento</p>
                       <span className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${
                         o.paymentStatus === "pago" ? "bg-emerald-100 text-emerald-800"
+                        : o.paymentStatus === "parcial" ? "bg-amber-100 text-amber-800"
                         : o.paymentStatus === "cancelado" ? "bg-red-100 text-red-800"
                         : "bg-yellow-100 text-yellow-800"
                       }`}>
-                        {o.paymentStatus === "pago" ? "Pago" : o.paymentStatus === "cancelado" ? "Cancelado" : o.paymentStatus === "reembolsado" ? "Reembolsado" : "Pendente"}
+                        {o.paymentStatus === "pago" ? "Pago" : o.paymentStatus === "parcial" ? "Sinal Pago (Parcial)" : o.paymentStatus === "cancelado" ? "Cancelado" : o.paymentStatus === "reembolsado" ? "Reembolsado" : "Pendente"}
                       </span>
+                      {o.paymentStatus === "parcial" && <p className="mt-1 text-xs text-amber-800">Recebido: {fmt(Number(o.amountPaid ?? 0))} · Saldo: {fmt(Number(o.amountDue ?? 0))}</p>}
                     </div>
                   </div>
                   {o.paymentMethod && (
@@ -2196,6 +2206,7 @@ export function OrderDetailContent({
                       className="w-full bg-pink-600 hover:bg-pink-700 sm:w-auto"
                       onClick={() => {
                         setReceivedPaymentMethod("pix");
+                        setReceivedPaymentAmount(String(o.amountDue ?? o.totalPrice ?? "0").replace(".", ","));
                         setIsReceiveDialogOpen(true);
                       }}
                     >
@@ -2226,9 +2237,21 @@ export function OrderDetailContent({
                       <span className="text-right font-medium">{o.guestName || o.deliveryFullName || "Cliente"}</span>
                     </div>
                     <div className="flex justify-between gap-4 text-sm">
-                      <span className="text-gray-500">Valor</span>
-                      <span className="text-base font-bold text-green-600">{fmt(parseFloat(o.totalPrice || "0"))}</span>
+                      <span className="text-gray-500">Saldo pendente</span>
+                      <span className="text-base font-bold text-green-600">{fmt(parseFloat(o.amountDue || o.totalPrice || "0"))}</span>
                     </div>
+                  </div>
+                  <div>
+                    <label htmlFor="order-payment-amount" className="mb-2 block text-sm font-medium text-gray-700">Valor recebido</label>
+                    <input
+                      id="order-payment-amount"
+                      inputMode="decimal"
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500"
+                      value={receivedPaymentAmount}
+                      onChange={(event) => setReceivedPaymentAmount(event.target.value.replace(/[^0-9,.]/g, ""))}
+                      aria-describedby="order-payment-amount-help"
+                    />
+                    <p id="order-payment-amount-help" className="mt-1 text-xs text-gray-500">Informe um valor menor para registrar um sinal e manter o saldo devedor.</p>
                   </div>
                   <div>
                     <p className="mb-3 text-sm font-medium text-gray-700">Forma de Pagamento Recebida</p>
@@ -2269,7 +2292,8 @@ export function OrderDetailContent({
                     disabled={confirmPaymentMutation.isPending}
                     onClick={() => {
                       if (!orderId) return;
-                      confirmPaymentMutation.mutate({ orderId, formaPagamento: receivedPaymentMethod });
+                      const normalizedAmount = Number(receivedPaymentAmount.replace(/\./g, "").replace(",", "."));
+                      confirmPaymentMutation.mutate({ orderId, formaPagamento: receivedPaymentMethod, valorRecebido: normalizedAmount });
                     }}
                   >
                     {confirmPaymentMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}

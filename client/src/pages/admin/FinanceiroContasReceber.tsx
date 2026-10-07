@@ -61,6 +61,7 @@ export default function FinanceiroContasReceber() {
   const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; order: any | null }>({ open: false, order: null });
   const [pixDialog, setPixDialog] = useState<{ open: boolean; order: any | null }>({ open: false, order: null });
   const [selectedPayment, setSelectedPayment] = useState<"dinheiro" | "pix" | "cartao_credito" | "cartao_debito" | "transferencia">("pix");
+  const [paymentAmount, setPaymentAmount] = useState("");
   const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; order: any | null }>({ open: false, order: null });
   const [deletionReason, setDeletionReason] = useState("");
   const [showTrash, setShowTrash] = useState(false);
@@ -108,8 +109,10 @@ export default function FinanceiroContasReceber() {
         duration: 3500,
         id: `payment-confirmed-receipt-${data.receiptId}`,
       };
-      if (data.receiptEmailAvailable && !data.receiptEmailSent) toast.warning("Pagamento confirmado e recibo gerado", toastOptions);
-      else toast.success("Pagamento confirmado e recibo gerado", toastOptions);
+      const paymentMessage = data.partial ? `Sinal recebido. Saldo devedor: ${formatCurrency(data.amountDue)}.` : "Pagamento confirmado e recibo gerado";
+      if (data.partial) toast.success(paymentMessage, toastOptions);
+      else if (data.receiptEmailAvailable && !data.receiptEmailSent) toast.warning(paymentMessage, toastOptions);
+      else toast.success(paymentMessage, toastOptions);
       setConfirmDialog({ open: false, order: null });
       refetch();
       setReceiptActionDialog({ open: true, receiptId: data.receiptId, receiptNumber: data.receiptNumber, order: receivedOrder });
@@ -333,7 +336,7 @@ export default function FinanceiroContasReceber() {
                       <td className="p-3 text-gray-500">{item.telefone || "—"}</td>
                       <td className="p-3 text-right font-semibold text-gray-900">
                         {formatCurrency(item.valor)}
-                        {item.paymentPlan === "sinal_50" && <span className="mt-1 block text-[11px] font-normal text-amber-700">Sinal: {formatCurrency(item.amountPaid)} · Saldo: {formatCurrency(item.amountDue)}</span>}
+                        {(item.paymentPlan === "sinal_50" || item.paymentStatus === "parcial") && <span className="mt-1 block text-[11px] font-normal text-amber-700">Recebido: {formatCurrency(item.amountPaid)} · Saldo: {formatCurrency(item.amountDue)}</span>}
                       </td>
                       <td className="p-3 text-gray-500">{formatDate(item.createdAt)}</td>
                       <td className="p-3">
@@ -345,8 +348,8 @@ export default function FinanceiroContasReceber() {
                         {DELIVERY_LABELS[item.formaEntrega] || item.formaEntrega || "—"}
                       </td>
                       <td className="p-3">
-                        <Badge className="bg-orange-100 text-orange-700 border-0 text-xs">
-                          A Receber
+                        <Badge className={`border-0 text-xs ${item.paymentStatus === "parcial" ? "bg-amber-100 text-amber-800" : "bg-orange-100 text-orange-700"}`}>
+                          {item.paymentStatus === "parcial" ? "Sinal Pago (Parcial)" : "A Receber"}
                         </Badge>
                       </td>
                       <td className="p-3">
@@ -367,7 +370,10 @@ export default function FinanceiroContasReceber() {
                             variant="outline"
                             className="h-7 px-2 text-xs"
                             type="button"
-                            onClick={() => setConfirmDialog({ open: true, order: item })}
+                            onClick={() => {
+                              setPaymentAmount(String(item.amountDue ?? item.valor ?? "0").replace(".", ","));
+                              setConfirmDialog({ open: true, order: item });
+                            }}
                             aria-label={`Registrar recebimento do pedido ${item.orderNumber}`}
                           >
                             <CreditCard className="h-3 w-3 mr-1" aria-hidden="true" />
@@ -476,9 +482,20 @@ export default function FinanceiroContasReceber() {
                   <span className="font-medium">{confirmDialog.order.cliente}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">Valor</span>
-                  <span className="font-bold text-green-600 text-base">{formatCurrency(confirmDialog.order.valor)}</span>
+                  <span className="text-gray-500">Saldo pendente</span>
+                  <span className="font-bold text-green-600 text-base">{formatCurrency(confirmDialog.order.amountDue ?? confirmDialog.order.valor)}</span>
                 </div>
+              </div>
+              <div>
+                <label htmlFor="receivable-payment-amount" className="mb-2 block text-sm font-medium text-gray-700">Valor recebido</label>
+                <Input
+                  id="receivable-payment-amount"
+                  inputMode="decimal"
+                  value={paymentAmount}
+                  onChange={(event) => setPaymentAmount(event.target.value.replace(/[^0-9,.]/g, ""))}
+                  aria-describedby="receivable-payment-amount-help"
+                />
+                <p id="receivable-payment-amount-help" className="mt-1 text-xs text-gray-500">Digite um valor menor para registrar somente o sinal e manter o saldo devedor.</p>
               </div>
               <div>
                 <label className="text-sm font-medium text-gray-700 block mb-2">Forma de Pagamento Recebida</label>
@@ -521,9 +538,11 @@ export default function FinanceiroContasReceber() {
               disabled={confirmarPagamento.isPending}
               onClick={() => {
                 if (confirmDialog.order) {
+                  const normalizedAmount = Number(paymentAmount.replace(/\./g, "").replace(",", "."));
                   confirmarPagamento.mutate({
                     orderId: confirmDialog.order.pedidoId,
                     formaPagamento: selectedPayment,
+                    valorRecebido: normalizedAmount,
                   });
                 }
               }}

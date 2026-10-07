@@ -277,7 +277,7 @@ export const orders = mysqlTable("orders", {
   totalPrice: decimal("totalPrice", { precision: 10, scale: 2 }).notNull(),
   artFileUrl: text("artFileUrl"), // URL do arquivo de arte enviado
   artFileKey: varchar("artFileKey", { length: 255 }), // Chave para referência no S3
-  paymentStatus: mysqlEnum("paymentStatus", ["pendente", "pago", "falhou"]).default("pendente").notNull(),
+  paymentStatus: mysqlEnum("paymentStatus", ["pendente", "parcial", "pago", "falhou"]).default("pendente").notNull(),
   paymentPlan: varchar("payment_plan", { length: 30 }).default("integral").notNull(), // integral ou sinal_50
   amountPaid: decimal("amount_paid", { precision: 10, scale: 2 }).default("0").notNull(),
   amountDue: decimal("amount_due", { precision: 10, scale: 2 }).default("0").notNull(),

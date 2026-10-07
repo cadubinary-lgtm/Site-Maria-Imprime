@@ -81,6 +81,7 @@ function mapOrderToFinanceiro(order: any) {
     formaPagamento: mapPaymentMethod(order.paymentMethod),
     formaEntrega: mapShippingMethod(order.shippingMethod),
     status,
+    paymentStatus: order.paymentStatus,
     isPickupPayment: isPickup && isPayOnPickup,
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
@@ -734,6 +735,7 @@ export const financeiroRouter = router({
       await (db as any).transaction(async (tx: any) => {
         await tx.update(orders).set({
           status: "analisando",
+          paymentStatus: "parcial",
           paymentMethod: input.formaPagamento,
           amountPaid: signal.toFixed(2),
           amountDue: signal.toFixed(2),
@@ -762,6 +764,7 @@ export const financeiroRouter = router({
     .input(z.object({
       orderId: z.number(),
       formaPagamento: z.enum(["dinheiro", "pix", "cartao_credito", "cartao_debito", "transferencia"]),
+      valorRecebido: z.number().positive("Informe um valor maior que zero.").optional(),
       observacoes: z.string().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
@@ -770,20 +773,38 @@ export const financeiroRouter = router({
       }
       const db = await getDb();
       if (!db) throw new Error("Database not available");
-      const [currentOrder] = await db.select({ paymentPlan: orders.paymentPlan, amountPaid: orders.amountPaid })
+      const [currentOrder] = await db.select({
+        id: orders.id,
+        status: orders.status,
+        totalPrice: orders.totalPrice,
+        paymentPlan: orders.paymentPlan,
+        amountPaid: orders.amountPaid,
+      })
         .from(orders).where(eq(orders.id, input.orderId)).limit(1);
       if (currentOrder?.paymentPlan === "sinal_50" && Number(currentOrder.amountPaid ?? 0) <= 0) {
         throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Confirme primeiro o recebimento do sinal de 50%." });
       }
       const paidAt = Date.now();
+      if (!currentOrder) throw new TRPCError({ code: "NOT_FOUND", message: "Pedido não encontrado." });
+      const total = Number(currentOrder.totalPrice ?? 0);
+      const alreadyPaid = Math.max(Number(currentOrder.amountPaid ?? 0), 0);
+      const pending = Math.max(total - alreadyPaid, 0);
+      const received = input.valorRecebido ?? pending;
+      if (received > pending + 0.005) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: `O valor máximo permitido é ${formatReceiptCurrency(pending)}.` });
+      }
+      const newAmountPaid = Math.round((alreadyPaid + received) * 100) / 100;
+      const newAmountDue = Math.max(Math.round((total - newAmountPaid) * 100) / 100, 0);
+      const isPartial = newAmountDue > 0.005;
 
-      // Atualiza o pedido existente (apenas paymentStatus e paymentMethod)
+      // Atualiza o pedido sem liberar a produção enquanto houver saldo pendente.
       await db.update(orders)
         .set({
-          paymentStatus: "pago",
+          paymentStatus: isPartial ? "parcial" : "pago",
           paymentMethod: input.formaPagamento,
-          amountPaid: sql`totalPrice`,
-          amountDue: "0.00",
+          amountPaid: newAmountPaid.toFixed(2),
+          amountDue: newAmountDue.toFixed(2),
+          ...(isPartial ? { status: currentOrder.status } : { status: "pago" as any }),
           updatedAt: new Date(),
         })
         .where(eq(orders.id, input.orderId));
@@ -805,8 +826,8 @@ export const financeiroRouter = router({
         if (existing.length > 0) {
           await db.update(financeiro)
             .set({
-              status: "pago",
-              dataPagamento: paidAt,
+              status: isPartial ? "a_receber" : "pago",
+              dataPagamento: isPartial ? null : paidAt,
               formaPagamento: input.formaPagamento,
               observacoes: input.observacoes,
               atualizadoEm: new Date(),
@@ -822,8 +843,8 @@ export const financeiroRouter = router({
             valor: o.totalPrice,
             formaPagamento: input.formaPagamento,
             formaEntrega: mapShippingMethod(o.shippingMethod) as any,
-            status: "pago",
-            dataPagamento: paidAt,
+            status: isPartial ? "a_receber" : "pago",
+            dataPagamento: isPartial ? null : paidAt,
             observacoes: input.observacoes,
             criadoPor: ctx.adminUser.adminId,
           });
@@ -840,6 +861,7 @@ export const financeiroRouter = router({
           input.formaPagamento,
           paidAt,
           (ctx as any).adminUser,
+          received,
         );
         const recipientEmail = receipt.customerEmail;
         let receiptEmailSent = false;
@@ -871,8 +893,23 @@ export const financeiroRouter = router({
             console.error("[RECEIPT] Automatic e-mail failed:", receiptEmailError);
           }
         }
+        if (isPartial) {
+          await db.insert(financialRecords).values({
+            orderId: input.orderId,
+            type: "venda",
+            amount: received.toFixed(2),
+            description: `Pagamento parcial recebido — saldo devedor ${formatReceiptCurrency(newAmountDue)}${input.observacoes ? ` — ${input.observacoes}` : ""}`,
+            paymentMethod: input.formaPagamento,
+            status: "concluido",
+            recordedBy: (ctx as any).adminUser?.adminId ?? null,
+          } as any);
+        }
         return {
           success: true,
+          partial: isPartial,
+          receivedAmount: received,
+          amountPaid: newAmountPaid,
+          amountDue: newAmountDue,
           receiptId: receipt.id,
           receiptNumber: receipt.receiptNumber,
           receiptEmailSent,
