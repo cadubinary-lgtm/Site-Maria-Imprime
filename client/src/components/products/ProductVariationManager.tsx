@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { Check, Copy, ChevronDown, ChevronRight, Loader2, Save, Search, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Check, Copy, ChevronDown, ChevronRight, Loader2, Search, Trash2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -64,6 +64,9 @@ export function ProductVariationManager() {
   const [isCopyDialogOpen, setIsCopyDialogOpen] = useState(false);
   const [copySearchQuery, setCopySearchQuery] = useState("");
   const [copyTargetIds, setCopyTargetIds] = useState<number[]>([]);
+  const [autoSaveStatus, setAutoSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const autosaveQueueRef = useRef<Promise<unknown>>(Promise.resolve());
+  const autosaveSequenceRef = useRef(0);
 
   const { data: products = [], isLoading: productsLoading } = trpc.products.getAll.useQuery();
   const { data: allSegments = [] } = trpc.segments.list.useQuery();
@@ -77,7 +80,7 @@ export function ProductVariationManager() {
     { enabled: selectedProductId !== null },
   );
   const savedOptionIds = loadedOptionIds ?? EMPTY_OPTION_IDS;
-  const saveProductOptions = trpc.adminVariations.saveProductOptionLinks.useMutation();
+  const setProductOptionLink = trpc.adminVariations.setProductOptionLink.useMutation();
   const removeProductOptionLink = trpc.adminVariations.removeProductOptionLink.useMutation();
   const copyProductOptions = trpc.adminVariations.copyProductOptionLinks.useMutation();
 
@@ -118,7 +121,6 @@ export function ProductVariationManager() {
   const communicationVisualTypes = variationTypesByScope.get("comunicacao_visual") ?? [];
   const offsetTypes = variationTypesByScope.get("offset") ?? [];
 
-  const savedOptionIdSet = useMemo(() => new Set(savedOptionIds), [savedOptionIds]);
   const draftOptionIdSet = useMemo(() => new Set(draftOptionIds), [draftOptionIds]);
   // IDs podem chegar serializados como string em algumas respostas do gateway.
   // Normalizar a comparação evita que a linha fique destacada enquanto o resumo
@@ -126,8 +128,6 @@ export function ProductVariationManager() {
   const selectedProduct = selectedProductId === null
     ? undefined
     : (products as any[]).find((product) => Number(product.id) === Number(selectedProductId));
-  const isDirty = draftOptionIds.length !== savedOptionIds.length
-    || draftOptionIds.some((id) => !savedOptionIdSet.has(id));
   const activeProductVariations = useMemo(() => (
     (globalVariationTypes as GlobalVariationType[]).map((variationType) => ({
       ...variationType,
@@ -136,16 +136,50 @@ export function ProductVariationManager() {
   ), [globalVariationTypes, draftOptionIdSet]);
 
   const selectProduct = (productId: number) => {
+    autosaveSequenceRef.current += 1;
     setSelectedProductId(productId);
     setDraftOptionIds([]);
+    setAutoSaveStatus("idle");
     setIsCopyDialogOpen(false);
     setCopyTargetIds([]);
   };
 
-  const toggleOption = (optionId: number, checked: boolean) => {
+  const toggleOption = (variationTypeId: number, optionId: number, checked: boolean) => {
+    if (selectedProductId === null) return;
+    const productId = selectedProductId;
+    const sequence = ++autosaveSequenceRef.current;
     setDraftOptionIds((current) => {
       if (checked) return current.includes(optionId) ? current : [...current, optionId];
       return current.filter((id) => id !== optionId);
+    });
+
+    setAutoSaveStatus("saving");
+    const operation = autosaveQueueRef.current
+      .catch(() => undefined)
+      .then(async () => {
+        const result = await setProductOptionLink.mutateAsync({
+          productId,
+          variationTypeId,
+          optionId,
+          checked,
+        });
+        utils.adminVariations.getProductOptionLinks.setData({ productId }, result.remainingOptionIds);
+        return result;
+      });
+    autosaveQueueRef.current = operation.catch(() => undefined);
+
+    void operation.then((result) => {
+      if (sequence !== autosaveSequenceRef.current || selectedProductId !== productId) return;
+      setDraftOptionIds(result.remainingOptionIds);
+      setAutoSaveStatus("saved");
+      void utils.variations.getByProduct.invalidate({ productId });
+    }).catch((error) => {
+      if (sequence !== autosaveSequenceRef.current || selectedProductId !== productId) return;
+      setAutoSaveStatus("error");
+      toast.error(error instanceof Error ? error.message : "Não foi possível salvar esta opção.", {
+        id: `autosave-variation-option-${productId}-${optionId}`,
+      });
+      void utils.adminVariations.getProductOptionLinks.invalidate({ productId });
     });
   };
 
@@ -170,20 +204,6 @@ export function ProductVariationManager() {
     }
   };
 
-  const saveSelection = async () => {
-    if (selectedProductId === null) return;
-    try {
-      await saveProductOptions.mutateAsync({ productId: selectedProductId, optionIds: draftOptionIds });
-      await Promise.all([
-        utils.adminVariations.getProductOptionLinks.invalidate({ productId: selectedProductId }),
-        utils.variations.getByProduct.invalidate({ productId: selectedProductId }),
-      ]);
-      toast.success("Opções vinculadas ao produto com sucesso.");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Não foi possível salvar as opções do produto.");
-    }
-  };
-
   const toggleExpanded = (typeId: number) => {
     setExpandedTypes((current) => {
       const next = new Set(current);
@@ -201,8 +221,8 @@ export function ProductVariationManager() {
   };
 
   const openCopyDialog = () => {
-    if (isDirty) {
-      toast.error("Salve as opções do produto de origem antes de copiar a configuração.");
+    if (autoSaveStatus === "saving") {
+      toast.error("Aguarde o salvamento automático terminar antes de copiar a configuração.");
       return;
     }
     setCopySearchQuery("");
@@ -271,7 +291,7 @@ export function ProductVariationManager() {
                   <Checkbox
                     id={`product-${selectedProductId}-option-${option.id}`}
                     checked={checked}
-                    onCheckedChange={(value) => toggleOption(option.id, value === true)}
+                    onCheckedChange={(value) => toggleOption(variationType.id, option.id, value === true)}
                     aria-label={`Vincular ${option.name} a ${selectedProduct?.name ?? "produto"}`}
                   />
                   <span className="min-w-0 flex-1 text-gray-700">{option.name}</span>
@@ -336,15 +356,17 @@ export function ProductVariationManager() {
                 <Copy className="mr-2 h-4 w-4" />
                 Copiar configuração para...
               </Button>
-              <Button
-                type="button"
-                size="sm"
-                onClick={saveSelection}
-                disabled={!isDirty || saveProductOptions.isPending || selectedOptionsLoading}
+              <span
+                className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                  autoSaveStatus === "error" ? "text-red-600" : "text-gray-500"
+                }`}
+                role="status"
+                aria-live="polite"
               >
-                {saveProductOptions.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                Salvar opções
-              </Button>
+                {autoSaveStatus === "saving" && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+                {autoSaveStatus === "saved" && <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />}
+                {autoSaveStatus === "saving" ? "Salvando..." : autoSaveStatus === "saved" ? "Alterações salvas!" : autoSaveStatus === "error" ? "Falha ao salvar" : ""}
+              </span>
             </div>
           )}
         </div>

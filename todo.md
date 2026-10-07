@@ -111,3 +111,9 @@
 - [x] Atualizar o cache local pelo retorno da mutação, sem corrida de revalidação
 - [x] Restaurar os cinco vínculos de papel removidos do Cartão de Visita
 - [x] Cobrir regressão, validar build e criar checkpoint
+
+## Gerenciar Variações — salvamento automático por checkbox
+- [x] Criar mutação atômica para adicionar/remover uma opção individual por produto
+- [x] Remover o botão Salvar opções e disparar autosave ao marcar/desmarcar
+- [x] Exibir indicador discreto Salvando/Alterações salvas com tratamento de erro
+- [x] Atualizar regressões, validar TypeScript, build e checkpoint

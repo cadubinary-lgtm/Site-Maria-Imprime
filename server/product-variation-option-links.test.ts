@@ -68,15 +68,27 @@ describe("vínculo individual de opções globais por produto", () => {
     expect(router).toContain("replaceProductVariationOptionLinks(input.productId, input.optionIds)");
   });
 
-  it("mantém estado isolado por produto e checkboxes reativos no painel", () => {
+	it("mantém estado isolado por produto e checkboxes reativos no painel", () => {
     expect(manager).toContain("const [draftOptionIds, setDraftOptionIds] = useState<number[]>([])");
     expect(manager).toContain("useEffect(() => {");
     expect(manager).toContain("const EMPTY_OPTION_IDS: number[] = [];");
     expect(manager).toContain("hasSameOptionIds(current, savedOptionIds) ? current : savedOptionIds");
-    expect(manager).toContain("onCheckedChange={(value) => toggleOption(option.id, value === true)}");
-    expect(manager).toContain("saveProductOptions.mutateAsync({ productId: selectedProductId, optionIds: draftOptionIds })");
-    expect(manager).toContain('Vincular ${option.name} a ${selectedProduct?.name ?? "produto"}');
-  });
+		expect(manager).toContain("onCheckedChange={(value) => toggleOption(variationType.id, option.id, value === true)}");
+		expect(manager).toContain("setProductOptionLink.mutateAsync({");
+		expect(manager).toContain("variationTypeId,");
+		expect(manager).toContain('Vincular ${option.name} a ${selectedProduct?.name ?? "produto"}');
+	});
+
+	it("expõe autosave individual com contrato administrativo e estado de feedback", () => {
+		expect(db).toContain("export async function setProductVariationOptionLink(productId: number, variationTypeId: number, optionId: number, checked: boolean)");
+		expect(db).toContain("if (checked && !existingLink)");
+		expect(db).toContain("else if (!checked && existingLink)");
+		expect(router).toContain("setProductOptionLink: adminProcedure");
+		expect(router).toContain("checked: z.boolean()");
+		expect(manager).toContain('setAutoSaveStatus("saving")');
+		expect(manager).toContain('role="status"');
+		expect(manager).toContain('"Alterações salvas!"');
+	});
 
   it("migra somente configurações associadas a produtos ainda existentes", () => {
     expect(migration).toContain("JOIN `products` product ON product.`id` = legacyType.`productId`");

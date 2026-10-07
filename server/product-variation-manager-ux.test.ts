@@ -63,11 +63,15 @@ describe("gestão de variações de produto", () => {
     expect(source).toContain('variant={selectedProductId !== null && Number(selectedProductId) === Number(product.id) ? "default" : "outline"}');
   });
 
-  it("indica seleção e salvamento sem alterar a configuração de outro produto", () => {
-    expect(source).toContain('Salvar opções');
-    expect(source).toContain('utils.adminVariations.getProductOptionLinks.invalidate({ productId: selectedProductId })');
-    expect(source).toContain('utils.variations.getByProduct.invalidate({ productId: selectedProductId })');
-  });
+	it("indica seleção e salvamento sem alterar a configuração de outro produto", () => {
+		expect(source).not.toContain('Salvar opções');
+		expect(source).toContain('const setProductOptionLink = trpc.adminVariations.setProductOptionLink.useMutation();');
+		expect(source).toContain('setProductOptionLink.mutateAsync({');
+		expect(source).toContain('setAutoSaveStatus("saving")');
+		expect(source).toContain('"Alterações salvas!"');
+		expect(source).toContain('utils.adminVariations.getProductOptionLinks.setData({ productId }, result.remainingOptionIds)');
+		expect(source).toContain('utils.variations.getByProduct.invalidate({ productId })');
+	});
 
   it("permite remover uma opção diretamente do resumo e revalida as colunas globais", () => {
     expect(source).toContain("const removeProductOptionLink = trpc.adminVariations.removeProductOptionLink.useMutation();");

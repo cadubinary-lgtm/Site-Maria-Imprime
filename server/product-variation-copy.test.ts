@@ -44,6 +44,6 @@ describe("cópia de configuração de variações", () => {
     expect(manager).toContain("utils.adminVariations.getProductOptionLinks.invalidate({ productId })");
     expect(manager).toContain("Configurações copiadas com sucesso para ${result.copiedTo}");
     expect(manager).toContain('position: "top-right"');
-    expect(manager).toContain("Salve as opções do produto de origem antes de copiar a configuração.");
+		expect(manager).toContain("Aguarde o salvamento automático terminar antes de copiar a configuração.");
   });
 });

@@ -615,6 +615,57 @@ export async function removeProductVariationOptionLink(productId: number, variat
     };
   });
 }
+export async function setProductVariationOptionLink(productId: number, variationTypeId: number, optionId: number, checked: boolean) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return await db.transaction(async (tx: any) => {
+    const [validOption] = await tx.select({ id: variationOptions.id })
+      .from(variationOptions)
+      .innerJoin(variationTypes, eq(variationOptions.variationTypeId, variationTypes.id))
+      .where(and(
+        eq(variationOptions.id, optionId),
+        eq(variationOptions.variationTypeId, variationTypeId),
+        isNull(variationTypes.productId),
+      ))
+      .limit(1);
+    if (!validOption) {
+      throw new Error("A opção informada não pertence a um grupo global válido.");
+    }
+
+    const [existingLink] = await tx.select({ id: productVariationOptionLinks.id })
+      .from(productVariationOptionLinks)
+      .where(and(
+        eq(productVariationOptionLinks.productId, productId),
+        eq(productVariationOptionLinks.variationTypeId, variationTypeId),
+        eq(productVariationOptionLinks.variationOptionId, optionId),
+      ))
+      .limit(1);
+
+    if (checked && !existingLink) {
+      await tx.insert(productVariationOptionLinks).values({
+        productId,
+        variationTypeId,
+        variationOptionId: optionId,
+      });
+    } else if (!checked && existingLink) {
+      await tx.delete(productVariationOptionLinks).where(eq(productVariationOptionLinks.id, existingLink.id));
+    }
+
+    const remainingLinks = await tx.select({ optionId: productVariationOptionLinks.variationOptionId })
+      .from(productVariationOptionLinks)
+      .where(eq(productVariationOptionLinks.productId, productId));
+
+    return {
+      success: true,
+      productId,
+      variationTypeId,
+      optionId,
+      checked,
+      remainingOptionIds: remainingLinks.map((remainingLink: { optionId: number }) => remainingLink.optionId),
+    };
+  });
+}
 export async function replaceProductVariationOptionLinks(productId: number, optionIds: number[]) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");

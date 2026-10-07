@@ -36,6 +36,7 @@ import {
   getProductVariationConfiguration,
   getProductVariationOptionIds,
   removeProductVariationOptionLink,
+  setProductVariationOptionLink,
   replaceProductVariationOptionLinks,
   copyProductVariationOptionLinks,
   getGlobalVariationTypes,
@@ -1160,6 +1161,16 @@ export const appRouter = router({
       }))
       .mutation(async ({ input }) => {
         return await removeProductVariationOptionLink(input.productId, input.variationTypeId, input.optionId);
+      }),
+    setProductOptionLink: adminProcedure
+      .input(z.object({
+        productId: z.number().int().positive(),
+        variationTypeId: z.number().int().positive(),
+        optionId: z.number().int().positive(),
+        checked: z.boolean(),
+      }))
+      .mutation(async ({ input }) => {
+        return await setProductVariationOptionLink(input.productId, input.variationTypeId, input.optionId, input.checked);
       }),
     saveProductOptionLinks: adminProcedure
       .input(z.object({
