@@ -99,3 +99,8 @@
 - [x] Adicionar exclusão individual por vínculo no backend
 - [x] Mostrar lixeira no resumo e atualizar checks sem recarregar
 - [x] Validar testes, build, captura visual e checkpoint
+
+## Correção — exclusão por produto, grupo e opção
+- [x] Auditar schema, helper e mutação atuais
+- [x] Exigir product_id, group_id e variation_id no DELETE
+- [x] Atualizar frontend, regressões e build/checkpoint

@@ -573,14 +573,15 @@ export async function getProductVariationOptionIds(productId: number) {
     .where(eq(productVariationOptionLinks.productId, productId));
   return links.map((link) => link.optionId);
 }
-export async function removeProductVariationOptionLink(productId: number, optionId: number) {
+export async function removeProductVariationOptionLink(productId: number, variationTypeId: number, optionId: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   await db.delete(productVariationOptionLinks).where(and(
     eq(productVariationOptionLinks.productId, productId),
+    eq(productVariationOptionLinks.variationTypeId, variationTypeId),
     eq(productVariationOptionLinks.variationOptionId, optionId),
   ));
-  return { success: true, productId, optionId };
+  return { success: true, productId, variationTypeId, optionId };
 }
 export async function replaceProductVariationOptionLinks(productId: number, optionIds: number[]) {
   const db = await getDb();
@@ -588,8 +589,9 @@ export async function replaceProductVariationOptionLinks(productId: number, opti
 
   const uniqueOptionIds = Array.from(new Set(optionIds));
   await db.transaction(async (tx: any) => {
+    let eligibleOptions: { id: number; variationTypeId: number }[] = [];
     if (uniqueOptionIds.length > 0) {
-      const eligibleOptions = await tx.select({ id: variationOptions.id })
+      eligibleOptions = await tx.select({ id: variationOptions.id, variationTypeId: variationOptions.variationTypeId })
         .from(variationOptions)
         .innerJoin(variationTypes, eq(variationOptions.variationTypeId, variationTypes.id))
         .where(and(
@@ -606,7 +608,11 @@ export async function replaceProductVariationOptionLinks(productId: number, opti
 
     if (uniqueOptionIds.length > 0) {
       await tx.insert(productVariationOptionLinks).values(
-        uniqueOptionIds.map((variationOptionId) => ({ productId, variationOptionId })),
+        eligibleOptions.map((option: { id: number; variationTypeId: number }) => ({
+          productId,
+          variationTypeId: option.variationTypeId,
+          variationOptionId: option.id,
+        })),
       );
     }
   });
@@ -641,7 +647,10 @@ export async function copyProductVariationOptionLinks(sourceProductId: number, t
       throw new Error("Um ou mais produtos de destino não foram encontrados.");
     }
 
-    const sourceLinks = await tx.select({ variationOptionId: productVariationOptionLinks.variationOptionId })
+    const sourceLinks = await tx.select({
+      variationTypeId: productVariationOptionLinks.variationTypeId,
+      variationOptionId: productVariationOptionLinks.variationOptionId,
+    })
       .from(productVariationOptionLinks)
       .where(eq(productVariationOptionLinks.productId, sourceProductId));
 
@@ -651,8 +660,9 @@ export async function copyProductVariationOptionLinks(sourceProductId: number, t
     if (sourceLinks.length > 0) {
       await tx.insert(productVariationOptionLinks).values(
         uniqueTargetIds.flatMap((productId) =>
-          sourceLinks.map((link: { variationOptionId: number }) => ({
+          sourceLinks.map((link: { variationTypeId: number; variationOptionId: number }) => ({
             productId,
+            variationTypeId: link.variationTypeId,
             variationOptionId: link.variationOptionId,
           })),
         ),

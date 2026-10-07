@@ -7,6 +7,7 @@ const db = readFileSync(resolve(import.meta.dirname, "../server/db.ts"), "utf8")
 const router = readFileSync(resolve(import.meta.dirname, "../server/routers.ts"), "utf8");
 const manager = readFileSync(resolve(import.meta.dirname, "../client/src/components/products/ProductVariationManager.tsx"), "utf8");
 const migration = readFileSync(resolve(import.meta.dirname, "../drizzle/0094_create_product_variation_option_links.sql"), "utf8");
+const groupMigration = readFileSync(resolve(import.meta.dirname, "../drizzle/0095_add_variation_type_to_product_option_links.sql"), "utf8");
 
 // Regressões estáticas: não inserem dados de teste no banco operacional.
 describe("vínculo individual de opções globais por produto", () => {
@@ -14,6 +15,7 @@ describe("vínculo individual de opções globais por produto", () => {
     expect(schema).toContain('export const productVariationOptionLinks = mysqlTable(');
     expect(schema).toContain('uniqueIndex("productVariationOptionLinks_product_option_unique")');
     expect(schema).toContain('name: "pvopt_product_fk"');
+    expect(schema).toContain('name: "pvopt_type_fk"');
     expect(schema).toContain('name: "pvopt_option_fk"');
     expect(schema).toContain('onDelete("cascade")');
   });
@@ -40,10 +42,20 @@ describe("vínculo individual de opções globais por produto", () => {
   });
 
   it("remove um vínculo específico sem apagar as demais opções do produto", () => {
-    expect(db).toContain("export async function removeProductVariationOptionLink(productId: number, optionId: number)");
+    expect(db).toContain("export async function removeProductVariationOptionLink(productId: number, variationTypeId: number, optionId: number)");
     expect(db).toContain("eq(productVariationOptionLinks.productId, productId)");
+    expect(db).toContain("eq(productVariationOptionLinks.variationTypeId, variationTypeId)");
     expect(db).toContain("eq(productVariationOptionLinks.variationOptionId, optionId)");
     expect(router).toContain("removeProductOptionLink: adminProcedure");
+    expect(router).toContain("variationTypeId: z.number().int().positive()");
+  });
+
+  it("migra o grupo por ID e mantém a coluna obrigatória", () => {
+    expect(groupMigration).toContain("ADD COLUMN `variationTypeId` INT NULL");
+    expect(groupMigration).toContain("INNER JOIN `variationOptions` AS vo");
+    expect(groupMigration).toContain("SET link.`variationTypeId` = vo.`variationTypeId`");
+    expect(groupMigration).toContain("MODIFY COLUMN `variationTypeId` INT NOT NULL");
+    expect(groupMigration).toContain("CONSTRAINT `pvopt_type_fk`");
   });
 
   it("expõe seleção e salvamento de opções no contrato administrativo", () => {

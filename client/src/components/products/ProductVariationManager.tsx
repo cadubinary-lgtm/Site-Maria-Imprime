@@ -149,10 +149,10 @@ export function ProductVariationManager() {
     });
   };
 
-  const removeOptionFromProduct = async (option: VariationOption) => {
+  const removeOptionFromProduct = async (option: VariationOption, variationTypeId: number) => {
     if (selectedProductId === null || removeProductOptionLink.isPending) return;
     try {
-      await removeProductOptionLink.mutateAsync({ productId: selectedProductId, optionId: option.id });
+      await removeProductOptionLink.mutateAsync({ productId: selectedProductId, variationTypeId, optionId: option.id });
       setDraftOptionIds((current) => current.filter((id) => id !== option.id));
       await Promise.all([
         utils.adminVariations.getProductOptionLinks.invalidate({ productId: selectedProductId }),
@@ -373,7 +373,7 @@ export function ProductVariationManager() {
                     variant="ghost"
                     size="icon"
                     className="h-6 w-6 shrink-0 text-red-600 hover:bg-red-50 hover:text-red-700"
-                    onClick={() => void removeOptionFromProduct(option)}
+                    onClick={() => void removeOptionFromProduct(option, variationType.id)}
                     disabled={removeProductOptionLink.isPending}
                     aria-label={`Remover ${option.name} de ${selectedProduct.name}`}
                     title="Remover variação"

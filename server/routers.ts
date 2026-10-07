@@ -1155,10 +1155,11 @@ export const appRouter = router({
     removeProductOptionLink: adminProcedure
       .input(z.object({
         productId: z.number().int().positive(),
+        variationTypeId: z.number().int().positive(),
         optionId: z.number().int().positive(),
       }))
       .mutation(async ({ input }) => {
-        return await removeProductVariationOptionLink(input.productId, input.optionId);
+        return await removeProductVariationOptionLink(input.productId, input.variationTypeId, input.optionId);
       }),
     saveProductOptionLinks: adminProcedure
       .input(z.object({

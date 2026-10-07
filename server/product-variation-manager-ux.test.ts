@@ -71,7 +71,7 @@ describe("gestão de variações de produto", () => {
 
   it("permite remover uma opção diretamente do resumo e revalida as colunas globais", () => {
     expect(source).toContain("const removeProductOptionLink = trpc.adminVariations.removeProductOptionLink.useMutation();");
-    expect(source).toContain("removeProductOptionLink.mutateAsync({ productId: selectedProductId, optionId: option.id })");
+    expect(source).toContain("removeProductOptionLink.mutateAsync({ productId: selectedProductId, variationTypeId, optionId: option.id })");
     expect(source).toContain("setDraftOptionIds((current) => current.filter((id) => id !== option.id))");
     expect(source).toContain("aria-label={`Remover ${option.name} de ${selectedProduct.name}`}");
     expect(source).toContain("<Trash2 className=\"h-3.5 w-3.5\" />");

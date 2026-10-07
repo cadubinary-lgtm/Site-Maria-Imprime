@@ -512,12 +512,14 @@ export const productVariationOptionLinks = mysqlTable(
   {
     id: int("id").autoincrement().primaryKey(),
     productId: int("productId").notNull(),
+    variationTypeId: int("variationTypeId").notNull(),
     variationOptionId: int("variationOptionId").notNull(),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
   },
   (table) => [
     uniqueIndex("productVariationOptionLinks_product_option_unique").on(table.productId, table.variationOptionId),
     foreignKey({ columns: [table.productId], foreignColumns: [products.id], name: "pvopt_product_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [table.variationTypeId], foreignColumns: [variationTypes.id], name: "pvopt_type_fk" }).onDelete("cascade"),
     foreignKey({ columns: [table.variationOptionId], foreignColumns: [variationOptions.id], name: "pvopt_option_fk" }).onDelete("cascade"),
   ],
 );
