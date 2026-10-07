@@ -103,4 +103,4 @@
 ## Correção — exclusão por produto, grupo e opção
 - [x] Auditar schema, helper e mutação atuais
 - [x] Exigir product_id, group_id e variation_id no DELETE
-- [x] Atualizar frontend, regressões e build/checkpoint
+- [x] Atualizar frontend, regressões e build/checkpoint (d3353a3f)
