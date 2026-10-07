@@ -299,10 +299,10 @@ export function ProductVariationManager() {
           {selectedProduct && (
             <div className="flex flex-wrap items-center gap-2">
               <span
-                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground"
+                className="inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-600"
                 aria-label={`${draftOptionIds.length} opções selecionadas`}
               >
-                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                <Check className="h-3.5 w-3.5 text-gray-500" aria-hidden="true" />
                 {draftOptionIds.length} selecionada(s)
               </span>
               <Button type="button" size="sm" variant="outline" onClick={openCopyDialog}>
@@ -353,7 +353,7 @@ export function ProductVariationManager() {
 
   return (
     <div className="overflow-x-auto pb-2">
-      <div className="grid min-w-[1300px] grid-cols-[170px_280px_320px_minmax(240px,1fr)_minmax(240px,1fr)] items-start gap-3">
+      <div className="grid min-w-[1398px] grid-cols-[170px_minmax(280px,1fr)_minmax(340px,1.2fr)_280px_280px] items-start gap-3">
         <Card className="flex h-[calc(100vh-180px)] min-h-[520px] flex-col overflow-hidden border-gray-200 shadow-sm">
           <CardHeader className="shrink-0 border-b bg-gray-50 py-4">
             <CardTitle className="text-sm uppercase tracking-wide text-gray-600">Segmentos</CardTitle>

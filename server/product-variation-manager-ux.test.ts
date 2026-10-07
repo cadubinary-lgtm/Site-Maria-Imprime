@@ -20,8 +20,8 @@ describe("gestão de variações de produto", () => {
   });
 
   it("mantém os cinco blocos de operação em uma fileira horizontal", () => {
-    expect(source).toContain('grid-cols-[170px_280px_320px_minmax(240px,1fr)_minmax(240px,1fr)]');
-    expect(source).toContain('min-w-[1300px]');
+    expect(source).toContain('grid-cols-[170px_minmax(280px,1fr)_minmax(340px,1.2fr)_280px_280px]');
+    expect(source).toContain('min-w-[1398px]');
     expect(source).toContain('overflow-x-auto pb-2');
     expect(source).toContain('Variações do Produto');
     expect(source).toContain('renderProductVariationSummary()');
@@ -35,8 +35,9 @@ describe("gestão de variações de produto", () => {
     expect(source).not.toContain('sticky bottom-4');
   });
 
-  it("exibe o resumo em lista vertical preta e contador no padrão do botão salvar", () => {
-    expect(source).toContain('bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground');
+  it("exibe o resumo em lista vertical preta e contador neutro", () => {
+    expect(source).toContain('border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-600');
+    expect(source).toContain('h-3.5 w-3.5 text-gray-500');
     expect(source).toContain('aria-label={`${draftOptionIds.length} opções selecionadas`}');
     expect(source).toContain('aria-label={`Opções ativas de ${variationType.name}`}');
     expect(source).toContain('className="text-sm leading-5 text-black"');

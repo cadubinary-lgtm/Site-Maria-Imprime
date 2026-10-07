@@ -78,3 +78,9 @@
 - [x] Estabilizar o fallback da query de opções vinculadas
 - [x] Evitar setState quando a seleção carregada não mudou
 - [x] Cobrir a sincronização por regressão, validar build e criar checkpoint
+
+## Correção final — proporções e contador de variações
+- [x] Redistribuir o grid com mais espaço para Produtos e Resumo
+- [x] Limitar proporcionalmente Comunicação Visual e Offset
+- [x] Trocar o contador rosa por indicador neutro com ícone correspondente
+- [x] Validar visualmente, executar build e criar checkpoint
