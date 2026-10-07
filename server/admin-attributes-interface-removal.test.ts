@@ -11,7 +11,7 @@ describe("remoção controlada da interface de atributos", () => {
 
     expect(app).not.toContain("AdminAttributesManager");
     expect(app).not.toContain('path="/admin/atributos"');
-    expect(sidebar).not.toContain('{ label: "Gerenciar Variações", href: "/admin/variacoes" }');
+    expect(sidebar).toContain('{ label: "Gerenciar Variações", href: "/admin/variacoes" }');
     expect(existsSync(resolve(process.cwd(), "client/src/pages/admin/AdminAttributesManager.tsx"))).toBe(false);
   });
 

@@ -31,3 +31,8 @@
 - [x] Remover página frontend, rota e item de menu de Gerenciar Atributos
 - [x] Preservar schema, migrações, tabelas e mecanismos de atributos de produtos
 - [x] Criar regressão e validar TypeScript, build e checkpoint
+
+## Correção — acesso à central de variações
+- [x] Restaurar o atalho Gerenciar Variações no menu Produtos
+- [x] Confirmar rota e formulário de variações preservados
+- [x] Validar e criar checkpoint corretivo
