@@ -263,7 +263,7 @@ export function ProductVariationManager() {
     const presentation = SCOPE_PRESENTATION[scope];
     return (
       <Card className="flex h-[calc(100vh-180px)] min-h-[520px] min-w-0 flex-col overflow-hidden border-gray-200 shadow-sm">
-        <CardHeader className="shrink-0 border-b bg-gray-50 py-4">
+        <CardHeader className="min-h-[138px] shrink-0 border-b bg-gray-50 py-4">
           <CardTitle className="text-sm uppercase tracking-wide text-gray-600">{presentation.title}</CardTitle>
           <CardDescription>{presentation.description}</CardDescription>
         </CardHeader>
@@ -288,7 +288,7 @@ export function ProductVariationManager() {
 
   const renderProductVariationSummary = () => (
     <Card className="flex h-[calc(100vh-180px)] min-h-[520px] min-w-0 flex-col overflow-hidden border-gray-200 shadow-sm">
-      <CardHeader className="shrink-0 border-b bg-gray-50 py-4">
+      <CardHeader className="min-h-[138px] shrink-0 border-b bg-gray-50 py-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <CardTitle className="text-sm uppercase tracking-wide text-gray-600">Variações do Produto</CardTitle>
@@ -355,7 +355,7 @@ export function ProductVariationManager() {
     <div className="overflow-x-auto pb-2">
       <div className="grid min-w-[1398px] grid-cols-[170px_minmax(280px,1fr)_minmax(340px,1.2fr)_280px_280px] items-start gap-3">
         <Card className="flex h-[calc(100vh-180px)] min-h-[520px] flex-col overflow-hidden border-gray-200 shadow-sm">
-          <CardHeader className="shrink-0 border-b bg-gray-50 py-4">
+          <CardHeader className="min-h-[138px] shrink-0 border-b bg-gray-50 py-4">
             <CardTitle className="text-sm uppercase tracking-wide text-gray-600">Segmentos</CardTitle>
             <CardDescription>Filtre os produtos que serão configurados.</CardDescription>
           </CardHeader>
@@ -385,7 +385,7 @@ export function ProductVariationManager() {
         </Card>
 
         <Card className="flex h-[calc(100vh-180px)] min-h-[520px] flex-col overflow-hidden border-gray-200 shadow-sm">
-          <CardHeader className="shrink-0 border-b bg-gray-50 py-4">
+          <CardHeader className="min-h-[138px] shrink-0 border-b bg-gray-50 py-4">
             <CardTitle className="text-sm uppercase tracking-wide text-gray-600">Produtos</CardTitle>
             <CardDescription>Escolha o produto que receberá as opções.</CardDescription>
           </CardHeader>

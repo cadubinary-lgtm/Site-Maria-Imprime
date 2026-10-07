@@ -29,6 +29,7 @@ describe("gestão de variações de produto", () => {
     expect(source).toContain('renderGlobalColumn("comunicacao_visual", communicationVisualTypes)');
     expect(source).toContain('renderGlobalColumn("offset", offsetTypes)');
     expect(source).toContain('h-[calc(100vh-180px)]');
+    expect(source.match(/min-h-\[138px\] shrink-0 border-b bg-gray-50 py-4/g)).toHaveLength(4);
     expect(source).toContain('overflow-y-auto');
     expect(source).toContain('Selecione um produto para marcar as opções deste grupo.');
     expect(source).not.toContain('Outras variações globais');

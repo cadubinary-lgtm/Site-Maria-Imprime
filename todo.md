@@ -84,3 +84,8 @@
 - [x] Limitar proporcionalmente Comunicação Visual e Offset
 - [x] Trocar o contador rosa por indicador neutro com ícone correspondente
 - [x] Validar visualmente, executar build e criar checkpoint
+
+## Variações — alinhamento vertical dos cinco painéis
+- [x] Aplicar altura externa idêntica aos cinco blocos
+- [x] Padronizar a altura dos cinco cabeçalhos para alinhar as áreas internas
+- [x] Validar visualmente, executar build e criar checkpoint
