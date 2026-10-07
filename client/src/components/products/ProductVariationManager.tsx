@@ -152,12 +152,13 @@ export function ProductVariationManager() {
   const removeOptionFromProduct = async (option: VariationOption, variationTypeId: number) => {
     if (selectedProductId === null || removeProductOptionLink.isPending) return;
     try {
-      await removeProductOptionLink.mutateAsync({ productId: selectedProductId, variationTypeId, optionId: option.id });
-      setDraftOptionIds((current) => current.filter((id) => id !== option.id));
-      await Promise.all([
-        utils.adminVariations.getProductOptionLinks.invalidate({ productId: selectedProductId }),
-        utils.variations.getByProduct.invalidate({ productId: selectedProductId }),
-      ]);
+      const result = await removeProductOptionLink.mutateAsync({ productId: selectedProductId, variationTypeId, optionId: option.id });
+      utils.adminVariations.getProductOptionLinks.setData(
+        { productId: selectedProductId },
+        result.remainingOptionIds,
+      );
+      setDraftOptionIds(result.remainingOptionIds);
+      await utils.variations.getByProduct.invalidate({ productId: selectedProductId });
       toast.success("Variação removida do produto.", {
         description: `${option.name} foi desvinculada de ${selectedProduct?.name ?? "este produto"}.`,
         position: "top-right",

@@ -43,9 +43,13 @@ describe("vínculo individual de opções globais por produto", () => {
 
   it("remove um vínculo específico sem apagar as demais opções do produto", () => {
     expect(db).toContain("export async function removeProductVariationOptionLink(productId: number, variationTypeId: number, optionId: number)");
+    expect(db).toContain("A opção informada não pertence ao grupo de variação selecionado.");
+    expect(db).toContain("Esta opção já não está vinculada ao produto selecionado.");
     expect(db).toContain("eq(productVariationOptionLinks.productId, productId)");
     expect(db).toContain("eq(productVariationOptionLinks.variationTypeId, variationTypeId)");
     expect(db).toContain("eq(productVariationOptionLinks.variationOptionId, optionId)");
+    expect(db).toContain("await tx.delete(productVariationOptionLinks).where(eq(productVariationOptionLinks.id, link.id))");
+    expect(db).toContain("remainingOptionIds: remainingLinks.map");
     expect(router).toContain("removeProductOptionLink: adminProcedure");
     expect(router).toContain("variationTypeId: z.number().int().positive()");
   });

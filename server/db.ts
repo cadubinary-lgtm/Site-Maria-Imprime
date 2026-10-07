@@ -576,12 +576,44 @@ export async function getProductVariationOptionIds(productId: number) {
 export async function removeProductVariationOptionLink(productId: number, variationTypeId: number, optionId: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  await db.delete(productVariationOptionLinks).where(and(
-    eq(productVariationOptionLinks.productId, productId),
-    eq(productVariationOptionLinks.variationTypeId, variationTypeId),
-    eq(productVariationOptionLinks.variationOptionId, optionId),
-  ));
-  return { success: true, productId, variationTypeId, optionId };
+  return await db.transaction(async (tx: any) => {
+    const [validOption] = await tx.select({ id: variationOptions.id })
+      .from(variationOptions)
+      .where(and(
+        eq(variationOptions.id, optionId),
+        eq(variationOptions.variationTypeId, variationTypeId),
+      ))
+      .limit(1);
+    if (!validOption) {
+      throw new Error("A opção informada não pertence ao grupo de variação selecionado.");
+    }
+
+    const [link] = await tx.select({ id: productVariationOptionLinks.id })
+      .from(productVariationOptionLinks)
+      .where(and(
+        eq(productVariationOptionLinks.productId, productId),
+        eq(productVariationOptionLinks.variationTypeId, variationTypeId),
+        eq(productVariationOptionLinks.variationOptionId, optionId),
+      ))
+      .limit(1);
+    if (!link) {
+      throw new Error("Esta opção já não está vinculada ao produto selecionado.");
+    }
+
+    await tx.delete(productVariationOptionLinks).where(eq(productVariationOptionLinks.id, link.id));
+
+    const remainingLinks = await tx.select({ optionId: productVariationOptionLinks.variationOptionId })
+      .from(productVariationOptionLinks)
+      .where(eq(productVariationOptionLinks.productId, productId));
+
+    return {
+      success: true,
+      productId,
+      variationTypeId,
+      deletedOptionId: optionId,
+      remainingOptionIds: remainingLinks.map((remainingLink: { optionId: number }) => remainingLink.optionId),
+    };
+  });
 }
 export async function replaceProductVariationOptionLinks(productId: number, optionIds: number[]) {
   const db = await getDb();

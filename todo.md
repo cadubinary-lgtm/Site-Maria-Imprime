@@ -104,3 +104,10 @@
 - [x] Auditar schema, helper e mutação atuais
 - [x] Exigir product_id, group_id e variation_id no DELETE
 - [x] Atualizar frontend, regressões e build/checkpoint (d3353a3f)
+
+## Correção adicional — exclusão de uma única opção
+- [x] Validar no servidor que produto, grupo e opção formam um vínculo existente
+- [x] Retornar ao cliente a lista remanescente exata após o DELETE atômico
+- [x] Atualizar o cache local pelo retorno da mutação, sem corrida de revalidação
+- [x] Restaurar os cinco vínculos de papel removidos do Cartão de Visita
+- [x] Cobrir regressão, validar build e criar checkpoint
