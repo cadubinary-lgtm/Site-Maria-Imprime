@@ -119,7 +119,12 @@ export function ProductVariationManager() {
 
   const savedOptionIdSet = useMemo(() => new Set(savedOptionIds), [savedOptionIds]);
   const draftOptionIdSet = useMemo(() => new Set(draftOptionIds), [draftOptionIds]);
-  const selectedProduct = (products as any[]).find((product) => product.id === selectedProductId);
+  // IDs podem chegar serializados como string em algumas respostas do gateway.
+  // Normalizar a comparação evita que a linha fique destacada enquanto o resumo
+  // e as colunas globais ainda entendem que nenhum produto foi selecionado.
+  const selectedProduct = selectedProductId === null
+    ? undefined
+    : (products as any[]).find((product) => Number(product.id) === Number(selectedProductId));
   const isDirty = draftOptionIds.length !== savedOptionIds.length
     || draftOptionIds.some((id) => !savedOptionIdSet.has(id));
   const activeProductVariations = useMemo(() => (
@@ -353,7 +358,7 @@ export function ProductVariationManager() {
 
   return (
     <div className="overflow-x-auto pb-2">
-      <div className="grid min-w-[1398px] grid-cols-[170px_minmax(280px,1fr)_minmax(340px,1.2fr)_280px_280px] items-start gap-3">
+      <div className="grid min-w-[1398px] grid-cols-[repeat(5,minmax(0,1fr))] items-start gap-3">
         <Card className="flex h-[calc(100vh-180px)] min-h-[520px] flex-col overflow-hidden border-gray-200 shadow-sm">
           <CardHeader className="min-h-[138px] shrink-0 border-b bg-gray-50 py-4">
             <CardTitle className="text-sm uppercase tracking-wide text-gray-600">Segmentos</CardTitle>
@@ -410,10 +415,10 @@ export function ProductVariationManager() {
                 <Button
                   key={product.id}
                   type="button"
-                  variant={selectedProductId === product.id ? "default" : "outline"}
+                  variant={selectedProductId !== null && Number(selectedProductId) === Number(product.id) ? "default" : "outline"}
                   className="w-full justify-start whitespace-normal text-left"
                   onClick={() => selectProduct(product.id)}
-                  aria-pressed={selectedProductId === product.id}
+                  aria-pressed={selectedProductId !== null && Number(selectedProductId) === Number(product.id)}
                 >
                   {product.name}
                 </Button>

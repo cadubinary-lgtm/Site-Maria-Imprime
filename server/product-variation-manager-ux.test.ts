@@ -9,7 +9,8 @@ describe("gestão de variações de produto", () => {
     expect(source).toContain('htmlFor="variation-product-search"');
     expect(source).toContain('id="variation-product-search"');
     expect(source).toContain('aria-pressed={selectedSegmentId === null}');
-    expect(source).toContain('aria-pressed={selectedProductId === product.id}');
+    expect(source).toContain('aria-pressed={selectedProductId !== null && Number(selectedProductId) === Number(product.id)}');
+    expect(source).toContain('(product) => Number(product.id) === Number(selectedProductId)');
   });
 
   it("oferece checkboxes acessíveis para cada opção global", () => {
@@ -20,7 +21,7 @@ describe("gestão de variações de produto", () => {
   });
 
   it("mantém os cinco blocos de operação em uma fileira horizontal", () => {
-    expect(source).toContain('grid-cols-[170px_minmax(280px,1fr)_minmax(340px,1.2fr)_280px_280px]');
+    expect(source).toContain('grid-cols-[repeat(5,minmax(0,1fr))]');
     expect(source).toContain('min-w-[1398px]');
     expect(source).toContain('overflow-x-auto pb-2');
     expect(source).toContain('Variações do Produto');
@@ -55,6 +56,11 @@ describe("gestão de variações de produto", () => {
     expect(source).toContain("hasSameOptionIds(current, savedOptionIds) ? current : savedOptionIds");
     expect(source).toContain("}, [selectedProductId, savedOptionIds]);");
     expect(source).toContain("const checked = draftOptionIdSet.has(option.id)");
+  });
+
+  it("não destaca o produto de ID zero enquanto a seleção está vazia", () => {
+    expect(source).toContain("const selectedProduct = selectedProductId === null");
+    expect(source).toContain('variant={selectedProductId !== null && Number(selectedProductId) === Number(product.id) ? "default" : "outline"}');
   });
 
   it("indica seleção e salvamento sem alterar a configuração de outro produto", () => {

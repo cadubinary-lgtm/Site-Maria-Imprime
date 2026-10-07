@@ -89,3 +89,8 @@
 - [x] Aplicar altura externa idêntica aos cinco blocos
 - [x] Padronizar a altura dos cinco cabeçalhos para alinhar as áreas internas
 - [x] Validar visualmente, executar build e criar checkpoint
+
+## Variações — cinco colunas iguais
+- [x] Aplicar grid 1/5 com largura idêntica aos cinco painéis
+- [x] Atualizar regressão, validar build e captura visual
+- [ ] Criar checkpoint da alteração
