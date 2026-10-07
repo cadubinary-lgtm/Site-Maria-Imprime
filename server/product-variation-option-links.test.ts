@@ -51,7 +51,7 @@ describe("vínculo individual de opções globais por produto", () => {
     expect(manager).toContain("setDraftOptionIds(savedOptionIds)");
     expect(manager).toContain("onCheckedChange={(value) => toggleOption(option.id, value === true)}");
     expect(manager).toContain("saveProductOptions.mutateAsync({ productId: selectedProductId, optionIds: draftOptionIds })");
-    expect(manager).toContain("Vincular ${option.name} a ${selectedProduct.name}");
+    expect(manager).toContain('Vincular ${option.name} a ${selectedProduct?.name ?? "produto"}');
   });
 
   it("migra somente configurações associadas a produtos ainda existentes", () => {

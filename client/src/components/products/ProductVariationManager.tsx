@@ -101,14 +101,18 @@ export function ProductVariationManager() {
     ));
   }, [products, copySearchQuery, selectedProductId]);
 
-  const groupedVariationTypes = useMemo(() => {
+  const variationTypesByScope = useMemo(() => {
     const groups = new Map<string, GlobalVariationType[]>();
     for (const variationType of globalVariationTypes as GlobalVariationType[]) {
       const key = variationType.scope || "padrao";
       groups.set(key, [...(groups.get(key) ?? []), variationType]);
     }
-    return Array.from(groups.entries()).sort(([first], [second]) => first.localeCompare(second, "pt-BR"));
+    return groups;
   }, [globalVariationTypes]);
+
+  const communicationVisualTypes = variationTypesByScope.get("comunicacao_visual") ?? [];
+  const offsetTypes = variationTypesByScope.get("offset") ?? [];
+  const otherTypes = variationTypesByScope.get("padrao") ?? [];
 
   const savedOptionIdSet = useMemo(() => new Set(savedOptionIds), [savedOptionIds]);
   const draftOptionIdSet = useMemo(() => new Set(draftOptionIds), [draftOptionIds]);
@@ -198,9 +202,115 @@ export function ProductVariationManager() {
     }
   };
 
+  const renderVariationType = (variationType: GlobalVariationType) => {
+    const expanded = expandedTypes.has(variationType.id);
+    const activeOptions = (variationType.options ?? []).filter((option) => draftOptionIdSet.has(option.id)).length;
+
+    return (
+      <div key={variationType.id} className="overflow-hidden rounded-lg border border-gray-200 bg-white">
+        <button
+          type="button"
+          className="flex w-full items-center gap-2 px-3 py-2.5 text-left hover:bg-gray-50"
+          onClick={() => toggleExpanded(variationType.id)}
+          aria-expanded={expanded}
+          aria-controls={`global-variation-options-${variationType.id}`}
+        >
+          {expanded ? <ChevronDown className="h-4 w-4 text-gray-400" /> : <ChevronRight className="h-4 w-4 text-gray-400" />}
+          <span className="flex-1 text-sm font-medium text-gray-800">{variationType.name}</span>
+          <span className="text-xs text-gray-500">{activeOptions}/{variationType.options?.length ?? 0}</span>
+        </button>
+        {expanded && (
+          <div id={`global-variation-options-${variationType.id}`} className="space-y-1 border-t bg-gray-50 p-2">
+            {(variationType.options ?? []).length === 0 ? (
+              <p className="px-2 py-3 text-xs text-gray-500">Nenhuma opção cadastrada neste tipo.</p>
+            ) : (variationType.options ?? []).map((option) => {
+              const checked = draftOptionIdSet.has(option.id);
+              const price = optionPriceLabel(option.priceModifier);
+              return (
+                <label
+                  key={option.id}
+                  htmlFor={`product-${selectedProductId}-option-${option.id}`}
+                  className="flex cursor-pointer items-center gap-3 rounded-md border border-transparent bg-white px-3 py-2 text-sm hover:border-pink-200 hover:bg-pink-50"
+                >
+                  <Checkbox
+                    id={`product-${selectedProductId}-option-${option.id}`}
+                    checked={checked}
+                    onCheckedChange={(value) => toggleOption(option.id, value === true)}
+                    aria-label={`Vincular ${option.name} a ${selectedProduct?.name ?? "produto"}`}
+                  />
+                  <span className="min-w-0 flex-1 text-gray-700">{option.name}</span>
+                  {price && <span className="whitespace-nowrap text-xs text-gray-500">{price}</span>}
+                  {checked && <Check className="h-4 w-4 text-emerald-600" aria-label="Opção selecionada" />}
+                </label>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderGlobalColumn = (scope: "comunicacao_visual" | "offset", types: GlobalVariationType[]) => {
+    const presentation = SCOPE_PRESENTATION[scope];
+    return (
+      <Card className="min-w-0 border-gray-200 shadow-sm">
+        <CardHeader className="border-b bg-gray-50 py-4">
+          <CardTitle className="text-sm uppercase tracking-wide text-gray-600">{presentation.title}</CardTitle>
+          <CardDescription>{presentation.description}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-2 p-3">
+          {!selectedProduct ? (
+            <div className="flex min-h-36 items-center justify-center rounded-lg border border-dashed border-gray-200 bg-gray-50 px-4 text-center text-sm text-gray-500">
+              Selecione um produto para marcar as opções deste grupo.
+            </div>
+          ) : globalsLoading || selectedOptionsLoading ? (
+            <div className="flex min-h-36 items-center justify-center gap-2 text-sm text-gray-500">
+              <Loader2 className="h-4 w-4 animate-spin" /> Carregando opções...
+            </div>
+          ) : types.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-gray-200 px-3 py-5 text-center text-sm text-gray-500">
+              Nenhum tipo global cadastrado neste grupo.
+            </p>
+          ) : types.map(renderVariationType)}
+        </CardContent>
+      </Card>
+    );
+  };
+
   return (
     <div className="space-y-5">
-      <div className="grid gap-4 xl:grid-cols-[250px_310px_minmax(0,1fr)]">
+      <section className="rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-gray-50 px-4 py-3">
+          <div>
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-700">Configuração do produto</h2>
+            <p className="mt-0.5 text-sm text-gray-500">
+              {selectedProduct
+                ? `${selectedProduct.name}: marque as opções diretamente nos blocos globais.`
+                : "Selecione um produto para carregar suas opções vinculadas."}
+            </p>
+          </div>
+          {selectedProduct && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="secondary">{draftOptionIds.length} selecionada(s)</Badge>
+              <Button type="button" size="sm" variant="outline" onClick={openCopyDialog}>
+                <Copy className="mr-2 h-4 w-4" />
+                Copiar configuração para...
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                onClick={saveSelection}
+                disabled={!isDirty || saveProductOptions.isPending || selectedOptionsLoading}
+              >
+                {saveProductOptions.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                Salvar opções
+              </Button>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <div className="grid items-start gap-4 2xl:grid-cols-[220px_270px_minmax(320px,1fr)_minmax(320px,1fr)]">
         <Card className="border-gray-200 shadow-sm">
           <CardHeader className="border-b bg-gray-50 py-4">
             <CardTitle className="text-sm uppercase tracking-wide text-gray-600">Segmentos</CardTitle>
@@ -269,119 +379,23 @@ export function ProductVariationManager() {
           </CardContent>
         </Card>
 
+        {renderGlobalColumn("comunicacao_visual", communicationVisualTypes)}
+        {renderGlobalColumn("offset", offsetTypes)}
+      </div>
+
+      {otherTypes.length > 0 && (
         <Card className="border-gray-200 shadow-sm">
           <CardHeader className="border-b bg-gray-50 py-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <CardTitle className="text-sm uppercase tracking-wide text-gray-600">Opções disponíveis para o produto</CardTitle>
-                <CardDescription>
-                  {selectedProduct
-                    ? `Marque somente as opções que ${selectedProduct.name} deve oferecer no configurador.`
-                    : "Selecione um produto para carregar sua configuração individual."}
-                </CardDescription>
-              </div>
-              {selectedProduct && (
-                <div className="flex items-center gap-2">
-                  <Badge variant="secondary">{draftOptionIds.length} selecionada(s)</Badge>
-                  <Button type="button" size="sm" variant="outline" onClick={openCopyDialog}>
-                    <Copy className="mr-2 h-4 w-4" />
-                    Copiar configuração para...
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={saveSelection}
-                    disabled={!isDirty || saveProductOptions.isPending || selectedOptionsLoading}
-                  >
-                    {saveProductOptions.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                    Salvar opções
-                  </Button>
-                </div>
-              )}
-            </div>
+            <CardTitle className="text-sm uppercase tracking-wide text-gray-600">Outras variações globais</CardTitle>
+            <CardDescription>Grupos adicionais ficam abaixo para não estreitar as colunas principais.</CardDescription>
           </CardHeader>
-          <CardContent className="p-4">
-            {!selectedProduct ? (
-              <div className="flex min-h-72 items-center justify-center rounded-lg border border-dashed border-gray-200 bg-gray-50 px-6 text-center text-sm text-gray-500">
-                Selecione um produto na coluna ao lado para visualizar e configurar as opções disponíveis.
-              </div>
-            ) : globalsLoading || selectedOptionsLoading ? (
-              <div className="flex min-h-72 items-center justify-center gap-2 text-sm text-gray-500">
-                <Loader2 className="h-4 w-4 animate-spin" /> Carregando opções globais...
-              </div>
-            ) : groupedVariationTypes.length === 0 ? (
-              <div className="flex min-h-72 items-center justify-center rounded-lg border border-dashed border-gray-200 bg-gray-50 px-6 text-center text-sm text-gray-500">
-                Cadastre tipos e opções nas páginas de Comunicação Visual ou Offset antes de vinculá-los a este produto.
-              </div>
-            ) : (
-              <div className="grid gap-4 2xl:grid-cols-2">
-                {groupedVariationTypes.map(([scope, types]) => {
-                  const presentation = SCOPE_PRESENTATION[scope] ?? {
-                    title: `Variações ${scope.replaceAll("_", " ")}`,
-                    description: "Opções globais disponíveis neste grupo.",
-                  };
-                  return (
-                    <section key={scope} className="rounded-xl border border-gray-200 bg-white">
-                      <div className="border-b bg-gray-50 px-4 py-3">
-                        <h3 className="text-sm font-semibold text-gray-800">{presentation.title}</h3>
-                        <p className="mt-0.5 text-xs text-gray-500">{presentation.description}</p>
-                      </div>
-                      <div className="space-y-2 p-3">
-                        {types.map((variationType) => {
-                          const expanded = expandedTypes.has(variationType.id);
-                          const activeOptions = (variationType.options ?? []).filter((option) => draftOptionIdSet.has(option.id)).length;
-                          return (
-                            <div key={variationType.id} className="overflow-hidden rounded-lg border border-gray-200">
-                              <button
-                                type="button"
-                                className="flex w-full items-center gap-2 px-3 py-2.5 text-left hover:bg-gray-50"
-                                onClick={() => toggleExpanded(variationType.id)}
-                                aria-expanded={expanded}
-                                aria-controls={`global-variation-options-${variationType.id}`}
-                              >
-                                {expanded ? <ChevronDown className="h-4 w-4 text-gray-400" /> : <ChevronRight className="h-4 w-4 text-gray-400" />}
-                                <span className="flex-1 text-sm font-medium text-gray-800">{variationType.name}</span>
-                                <span className="text-xs text-gray-500">{activeOptions}/{variationType.options?.length ?? 0}</span>
-                              </button>
-                              {expanded && (
-                                <div id={`global-variation-options-${variationType.id}`} className="space-y-1 border-t bg-gray-50 p-2">
-                                  {(variationType.options ?? []).length === 0 ? (
-                                    <p className="px-2 py-3 text-xs text-gray-500">Nenhuma opção cadastrada neste tipo.</p>
-                                  ) : (variationType.options ?? []).map((option) => {
-                                    const checked = draftOptionIdSet.has(option.id);
-                                    const price = optionPriceLabel(option.priceModifier);
-                                    return (
-                                      <label
-                                        key={option.id}
-                                        htmlFor={`product-${selectedProductId}-option-${option.id}`}
-                                        className="flex cursor-pointer items-center gap-3 rounded-md border border-transparent bg-white px-3 py-2 text-sm hover:border-pink-200 hover:bg-pink-50"
-                                      >
-                                        <Checkbox
-                                          id={`product-${selectedProductId}-option-${option.id}`}
-                                          checked={checked}
-                                          onCheckedChange={(value) => toggleOption(option.id, value === true)}
-                                          aria-label={`Vincular ${option.name} a ${selectedProduct.name}`}
-                                        />
-                                        <span className="min-w-0 flex-1 text-gray-700">{option.name}</span>
-                                        {price && <span className="whitespace-nowrap text-xs text-gray-500">{price}</span>}
-                                        {checked && <Check className="h-4 w-4 text-emerald-600" aria-label="Opção selecionada" />}
-                                      </label>
-                                    );
-                                  })}
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </section>
-                  );
-                })}
-              </div>
-            )}
+          <CardContent className="grid gap-3 p-3 md:grid-cols-2 2xl:grid-cols-3">
+            {selectedProduct && !globalsLoading && !selectedOptionsLoading
+              ? otherTypes.map(renderVariationType)
+              : <p className="col-span-full rounded-lg border border-dashed border-gray-200 px-3 py-5 text-center text-sm text-gray-500">Selecione um produto para configurar estes grupos.</p>}
           </CardContent>
         </Card>
-      </div>
+      )}
 
       {selectedProduct && (
         <div className="sticky bottom-4 flex justify-end">

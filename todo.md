@@ -49,3 +49,9 @@
 - [x] Substituir com segurança os vínculos dos produtos de destino
 - [x] Adicionar modal com busca e seleção múltipla de produtos
 - [x] Exibir toast de sucesso, revalidar destinos e validar build/checkpoint
+
+## Variações — colunas globais amplas e reativas
+- [x] Reorganizar a tela em Segmentos, Produtos, Comunicação Visual e Offset
+- [x] Manter checkboxes diretamente nos accordions globais de cada coluna
+- [x] Remover o painel central duplicado sem alterar os vínculos por IDs
+- [x] Validar troca reativa de produto, testes, build e checkpoint

@@ -16,7 +16,24 @@ describe("gestão de variações de produto", () => {
     expect(source).toContain('aria-controls={`global-variation-options-${variationType.id}`}');
     expect(source).toContain('id={`global-variation-options-${variationType.id}`}');
     expect(source).toContain('<Checkbox');
-    expect(source).toContain('aria-label={`Vincular ${option.name} a ${selectedProduct.name}`}');
+    expect(source).toContain('aria-label={`Vincular ${option.name} a ${selectedProduct?.name ?? "produto"}`}');
+  });
+
+  it("mantém Comunicação Visual e Offset como colunas globais amplas", () => {
+    expect(source).toContain('2xl:grid-cols-[220px_270px_minmax(320px,1fr)_minmax(320px,1fr)]');
+    expect(source).toContain('renderGlobalColumn("comunicacao_visual", communicationVisualTypes)');
+    expect(source).toContain('renderGlobalColumn("offset", offsetTypes)');
+    expect(source).toContain('Selecione um produto para marcar as opções deste grupo.');
+    expect(source).toContain('Outras variações globais');
+    expect(source).not.toContain('xl:grid-cols-[250px_310px_minmax(0,1fr)]');
+  });
+
+  it("recarrega os checks globais ao trocar o produto ativo", () => {
+    expect(source).toContain("setSelectedProductId(productId)");
+    expect(source).toContain("setDraftOptionIds([])");
+    expect(source).toContain("setDraftOptionIds(savedOptionIds)");
+    expect(source).toContain("}, [selectedProductId, savedOptionIds]);");
+    expect(source).toContain("const checked = draftOptionIdSet.has(option.id)");
   });
 
   it("indica seleção e salvamento sem alterar a configuração de outro produto", () => {
