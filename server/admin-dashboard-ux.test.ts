@@ -19,17 +19,21 @@ describe("dashboard administrativo", () => {
     expect(source).toContain('scope="col"');
   });
 
-  it("mantém os cinco cards do Dashboard de Vendas em uma fileira ampla com rotas corretas", () => {
+  it("mantém os cinco cards do Dashboard de Vendas em uma fileira ampla e filtrável", () => {
     ["Pedidos Hoje", "Com Problemas", "Em Produção", "Prontos p/ Envio", "Faturamento Hoje"].forEach((label) => {
       expect(source).toContain(`title="${label}"`);
     });
-    expect(source).toContain('href="/admin/pedidos/novos"');
-    expect(source).toContain('href="/admin/pre-impressao?status=aguardando_reenvio"');
-    expect(source).toContain('href="/admin/producao/kanban"');
-    expect(source).toContain('href="/admin/logistica/expedicao"');
-    expect(source).toContain('href="/admin/financeiro/fluxo"');
     expect(source).toContain("getSalesDashboardSummary.useQuery");
     expect(source).toContain("lg:grid-cols-5");
+    expect(source).toContain('const [selectedOrderFilter, setSelectedOrderFilter]');
+    expect(source).toContain("const filteredDashboardOrders = useMemo");
+    expect(source).toContain("const toggleDashboardFilter");
+    expect(source).toContain('aria-label={`Filtrar tabela de pedidos por ${title}`}');
+    expect(source).toContain("cursor-pointer");
+    expect(source).toContain('selectedOrderFilter === "problems"');
+    expect(source).toContain('selectedOrderFilter === "production"');
+    expect(source).toContain('selectedOrderFilter === "ready"');
+    expect(source).toContain('selectedOrderFilter === "revenue"');
   });
 
   it("nomeia as ações de detalhe e usa a marca correta no rodapé", () => {

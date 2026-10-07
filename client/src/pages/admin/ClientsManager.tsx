@@ -173,7 +173,9 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
   const [pendingDeleteClient, setPendingDeleteClient] = useState<any | null>(null);
   const [selectedClient, setSelectedClient] = useState<any | null>(null);
   const [editingStoreCustomer, setEditingStoreCustomer] = useState<any | null>(null);
-  const [expandedActionClientIds, setExpandedActionClientIds] = useState<Set<string>>(() => new Set());
+  // Todas as ações começam abertas. A seta registra apenas as linhas que o
+  // operador optou por recolher para ganhar espaço na tabela.
+  const [collapsedActionClientIds, setCollapsedActionClientIds] = useState<Set<string>>(() => new Set());
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -327,7 +329,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
   const getCustomerActionKey = (client: any) => `${client.source ?? "legacy"}-${client.externalId ?? client.id}`;
 
   const toggleActionExpansion = (clientId: string) => {
-    setExpandedActionClientIds((current) => {
+    setCollapsedActionClientIds((current) => {
       const next = new Set(current);
       next.has(clientId) ? next.delete(clientId) : next.add(clientId);
       return next;
@@ -687,7 +689,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
                   <tbody>
                     {filtered.map((client: any) => {
                       const customerActionKey = getCustomerActionKey(client);
-                      const isActionExpanded = expandedActionClientIds.has(customerActionKey);
+                      const isActionExpanded = !collapsedActionClientIds.has(customerActionKey);
                       return (
                       <tr key={customerActionKey} className="border-b hover:bg-gray-50">
                         <td className="whitespace-nowrap py-3 px-4">
@@ -717,7 +719,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
                           </Button>
                         </td>
                         <td className="py-3 px-4">
-                          <div data-customer-actions className="relative">
+                          <div data-customer-actions className="flex items-center gap-1 whitespace-nowrap">
                             <Button
                               size="sm"
                               variant="ghost"
@@ -726,18 +728,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
                             >
                               <Eye className="w-4 h-4" /> Ver
                             </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              aria-label={isActionExpanded ? `Recolher ações de ${client.name}` : `Expandir ações de ${client.name}`}
-                              aria-expanded={isActionExpanded}
-                              title={isActionExpanded ? "Recolher ações" : "Expandir ações"}
-                              className={`${ADMIN_VISUAL_SYSTEM.iconAction} text-gray-400 hover:bg-transparent hover:text-pink-600`}
-                              onClick={() => toggleActionExpansion(customerActionKey)}
-                            >
-                              <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${isActionExpanded ? "rotate-180" : ""}`} />
-                            </Button>
-                            {isActionExpanded && <div className="absolute right-0 top-full z-30 mt-1 flex min-w-44 flex-col items-stretch gap-1 rounded-lg border border-gray-200 bg-white p-1.5 shadow-lg">
+                            {isActionExpanded && <>
                             <Button
                               size="sm"
                               variant="ghost"
@@ -777,7 +768,18 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
                             >
                               <Trash2 className="w-4 h-4" /> Excluir
                             </Button>
-                            </div>}
+                            </>}
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              aria-label={isActionExpanded ? `Recolher ações de ${client.name}` : `Expandir ações de ${client.name}`}
+                              aria-expanded={isActionExpanded}
+                              title={isActionExpanded ? "Recolher ações" : "Expandir ações"}
+                              className={`${ADMIN_VISUAL_SYSTEM.iconAction} text-gray-400 hover:bg-transparent hover:text-pink-600`}
+                              onClick={() => toggleActionExpansion(customerActionKey)}
+                            >
+                              <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${isActionExpanded ? "rotate-180" : ""}`} />
+                            </Button>
                           </div>
                         </td>
                       </tr>

@@ -20,3 +20,9 @@
 - [x] Impedir mistura de contas por e-mail entre fontes do CRM
 - [x] Aplicar WHERE rígido nas listagens de site, agência, revendedor e balcão
 - [x] Criar regressões e validar build/checkpoint
+
+## CRM e Dashboard — ações, filtro de site e cards locais
+- [x] Exibir ações do CRM abertas horizontalmente por padrão e permitir recolhimento pela seta
+- [x] Restringir Clientes Site apenas às contas criadas na loja virtual
+- [x] Conectar os cinco cards do Dashboard de Vendas ao filtro local da tabela
+- [x] Atualizar regressões, validar build e criar checkpoint

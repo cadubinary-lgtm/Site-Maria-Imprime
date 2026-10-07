@@ -124,13 +124,18 @@ export async function getOperationalCrmDashboard(options: {
   if (isActive !== undefined) conditions.push(eq(clients.isActive, isActive));
   if (clientType) conditions.push(eq(clients.clientType, clientType as any));
 
-  const legacyClientRows = await db
-    .select()
-    .from(clients)
-    .where(conditions.length > 1 ? and(...conditions) : conditions.length === 1 ? conditions[0] : undefined)
-    .orderBy(asc(clients.name), asc(clients.id))
-    .limit(limit)
-    .offset(offset);
+  // Clientes Site é uma lista estrita de contas da loja virtual. Registros da
+  // tabela legacy `clients`, mesmo se possuírem um tipo antigo "site", não
+  // podem atravessar essa fronteira e aparecer ao lado de Agências ou parceiros.
+  const legacyClientRows = clientType === "site"
+    ? []
+    : await db
+      .select()
+      .from(clients)
+      .where(conditions.length > 1 ? and(...conditions) : conditions.length === 1 ? conditions[0] : undefined)
+      .orderBy(asc(clients.name), asc(clients.id))
+      .limit(limit)
+      .offset(offset);
 
   const accountTypeByClientType: Record<string, "customer" | "balcao" | "reseller" | "agency"> = {
     site: "customer",

@@ -19,6 +19,9 @@ describe("segregação de perfis no CRM", () => {
 
   it("impede que o cadastro legacy de outro perfil atravesse a lista filtrada", () => {
     const source = read("server/db-crm.ts");
+    expect(source).toContain('const legacyClientRows = clientType === "site"');
+    expect(source).toContain("? []");
+    expect(source).toContain("Clientes Site é uma lista estrita de contas da loja virtual");
     expect(source).toContain("otherProfileAccountRows");
     expect(source).toContain("accountEmailsOfOtherProfiles");
     expect(source).toContain("filteredLegacyClientRows");

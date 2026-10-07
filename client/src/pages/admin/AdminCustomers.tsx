@@ -438,7 +438,9 @@ export default function AdminCustomers() {
   const [selectedCustomerId, setSelectedCustomerId] = useState<number | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<any | null>(null);
-  const [expandedActionCustomerIds, setExpandedActionCustomerIds] = useState<Set<number>>(() => new Set());
+  // Por padrão, as ações ficam visíveis em linha. O conjunto armazena apenas
+  // as contas que o operador decidiu recolher pela seta.
+  const [collapsedActionCustomerIds, setCollapsedActionCustomerIds] = useState<Set<number>>(() => new Set());
   const [showPartnerForm, setShowPartnerForm] = useState(newCustomerMode);
   const [creationClientType, setCreationClientType] = useState<"site" | "balcao" | "revendedor" | "agencia">(forcedClientType ?? "site");
   const [partnerForm, setPartnerForm] = useState({ firstName: "", lastName: "", email: "", phone: "", cpfCnpj: "", password: "", confirmPassword: "", priceTier: "final" as "final" | "reseller", addressZipCode: "", addressStreet: "", addressNumber: "", addressComplement: "", addressNeighborhood: "", addressCity: "", addressState: "" });
@@ -499,7 +501,7 @@ export default function AdminCustomers() {
     onError: (err) => toast.error(err.message),
   });
   const toggleActionExpansion = (customerId: number) => {
-    setExpandedActionCustomerIds((current) => {
+    setCollapsedActionCustomerIds((current) => {
       const next = new Set(current);
       next.has(customerId) ? next.delete(customerId) : next.add(customerId);
       return next;
@@ -767,7 +769,7 @@ export default function AdminCustomers() {
                             )}
                           </td>
                           <td className="px-4 py-3">
-                            <div data-customer-actions>
+                            <div data-customer-actions className="flex items-center gap-1 whitespace-nowrap">
                               <Button
                                 variant="outline" size="sm"
                                 className="text-pink-600 border-pink-200 hover:bg-pink-50 text-xs"
@@ -777,17 +779,7 @@ export default function AdminCustomers() {
                                 <Eye className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
                                 Ver
                               </Button>
-                              <Button
-                                variant="outline" size="sm"
-                                className="text-gray-400 border-transparent hover:bg-transparent hover:text-pink-600"
-                                onClick={() => toggleActionExpansion(customer.id)}
-                                aria-label={expandedActionCustomerIds.has(customer.id) ? `Recolher ações de ${customer.firstName} ${customer.lastName}` : `Expandir ações de ${customer.firstName} ${customer.lastName}`}
-                                aria-expanded={expandedActionCustomerIds.has(customer.id)}
-                                title={expandedActionCustomerIds.has(customer.id) ? "Recolher ações" : "Expandir ações"}
-                              >
-                                <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${expandedActionCustomerIds.has(customer.id) ? "rotate-180" : ""}`} aria-hidden="true" />
-                              </Button>
-                              {expandedActionCustomerIds.has(customer.id) && <>
+                              {!collapsedActionCustomerIds.has(customer.id) && <>
                                 <Button variant="outline" size="sm" className="text-pink-600 border-pink-200 hover:bg-pink-50 text-xs" onClick={() => setEditingCustomer(customer)} aria-label={`Editar ${customer.firstName} ${customer.lastName}`}>
                                   <Pencil className="w-3.5 h-3.5 mr-1" aria-hidden="true" />Editar
                                 </Button>
@@ -849,6 +841,16 @@ export default function AdminCustomers() {
                                 </AlertDialogContent>
                                 </AlertDialog>
                               </>}
+                              <Button
+                                variant="outline" size="sm"
+                                className="text-gray-400 border-transparent hover:bg-transparent hover:text-pink-600"
+                                onClick={() => toggleActionExpansion(customer.id)}
+                                aria-label={!collapsedActionCustomerIds.has(customer.id) ? `Recolher ações de ${customer.firstName} ${customer.lastName}` : `Expandir ações de ${customer.firstName} ${customer.lastName}`}
+                                aria-expanded={!collapsedActionCustomerIds.has(customer.id)}
+                                title={!collapsedActionCustomerIds.has(customer.id) ? "Recolher ações" : "Expandir ações"}
+                              >
+                                <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${!collapsedActionCustomerIds.has(customer.id) ? "rotate-180" : ""}`} aria-hidden="true" />
+                              </Button>
                             </div>
                           </td>
                         </tr>

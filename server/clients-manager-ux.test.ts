@@ -5,9 +5,10 @@ import { describe, expect, it } from "vitest";
 const source = readFileSync(resolve(import.meta.dirname, "../client/src/pages/admin/ClientsManager.tsx"), "utf8");
 
 describe("listagem administrativa de clientes", () => {
-  it("mantém expansões isoladas por origem e identificador do cliente", () => {
+  it("mantém recolhimentos isolados por origem e identificador do cliente", () => {
     expect(source).toContain("const getCustomerActionKey");
-    expect(source).toContain('expandedActionClientIds.has(customerActionKey)');
+    expect(source).toContain('!collapsedActionClientIds.has(customerActionKey)');
+    expect(source).toContain("Todas as ações começam abertas");
     expect(source).toContain('key={customerActionKey}');
   });
 
