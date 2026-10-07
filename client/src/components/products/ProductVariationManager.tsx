@@ -6,7 +6,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -290,7 +289,13 @@ export function ProductVariationManager() {
           </div>
           {selectedProduct && (
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="secondary">{draftOptionIds.length} selecionada(s)</Badge>
+              <span
+                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground"
+                aria-label={`${draftOptionIds.length} opções selecionadas`}
+              >
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                {draftOptionIds.length} selecionada(s)
+              </span>
               <Button type="button" size="sm" variant="outline" onClick={openCopyDialog}>
                 <Copy className="mr-2 h-4 w-4" />
                 Copiar configuração para...
@@ -322,16 +327,16 @@ export function ProductVariationManager() {
             Nenhuma opção vinculada a este produto.
           </div>
         ) : activeProductVariations.map((variationType) => (
-          <div key={variationType.id} className="rounded-lg border border-gray-200 bg-white p-3">
-            <p className="text-sm font-medium text-gray-800">{variationType.name}</p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
+          <section key={variationType.id} className="space-y-2">
+            <p className="text-sm font-semibold text-gray-950">{variationType.name}</p>
+            <ul className="space-y-1.5" aria-label={`Opções ativas de ${variationType.name}`}>
               {(variationType.options ?? []).map((option) => (
-                <Badge key={option.id} variant="secondary" className="max-w-full whitespace-normal text-left">
+                <li key={option.id} className="text-sm leading-5 text-black">
                   {option.name}
-                </Badge>
+                </li>
               ))}
-            </div>
-          </div>
+            </ul>
+          </section>
         ))}
       </CardContent>
     </Card>
@@ -339,7 +344,7 @@ export function ProductVariationManager() {
 
   return (
     <div className="overflow-x-auto pb-2">
-      <div className="grid min-w-[1280px] grid-cols-[180px_230px_250px_minmax(280px,1fr)_minmax(280px,1fr)] items-start gap-3">
+      <div className="grid min-w-[1300px] grid-cols-[170px_280px_320px_minmax(240px,1fr)_minmax(240px,1fr)] items-start gap-3">
         <Card className="flex h-[calc(100vh-180px)] min-h-[520px] flex-col overflow-hidden border-gray-200 shadow-sm">
           <CardHeader className="shrink-0 border-b bg-gray-50 py-4">
             <CardTitle className="text-sm uppercase tracking-wide text-gray-600">Segmentos</CardTitle>

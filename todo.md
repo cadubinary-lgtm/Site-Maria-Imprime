@@ -67,3 +67,9 @@
 - [x] Conter a rolagem apenas dentro dos blocos de lista e accordions
 - [x] Remover duplicidade do botão de salvar no rodapé sem alterar a lógica por ID
 - [x] Atualizar regressões, validar interface, build e checkpoint
+
+## Variações — refinamento de proporção e resumo
+- [x] Reequilibrar as cinco colunas, ampliando Produtos e Resumo
+- [x] Converter o resumo em lista vertical preta sem badges ou fundo rosa
+- [x] Padronizar contador com ícone e a cor do botão Salvar opções
+- [x] Atualizar regressões, validar visualmente, build e checkpoint
