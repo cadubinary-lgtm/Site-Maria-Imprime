@@ -514,6 +514,7 @@ export const productVariationOptionLinks = mysqlTable(
     productId: int("productId").notNull(),
     variationTypeId: int("variationTypeId").notNull(),
     variationOptionId: int("variationOptionId").notNull(),
+    position: int("position").notNull().default(0),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
   },
   (table) => [
@@ -526,6 +527,27 @@ export const productVariationOptionLinks = mysqlTable(
 
 export type ProductVariationOptionLink = typeof productVariationOptionLinks.$inferSelect;
 export type InsertProductVariationOptionLink = typeof productVariationOptionLinks.$inferInsert;
+
+/** Ordem dos grupos globais de variação isolada por produto. */
+export const productVariationTypeOrders = mysqlTable(
+  "productVariationTypeOrders",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    productId: int("productId").notNull(),
+    variationTypeId: int("variationTypeId").notNull(),
+    position: int("position").notNull().default(0),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("productVariationTypeOrders_product_type_unique").on(table.productId, table.variationTypeId),
+    foreignKey({ columns: [table.productId], foreignColumns: [products.id], name: "pvtorder_product_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [table.variationTypeId], foreignColumns: [variationTypes.id], name: "pvtorder_type_fk" }).onDelete("cascade"),
+  ],
+);
+
+export type ProductVariationTypeOrder = typeof productVariationTypeOrders.$inferSelect;
+export type InsertProductVariationTypeOrder = typeof productVariationTypeOrders.$inferInsert;
 
 /**
  * Order item variations - variações selecionadas para cada item do pedido

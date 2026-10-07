@@ -14,6 +14,8 @@ describe("cópia de configuração de variações", () => {
     expect(implementation).toContain("await db.transaction");
     expect(implementation).toContain("const sourceLinks");
     expect(implementation).toContain("tx.delete(productVariationOptionLinks)");
+    expect(implementation).toContain("const sourceTypeOrders");
+    expect(implementation).toContain("tx.delete(productVariationTypeOrders)");
     expect(implementation).toContain("inArray(productVariationOptionLinks.productId, uniqueTargetIds)");
     expect(implementation).toContain("uniqueTargetIds.flatMap");
     expect(implementation).toContain("sourceLinks.map");

@@ -42,7 +42,7 @@ describe("gestão de variações de produto", () => {
     expect(source).toContain('h-3.5 w-3.5 text-gray-500');
     expect(source).toContain('aria-label={`${draftOptionIds.length} opções selecionadas`}');
     expect(source).toContain('aria-label={`Opções ativas de ${variationType.name}`}');
-    expect(source).toContain('className="flex items-center gap-2 text-sm leading-5 text-black"');
+    expect(source).toContain('className="flex items-center gap-2 rounded-sm text-sm leading-5 text-black"');
     expect(source).not.toContain('import { Badge }');
     expect(source).not.toContain('<Badge key={option.id}');
   });
@@ -73,7 +73,7 @@ describe("gestão de variações de produto", () => {
 		expect(source).toContain('utils.variations.getByProduct.invalidate({ productId })');
 	});
 
-  it("permite remover uma opção diretamente do resumo e revalida as colunas globais", () => {
+	  it("permite remover uma opção diretamente do resumo e revalida as colunas globais", () => {
     expect(source).toContain("const removeProductOptionLink = trpc.adminVariations.removeProductOptionLink.useMutation();");
     expect(source).toContain("removeProductOptionLink.mutateAsync({ productId: selectedProductId, variationTypeId, optionId: option.id })");
     expect(source).toContain("result.remainingOptionIds");
@@ -81,5 +81,18 @@ describe("gestão de variações de produto", () => {
     expect(source).toContain("setDraftOptionIds(result.remainingOptionIds)");
     expect(source).toContain("aria-label={`Remover ${option.name} de ${selectedProduct.name}`}");
     expect(source).toContain("<Trash2 className=\"h-3.5 w-3.5\" />");
-  });
+	  });
+
+	  it("permite reordenar grupos e opções com atualização otimista e persistência automática", () => {
+	    expect(source).toContain("const [draftTypeOrderIds, setDraftTypeOrderIds] = useState<number[]>([])");
+	    expect(source).toContain("const [draftOptionOrderByType, setDraftOptionOrderByType] = useState<Record<number, number[]>>({})");
+	    expect(source).toContain("const reorderProductGroups = trpc.adminVariations.reorderProductGroups.useMutation();");
+	    expect(source).toContain("const reorderProductOptions = trpc.adminVariations.reorderProductOptions.useMutation();");
+	    expect(source).toContain("draggable");
+	    expect(source).toContain("setDraggedGroupId(variationType.id)");
+	    expect(source).toContain("setDraggedOption({ typeId: variationType.id, optionId: option.id })");
+	    expect(source).toContain("reorderProductGroups.mutateAsync");
+	    expect(source).toContain("reorderProductOptions.mutateAsync");
+	    expect(source).toContain("queueOrderSave");
+	  });
 });

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Copy, ChevronDown, ChevronRight, Loader2, Search, Trash2 } from "lucide-react";
+import { Check, Copy, ChevronDown, ChevronRight, GripVertical, Loader2, Search, Trash2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -54,6 +54,10 @@ function hasSameOptionIds(current: number[], next: number[]) {
   return current.length === next.length && current.every((optionId, index) => optionId === next[index]);
 }
 
+function hasSameIds(current: number[], next: number[]) {
+  return current.length === next.length && current.every((id, index) => id === next[index]);
+}
+
 export function ProductVariationManager() {
   const utils = trpc.useUtils();
   const [selectedSegmentId, setSelectedSegmentId] = useState<number | null>(null);
@@ -67,6 +71,11 @@ export function ProductVariationManager() {
   const [autoSaveStatus, setAutoSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const autosaveQueueRef = useRef<Promise<unknown>>(Promise.resolve());
   const autosaveSequenceRef = useRef(0);
+  const [draftTypeOrderIds, setDraftTypeOrderIds] = useState<number[]>([]);
+  const [draftOptionOrderByType, setDraftOptionOrderByType] = useState<Record<number, number[]>>({});
+  const [draggedGroupId, setDraggedGroupId] = useState<number | null>(null);
+  const [draggedOption, setDraggedOption] = useState<{ typeId: number; optionId: number } | null>(null);
+  const orderSequenceRef = useRef(0);
 
   const { data: products = [], isLoading: productsLoading } = trpc.products.getAll.useQuery();
   const { data: allSegments = [] } = trpc.segments.list.useQuery();
@@ -79,8 +88,14 @@ export function ProductVariationManager() {
     { productId: selectedProductId ?? 0 },
     { enabled: selectedProductId !== null },
   );
+  const { data: selectedProductConfiguration = [] } = trpc.variations.getByProduct.useQuery(
+    { productId: selectedProductId ?? 0 },
+    { enabled: selectedProductId !== null },
+  );
   const savedOptionIds = loadedOptionIds ?? EMPTY_OPTION_IDS;
   const setProductOptionLink = trpc.adminVariations.setProductOptionLink.useMutation();
+  const reorderProductGroups = trpc.adminVariations.reorderProductGroups.useMutation();
+  const reorderProductOptions = trpc.adminVariations.reorderProductOptions.useMutation();
   const removeProductOptionLink = trpc.adminVariations.removeProductOptionLink.useMutation();
   const copyProductOptions = trpc.adminVariations.copyProductOptionLinks.useMutation();
 
@@ -91,6 +106,28 @@ export function ProductVariationManager() {
       hasSameOptionIds(current, savedOptionIds) ? current : savedOptionIds
     ));
   }, [selectedProductId, savedOptionIds]);
+
+  useEffect(() => {
+    if (selectedProductId === null) return;
+    const configuredTypes = selectedProductConfiguration as GlobalVariationType[];
+    const nextTypeOrderIds = configuredTypes.map((variationType) => variationType.id);
+    const nextOptionOrderByType = Object.fromEntries(
+      configuredTypes.map((variationType) => [
+        variationType.id,
+        (variationType.options ?? []).map((option) => option.id),
+      ]),
+    ) as Record<number, number[]>;
+
+    setDraftTypeOrderIds((current) => hasSameIds(current, nextTypeOrderIds) ? current : nextTypeOrderIds);
+    setDraftOptionOrderByType((current) => {
+      const currentKeys = Object.keys(current).sort();
+      const nextKeys = Object.keys(nextOptionOrderByType).sort();
+      const same = currentKeys.length === nextKeys.length
+        && currentKeys.every((key, index) => key === nextKeys[index])
+        && nextKeys.every((key) => hasSameIds(current[Number(key)] ?? [], nextOptionOrderByType[Number(key)] ?? []));
+      return same ? current : nextOptionOrderByType;
+    });
+  }, [selectedProductId, selectedProductConfiguration]);
 
   const filteredProducts = useMemo(() => {
     const normalizedSearch = productSearchQuery.trim().toLocaleLowerCase("pt-BR");
@@ -128,17 +165,50 @@ export function ProductVariationManager() {
   const selectedProduct = selectedProductId === null
     ? undefined
     : (products as any[]).find((product) => Number(product.id) === Number(selectedProductId));
-  const activeProductVariations = useMemo(() => (
-    (globalVariationTypes as GlobalVariationType[]).map((variationType) => ({
-      ...variationType,
-      options: (variationType.options ?? []).filter((option) => draftOptionIdSet.has(option.id)),
-    })).filter((variationType) => (variationType.options?.length ?? 0) > 0)
-  ), [globalVariationTypes, draftOptionIdSet]);
+  const orderedTypeIds = useMemo(() => {
+    const allTypes = globalVariationTypes as GlobalVariationType[];
+    const allTypeIds = allTypes.map((variationType) => variationType.id);
+    const knownTypeIds = new Set(allTypeIds);
+    return [
+      ...draftTypeOrderIds.filter((typeId) => knownTypeIds.has(typeId)),
+      ...allTypeIds.filter((typeId) => !draftTypeOrderIds.includes(typeId)),
+    ];
+  }, [globalVariationTypes, draftTypeOrderIds]);
+
+  const activeProductVariations = useMemo<GlobalVariationType[]>(() => {
+    const typesById = new Map((globalVariationTypes as GlobalVariationType[]).map((variationType) => [variationType.id, variationType]));
+    const activeTypes: GlobalVariationType[] = [];
+    for (const typeId of orderedTypeIds) {
+      const variationType = typesById.get(typeId);
+      if (!variationType) continue;
+      const optionOrder = draftOptionOrderByType[typeId] ?? [];
+      const optionsById = new Map((variationType.options ?? []).map((option) => [option.id, option]));
+      const orderedOptions = [
+        ...optionOrder.filter((optionId) => optionsById.has(optionId)),
+        ...(variationType.options ?? []).map((option) => option.id).filter((optionId) => !optionOrder.includes(optionId)),
+      ];
+      const activeOptions = orderedOptions
+        .map((optionId) => optionsById.get(optionId))
+        .filter((option): option is VariationOption => Boolean(option && draftOptionIdSet.has(option.id)));
+      if (activeOptions.length > 0) {
+        activeTypes.push({
+        ...variationType,
+          options: activeOptions,
+        });
+      }
+    }
+    return activeTypes;
+  }, [globalVariationTypes, orderedTypeIds, draftOptionOrderByType, draftOptionIdSet]);
 
   const selectProduct = (productId: number) => {
     autosaveSequenceRef.current += 1;
+    orderSequenceRef.current += 1;
     setSelectedProductId(productId);
     setDraftOptionIds([]);
+    setDraftTypeOrderIds([]);
+    setDraftOptionOrderByType({});
+    setDraggedGroupId(null);
+    setDraggedOption(null);
     setAutoSaveStatus("idle");
     setIsCopyDialogOpen(false);
     setCopyTargetIds([]);
@@ -148,6 +218,7 @@ export function ProductVariationManager() {
     if (selectedProductId === null) return;
     const productId = selectedProductId;
     const sequence = ++autosaveSequenceRef.current;
+    const feedbackSequence = ++orderSequenceRef.current;
     setDraftOptionIds((current) => {
       if (checked) return current.includes(optionId) ? current : [...current, optionId];
       return current.filter((id) => id !== optionId);
@@ -169,18 +240,80 @@ export function ProductVariationManager() {
     autosaveQueueRef.current = operation.catch(() => undefined);
 
     void operation.then((result) => {
-      if (sequence !== autosaveSequenceRef.current || selectedProductId !== productId) return;
+      if (sequence !== autosaveSequenceRef.current || feedbackSequence !== orderSequenceRef.current || selectedProductId !== productId) return;
       setDraftOptionIds(result.remainingOptionIds);
       setAutoSaveStatus("saved");
       void utils.variations.getByProduct.invalidate({ productId });
     }).catch((error) => {
-      if (sequence !== autosaveSequenceRef.current || selectedProductId !== productId) return;
+      if (sequence !== autosaveSequenceRef.current || feedbackSequence !== orderSequenceRef.current || selectedProductId !== productId) return;
       setAutoSaveStatus("error");
       toast.error(error instanceof Error ? error.message : "Não foi possível salvar esta opção.", {
         id: `autosave-variation-option-${productId}-${optionId}`,
       });
       void utils.adminVariations.getProductOptionLinks.invalidate({ productId });
     });
+  };
+
+  const queueOrderSave = (save: () => Promise<unknown>, rollback: () => void, description: string) => {
+    if (selectedProductId === null) return;
+    const productId = selectedProductId;
+    const sequence = ++orderSequenceRef.current;
+    setAutoSaveStatus("saving");
+    const operation = autosaveQueueRef.current
+      .catch(() => undefined)
+      .then(save);
+    autosaveQueueRef.current = operation.catch(() => undefined);
+
+    void operation.then(() => {
+      if (sequence !== orderSequenceRef.current || selectedProductId !== productId) return;
+      setAutoSaveStatus("saved");
+      void utils.variations.getByProduct.invalidate({ productId });
+    }).catch((error) => {
+      if (sequence !== orderSequenceRef.current || selectedProductId !== productId) return;
+      rollback();
+      setAutoSaveStatus("error");
+      toast.error(error instanceof Error ? error.message : `Não foi possível salvar a ordem de ${description}.`, {
+        id: `reorder-variation-${description}-${productId}`,
+      });
+    });
+  };
+
+  const moveGroup = (sourceTypeId: number, targetTypeId: number) => {
+    if (selectedProductId === null || sourceTypeId === targetTypeId) return;
+    const currentOrder = activeProductVariations.map((variationType) => variationType.id);
+    const sourceIndex = currentOrder.indexOf(sourceTypeId);
+    const targetIndex = currentOrder.indexOf(targetTypeId);
+    if (sourceIndex < 0 || targetIndex < 0) return;
+    const nextOrder = [...currentOrder];
+    nextOrder.splice(sourceIndex, 1);
+    nextOrder.splice(targetIndex, 0, sourceTypeId);
+    const previousOrder = draftTypeOrderIds;
+    setDraftTypeOrderIds(nextOrder);
+    queueOrderSave(
+      () => reorderProductGroups.mutateAsync({ productId: selectedProductId, variationTypeIds: nextOrder }),
+      () => setDraftTypeOrderIds(previousOrder),
+      "grupo",
+    );
+  };
+
+  const moveOption = (variationTypeId: number, sourceOptionId: number, targetOptionId: number) => {
+    if (selectedProductId === null || sourceOptionId === targetOptionId) return;
+    const variationType = activeProductVariations.find((item) => item.id === variationTypeId);
+    if (!variationType) return;
+    const currentOrder = variationType.options?.map((option) => option.id) ?? [];
+    const sourceIndex = currentOrder.indexOf(sourceOptionId);
+    const targetIndex = currentOrder.indexOf(targetOptionId);
+    if (sourceIndex < 0 || targetIndex < 0) return;
+    const nextOrder = [...currentOrder];
+    nextOrder.splice(sourceIndex, 1);
+    nextOrder.splice(targetIndex, 0, sourceOptionId);
+    const previousOrder = draftOptionOrderByType;
+    setDraftOptionOrderByType((current) => ({ ...current, [variationTypeId]: nextOrder }));
+    queueOrderSave(
+      () => reorderProductOptions.mutateAsync({ productId: selectedProductId, variationTypeId, optionIds: nextOrder }),
+      () => setDraftOptionOrderByType(previousOrder),
+      "opção",
+    );
   };
 
   const removeOptionFromProduct = async (option: VariationOption, variationTypeId: number) => {
@@ -391,11 +524,41 @@ export function ProductVariationManager() {
             Nenhuma opção vinculada a este produto.
           </div>
         ) : activeProductVariations.map((variationType) => (
-          <section key={variationType.id} className="space-y-2">
-            <p className="text-sm font-semibold text-gray-950">{variationType.name}</p>
+          <section
+            key={variationType.id}
+            className="space-y-2 rounded-md"
+            draggable
+            onDragStart={() => setDraggedGroupId(variationType.id)}
+            onDragOver={(event) => event.preventDefault()}
+            onDrop={() => {
+              if (draggedGroupId !== null) moveGroup(draggedGroupId, variationType.id);
+              setDraggedGroupId(null);
+            }}
+            onDragEnd={() => setDraggedGroupId(null)}
+          >
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-gray-950">
+              <GripVertical className="h-4 w-4 cursor-grab text-gray-400 active:cursor-grabbing" aria-hidden="true" />
+              <span>{variationType.name}</span>
+            </p>
             <ul className="space-y-1.5" aria-label={`Opções ativas de ${variationType.name}`}>
               {(variationType.options ?? []).map((option) => (
-                <li key={option.id} className="flex items-center gap-2 text-sm leading-5 text-black">
+                <li
+                  key={option.id}
+                  className="flex items-center gap-2 rounded-sm text-sm leading-5 text-black"
+                  draggable
+                  onDragStart={(event) => {
+                    event.stopPropagation();
+                    setDraggedOption({ typeId: variationType.id, optionId: option.id });
+                  }}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={(event) => {
+                    event.stopPropagation();
+                    if (draggedOption?.typeId === variationType.id) moveOption(variationType.id, draggedOption.optionId, option.id);
+                    setDraggedOption(null);
+                  }}
+                  onDragEnd={() => setDraggedOption(null)}
+                >
+                  <GripVertical className="h-4 w-4 shrink-0 cursor-grab text-gray-300 active:cursor-grabbing" aria-hidden="true" />
                   <span className="min-w-0 flex-1">{option.name}</span>
                   <Button
                     type="button"

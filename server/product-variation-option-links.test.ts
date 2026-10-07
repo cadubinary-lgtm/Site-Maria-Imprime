@@ -8,6 +8,7 @@ const router = readFileSync(resolve(import.meta.dirname, "../server/routers.ts")
 const manager = readFileSync(resolve(import.meta.dirname, "../client/src/components/products/ProductVariationManager.tsx"), "utf8");
 const migration = readFileSync(resolve(import.meta.dirname, "../drizzle/0094_create_product_variation_option_links.sql"), "utf8");
 const groupMigration = readFileSync(resolve(import.meta.dirname, "../drizzle/0095_add_variation_type_to_product_option_links.sql"), "utf8");
+const orderMigration = readFileSync(resolve(import.meta.dirname, "../drizzle/0096_add_product_variation_order.sql"), "utf8");
 
 // Regressões estáticas: não inserem dados de teste no banco operacional.
 describe("vínculo individual de opções globais por produto", () => {
@@ -88,6 +89,19 @@ describe("vínculo individual de opções globais por produto", () => {
 		expect(manager).toContain('setAutoSaveStatus("saving")');
 		expect(manager).toContain('role="status"');
 		expect(manager).toContain('"Alterações salvas!"');
+	});
+
+	it("persiste a ordem de grupos e opções de forma isolada por produto", () => {
+		expect(schema).toContain('export const productVariationTypeOrders = mysqlTable(');
+		expect(schema).toContain('uniqueIndex("productVariationTypeOrders_product_type_unique")');
+		expect(schema).toContain('position: int("position").notNull().default(0)');
+		expect(orderMigration).toContain("ADD COLUMN `position` int NOT NULL DEFAULT 0");
+		expect(orderMigration).toContain("CREATE TABLE `productVariationTypeOrders`");
+		expect(db).toContain("export async function reorderProductVariationGroups(productId: number, variationTypeIds: number[])");
+		expect(db).toContain("export async function reorderProductVariationOptions(productId: number, variationTypeId: number, optionIds: number[])");
+		expect(db).toContain("A ordem recebida não corresponde às opções ativas do produto.");
+		expect(router).toContain("reorderProductGroups: adminProcedure");
+		expect(router).toContain("reorderProductOptions: adminProcedure");
 	});
 
   it("migra somente configurações associadas a produtos ainda existentes", () => {

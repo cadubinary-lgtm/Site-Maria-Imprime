@@ -1,6 +1,6 @@
 import { drizzle } from "drizzle-orm/mysql2";
 import * as schema from "../drizzle/schema";
-import { InsertUser, users, products, orders, orderItems, orderStatusHistory, orderProductionStatusHistory, segments, categories, productCategories, variationTypes, variationOptions, productVariationOptionLinks, orderItemVariations, fileChecks, customerAccounts } from "../drizzle/schema";
+import { InsertUser, users, products, orders, orderItems, orderStatusHistory, orderProductionStatusHistory, segments, categories, productCategories, variationTypes, variationOptions, productVariationOptionLinks, productVariationTypeOrders, orderItemVariations, fileChecks, customerAccounts } from "../drizzle/schema";
 import { productSegments } from "../drizzle/schema";
 import type { InsertVariationType, InsertVariationOption, InsertOrderItemVariation, InsertFileCheck } from "../drizzle/schema";
 import type { InsertOrder } from "../drizzle/schema";
@@ -539,6 +539,7 @@ export async function getProductVariationConfiguration(productId: number) {
   if (!db) return [];
 
   const rows = await db.select({
+    link: getTableColumns(productVariationOptionLinks),
     type: getTableColumns(variationTypes),
     option: getTableColumns(variationOptions),
   })
@@ -551,13 +552,38 @@ export async function getProductVariationConfiguration(productId: number) {
     ))
     .orderBy(asc(variationTypes.order), asc(variationTypes.id), asc(variationOptions.order), asc(variationOptions.id));
 
+  const typeOrders = await db.select({
+    variationTypeId: productVariationTypeOrders.variationTypeId,
+    position: productVariationTypeOrders.position,
+  })
+    .from(productVariationTypeOrders)
+    .where(eq(productVariationTypeOrders.productId, productId));
+  const typePositionById = new Map(typeOrders.map((row) => [row.variationTypeId, row.position]));
+
   const types = new Map<number, any>();
+  const defaultTypePositionById = new Map<number, number>();
+  const optionPositionByType = new Map<number, Map<number, number>>();
   for (const row of rows) {
     const current = types.get(row.type.id) ?? { ...row.type, options: [] };
     current.options.push(row.option);
     types.set(row.type.id, current);
+    if (!defaultTypePositionById.has(row.type.id)) defaultTypePositionById.set(row.type.id, row.type.order);
+    const optionPositions = optionPositionByType.get(row.type.id) ?? new Map<number, number>();
+    optionPositions.set(row.option.id, row.link.position);
+    optionPositionByType.set(row.type.id, optionPositions);
   }
-  return Array.from(types.values());
+  return Array.from(types.values())
+    .sort((first, second) => (
+      (typePositionById.get(first.id) ?? defaultTypePositionById.get(first.id) ?? Number.MAX_SAFE_INTEGER) -
+      (typePositionById.get(second.id) ?? defaultTypePositionById.get(second.id) ?? Number.MAX_SAFE_INTEGER)
+    ) || first.id - second.id)
+    .map((type) => ({
+      ...type,
+      options: type.options.sort((first: any, second: any) => (
+        (optionPositionByType.get(type.id)?.get(first.id) ?? Number.MAX_SAFE_INTEGER) -
+        (optionPositionByType.get(type.id)?.get(second.id) ?? Number.MAX_SAFE_INTEGER)
+      ) || first.id - second.id),
+    }));
 }
 
 export async function getVariationTypesByProduct(productId: number) {
@@ -570,9 +596,81 @@ export async function getProductVariationOptionIds(productId: number) {
   if (!db) return [];
   const links = await db.select({ optionId: productVariationOptionLinks.variationOptionId })
     .from(productVariationOptionLinks)
-    .where(eq(productVariationOptionLinks.productId, productId));
+    .where(eq(productVariationOptionLinks.productId, productId))
+    .orderBy(asc(productVariationOptionLinks.position), asc(productVariationOptionLinks.variationOptionId));
   return links.map((link) => link.optionId);
 }
+
+export async function reorderProductVariationGroups(productId: number, variationTypeIds: number[]) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const uniqueTypeIds = Array.from(new Set(variationTypeIds));
+  await db.transaction(async (tx: any) => {
+    const [product] = await tx.select({ id: products.id })
+      .from(products)
+      .where(eq(products.id, productId))
+      .limit(1);
+    if (!product) throw new Error("Produto não encontrado.");
+
+    if (uniqueTypeIds.length > 0) {
+      const validTypes = await tx.select({ id: variationTypes.id })
+        .from(variationTypes)
+        .where(and(inArray(variationTypes.id, uniqueTypeIds), isNull(variationTypes.productId)));
+      if (validTypes.length !== uniqueTypeIds.length) {
+        throw new Error("Um ou mais grupos de variação são inválidos.");
+      }
+    }
+
+    await tx.delete(productVariationTypeOrders)
+      .where(eq(productVariationTypeOrders.productId, productId));
+    if (uniqueTypeIds.length > 0) {
+      await tx.insert(productVariationTypeOrders).values(
+        uniqueTypeIds.map((variationTypeId, position) => ({ productId, variationTypeId, position })),
+      );
+    }
+  });
+
+  return { success: true, productId, variationTypeIds: uniqueTypeIds };
+}
+
+export async function reorderProductVariationOptions(productId: number, variationTypeId: number, optionIds: number[]) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const uniqueOptionIds = Array.from(new Set(optionIds));
+  await db.transaction(async (tx: any) => {
+    const linkedOptions = await tx.select({
+      linkId: productVariationOptionLinks.id,
+      optionId: productVariationOptionLinks.variationOptionId,
+    })
+      .from(productVariationOptionLinks)
+      .innerJoin(variationOptions, eq(productVariationOptionLinks.variationOptionId, variationOptions.id))
+      .innerJoin(variationTypes, eq(variationOptions.variationTypeId, variationTypes.id))
+      .where(and(
+        eq(productVariationOptionLinks.productId, productId),
+        eq(productVariationOptionLinks.variationTypeId, variationTypeId),
+        isNull(variationTypes.productId),
+      ));
+    const linkedIds = linkedOptions.map((row: { optionId: number }) => row.optionId);
+    if (linkedIds.length !== uniqueOptionIds.length || linkedIds.some((optionId: number) => !uniqueOptionIds.includes(optionId))) {
+      throw new Error("A ordem recebida não corresponde às opções ativas do produto.");
+    }
+
+    const linkIdByOptionId = new Map(linkedOptions.map((row: { linkId: number; optionId: number }) => [row.optionId, row.linkId]));
+    const positionUpdates = uniqueOptionIds.map((optionId, position) => {
+      const linkId = linkIdByOptionId.get(optionId) as number | undefined;
+      if (!linkId) throw new Error("Não foi possível localizar o vínculo da opção.");
+      return tx.update(productVariationOptionLinks)
+        .set({ position })
+        .where(eq(productVariationOptionLinks.id, linkId));
+    });
+    await Promise.all(positionUpdates);
+  });
+
+  return { success: true, productId, variationTypeId, optionIds: uniqueOptionIds };
+}
+
 export async function removeProductVariationOptionLink(productId: number, variationTypeId: number, optionId: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
@@ -643,10 +741,19 @@ export async function setProductVariationOptionLink(productId: number, variation
       .limit(1);
 
     if (checked && !existingLink) {
+      const [lastPosition] = await tx.select({ position: productVariationOptionLinks.position })
+        .from(productVariationOptionLinks)
+        .where(and(
+          eq(productVariationOptionLinks.productId, productId),
+          eq(productVariationOptionLinks.variationTypeId, variationTypeId),
+        ))
+        .orderBy(desc(productVariationOptionLinks.position))
+        .limit(1);
       await tx.insert(productVariationOptionLinks).values({
         productId,
         variationTypeId,
         variationOptionId: optionId,
+        position: (lastPosition?.position ?? -1) + 1,
       });
     } else if (!checked && existingLink) {
       await tx.delete(productVariationOptionLinks).where(eq(productVariationOptionLinks.id, existingLink.id));
@@ -690,12 +797,18 @@ export async function replaceProductVariationOptionLinks(productId: number, opti
       .where(eq(productVariationOptionLinks.productId, productId));
 
     if (uniqueOptionIds.length > 0) {
+      const positionsByType = new Map<number, number>();
       await tx.insert(productVariationOptionLinks).values(
-        eligibleOptions.map((option: { id: number; variationTypeId: number }) => ({
-          productId,
-          variationTypeId: option.variationTypeId,
-          variationOptionId: option.id,
-        })),
+        eligibleOptions.map((option: { id: number; variationTypeId: number }) => {
+          const position = positionsByType.get(option.variationTypeId) ?? 0;
+          positionsByType.set(option.variationTypeId, position + 1);
+          return {
+            productId,
+            variationTypeId: option.variationTypeId,
+            variationOptionId: option.id,
+            position,
+          };
+        }),
       );
     }
   });
@@ -733,20 +846,41 @@ export async function copyProductVariationOptionLinks(sourceProductId: number, t
     const sourceLinks = await tx.select({
       variationTypeId: productVariationOptionLinks.variationTypeId,
       variationOptionId: productVariationOptionLinks.variationOptionId,
+      position: productVariationOptionLinks.position,
     })
       .from(productVariationOptionLinks)
       .where(eq(productVariationOptionLinks.productId, sourceProductId));
+    const sourceTypeOrders = await tx.select({
+      variationTypeId: productVariationTypeOrders.variationTypeId,
+      position: productVariationTypeOrders.position,
+    })
+      .from(productVariationTypeOrders)
+      .where(eq(productVariationTypeOrders.productId, sourceProductId));
 
     await tx.delete(productVariationOptionLinks)
       .where(inArray(productVariationOptionLinks.productId, uniqueTargetIds));
+    await tx.delete(productVariationTypeOrders)
+      .where(inArray(productVariationTypeOrders.productId, uniqueTargetIds));
 
     if (sourceLinks.length > 0) {
       await tx.insert(productVariationOptionLinks).values(
         uniqueTargetIds.flatMap((productId) =>
-          sourceLinks.map((link: { variationTypeId: number; variationOptionId: number }) => ({
+          sourceLinks.map((link: { variationTypeId: number; variationOptionId: number; position: number }) => ({
             productId,
             variationTypeId: link.variationTypeId,
             variationOptionId: link.variationOptionId,
+            position: link.position,
+          })),
+        ),
+      );
+    }
+    if (sourceTypeOrders.length > 0) {
+      await tx.insert(productVariationTypeOrders).values(
+        uniqueTargetIds.flatMap((productId) =>
+          sourceTypeOrders.map((order: { variationTypeId: number; position: number }) => ({
+            productId,
+            variationTypeId: order.variationTypeId,
+            position: order.position,
           })),
         ),
       );

@@ -35,6 +35,8 @@ import {
   getVariationTypesByProduct,
   getProductVariationConfiguration,
   getProductVariationOptionIds,
+  reorderProductVariationGroups,
+  reorderProductVariationOptions,
   removeProductVariationOptionLink,
   setProductVariationOptionLink,
   replaceProductVariationOptionLinks,
@@ -1147,6 +1149,23 @@ export const appRouter = router({
       }))
       .mutation(async ({ input }) => {
         return await reorderVariationOptions(input.updates);
+      }),
+    reorderProductGroups: adminProcedure
+      .input(z.object({
+        productId: z.number().int().positive(),
+        variationTypeIds: z.array(z.number().int().positive()).max(1000),
+      }))
+      .mutation(async ({ input }) => {
+        return await reorderProductVariationGroups(input.productId, input.variationTypeIds);
+      }),
+    reorderProductOptions: adminProcedure
+      .input(z.object({
+        productId: z.number().int().positive(),
+        variationTypeId: z.number().int().positive(),
+        optionIds: z.array(z.number().int().positive()).max(1000),
+      }))
+      .mutation(async ({ input }) => {
+        return await reorderProductVariationOptions(input.productId, input.variationTypeId, input.optionIds);
       }),
     getProductOptionLinks: adminProcedure
       .input(z.object({ productId: z.number() }))

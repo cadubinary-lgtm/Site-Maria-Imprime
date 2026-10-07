@@ -122,3 +122,9 @@
 - [x] Exibir o rótulo completo Copiar Variação do Produto sem truncamento
 - [x] Preservar busca, seleção em lote e botão Selecionar todos no modal
 - [x] Atualizar regressão, validar interface, build e checkpoint
+
+## Gerenciar Variações — ordenação em duas camadas
+- [x] Persistir ordem de grupos por produto e ordem de opções nos vínculos
+- [x] Adicionar drag-and-drop otimista para grupos e opções do resumo
+- [x] Criar mutações, migração e regressões de ordenação
+- [x] Validar interface, TypeScript, testes, build e checkpoint
