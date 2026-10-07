@@ -117,6 +117,14 @@ export default function FinanceiroContasReceber() {
     onError: (e) => toast.error("Erro: " + e.message),
   });
 
+  const confirmarSinal = trpc.financeiro.confirmarSinal.useMutation({
+    onSuccess: async (result) => {
+      toast.success("Sinal confirmado", { description: `Pedido liberado para análise. Valor recebido: ${formatCurrency(result.signal)}.` });
+      await utils.financeiro.getContasReceber.invalidate();
+    },
+    onError: (e) => toast.error("Erro ao confirmar sinal: " + e.message),
+  });
+
   const gerarPix = trpc.financeiro.gerarPix.useMutation({
     onSuccess: (data) => {
       setPixDialog(prev => ({ ...prev, order: { ...prev.order, pixCopiaECola: data.pixCopiaECola } }));
@@ -325,6 +333,7 @@ export default function FinanceiroContasReceber() {
                       <td className="p-3 text-gray-500">{item.telefone || "—"}</td>
                       <td className="p-3 text-right font-semibold text-gray-900">
                         {formatCurrency(item.valor)}
+                        {item.paymentPlan === "sinal_50" && <span className="mt-1 block text-[11px] font-normal text-amber-700">Sinal: {formatCurrency(item.amountPaid)} · Saldo: {formatCurrency(item.amountDue)}</span>}
                       </td>
                       <td className="p-3 text-gray-500">{formatDate(item.createdAt)}</td>
                       <td className="p-3">
@@ -364,6 +373,15 @@ export default function FinanceiroContasReceber() {
                             <CreditCard className="h-3 w-3 mr-1" aria-hidden="true" />
                             Receber
                           </Button>
+                          {item.paymentPlan === "sinal_50" && Number(item.amountPaid ?? 0) <= 0 && <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 border-amber-300 px-2 text-xs text-amber-700 hover:bg-amber-50"
+                            type="button"
+                            disabled={confirmarSinal.isPending}
+                            onClick={() => confirmarSinal.mutate({ orderId: item.pedidoId, formaPagamento: "dinheiro" })}
+                            aria-label={`Confirmar sinal do pedido ${item.orderNumber}`}
+                          >Confirmar sinal</Button>}
                           <Button
                             size="sm"
                             variant="outline"

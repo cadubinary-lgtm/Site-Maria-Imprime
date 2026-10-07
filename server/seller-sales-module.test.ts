@@ -1,0 +1,43 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const root = process.cwd();
+const page = readFileSync(resolve(root, "client/src/pages/seller/SellerSales.tsx"), "utf8");
+const layout = readFileSync(resolve(root, "client/src/components/seller/SellerLayout.tsx"), "utf8");
+const router = readFileSync(resolve(root, "server/sellersRouter.ts"), "utf8");
+const finance = readFileSync(resolve(root, "server/routers-financeiro.ts"), "utf8");
+const financePage = readFileSync(resolve(root, "client/src/pages/admin/FinanceiroContasReceber.tsx"), "utf8");
+const schema = readFileSync(resolve(root, "drizzle/schema.ts"), "utf8");
+const app = readFileSync(resolve(root, "client/src/App.tsx"), "utf8");
+
+describe("Central de Vendas", () => {
+  it("oferece catálogo, associação e cadastro rápido de cliente", () => {
+    expect(page).toContain("Catálogo rápido");
+    expect(page).toContain("Associar Cliente");
+    expect(page).toContain("Cadastrar Cliente");
+    expect(page).toContain("sellers.seller.createClient");
+    expect(layout).toContain('href: "/vendedor/vendas"');
+    expect(app).toContain('path="/vendedor/vendas"');
+  });
+
+  it("mantém configuração reativa e fecha venda com plano integral ou sinal", () => {
+    expect(page).toContain("trpc.variations.getByProduct.useQuery");
+    expect(page).toContain('paymentPlan === "sinal_50"');
+    expect(page).toContain("Sinal de 50%");
+    expect(router).toContain('paymentPlan: z.enum(["integral", "sinal_50"]).default("integral")');
+    expect(router).toContain('status: input.paymentPlan === "sinal_50" ? "aguardando_pagamento" : "analisando"');
+  });
+
+  it("registra valores financeiros e libera a produção somente após a baixa do sinal", () => {
+    expect(schema).toContain('paymentPlan: varchar("payment_plan"');
+    expect(schema).toContain('amountPaid: decimal("amount_paid"');
+    expect(schema).toContain('amountDue: decimal("amount_due"');
+    expect(finance).toContain("confirmarSinal");
+    expect(finance).toContain('status: "analisando"');
+    expect(finance).toContain("Sinal de 50% confirmado pelo financeiro");
+    expect(finance).toContain("Confirme primeiro o recebimento do sinal de 50%.");
+    expect(financePage).toContain("confirmarSinal");
+    expect(financePage).toContain("Confirmar sinal");
+  });
+});

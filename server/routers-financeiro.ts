@@ -75,6 +75,9 @@ function mapOrderToFinanceiro(order: any) {
     telefone: order.deliveryPhone || order.guestEmail || "",
     email: order.guestEmail || "",
     valor: order.totalPrice,
+    paymentPlan: order.paymentPlan ?? "integral",
+    amountPaid: order.amountPaid ?? "0",
+    amountDue: Number(order.amountDue ?? 0) > 0 || order.paymentStatus === "pago" ? (order.amountDue ?? "0") : order.totalPrice,
     formaPagamento: mapPaymentMethod(order.paymentMethod),
     formaEntrega: mapShippingMethod(order.shippingMethod),
     status,
@@ -710,6 +713,51 @@ export const financeiroRouter = router({
     }),
 
   // ── Confirmar Pagamento ─────────────────────────────────────────────────────
+  confirmarSinal: adminOrManusAuthProcedure
+    .input(z.object({
+      orderId: z.number(),
+      formaPagamento: z.enum(["dinheiro", "pix", "cartao_credito", "cartao_debito", "transferencia"]),
+      observacoes: z.string().optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      if ((ctx as any).adminUser?.role === "seller") {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Somente o financeiro pode confirmar o recebimento do sinal." });
+      }
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível." });
+      const [order] = await db.select().from(orders).where(eq(orders.id, input.orderId)).limit(1);
+      if (!order) throw new TRPCError({ code: "NOT_FOUND", message: "Pedido não encontrado." });
+      if (order.paymentPlan !== "sinal_50") throw new TRPCError({ code: "BAD_REQUEST", message: "Este pedido não está configurado para sinal de 50%." });
+      if (order.status !== "aguardando_pagamento") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "O sinal deste pedido já foi processado ou o pedido não está aguardando pagamento." });
+      const total = Number(order.totalPrice ?? 0);
+      const signal = Math.round(total * 0.5 * 100) / 100;
+      await (db as any).transaction(async (tx: any) => {
+        await tx.update(orders).set({
+          status: "analisando",
+          paymentMethod: input.formaPagamento,
+          amountPaid: signal.toFixed(2),
+          amountDue: signal.toFixed(2),
+          updatedAt: new Date(),
+        }).where(and(eq(orders.id, input.orderId), eq(orders.status, "aguardando_pagamento")));
+        await tx.insert(financialRecords).values({
+          orderId: input.orderId,
+          type: "venda",
+          amount: signal.toFixed(2),
+          description: `Sinal de 50% recebido${input.observacoes ? ` — ${input.observacoes}` : ""}`,
+          paymentMethod: input.formaPagamento,
+          status: "concluido",
+          recordedBy: (ctx as any).adminUser?.adminId ?? null,
+        } as any);
+        await tx.insert(orderStatusHistory).values({
+          orderId: input.orderId,
+          newStatus: "analisando",
+          changedBy: (ctx as any).adminUser?.adminId ?? null,
+          notes: "Sinal de 50% confirmado pelo financeiro; pedido liberado para análise.",
+        } as any);
+      });
+      return { success: true, signal, remaining: signal, releasedStatus: "analisando" };
+    }),
+
   confirmarPagamento: adminOrManusAuthProcedure
     .input(z.object({
       orderId: z.number(),
@@ -722,6 +770,11 @@ export const financeiroRouter = router({
       }
       const db = await getDb();
       if (!db) throw new Error("Database not available");
+      const [currentOrder] = await db.select({ paymentPlan: orders.paymentPlan, amountPaid: orders.amountPaid })
+        .from(orders).where(eq(orders.id, input.orderId)).limit(1);
+      if (currentOrder?.paymentPlan === "sinal_50" && Number(currentOrder.amountPaid ?? 0) <= 0) {
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Confirme primeiro o recebimento do sinal de 50%." });
+      }
       const paidAt = Date.now();
 
       // Atualiza o pedido existente (apenas paymentStatus e paymentMethod)
@@ -729,6 +782,8 @@ export const financeiroRouter = router({
         .set({
           paymentStatus: "pago",
           paymentMethod: input.formaPagamento,
+          amountPaid: sql`totalPrice`,
+          amountDue: "0.00",
           updatedAt: new Date(),
         })
         .where(eq(orders.id, input.orderId));

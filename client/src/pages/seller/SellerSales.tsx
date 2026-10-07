@@ -1,0 +1,119 @@
+import SellerLayout from "@/components/seller/SellerLayout";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { trpc } from "@/lib/trpc";
+import { Check, ChevronDown, Image as ImageIcon, Plus, Search, ShoppingBag, UserPlus } from "lucide-react";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import { useLocation } from "wouter";
+
+type Client = { id: number; name: string; email?: string | null; phone?: string | null; whatsapp?: string | null };
+type Product = { id: number; name: string; isActive?: boolean; imageUrl?: string | null; pixPrice?: string | number | null; price?: string | number | null; cardDescription?: string | null };
+const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const number = (value: unknown) => Number(value ?? 0) || 0;
+
+export default function SellerSales() {
+  const [, navigate] = useLocation();
+  const utils = trpc.useUtils();
+  const { data: products = [], isLoading: loadingProducts } = trpc.products.getAll.useQuery();
+  const { data: clients = [] } = trpc.sellers.seller.clients.useQuery();
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [quantity, setQuantity] = useState(1);
+  const [selectedOptions, setSelectedOptions] = useState<Record<number, number>>({});
+  const [clientSearch, setClientSearch] = useState("");
+  const [clientId, setClientId] = useState("");
+  const [paymentPlan, setPaymentPlan] = useState<"integral" | "sinal_50">("integral");
+  const [clientDialog, setClientDialog] = useState(false);
+  const [newClient, setNewClient] = useState({ name: "", email: "", phone: "", cpfCnpj: "" });
+
+  const { data: variationTypes = [] } = trpc.variations.getByProduct.useQuery(
+    { productId: selectedProduct?.id ?? 0 }, { enabled: Boolean(selectedProduct?.id) },
+  );
+  const createOrder = trpc.sellers.seller.createOrder.useMutation();
+  const createClient = trpc.sellers.seller.createClient.useMutation();
+
+  const filteredClients = useMemo(() => {
+    const term = clientSearch.trim().toLocaleLowerCase();
+    if (!term) return (clients as Client[]).slice(0, 8);
+    return (clients as Client[]).filter(client => [client.name, client.email, client.phone, client.whatsapp].some(value => value?.toLocaleLowerCase().includes(term))).slice(0, 8);
+  }, [clients, clientSearch]);
+
+  const optionSurcharge = useMemo(() => (variationTypes as any[]).reduce((sum, type) => {
+    const optionId = selectedOptions[type.id];
+    const option = (type.options ?? type.variationOptions ?? []).find((item: any) => item.id === optionId);
+    return sum + number(option?.priceModifier ?? option?.price ?? 0);
+  }, 0), [variationTypes, selectedOptions]);
+  const unitPrice = number(selectedProduct?.pixPrice ?? selectedProduct?.price) + optionSurcharge;
+  const total = unitPrice * quantity;
+  const signal = total / 2;
+  const selectedClient = (clients as Client[]).find(client => String(client.id) === clientId);
+
+  const chooseProduct = (product: Product) => {
+    setSelectedProduct(product);
+    setSelectedOptions({});
+    setQuantity(1);
+  };
+
+  const createQuickClient = async () => {
+    if (!newClient.name.trim()) return toast.error("Informe o nome do cliente.");
+    try {
+      const created = await createClient.mutateAsync(newClient);
+      await utils.sellers.seller.clients.invalidate();
+      setClientId(String((created as any).id ?? (created as any).insertId));
+      setClientSearch(newClient.name);
+      setClientDialog(false);
+      setNewClient({ name: "", email: "", phone: "", cpfCnpj: "" });
+      toast.success("Cliente cadastrado e associado à venda.");
+    } catch (error: any) { toast.error(error?.message ?? "Não foi possível cadastrar o cliente."); }
+  };
+
+  const finalizeSale = async () => {
+    if (!selectedProduct) return toast.error("Selecione um produto.");
+    if (!clientId) return toast.error("Associe um cliente antes de fechar a venda.");
+    const specifications = JSON.stringify({
+      origem: "Venda de balcão",
+      variacoes: (variationTypes as any[]).map(type => {
+        const option = (type.options ?? type.variationOptions ?? []).find((item: any) => item.id === selectedOptions[type.id]);
+        return option ? { type: type.name, option: option.name } : null;
+      }).filter(Boolean),
+    });
+    try {
+      const result = await createOrder.mutateAsync({
+        clientId: Number(clientId),
+        paymentPlan,
+        paymentMethod: paymentPlan === "sinal_50" ? "sinal_50" : "pix",
+        items: [{ productId: selectedProduct.id, productName: selectedProduct.name, quantity, unitPrice, totalPrice: total, specifications }],
+        discountAmount: 0,
+        shippingPrice: 0,
+        notes: paymentPlan === "sinal_50" ? `Sinal de 50%: ${money(signal)}. Saldo na entrega: ${money(signal)}.` : undefined,
+      });
+      await Promise.all([utils.sellers.seller.orders.invalidate(), utils.sellers.seller.summary.invalidate(), utils.sellers.seller.commissions.invalidate()]);
+      toast.success(paymentPlan === "sinal_50" ? "Venda criada aguardando confirmação do sinal." : "Venda criada e liberada para análise.", { description: result.orderNumber });
+      navigate("/vendedor/pedidos");
+    } catch (error: any) { toast.error(error?.message ?? "Não foi possível fechar a venda."); }
+  };
+
+  return <SellerLayout title="Vendas" description="Venda rápida de balcão com o mesmo catálogo da loja online.">
+    <div className="space-y-6">
+      <Card className="border-pink-100 bg-gradient-to-r from-white to-pink-50/60 shadow-sm">
+        <CardContent className="flex flex-col gap-4 p-5 lg:flex-row lg:items-end">
+          <div className="flex-1 space-y-2"><Label>Associar Cliente</Label><div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" /><Input value={clientSearch} onChange={event => { setClientSearch(event.target.value); if (!event.target.value) setClientId(""); }} placeholder="Nome, e-mail, telefone ou CPF/CNPJ" className="pl-9" />{clientSearch && !clientId && <div className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-xl border bg-white p-1 shadow-xl">{filteredClients.map(client => <button type="button" key={client.id} onClick={() => { setClientId(String(client.id)); setClientSearch(client.name); }} className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm hover:bg-pink-50"><span className="font-medium">{client.name}</span><span className="text-xs text-slate-400">{client.email ?? client.phone ?? ""}</span></button>)}{filteredClients.length === 0 && <p className="p-3 text-sm text-slate-500">Nenhum cliente encontrado.</p>}</div>}</div>{selectedClient && <p className="text-xs text-emerald-700"><Check className="mr-1 inline h-3.5 w-3.5" />{selectedClient.name} associado</p>}</div>
+          <Button variant="outline" className="h-10 border-pink-200 text-pink-700 hover:bg-pink-50" onClick={() => setClientDialog(true)}><UserPlus className="mr-2 h-4 w-4" />Cadastrar Cliente</Button>
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(360px,0.9fr)_300px]">
+        <Card><CardHeader><CardTitle>Catálogo rápido</CardTitle><CardDescription>Escolha um produto para abrir o configurador de balcão.</CardDescription></CardHeader><CardContent className="grid gap-3 sm:grid-cols-2">{loadingProducts ? <p className="text-sm text-slate-500">Carregando produtos...</p> : (products as Product[]).filter(product => product.isActive !== false).map(product => <button type="button" key={product.id} onClick={() => chooseProduct(product)} className={`group rounded-2xl border p-3 text-left transition-all hover:-translate-y-0.5 hover:border-pink-300 hover:shadow-md ${selectedProduct?.id === product.id ? "border-pink-500 bg-pink-50 ring-2 ring-pink-100" : "border-slate-200 bg-white"}`}><div className="flex h-28 items-center justify-center overflow-hidden rounded-xl bg-slate-100">{product.imageUrl ? <img src={product.imageUrl} alt="" className="h-full w-full object-cover" /> : <ImageIcon className="h-8 w-8 text-slate-300" />}</div><p className="mt-3 font-semibold text-slate-800">{product.name}</p><p className="mt-1 text-sm text-pink-700">A partir de {money(number(product.pixPrice ?? product.price))}</p><p className="mt-1 text-xs text-slate-500">{product.cardDescription ?? "Configuração personalizada"}</p></button>)}</CardContent></Card>
+
+        <Card className="min-h-[420px]"><CardHeader><CardTitle>{selectedProduct ? selectedProduct.name : "Configurador"}</CardTitle><CardDescription>{selectedProduct ? "Selecione as especificações como na loja online." : "Selecione um produto no catálogo para começar."}</CardDescription></CardHeader><CardContent className="space-y-3">{selectedProduct ? <><div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Preço reativo</p><p className="mt-1 text-2xl font-bold text-slate-900">{money(total)}</p><p className="text-xs text-slate-500">{money(unitPrice)} por unidade × {quantity}</p></div>{(variationTypes as any[]).map(type => <details key={type.id} className="group rounded-xl border border-slate-200" open><summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold">{type.name}<ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" /></summary><div className="grid gap-2 border-t p-3">{(type.options ?? type.variationOptions ?? []).map((option: any) => <label key={option.id} className={`flex cursor-pointer items-center justify-between rounded-lg border px-3 py-2 text-sm ${selectedOptions[type.id] === option.id ? "border-pink-300 bg-pink-50" : "border-slate-100"}`}><span>{option.name}</span><span className="flex items-center gap-2 text-xs text-slate-500">{number(option.priceModifier ?? option.price) ? `+ ${money(number(option.priceModifier ?? option.price))}` : "Incluso"}<input type="radio" name={`variation-${type.id}`} checked={selectedOptions[type.id] === option.id} onChange={() => setSelectedOptions(current => ({ ...current, [type.id]: option.id }))} /></span></label>)}</div></details>)}<div className="space-y-2"><Label htmlFor="seller-quantity">Quantidade</Label><Input id="seller-quantity" type="number" min={1} value={quantity} onChange={event => setQuantity(Math.max(1, Number(event.target.value) || 1))} /></div></> : <div className="flex h-64 flex-col items-center justify-center text-center text-slate-400"><ShoppingBag className="mb-3 h-10 w-10" /><p>Selecione Cartão de Visita, Lona ou outro produto.</p></div>}</CardContent></Card>
+
+        <Card className="h-fit border-slate-200 shadow-sm"><CardHeader><CardTitle>Fechar venda</CardTitle><CardDescription>O pedido fica vinculado a {selectedClient?.name ?? "um cliente"}.</CardDescription></CardHeader><CardContent className="space-y-4"><div className="space-y-2"><Label>Forma de pagamento</Label><div className="grid gap-2"><button type="button" onClick={() => setPaymentPlan("integral")} className={`rounded-xl border p-3 text-left text-sm ${paymentPlan === "integral" ? "border-pink-500 bg-pink-50" : "border-slate-200"}`}><span className="font-semibold">Pagamento total</span><span className="block text-xs text-slate-500">Libera após registrar a venda</span></button><button type="button" onClick={() => setPaymentPlan("sinal_50")} className={`rounded-xl border p-3 text-left text-sm ${paymentPlan === "sinal_50" ? "border-pink-500 bg-pink-50" : "border-slate-200"}`}><span className="font-semibold">Sinal de 50%</span><span className="block text-xs text-slate-500">{money(signal)} agora · {money(signal)} na entrega</span></button></div></div><div className="border-t pt-4"><div className="flex justify-between text-sm text-slate-500"><span>Total</span><span>{money(total)}</span></div>{paymentPlan === "sinal_50" && <div className="mt-2 flex justify-between text-sm font-medium text-amber-700"><span>A confirmar no caixa</span><span>{money(signal)}</span></div>}</div><Button className="w-full bg-pink-600 hover:bg-pink-700" disabled={!selectedProduct || !clientId || createOrder.isPending} onClick={finalizeSale}>{createOrder.isPending ? "Registrando..." : "Fechar venda"}</Button><Button variant="ghost" className="w-full" onClick={() => navigate("/vendedor/pedidos")}>Ver minhas vendas</Button></CardContent></Card>
+      </div>
+    </div>
+
+    <Dialog open={clientDialog} onOpenChange={setClientDialog}><DialogContent><DialogHeader><DialogTitle>Cadastrar cliente rapidamente</DialogTitle></DialogHeader><div className="grid gap-4 py-2"><div className="space-y-2"><Label>Nome completo</Label><Input value={newClient.name} onChange={event => setNewClient({ ...newClient, name: event.target.value })} /></div><div className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><Label>E-mail</Label><Input type="email" value={newClient.email} onChange={event => setNewClient({ ...newClient, email: event.target.value })} /></div><div className="space-y-2"><Label>Telefone</Label><Input value={newClient.phone} onChange={event => setNewClient({ ...newClient, phone: event.target.value })} /></div></div><div className="space-y-2"><Label>CPF/CNPJ</Label><Input value={newClient.cpfCnpj} onChange={event => setNewClient({ ...newClient, cpfCnpj: event.target.value })} /></div></div><DialogFooter><Button variant="outline" onClick={() => setClientDialog(false)}>Cancelar</Button><Button className="bg-pink-600 hover:bg-pink-700" disabled={createClient.isPending} onClick={createQuickClient}>{createClient.isPending ? "Salvando..." : "Cadastrar e associar"}</Button></DialogFooter></DialogContent></Dialog>
+  </SellerLayout>;
+}

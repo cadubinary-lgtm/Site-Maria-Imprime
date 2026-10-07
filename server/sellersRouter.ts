@@ -20,6 +20,7 @@ import { getDb } from "./db";
 import { adminOrManusAuthProcedure } from "./routers-admin-auth";
 import { calculateSellerCommission } from "./sellerCommission";
 import { ensureSellerCommissionForOrder } from "./sellerCommissionService";
+import { createClient } from "./db-crm";
 import { publicProcedure, router } from "./_core/trpc";
 
 const salesAdminProcedure = adminOrManusAuthProcedure.use(({ ctx, next }) => {
@@ -398,6 +399,26 @@ export const sellersRouter = router({
         .from(clients).where(eq(clients.isActive, true)).orderBy(clients.name).limit(500);
     }),
 
+    createClient: sellerProcedure
+      .input(z.object({
+        name: z.string().trim().min(2).max(255),
+        email: z.string().trim().email().optional().or(z.literal("")),
+        phone: z.string().trim().max(30).optional(),
+        cpfCnpj: z.string().trim().max(30).optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const result = await createClient({
+          name: input.name,
+          email: input.email || undefined,
+          phone: input.phone,
+          whatsapp: input.phone,
+          cpfCnpj: input.cpfCnpj,
+          clientType: "balcao",
+          priceTier: "final",
+        });
+        return result;
+      }),
+
     orders: sellerProcedure.input(sellerOrderFilters).query(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível." });
@@ -646,6 +667,7 @@ export const sellersRouter = router({
         discountAmount: z.number().min(0).default(0),
         shippingPrice: z.number().min(0).default(0),
         paymentMethod: z.string().max(50).optional(),
+        paymentPlan: z.enum(["integral", "sinal_50"]).default("integral"),
         notes: z.string().max(10000).optional(),
       }))
       .mutation(async ({ input, ctx }) => {
@@ -658,17 +680,24 @@ export const sellersRouter = router({
         const commission = calculateSellerCommission({ subtotal, discountAmount: input.discountAmount, commissionRate: money(seller.commissionRate) });
         const orderNumber = newNumber("PD");
         const total = commission.baseAmount + input.shippingPrice;
+        const amountPaid = 0;
+        const amountDue = Math.round(total * 100) / 100;
         const orderId = await (db as any).transaction(async (tx: any) => {
           const [orderResult] = await tx.insert(orders).values({
             clientId: input.clientId,
             userId: (ctx as any).adminUser.adminId,
             sellerId: seller.id,
             orderNumber,
-            status: "analisando",
+            status: input.paymentPlan === "sinal_50" ? "aguardando_pagamento" : "analisando",
             totalPrice: total.toFixed(2),
             paymentStatus: "pendente",
-            paymentMethod: input.paymentMethod ?? null,
-            notes: input.notes ?? null,
+            paymentPlan: input.paymentPlan,
+            amountPaid: amountPaid.toFixed(2),
+            amountDue: amountDue.toFixed(2),
+            paymentMethod: input.paymentPlan === "sinal_50" ? "sinal_50" : (input.paymentMethod ?? null),
+            notes: input.paymentPlan === "sinal_50"
+              ? `${input.notes ?? ""}${input.notes ? "\n" : ""}Pagamento parcial: sinal de 50% recebido no balcão; saldo na entrega.`
+              : (input.notes ?? null),
             deliveryFullName: client.name,
             deliveryPhone: client.phone ?? client.whatsapp ?? null,
             shippingPrice: input.shippingPrice.toFixed(2),

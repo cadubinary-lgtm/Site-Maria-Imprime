@@ -1,11 +1,12 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
-import { ClipboardList, FileText, LogOut, Menu, Store, X } from "lucide-react";
+import { ClipboardList, FileText, LogOut, Menu, Store, X, ShoppingCart } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 
 const navigation = [
+  { href: "/vendedor/vendas", label: "Vendas", icon: ShoppingCart },
   { href: "/vendedor/pedidos", label: "Meus Pedidos / Minhas Vendas", icon: ClipboardList },
   { href: "/vendedor/orcamentos", label: "Meus orçamentos", icon: FileText },
 ];

@@ -142,6 +142,7 @@ import SellerQuotations from "./pages/seller/SellerQuotations";
 import SellerOrderDetail from "./pages/seller/SellerOrderDetail";
 import SellerCommissions from "./pages/seller/SellerCommissions";
 import SellerNewSale from "./pages/seller/SellerNewSale";
+import SellerSales from "./pages/seller/SellerSales";
 
 /**
  * AdminRoutes — detecta ambiente (Manus vs site) e usa autenticação apropriada.
@@ -188,6 +189,7 @@ function SellerRoutes() {
   }
   return (
     <Switch>
+      <Route path="/vendedor/vendas" component={SellerSales} />
       <Route path="/vendedor" component={SellerOrders} />
       <Route path="/vendedor/pedidos/:id" component={SellerOrderDetail} />
       <Route path="/vendedor/pedidos" component={SellerOrders} />
