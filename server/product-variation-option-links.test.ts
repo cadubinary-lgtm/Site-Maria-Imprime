@@ -39,6 +39,13 @@ describe("vínculo individual de opções globais por produto", () => {
     expect(db).toContain("eq(productVariationOptionLinks.variationOptionId, id)");
   });
 
+  it("remove um vínculo específico sem apagar as demais opções do produto", () => {
+    expect(db).toContain("export async function removeProductVariationOptionLink(productId: number, optionId: number)");
+    expect(db).toContain("eq(productVariationOptionLinks.productId, productId)");
+    expect(db).toContain("eq(productVariationOptionLinks.variationOptionId, optionId)");
+    expect(router).toContain("removeProductOptionLink: adminProcedure");
+  });
+
   it("expõe seleção e salvamento de opções no contrato administrativo", () => {
     expect(router).toContain("getProductOptionLinks: adminProcedure");
     expect(router).toContain("saveProductOptionLinks: adminProcedure");

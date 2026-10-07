@@ -42,7 +42,7 @@ describe("gestão de variações de produto", () => {
     expect(source).toContain('h-3.5 w-3.5 text-gray-500');
     expect(source).toContain('aria-label={`${draftOptionIds.length} opções selecionadas`}');
     expect(source).toContain('aria-label={`Opções ativas de ${variationType.name}`}');
-    expect(source).toContain('className="text-sm leading-5 text-black"');
+    expect(source).toContain('className="flex items-center gap-2 text-sm leading-5 text-black"');
     expect(source).not.toContain('import { Badge }');
     expect(source).not.toContain('<Badge key={option.id}');
   });
@@ -67,5 +67,13 @@ describe("gestão de variações de produto", () => {
     expect(source).toContain('Salvar opções');
     expect(source).toContain('utils.adminVariations.getProductOptionLinks.invalidate({ productId: selectedProductId })');
     expect(source).toContain('utils.variations.getByProduct.invalidate({ productId: selectedProductId })');
+  });
+
+  it("permite remover uma opção diretamente do resumo e revalida as colunas globais", () => {
+    expect(source).toContain("const removeProductOptionLink = trpc.adminVariations.removeProductOptionLink.useMutation();");
+    expect(source).toContain("removeProductOptionLink.mutateAsync({ productId: selectedProductId, optionId: option.id })");
+    expect(source).toContain("setDraftOptionIds((current) => current.filter((id) => id !== option.id))");
+    expect(source).toContain("aria-label={`Remover ${option.name} de ${selectedProduct.name}`}");
+    expect(source).toContain("<Trash2 className=\"h-3.5 w-3.5\" />");
   });
 });

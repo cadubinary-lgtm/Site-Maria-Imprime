@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Copy, ChevronDown, ChevronRight, Loader2, Save, Search } from "lucide-react";
+import { Check, Copy, ChevronDown, ChevronRight, Loader2, Save, Search, Trash2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -78,6 +78,7 @@ export function ProductVariationManager() {
   );
   const savedOptionIds = loadedOptionIds ?? EMPTY_OPTION_IDS;
   const saveProductOptions = trpc.adminVariations.saveProductOptionLinks.useMutation();
+  const removeProductOptionLink = trpc.adminVariations.removeProductOptionLink.useMutation();
   const copyProductOptions = trpc.adminVariations.copyProductOptionLinks.useMutation();
 
   useEffect(() => {
@@ -146,6 +147,26 @@ export function ProductVariationManager() {
       if (checked) return current.includes(optionId) ? current : [...current, optionId];
       return current.filter((id) => id !== optionId);
     });
+  };
+
+  const removeOptionFromProduct = async (option: VariationOption) => {
+    if (selectedProductId === null || removeProductOptionLink.isPending) return;
+    try {
+      await removeProductOptionLink.mutateAsync({ productId: selectedProductId, optionId: option.id });
+      setDraftOptionIds((current) => current.filter((id) => id !== option.id));
+      await Promise.all([
+        utils.adminVariations.getProductOptionLinks.invalidate({ productId: selectedProductId }),
+        utils.variations.getByProduct.invalidate({ productId: selectedProductId }),
+      ]);
+      toast.success("Variação removida do produto.", {
+        description: `${option.name} foi desvinculada de ${selectedProduct?.name ?? "este produto"}.`,
+        position: "top-right",
+        duration: 3500,
+        id: `remove-variation-option-${selectedProductId}-${option.id}`,
+      });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível remover a variação.");
+    }
   };
 
   const saveSelection = async () => {
@@ -345,8 +366,20 @@ export function ProductVariationManager() {
             <p className="text-sm font-semibold text-gray-950">{variationType.name}</p>
             <ul className="space-y-1.5" aria-label={`Opções ativas de ${variationType.name}`}>
               {(variationType.options ?? []).map((option) => (
-                <li key={option.id} className="text-sm leading-5 text-black">
-                  {option.name}
+                <li key={option.id} className="flex items-center gap-2 text-sm leading-5 text-black">
+                  <span className="min-w-0 flex-1">{option.name}</span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-6 w-6 shrink-0 text-red-600 hover:bg-red-50 hover:text-red-700"
+                    onClick={() => void removeOptionFromProduct(option)}
+                    disabled={removeProductOptionLink.isPending}
+                    aria-label={`Remover ${option.name} de ${selectedProduct.name}`}
+                    title="Remover variação"
+                  >
+                    {removeProductOptionLink.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                  </Button>
                 </li>
               ))}
             </ul>

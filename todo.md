@@ -93,4 +93,9 @@
 ## Variações — cinco colunas iguais
 - [x] Aplicar grid 1/5 com largura idêntica aos cinco painéis
 - [x] Atualizar regressão, validar build e captura visual
-- [ ] Criar checkpoint da alteração
+- [x] Criar checkpoint da alteração (9b4072af)
+
+## Variações — exclusão rápida no resumo
+- [x] Adicionar exclusão individual por vínculo no backend
+- [x] Mostrar lixeira no resumo e atualizar checks sem recarregar
+- [x] Validar testes, build, captura visual e checkpoint

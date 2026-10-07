@@ -573,7 +573,15 @@ export async function getProductVariationOptionIds(productId: number) {
     .where(eq(productVariationOptionLinks.productId, productId));
   return links.map((link) => link.optionId);
 }
-
+export async function removeProductVariationOptionLink(productId: number, optionId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.delete(productVariationOptionLinks).where(and(
+    eq(productVariationOptionLinks.productId, productId),
+    eq(productVariationOptionLinks.variationOptionId, optionId),
+  ));
+  return { success: true, productId, optionId };
+}
 export async function replaceProductVariationOptionLinks(productId: number, optionIds: number[]) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
