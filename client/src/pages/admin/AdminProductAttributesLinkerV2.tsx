@@ -29,7 +29,7 @@ export default function AdminProductAttributesLinkerV2() {
               Esta página está em desenvolvimento. Enquanto isso, você pode:
             </p>
             <ul className="list-disc list-inside text-amber-800 space-y-1 mt-2">
-              <li>Criar atributos em <strong>/admin/atributos</strong></li>
+              <li>Gerenciar variações em <strong>/admin/variacoes</strong></li>
               <li>Gerenciar produtos em <strong>/admin/produtos</strong></li>
             </ul>
           </div>

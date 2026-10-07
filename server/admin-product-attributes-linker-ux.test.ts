@@ -27,7 +27,8 @@ describe("vínculo administrativo entre produtos e atributos", () => {
   });
 
   it("mantém navegação contextual, indicadores e remoção protegida de vínculo", () => {
-    expect(source).toContain('href="/admin/atributos"');
+    expect(source).toContain('href="/admin/variacoes"');
+    expect(source).toContain("Voltar para Variações");
     expect(source).toContain('aria-label="Indicadores do vinculador de atributos"');
     expect(source).toContain("unlinkAttributeFromProduct.useMutation");
     expect(source).toContain("Desvincular este atributo do produto?");

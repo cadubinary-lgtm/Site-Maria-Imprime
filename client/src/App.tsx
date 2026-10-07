@@ -57,7 +57,6 @@ import AdminVariations from "./pages/admin/AdminVariations";
 import AdminVariationsOffset from "./pages/admin/AdminVariationsOffset";
 import AdminVariationsCv from "./pages/admin/AdminVariationsCv";
 import AdminPanel from "./pages/admin/AdminPanel";
-import AdminAttributesManager from "./pages/admin/AdminAttributesManager";
 import AdminProductAttributesLinker from "./pages/admin/AdminProductAttributesLinker";
 import AdminRulesBuilder from "./pages/admin/AdminRulesBuilder";
 import AdminRulesManager from "./pages/admin/AdminRulesManager";
@@ -251,7 +250,6 @@ return (
       <Route path="/admin/variacoes" component={AdminVariations} />
       <Route path="/admin/variacoesoffset" component={AdminVariationsOffset} />
       <Route path="/admin/variacoescomunicacaovisual" component={AdminVariationsCv} />
-      <Route path="/admin/atributos" component={AdminAttributesManager} />
       <Route path="/admin/vincular-atributos" component={AdminProductAttributesLinker} />
       <Route path="/admin/regras-builder" component={AdminRulesBuilder} />
       <Route path="/admin/regras-dinamicas" component={AdminRulesManager} />
@@ -372,7 +370,6 @@ return (
       <Route path="/admin/variacoes" component={AdminVariations} />
       <Route path="/admin/variacoesoffset" component={AdminVariationsOffset} />
       <Route path="/admin/variacoescomunicacaovisual" component={AdminVariationsCv} />
-      <Route path="/admin/atributos" component={AdminAttributesManager} />
       <Route path="/admin/vincular-atributos" component={AdminProductAttributesLinker} />
       <Route path="/admin/regras-builder" component={AdminRulesBuilder} />
       <Route path="/admin/regras-dinamicas" component={AdminRulesManager} />

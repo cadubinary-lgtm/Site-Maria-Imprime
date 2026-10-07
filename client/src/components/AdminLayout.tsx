@@ -407,7 +407,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           { label: "Novo Produto", href: "/admin/novo-produto" },
           { label: "Gabaritos", href: "/admin/configuracoes-site/gabaritos" },
           { label: "Prazos Padrão", href: "/admin/configuracoes-site/prazos-padrao" },
-          { label: "Gerenciar Variações", href: "/admin/variacoes" },
           { label: "Variações Offset", href: "/admin/variacoesoffset" },
           { label: "Variações Comunicação Visual", href: "/admin/variacoescomunicacaovisual" },
           { label: "Segmentos", href: "/admin/segmentos" },

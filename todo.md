@@ -26,3 +26,8 @@
 - [x] Restringir Clientes Site apenas às contas criadas na loja virtual
 - [x] Conectar os cinco cards do Dashboard de Vendas ao filtro local da tabela
 - [x] Atualizar regressões, validar build e criar checkpoint
+
+## Remoção controlada — Gerenciar Atributos
+- [x] Remover página frontend, rota e item de menu de Gerenciar Atributos
+- [x] Preservar schema, migrações, tabelas e mecanismos de atributos de produtos
+- [x] Criar regressão e validar TypeScript, build e checkpoint

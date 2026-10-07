@@ -139,10 +139,10 @@ export default function AdminProductAttributesLinker() {
     <AdminLayout>
     <main className="admin-visual-system min-h-screen space-y-6 bg-slate-50 p-4 sm:p-6" aria-labelledby="attribute-linker-title">
       <header>
-        <Link href="/admin/atributos">
+        <Link href="/admin/variacoes">
           <Button variant="ghost" className="mb-2 -ml-3 text-slate-600 hover:bg-pink-50 hover:text-pink-700">
             <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
-            Voltar para Atributos
+            Voltar para Variações
           </Button>
         </Link>
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-pink-600">Catálogo configurável</p>
