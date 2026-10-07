@@ -27,6 +27,8 @@ describe("Central de Vendas", () => {
 
   it("mantém configuração reativa e fecha venda com plano integral ou sinal", () => {
     expect(page).toContain("trpc.variations.getByProduct.useQuery");
+    expect(page).toContain("getProductPaymentPrices");
+    expect(page).toContain("const billedArea = Math.max(number(width) * number(height), 1)");
     expect(page).toContain("Medidas (metros)");
     expect(page).toContain("Enviar Arquivo");
     expect(page).toContain("Prazo de produção");
@@ -34,6 +36,7 @@ describe("Central de Vendas", () => {
     expect(page).toContain("useChunkedUpload");
     expect(page).toContain("xl:grid-cols-[220px_minmax(520px,2.25fr)_minmax(360px,0.9fr)_300px]");
     expect(page).toContain("configurationComplete");
+    expect(page).toContain("<ListFilter className=\"h-4 w-4 text-pink-600\" />Variações do produto");
     expect(page).toContain('paymentPlan === "sinal_50"');
     expect(page).toContain("Sinal de 50%");
     expect(router).toContain('paymentPlan: z.enum(["integral", "sinal_50"]).default("integral")');
