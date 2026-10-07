@@ -606,6 +606,60 @@ export async function replaceProductVariationOptionLinks(productId: number, opti
   return { success: true, productId, optionIds: uniqueOptionIds };
 }
 
+export async function copyProductVariationOptionLinks(sourceProductId: number, targetProductIds: number[]) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const uniqueTargetIds = Array.from(new Set(targetProductIds))
+    .filter((targetProductId) => targetProductId !== sourceProductId);
+
+  if (uniqueTargetIds.length === 0) {
+    throw new Error("Selecione ao menos um produto de destino diferente do produto de origem.");
+  }
+
+  await db.transaction(async (tx: any) => {
+    const [sourceProduct] = await tx.select({ id: products.id })
+      .from(products)
+      .where(eq(products.id, sourceProductId))
+      .limit(1);
+    if (!sourceProduct) {
+      throw new Error("Produto de origem não encontrado.");
+    }
+
+    const targets = await tx.select({ id: products.id })
+      .from(products)
+      .where(inArray(products.id, uniqueTargetIds));
+    if (targets.length !== uniqueTargetIds.length) {
+      throw new Error("Um ou mais produtos de destino não foram encontrados.");
+    }
+
+    const sourceLinks = await tx.select({ variationOptionId: productVariationOptionLinks.variationOptionId })
+      .from(productVariationOptionLinks)
+      .where(eq(productVariationOptionLinks.productId, sourceProductId));
+
+    await tx.delete(productVariationOptionLinks)
+      .where(inArray(productVariationOptionLinks.productId, uniqueTargetIds));
+
+    if (sourceLinks.length > 0) {
+      await tx.insert(productVariationOptionLinks).values(
+        uniqueTargetIds.flatMap((productId) =>
+          sourceLinks.map((link: { variationOptionId: number }) => ({
+            productId,
+            variationOptionId: link.variationOptionId,
+          })),
+        ),
+      );
+    }
+  });
+
+  return {
+    success: true,
+    sourceProductId,
+    targetProductIds: uniqueTargetIds,
+    copiedTo: uniqueTargetIds.length,
+  };
+}
+
 // Variações globais filtradas por scope (null = comunicação visual, "offset" = offset)
 export async function getGlobalVariationTypesByScope(scope: string | null) {
   const db = await getDb();

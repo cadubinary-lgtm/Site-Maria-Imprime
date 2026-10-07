@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, ChevronDown, ChevronRight, Loader2, Save, Search } from "lucide-react";
+import { Check, Copy, ChevronDown, ChevronRight, Loader2, Save, Search } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,6 +7,14 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 
 interface VariationOption {
@@ -52,6 +60,9 @@ export function ProductVariationManager() {
   const [productSearchQuery, setProductSearchQuery] = useState("");
   const [expandedTypes, setExpandedTypes] = useState<Set<number>>(new Set());
   const [draftOptionIds, setDraftOptionIds] = useState<number[]>([]);
+  const [isCopyDialogOpen, setIsCopyDialogOpen] = useState(false);
+  const [copySearchQuery, setCopySearchQuery] = useState("");
+  const [copyTargetIds, setCopyTargetIds] = useState<number[]>([]);
 
   const { data: products = [], isLoading: productsLoading } = trpc.products.getAll.useQuery();
   const { data: allSegments = [] } = trpc.segments.list.useQuery();
@@ -65,6 +76,7 @@ export function ProductVariationManager() {
     { enabled: selectedProductId !== null },
   );
   const saveProductOptions = trpc.adminVariations.saveProductOptionLinks.useMutation();
+  const copyProductOptions = trpc.adminVariations.copyProductOptionLinks.useMutation();
 
   useEffect(() => {
     if (selectedProductId !== null) {
@@ -80,6 +92,14 @@ export function ProductVariationManager() {
       return matchesSearch && matchesSegment;
     });
   }, [products, productSearchQuery, selectedSegmentId, segmentProductIds]);
+
+  const copyCandidates = useMemo(() => {
+    const normalizedSearch = copySearchQuery.trim().toLocaleLowerCase("pt-BR");
+    return (products as any[]).filter((product) => (
+      product.id !== selectedProductId
+      && (!normalizedSearch || product.name.toLocaleLowerCase("pt-BR").includes(normalizedSearch))
+    ));
+  }, [products, copySearchQuery, selectedProductId]);
 
   const groupedVariationTypes = useMemo(() => {
     const groups = new Map<string, GlobalVariationType[]>();
@@ -99,6 +119,8 @@ export function ProductVariationManager() {
   const selectProduct = (productId: number) => {
     setSelectedProductId(productId);
     setDraftOptionIds([]);
+    setIsCopyDialogOpen(false);
+    setCopyTargetIds([]);
   };
 
   const toggleOption = (optionId: number, checked: boolean) => {
@@ -129,6 +151,51 @@ export function ProductVariationManager() {
       else next.add(typeId);
       return next;
     });
+  };
+
+  const toggleCopyTarget = (productId: number, checked: boolean) => {
+    setCopyTargetIds((current) => {
+      if (checked) return current.includes(productId) ? current : [...current, productId];
+      return current.filter((id) => id !== productId);
+    });
+  };
+
+  const openCopyDialog = () => {
+    if (isDirty) {
+      toast.error("Salve as opções do produto de origem antes de copiar a configuração.");
+      return;
+    }
+    setCopySearchQuery("");
+    setCopyTargetIds([]);
+    setIsCopyDialogOpen(true);
+  };
+
+  const copyConfiguration = async () => {
+    if (selectedProductId === null || copyTargetIds.length === 0) return;
+    try {
+      const result = await copyProductOptions.mutateAsync({
+        sourceProductId: selectedProductId,
+        targetProductIds: copyTargetIds,
+      });
+      await Promise.all([
+        ...result.targetProductIds.map((productId) =>
+          utils.adminVariations.getProductOptionLinks.invalidate({ productId }),
+        ),
+        ...result.targetProductIds.map((productId) =>
+          utils.variations.getByProduct.invalidate({ productId }),
+        ),
+      ]);
+      setIsCopyDialogOpen(false);
+      setCopyTargetIds([]);
+      toast.success(`Configurações copiadas com sucesso para ${result.copiedTo} produto${result.copiedTo === 1 ? "" : "s"}!`, {
+        description: "Os vínculos anteriores dos produtos de destino foram substituídos.",
+        position: "top-right",
+        duration: 3500,
+        id: `copy-variation-options-${selectedProductId}-${result.targetProductIds.slice().sort((a, b) => a - b).join("-")}`,
+      });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível copiar a configuração.");
+    }
   };
 
   return (
@@ -216,6 +283,10 @@ export function ProductVariationManager() {
               {selectedProduct && (
                 <div className="flex items-center gap-2">
                   <Badge variant="secondary">{draftOptionIds.length} selecionada(s)</Badge>
+                  <Button type="button" size="sm" variant="outline" onClick={openCopyDialog}>
+                    <Copy className="mr-2 h-4 w-4" />
+                    Copiar configuração para...
+                  </Button>
                   <Button
                     type="button"
                     size="sm"
@@ -325,6 +396,64 @@ export function ProductVariationManager() {
           </Button>
         </div>
       )}
+
+      <Dialog open={isCopyDialogOpen} onOpenChange={setIsCopyDialogOpen}>
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Copiar configuração para...</DialogTitle>
+            <DialogDescription>
+              As {savedOptionIds.length} opção(ões) salvas em <strong>{selectedProduct?.name}</strong> substituirão as configurações atuais dos produtos escolhidos.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3">
+            <Label htmlFor="copy-configuration-search" className="sr-only">Buscar produto de destino</Label>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+              <Input
+                id="copy-configuration-search"
+                className="pl-9"
+                placeholder="Buscar produto de destino..."
+                value={copySearchQuery}
+                onChange={(event) => setCopySearchQuery(event.target.value)}
+              />
+            </div>
+            <div className="max-h-72 space-y-2 overflow-y-auto rounded-lg border bg-gray-50 p-2">
+              {copyCandidates.length === 0 ? (
+                <p className="px-3 py-6 text-center text-sm text-gray-500">Nenhum outro produto encontrado.</p>
+              ) : copyCandidates.map((product) => {
+                const checked = copyTargetIds.includes(product.id);
+                return (
+                  <label
+                    key={product.id}
+                    htmlFor={`copy-configuration-product-${product.id}`}
+                    className="flex cursor-pointer items-center gap-3 rounded-md bg-white px-3 py-2.5 text-sm hover:bg-pink-50"
+                  >
+                    <Checkbox
+                      id={`copy-configuration-product-${product.id}`}
+                      checked={checked}
+                      onCheckedChange={(value) => toggleCopyTarget(product.id, value === true)}
+                    />
+                    <span className="flex-1 font-medium text-gray-800">{product.name}</span>
+                    {checked && <Check className="h-4 w-4 text-emerald-600" aria-label="Produto selecionado" />}
+                  </label>
+                );
+              })}
+            </div>
+            <p className="text-xs text-gray-500">{copyTargetIds.length} produto(s) de destino selecionado(s).</p>
+          </div>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setIsCopyDialogOpen(false)} disabled={copyProductOptions.isPending}>
+              Cancelar
+            </Button>
+            <Button type="button" onClick={copyConfiguration} disabled={copyTargetIds.length === 0 || copyProductOptions.isPending}>
+              {copyProductOptions.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Copy className="mr-2 h-4 w-4" />}
+              Copiar para {copyTargetIds.length || "os produtos selecionados"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

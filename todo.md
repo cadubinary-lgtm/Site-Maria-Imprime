@@ -43,3 +43,9 @@
 - [x] Refatorar queries e procedures para selecionar opções globais por produto
 - [x] Substituir vínculo de grupo por checkboxes reativos por produto no painel
 - [x] Validar renomeação e exclusão global, executar migração, testes, build e checkpoint
+
+## Variações — cópia de configuração entre produtos
+- [x] Criar procedure administrativa para replicar opções por IDs em lote
+- [x] Substituir com segurança os vínculos dos produtos de destino
+- [x] Adicionar modal com busca e seleção múltipla de produtos
+- [x] Exibir toast de sucesso, revalidar destinos e validar build/checkpoint
