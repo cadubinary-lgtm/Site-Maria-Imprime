@@ -133,3 +133,8 @@
 - [x] Adicionar faixa cinza discreta atrás de cada grupo de variações
 - [x] Preservar drag-and-drop, lixeira e layout atual
 - [x] Validar TypeScript, regressão, build, captura visual e checkpoint
+
+## Homepage — ordem dos segmentos no acesso rápido
+- [x] Ordenar a query pública pelos campos persistidos de posição
+- [x] Cobrir a regressão para evitar retorno à ordem de criação
+- [x] Validar TypeScript, testes, build, captura visual e checkpoint

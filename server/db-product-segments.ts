@@ -1,6 +1,6 @@
 import { getDb } from "./db";
 import { products, segments, productSegments } from "../drizzle/schema";
-import { eq, and } from "drizzle-orm";
+import { eq, and, asc } from "drizzle-orm";
 
 /**
  * Adicionar segmento a um produto
@@ -110,7 +110,8 @@ export async function getAllSegments() {
         icon: segments.icon,
         slug: segments.slug,
       })
-      .from(segments);
+      .from(segments)
+      .orderBy(asc(segments.position), asc(segments.id));
     
     return result;
   } catch (error) {
