@@ -1,6 +1,6 @@
 
-## Central de Vendas — segmentos e busca no catálogo
-- [x] Adicionar o painel de segmentos antes do Catálogo rápido
-- [x] Filtrar produtos por segmento usando a query pública ordenada
-- [x] Adicionar pesquisa instantânea por nome no Catálogo rápido
-- [x] Validar TypeScript, regressão, build e diff; captura visual não disponível no preview protegido
+## Central de Vendas — catálogo ampliado e configurador espelho
+- [x] Redistribuir o grid para ampliar ao máximo o Catálogo rápido
+- [x] Adicionar accordions de medidas, arquivo, prazo de produção e entrega
+- [x] Exigir configuração completa antes de liberar Fechar venda
+- [x] Validar TypeScript, regressão e build; captura visual bloqueada pela rota protegida no preview
