@@ -1,6 +1,6 @@
 
-## Central de Vendas — preço espelhado e ordem das configurações
-- [x] Alinhar preço unitário e cálculo por área/metro linear ao configurador público
-- [x] Mover Variações do produto para antes de Medidas
-- [x] Adicionar ícone rosa padronizado às variações
-- [x] Validar TypeScript, regressão e build; pronto para checkpoint
+## Central de Vendas — paridade integral com configurador da loja
+- [x] Reutilizar a mesma base de preço efetivo, área, metro linear e prazo
+- [x] Reproduzir variações e atributos obrigatórios no fluxo do vendedor
+- [x] Impedir fechamento incompleto e evitar duplicidade de frete no item
+- [ ] Validar visualmente a rota protegida, concluir build final e salvar checkpoint

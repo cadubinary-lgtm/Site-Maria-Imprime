@@ -28,7 +28,15 @@ describe("Central de Vendas", () => {
   it("mantém configuração reativa e fecha venda com plano integral ou sinal", () => {
     expect(page).toContain("trpc.variations.getByProduct.useQuery");
     expect(page).toContain("getProductPaymentPrices");
-    expect(page).toContain("const billedArea = Math.max(number(width) * number(height), 1)");
+    expect(page).toContain("const rawArea = number(width) * number(height)");
+    expect(page).toContain("trpc.attributes.getProductAttributes.useQuery");
+    expect(page).toContain("getProductionDeadlineSurcharge");
+    expect(page).toContain("requiredVariationsComplete");
+    expect(page).toContain("requiredAttributesComplete");
+    expect(page).toContain("totalPrice: unitPrice * quantity");
+    expect(page).toContain("Configure como na loja online e veja o preço atualizado.");
+    expect(page).toContain('details open className="group rounded-xl border border-slate-200"');
+    expect(page).toContain("bg-pink-500 text-[10px] font-bold text-white");
     expect(page).toContain("Medidas (metros)");
     expect(page).toContain("Enviar Arquivo");
     expect(page).toContain("Prazo de produção");
