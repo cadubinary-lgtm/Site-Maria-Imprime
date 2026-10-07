@@ -61,3 +61,9 @@
 - [x] Restaurar Variações do Produto como resumo de opções ativas
 - [x] Preservar checkboxes apenas nos accordions globais de Comunicação Visual e Offset
 - [x] Validar layout, testes, build e checkpoint
+
+## Variações — cinco colunas horizontais de operação
+- [x] Alinhar Segmentos, Produtos, Resumo, Comunicação Visual e Offset em uma fileira única
+- [x] Conter a rolagem apenas dentro dos blocos de lista e accordions
+- [x] Remover duplicidade do botão de salvar no rodapé sem alterar a lógica por ID
+- [x] Atualizar regressões, validar interface, build e checkpoint

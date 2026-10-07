@@ -19,17 +19,20 @@ describe("gestão de variações de produto", () => {
     expect(source).toContain('aria-label={`Vincular ${option.name} a ${selectedProduct?.name ?? "produto"}`}');
   });
 
-  it("mantém o resumo do produto e os dois blocos globais na área ampla", () => {
-    expect(source).toContain('2xl:grid-cols-[220px_270px_minmax(0,1fr)]');
+  it("mantém os cinco blocos de operação em uma fileira horizontal", () => {
+    expect(source).toContain('grid-cols-[180px_230px_250px_minmax(280px,1fr)_minmax(280px,1fr)]');
+    expect(source).toContain('min-w-[1280px]');
+    expect(source).toContain('overflow-x-auto pb-2');
     expect(source).toContain('Variações do Produto');
     expect(source).toContain('renderProductVariationSummary()');
     expect(source).toContain('const activeProductVariations = useMemo');
-    expect(source).toContain('className="min-w-0 space-y-4"');
-    expect(source).toContain('xl:grid-cols-2');
     expect(source).toContain('renderGlobalColumn("comunicacao_visual", communicationVisualTypes)');
     expect(source).toContain('renderGlobalColumn("offset", offsetTypes)');
+    expect(source).toContain('h-[calc(100vh-180px)]');
+    expect(source).toContain('overflow-y-auto');
     expect(source).toContain('Selecione um produto para marcar as opções deste grupo.');
     expect(source).not.toContain('Outras variações globais');
+    expect(source).not.toContain('sticky bottom-4');
   });
 
   it("recarrega os checks globais ao trocar o produto ativo", () => {
@@ -41,7 +44,7 @@ describe("gestão de variações de produto", () => {
   });
 
   it("indica seleção e salvamento sem alterar a configuração de outro produto", () => {
-    expect(source).toContain('Salvar opções de {selectedProduct.name}');
+    expect(source).toContain('Salvar opções');
     expect(source).toContain('utils.adminVariations.getProductOptionLinks.invalidate({ productId: selectedProductId })');
     expect(source).toContain('utils.variations.getByProduct.invalidate({ productId: selectedProductId })');
   });

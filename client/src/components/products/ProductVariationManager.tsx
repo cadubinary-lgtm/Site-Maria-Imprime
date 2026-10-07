@@ -254,12 +254,12 @@ export function ProductVariationManager() {
   const renderGlobalColumn = (scope: "comunicacao_visual" | "offset", types: GlobalVariationType[]) => {
     const presentation = SCOPE_PRESENTATION[scope];
     return (
-      <Card className="min-w-0 border-gray-200 shadow-sm">
-        <CardHeader className="border-b bg-gray-50 py-4">
+      <Card className="flex h-[calc(100vh-180px)] min-h-[520px] min-w-0 flex-col overflow-hidden border-gray-200 shadow-sm">
+        <CardHeader className="shrink-0 border-b bg-gray-50 py-4">
           <CardTitle className="text-sm uppercase tracking-wide text-gray-600">{presentation.title}</CardTitle>
           <CardDescription>{presentation.description}</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-2 p-3">
+        <CardContent className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
           {!selectedProduct ? (
             <div className="flex min-h-36 items-center justify-center rounded-lg border border-dashed border-gray-200 bg-gray-50 px-4 text-center text-sm text-gray-500">
               Selecione um produto para marcar as opções deste grupo.
@@ -279,8 +279,8 @@ export function ProductVariationManager() {
   };
 
   const renderProductVariationSummary = () => (
-    <Card className="min-w-0 border-gray-200 shadow-sm">
-      <CardHeader className="border-b bg-gray-50 py-4">
+    <Card className="flex h-[calc(100vh-180px)] min-h-[520px] min-w-0 flex-col overflow-hidden border-gray-200 shadow-sm">
+      <CardHeader className="shrink-0 border-b bg-gray-50 py-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <CardTitle className="text-sm uppercase tracking-wide text-gray-600">Variações do Produto</CardTitle>
@@ -308,7 +308,7 @@ export function ProductVariationManager() {
           )}
         </div>
       </CardHeader>
-      <CardContent className="space-y-3 p-3">
+      <CardContent className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
         {!selectedProduct ? (
           <div className="flex min-h-36 items-center justify-center rounded-lg border border-dashed border-gray-200 bg-gray-50 px-4 text-center text-sm text-gray-500">
             Selecione um produto ao lado.
@@ -338,14 +338,14 @@ export function ProductVariationManager() {
   );
 
   return (
-    <div className="space-y-5">
-      <div className="grid items-start gap-4 2xl:grid-cols-[220px_270px_minmax(0,1fr)]">
-        <Card className="border-gray-200 shadow-sm">
-          <CardHeader className="border-b bg-gray-50 py-4">
+    <div className="overflow-x-auto pb-2">
+      <div className="grid min-w-[1280px] grid-cols-[180px_230px_250px_minmax(280px,1fr)_minmax(280px,1fr)] items-start gap-3">
+        <Card className="flex h-[calc(100vh-180px)] min-h-[520px] flex-col overflow-hidden border-gray-200 shadow-sm">
+          <CardHeader className="shrink-0 border-b bg-gray-50 py-4">
             <CardTitle className="text-sm uppercase tracking-wide text-gray-600">Segmentos</CardTitle>
             <CardDescription>Filtre os produtos que serão configurados.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-1 p-3">
+          <CardContent className="min-h-0 flex-1 space-y-1 overflow-y-auto p-3">
             <Button
               type="button"
               variant={selectedSegmentId === null ? "default" : "ghost"}
@@ -370,12 +370,12 @@ export function ProductVariationManager() {
           </CardContent>
         </Card>
 
-        <Card className="border-gray-200 shadow-sm">
-          <CardHeader className="border-b bg-gray-50 py-4">
+        <Card className="flex h-[calc(100vh-180px)] min-h-[520px] flex-col overflow-hidden border-gray-200 shadow-sm">
+          <CardHeader className="shrink-0 border-b bg-gray-50 py-4">
             <CardTitle className="text-sm uppercase tracking-wide text-gray-600">Produtos</CardTitle>
             <CardDescription>Escolha o produto que receberá as opções.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3 p-3">
+          <CardContent className="flex min-h-0 flex-1 flex-col space-y-3 overflow-hidden p-3">
             <Label htmlFor="variation-product-search" className="sr-only">Buscar produto</Label>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
@@ -387,7 +387,7 @@ export function ProductVariationManager() {
                 onChange={(event) => setProductSearchQuery(event.target.value)}
               />
             </div>
-            <div className="max-h-[520px] space-y-1 overflow-y-auto pr-1">
+            <div className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
               {productsLoading ? (
                 <p className="py-6 text-center text-sm text-gray-400">Carregando produtos...</p>
               ) : filteredProducts.length === 0 ? (
@@ -408,28 +408,10 @@ export function ProductVariationManager() {
           </CardContent>
         </Card>
 
-        <div className="min-w-0 space-y-4">
-          {renderProductVariationSummary()}
-          <div className="grid min-w-0 gap-4 xl:grid-cols-2">
-            {renderGlobalColumn("comunicacao_visual", communicationVisualTypes)}
-            {renderGlobalColumn("offset", offsetTypes)}
-          </div>
-        </div>
+        {renderProductVariationSummary()}
+        {renderGlobalColumn("comunicacao_visual", communicationVisualTypes)}
+        {renderGlobalColumn("offset", offsetTypes)}
       </div>
-
-      {selectedProduct && (
-        <div className="sticky bottom-4 flex justify-end">
-          <Button
-            type="button"
-            className="shadow-lg"
-            onClick={saveSelection}
-            disabled={!isDirty || saveProductOptions.isPending || selectedOptionsLoading}
-          >
-            {saveProductOptions.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-            Salvar opções de {selectedProduct.name}
-          </Button>
-        </div>
-      )}
 
       <Dialog open={isCopyDialogOpen} onOpenChange={setIsCopyDialogOpen}>
         <DialogContent className="max-w-xl">
