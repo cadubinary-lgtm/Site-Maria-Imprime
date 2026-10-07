@@ -5,13 +5,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { trpc } from "@/lib/trpc";
-import { Check, ChevronDown, Image as ImageIcon, Plus, Search, ShoppingBag, UserPlus } from "lucide-react";
+import { Check, ChevronDown, Image as ImageIcon, Search, ShoppingBag, UserPlus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useLocation } from "wouter";
 
 type Client = { id: number; name: string; email?: string | null; phone?: string | null; whatsapp?: string | null };
 type Product = { id: number; name: string; isActive?: boolean; imageUrl?: string | null; pixPrice?: string | number | null; price?: string | number | null; cardDescription?: string | null };
+type Segment = { id: number; name: string };
 const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const number = (value: unknown) => Number(value ?? 0) || 0;
 
@@ -19,8 +20,15 @@ export default function SellerSales() {
   const [, navigate] = useLocation();
   const utils = trpc.useUtils();
   const { data: products = [], isLoading: loadingProducts } = trpc.products.getAll.useQuery();
+  const { data: segments = [], isLoading: loadingSegments } = trpc.productSegments.getAllSegments.useQuery();
+  const [selectedSegmentId, setSelectedSegmentId] = useState<number | null>(null);
+  const { data: segmentProducts = [], isLoading: loadingSegmentProducts } = trpc.productSegments.getProductsBySegment.useQuery(
+    selectedSegmentId ?? 0,
+    { enabled: selectedSegmentId !== null },
+  );
   const { data: clients = [] } = trpc.sellers.seller.clients.useQuery();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [productSearch, setProductSearch] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [selectedOptions, setSelectedOptions] = useState<Record<number, number>>({});
   const [clientSearch, setClientSearch] = useState("");
@@ -34,6 +42,12 @@ export default function SellerSales() {
   );
   const createOrder = trpc.sellers.seller.createOrder.useMutation();
   const createClient = trpc.sellers.seller.createClient.useMutation();
+
+  const catalogProducts = useMemo(() => {
+    const source = (selectedSegmentId === null ? products : segmentProducts) as Product[];
+    const term = productSearch.trim().toLocaleLowerCase();
+    return source.filter(product => product.isActive !== false && (!term || product.name.toLocaleLowerCase().includes(term)));
+  }, [products, segmentProducts, selectedSegmentId, productSearch]);
 
   const filteredClients = useMemo(() => {
     const term = clientSearch.trim().toLocaleLowerCase();
@@ -51,6 +65,12 @@ export default function SellerSales() {
   const signal = total / 2;
   const selectedClient = (clients as Client[]).find(client => String(client.id) === clientId);
 
+  const chooseSegment = (segmentId: number | null) => {
+    setSelectedSegmentId(segmentId);
+    setSelectedProduct(null);
+    setProductSearch("");
+    setSelectedOptions({});
+  };
   const chooseProduct = (product: Product) => {
     setSelectedProduct(product);
     setSelectedOptions({});
@@ -75,6 +95,7 @@ export default function SellerSales() {
     if (!clientId) return toast.error("Associe um cliente antes de fechar a venda.");
     const specifications = JSON.stringify({
       origem: "Venda de balcão",
+      segmento: selectedSegmentId ? (segments as Segment[]).find(segment => segment.id === selectedSegmentId)?.name : undefined,
       variacoes: (variationTypes as any[]).map(type => {
         const option = (type.options ?? type.variationOptions ?? []).find((item: any) => item.id === selectedOptions[type.id]);
         return option ? { type: type.name, option: option.name } : null;
@@ -82,12 +103,10 @@ export default function SellerSales() {
     });
     try {
       const result = await createOrder.mutateAsync({
-        clientId: Number(clientId),
-        paymentPlan,
+        clientId: Number(clientId), paymentPlan,
         paymentMethod: paymentPlan === "sinal_50" ? "sinal_50" : "pix",
         items: [{ productId: selectedProduct.id, productName: selectedProduct.name, quantity, unitPrice, totalPrice: total, specifications }],
-        discountAmount: 0,
-        shippingPrice: 0,
+        discountAmount: 0, shippingPrice: 0,
         notes: paymentPlan === "sinal_50" ? `Sinal de 50%: ${money(signal)}. Saldo na entrega: ${money(signal)}.` : undefined,
       });
       await Promise.all([utils.sellers.seller.orders.invalidate(), utils.sellers.seller.summary.invalidate(), utils.sellers.seller.commissions.invalidate()]);
@@ -95,6 +114,8 @@ export default function SellerSales() {
       navigate("/vendedor/pedidos");
     } catch (error: any) { toast.error(error?.message ?? "Não foi possível fechar a venda."); }
   };
+
+  const catalogLoading = loadingProducts || (selectedSegmentId !== null && loadingSegmentProducts);
 
   return <SellerLayout title="Vendas" description="Venda rápida de balcão com o mesmo catálogo da loja online.">
     <div className="space-y-6">
@@ -105,10 +126,12 @@ export default function SellerSales() {
         </CardContent>
       </Card>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(360px,0.9fr)_300px]">
-        <Card><CardHeader><CardTitle>Catálogo rápido</CardTitle><CardDescription>Escolha um produto para abrir o configurador de balcão.</CardDescription></CardHeader><CardContent className="grid gap-3 sm:grid-cols-2">{loadingProducts ? <p className="text-sm text-slate-500">Carregando produtos...</p> : (products as Product[]).filter(product => product.isActive !== false).map(product => <button type="button" key={product.id} onClick={() => chooseProduct(product)} className={`group rounded-2xl border p-3 text-left transition-all hover:-translate-y-0.5 hover:border-pink-300 hover:shadow-md ${selectedProduct?.id === product.id ? "border-pink-500 bg-pink-50 ring-2 ring-pink-100" : "border-slate-200 bg-white"}`}><div className="flex h-28 items-center justify-center overflow-hidden rounded-xl bg-slate-100">{product.imageUrl ? <img src={product.imageUrl} alt="" className="h-full w-full object-cover" /> : <ImageIcon className="h-8 w-8 text-slate-300" />}</div><p className="mt-3 font-semibold text-slate-800">{product.name}</p><p className="mt-1 text-sm text-pink-700">A partir de {money(number(product.pixPrice ?? product.price))}</p><p className="mt-1 text-xs text-slate-500">{product.cardDescription ?? "Configuração personalizada"}</p></button>)}</CardContent></Card>
+      <div className="grid gap-6 xl:grid-cols-[220px_minmax(280px,1.1fr)_minmax(360px,0.9fr)_300px]">
+        <Card className="h-fit"><CardHeader className="pb-3"><CardTitle className="text-base">Segmentos</CardTitle><CardDescription>Filtre o catálogo por categoria.</CardDescription></CardHeader><CardContent className="space-y-2 p-3"><Button type="button" variant={selectedSegmentId === null ? "default" : "outline"} className={`w-full justify-start ${selectedSegmentId === null ? "bg-pink-600 hover:bg-pink-700" : ""}`} onClick={() => chooseSegment(null)}>Todos os segmentos</Button>{loadingSegments ? <p className="px-2 py-3 text-xs text-slate-500">Carregando segmentos...</p> : (segments as Segment[]).map(segment => <Button key={segment.id} type="button" variant="outline" className={`w-full justify-start ${selectedSegmentId === segment.id ? "border-pink-500 bg-pink-50 text-pink-700" : ""}`} onClick={() => chooseSegment(segment.id)}>{segment.name}</Button>)}</CardContent></Card>
 
-        <Card className="min-h-[420px]"><CardHeader><CardTitle>{selectedProduct ? selectedProduct.name : "Configurador"}</CardTitle><CardDescription>{selectedProduct ? "Selecione as especificações como na loja online." : "Selecione um produto no catálogo para começar."}</CardDescription></CardHeader><CardContent className="space-y-3">{selectedProduct ? <><div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Preço reativo</p><p className="mt-1 text-2xl font-bold text-slate-900">{money(total)}</p><p className="text-xs text-slate-500">{money(unitPrice)} por unidade × {quantity}</p></div>{(variationTypes as any[]).map(type => <details key={type.id} className="group rounded-xl border border-slate-200" open><summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold">{type.name}<ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" /></summary><div className="grid gap-2 border-t p-3">{(type.options ?? type.variationOptions ?? []).map((option: any) => <label key={option.id} className={`flex cursor-pointer items-center justify-between rounded-lg border px-3 py-2 text-sm ${selectedOptions[type.id] === option.id ? "border-pink-300 bg-pink-50" : "border-slate-100"}`}><span>{option.name}</span><span className="flex items-center gap-2 text-xs text-slate-500">{number(option.priceModifier ?? option.price) ? `+ ${money(number(option.priceModifier ?? option.price))}` : "Incluso"}<input type="radio" name={`variation-${type.id}`} checked={selectedOptions[type.id] === option.id} onChange={() => setSelectedOptions(current => ({ ...current, [type.id]: option.id }))} /></span></label>)}</div></details>)}<div className="space-y-2"><Label htmlFor="seller-quantity">Quantidade</Label><Input id="seller-quantity" type="number" min={1} value={quantity} onChange={event => setQuantity(Math.max(1, Number(event.target.value) || 1))} /></div></> : <div className="flex h-64 flex-col items-center justify-center text-center text-slate-400"><ShoppingBag className="mb-3 h-10 w-10" /><p>Selecione Cartão de Visita, Lona ou outro produto.</p></div>}</CardContent></Card>
+        <Card className="min-w-0"><CardHeader className="pb-3"><CardTitle>Catálogo rápido</CardTitle><CardDescription>Escolha um produto para abrir o configurador de balcão.</CardDescription><div className="relative pt-2"><Search className="absolute left-3 top-4 h-4 w-4 text-slate-400" /><Input value={productSearch} onChange={event => setProductSearch(event.target.value)} placeholder="Buscar produto..." className="pl-9" aria-label="Buscar produto no catálogo" /></div><p className="text-xs font-medium text-pink-600">{catalogLoading ? "Carregando produtos..." : `${catalogProducts.length} produto(s) encontrado(s)`}</p></CardHeader><CardContent className="grid gap-3 sm:grid-cols-2">{catalogLoading ? <p className="text-sm text-slate-500">Carregando produtos...</p> : catalogProducts.length === 0 ? <div className="col-span-full rounded-xl bg-pink-50 p-4 text-sm text-pink-700">Nenhum produto encontrado para esse segmento e busca.</div> : catalogProducts.map(product => <button type="button" key={product.id} onClick={() => chooseProduct(product)} className={`group rounded-2xl border p-3 text-left transition-all hover:-translate-y-0.5 hover:border-pink-300 hover:shadow-md ${selectedProduct?.id === product.id ? "border-pink-500 bg-pink-50 ring-2 ring-pink-100" : "border-slate-200 bg-white"}`}><div className="flex h-28 items-center justify-center overflow-hidden rounded-xl bg-slate-100">{product.imageUrl ? <img src={product.imageUrl} alt="" className="h-full w-full object-cover" /> : <ImageIcon className="h-8 w-8 text-slate-300" />}</div><p className="mt-3 font-semibold text-slate-800">{product.name}</p><p className="mt-1 text-sm text-pink-700">A partir de {money(number(product.pixPrice ?? product.price))}</p><p className="mt-1 text-xs text-slate-500">{product.cardDescription ?? "Configuração personalizada"}</p></button>)}</CardContent></Card>
+
+        <Card className="min-h-[420px]"><CardHeader><CardTitle>{selectedProduct ? selectedProduct.name : "Configurador"}</CardTitle><CardDescription>{selectedProduct ? "Selecione as especificações como na loja online." : "Selecione um produto no catálogo para começar."}</CardDescription></CardHeader><CardContent className="space-y-3">{selectedProduct ? <><div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Preço reativo</p><p className="mt-1 text-2xl font-bold text-slate-900">{money(total)}</p><p className="text-xs text-slate-500">{money(unitPrice)} por unidade × {quantity}</p></div>{(variationTypes as any[]).map(type => <details key={type.id} className="group rounded-xl border border-slate-200" open><summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold">{type.name}<ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" /></summary><div className="grid gap-2 border-t p-3">{(type.options ?? type.variationOptions ?? []).map((option: any) => <label key={option.id} className={`flex cursor-pointer items-center justify-between rounded-lg border px-3 py-2 text-sm ${selectedOptions[type.id] === option.id ? "border-pink-300 bg-pink-50" : "border-slate-100"}`}><span>{option.name}</span><span className="flex items-center gap-2 text-xs text-slate-500">{number(option.priceModifier ?? option.price) ? `+ ${money(number(option.priceModifier ?? option.price))}` : "Incluso"}<input type="radio" name={`variation-${type.id}`} checked={selectedOptions[type.id] === option.id} onChange={() => setSelectedOptions(current => ({ ...current, [type.id]: option.id }))} /></span></label>)}</div></details>)}<div className="space-y-2"><Label htmlFor="seller-quantity">Quantidade</Label><Input id="seller-quantity" type="number" min={1} value={quantity} onChange={event => setQuantity(Math.max(1, Number(event.target.value) || 1))} /></div></> : <div className="flex h-64 flex-col items-center justify-center text-center text-slate-400"><ShoppingBag className="mb-3 h-10 w-10" /><p>Selecione um produto no catálogo para começar.</p></div>}</CardContent></Card>
 
         <Card className="h-fit border-slate-200 shadow-sm"><CardHeader><CardTitle>Fechar venda</CardTitle><CardDescription>O pedido fica vinculado a {selectedClient?.name ?? "um cliente"}.</CardDescription></CardHeader><CardContent className="space-y-4"><div className="space-y-2"><Label>Forma de pagamento</Label><div className="grid gap-2"><button type="button" onClick={() => setPaymentPlan("integral")} className={`rounded-xl border p-3 text-left text-sm ${paymentPlan === "integral" ? "border-pink-500 bg-pink-50" : "border-slate-200"}`}><span className="font-semibold">Pagamento total</span><span className="block text-xs text-slate-500">Libera após registrar a venda</span></button><button type="button" onClick={() => setPaymentPlan("sinal_50")} className={`rounded-xl border p-3 text-left text-sm ${paymentPlan === "sinal_50" ? "border-pink-500 bg-pink-50" : "border-slate-200"}`}><span className="font-semibold">Sinal de 50%</span><span className="block text-xs text-slate-500">{money(signal)} agora · {money(signal)} na entrega</span></button></div></div><div className="border-t pt-4"><div className="flex justify-between text-sm text-slate-500"><span>Total</span><span>{money(total)}</span></div>{paymentPlan === "sinal_50" && <div className="mt-2 flex justify-between text-sm font-medium text-amber-700"><span>A confirmar no caixa</span><span>{money(signal)}</span></div>}</div><Button className="w-full bg-pink-600 hover:bg-pink-700" disabled={!selectedProduct || !clientId || createOrder.isPending} onClick={finalizeSale}>{createOrder.isPending ? "Registrando..." : "Fechar venda"}</Button><Button variant="ghost" className="w-full" onClick={() => navigate("/vendedor/pedidos")}>Ver minhas vendas</Button></CardContent></Card>
       </div>

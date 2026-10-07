@@ -14,6 +14,10 @@ const app = readFileSync(resolve(root, "client/src/App.tsx"), "utf8");
 describe("Central de Vendas", () => {
   it("oferece catálogo, associação e cadastro rápido de cliente", () => {
     expect(page).toContain("Catálogo rápido");
+    expect(page).toContain("Segmentos");
+    expect(page).toContain("productSegments.getAllSegments.useQuery");
+    expect(page).toContain("productSegments.getProductsBySegment.useQuery");
+    expect(page).toContain("Buscar produto no catálogo");
     expect(page).toContain("Associar Cliente");
     expect(page).toContain("Cadastrar Cliente");
     expect(page).toContain("sellers.seller.createClient");
