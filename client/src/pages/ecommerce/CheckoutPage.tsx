@@ -13,7 +13,7 @@ import { OrderItemSpecs } from "@/components/OrderItemSpecs";
 import { MapView } from "@/components/Map";
 import { HOME_PRIMARY_ACTION_CLASS } from "@/lib/homeActionStyles";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
-import { SELLER_ASSOCIATED_CLIENT_KEY, type AssociatedSellerClient } from "@/components/seller/SellerStoreBar";
+import { SELLER_ASSOCIATED_CLIENT_KEY, SELLER_STORE_MODE_KEY, type AssociatedSellerClient } from "@/components/seller/SellerStoreBar";
 import {
   ChevronRight, ChevronLeft, ChevronDown, ShoppingBag, MapPin,
   ClipboardList, CheckCircle2, Loader2, Truck, CreditCard,
@@ -96,6 +96,9 @@ const SIMULATED_PIX_KEY = "00020126580014BR.GOV.BCB.PIX0136grafica-ponto-digital
 
 export default function CheckoutPage() {
   const [location, setLocation] = useLocation();
+  const isSellerStoreMode = typeof window !== "undefined"
+    && (new URLSearchParams(window.location.search).get("sellerMode") === "1"
+      || window.localStorage.getItem(SELLER_STORE_MODE_KEY) === "1");
   const [step, setStep] = useState<Step>("dados");
   const [expandedCheckoutItems, setExpandedCheckoutItems] = useState<Set<number>>(new Set());
   const toggleCheckoutItem = (id: number) => setExpandedCheckoutItems(prev => {
@@ -158,7 +161,9 @@ export default function CheckoutPage() {
   const [createAccountPassword, setCreateAccountPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const { adminUser } = useAdminAuth();
-  const isSellerCheckout = adminUser?.role === "seller";
+  // O handoff de Vendas Loja pode chegar antes de adminAuth.me resolver;
+  // seller.me continua sendo a fonte autenticada para liberar o checkout.
+  const isSellerCheckout = adminUser?.role === "seller" || isSellerStoreMode;
   const { data: sellerProfile } = trpc.sellers.seller.me.useQuery(undefined, { enabled: isSellerCheckout, retry: false });
 
   const { data: cartItems, isLoading: cartLoading } = trpc.cart.getItems.useQuery();

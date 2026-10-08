@@ -23,3 +23,9 @@
 - [x] Aplicar top de 50px ao Header quando sellerMode estiver ativo
 - [x] Manter o conteúdo da loja deslocado sem cobrir hero ou menu
 - [x] Atualizar regressão e validar build/checkpoint
+
+## Vendas Loja — sessão comercial reconhecida no e-commerce
+- [x] Usar seller.me para reconhecer o vendedor no Header durante sellerMode
+- [x] Ocultar Login/Cadastrar e mostrar o perfil do vendedor
+- [x] Liberar checkout sem login tradicional usando cliente associado
+- [x] Atualizar regressão, validar build e salvar checkpoint

@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { UserRound, Search, X, Store } from "lucide-react";
 
 export const SELLER_ASSOCIATED_CLIENT_KEY = "maria_imprime_seller_associated_client";
+export const SELLER_STORE_MODE_KEY = "maria_imprime_seller_store_mode";
 
 export type AssociatedSellerClient = {
   id: number;

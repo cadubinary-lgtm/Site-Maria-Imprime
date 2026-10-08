@@ -143,7 +143,7 @@ import SellerOrderDetail from "./pages/seller/SellerOrderDetail";
 import SellerCommissions from "./pages/seller/SellerCommissions";
 import SellerNewSale from "./pages/seller/SellerNewSale";
 import SellerSales from "./pages/seller/SellerSales";
-import SellerStoreBar from "./components/seller/SellerStoreBar";
+import SellerStoreBar, { SELLER_STORE_MODE_KEY } from "./components/seller/SellerStoreBar";
 
 /**
  * AdminRoutes — detecta ambiente (Manus vs site) e usa autenticação apropriada.
@@ -503,7 +503,8 @@ function AppLayout() {
   const { isOpen } = useCartDrawer();
   const [location] = useLocation();
   const isAdminRoute = location.startsWith("/admin") || location.startsWith("/producao") || location.startsWith("/vendedor") || location.startsWith("/expedicao/rastreio");
-  const isSellerStoreMode = location.startsWith("/loja") && new URLSearchParams(window.location.search).get("sellerMode") === "1";
+  const isSellerStoreMode = new URLSearchParams(window.location.search).get("sellerMode") === "1"
+    || window.localStorage.getItem(SELLER_STORE_MODE_KEY) === "1";
 
   useEffect(() => {
     if (isAdminRoute) return;

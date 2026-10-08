@@ -17,7 +17,9 @@ describe("modo Vendas Loja", () => {
     expect(app).toContain('isSellerStoreMode');
     expect(app).toContain('pt-14');
     expect(header).toContain('top-[50px]');
-    expect(header).toContain('window.location.pathname === "/loja"');
+    expect(header).toContain("trpc.sellers.seller.me.useQuery");
+    expect(header).toContain("activeSeller");
+    expect(header).toContain("SELLER_STORE_MODE_KEY");
   });
 
   it("associa o cliente escolhido ao carrinho do vendedor sem aceitar sellerId do navegador", () => {
@@ -25,9 +27,12 @@ describe("modo Vendas Loja", () => {
     const checkout = source("client/src/pages/ecommerce/CheckoutPage.tsx");
     const router = source("server/routers.ts");
     expect(bar).toContain("SELLER_ASSOCIATED_CLIENT_KEY");
+    expect(bar).toContain("SELLER_STORE_MODE_KEY");
     expect(bar).toContain("trpc.sellers.seller.clients.useQuery");
     expect(checkout).toContain("associatedClientId");
     expect(checkout).toContain("SELLER_ASSOCIATED_CLIENT_KEY");
+    expect(checkout).toContain("SELLER_STORE_MODE_KEY");
+    expect(checkout).toContain("isSellerStoreMode");
     expect(router).toContain("associatedClientId: z.number().int().positive().optional()");
     expect(router).toContain("resolvedLegacyClientId");
     expect(router).toContain("clientId: resolvedLegacyClientId ?? userId ?? 0");

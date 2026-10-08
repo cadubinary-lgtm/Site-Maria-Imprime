@@ -4,6 +4,7 @@ import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { ClipboardList, FileText, LogOut, Menu, Store, X, ShoppingCart } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
+import { SELLER_STORE_MODE_KEY } from "./SellerStoreBar";
 
 const navigation = [
   { href: "/vendedor/vendas", label: "Vendas", icon: ShoppingCart },
@@ -35,7 +36,7 @@ export default function SellerLayout({ title, description, children }: { title: 
           );
           const content = <><Icon className="h-4 w-4" aria-hidden="true" />{label}</>;
           return href.startsWith("/api/") ? (
-            <a key={href} href={href} onClick={() => setMobileOpen(false)} className={className}>{content}</a>
+            <a key={href} href={href} onClick={() => { window.localStorage.setItem(SELLER_STORE_MODE_KEY, "1"); setMobileOpen(false); }} className={className}>{content}</a>
           ) : (
             <Link key={href} href={href} onClick={() => setMobileOpen(false)} className={className}>{content}</Link>
           );
