@@ -34,3 +34,8 @@
 - [x] Calcular cards de recebido pelo valor dos lançamentos financeiros
 - [x] Incluir sinais na evolução mensal, ticket médio e vendas por segmento
 - [x] Manter saldo pendente baseado em amountDue e validar build/checkpoint
+
+## Correção — atalhos do Dashboard Financeiro
+- [x] Apontar Contas a Receber, Contas Recebidas e Retirada para as rotas novas
+- [x] Apontar Fluxo de Caixa e Relatórios para as rotas novas
+- [x] Validar regressão, TypeScript, build e checkpoint

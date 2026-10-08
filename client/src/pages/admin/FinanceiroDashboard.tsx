@@ -209,11 +209,11 @@ export default function FinanceiroDashboard() {
       {/* Links Rápidos */}
       <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
         {[
-          { href: "/admin/gerenciador-financeiro/receber", label: "Contas a Receber", icon: Clock, color: "text-orange-600", bg: "bg-orange-50", desc: "Pedidos aguardando pagamento" },
-          { href: "/admin/gerenciador-financeiro/recebidas", label: "Contas Recebidas", icon: TrendingUp, color: "text-green-600", bg: "bg-green-50", desc: "Pagamentos confirmados" },
-          { href: "/admin/gerenciador-financeiro/retirada", label: "Pagamentos na Retirada", icon: Package, color: "text-orange-600", bg: "bg-orange-50", desc: "Pedidos para retirar na loja" },
-          { href: "/admin/gerenciador-financeiro/fluxo", label: "Fluxo de Caixa", icon: DollarSign, color: "text-blue-600", bg: "bg-blue-50", desc: "Entradas e saídas" },
-          { href: "/admin/gerenciador-financeiro/relatorios", label: "Relatórios", icon: BarChart2, color: "text-teal-600", bg: "bg-teal-50", desc: "Relatórios financeiros" },
+          { href: "/admin/financeiro/receber", label: "Contas a Receber", icon: Clock, color: "text-orange-600", bg: "bg-orange-50", desc: "Pedidos aguardando pagamento" },
+          { href: "/admin/financeiro/recebidas", label: "Contas Recebidas", icon: TrendingUp, color: "text-green-600", bg: "bg-green-50", desc: "Pagamentos confirmados" },
+          { href: "/admin/financeiro/retirada", label: "Pagamentos na Retirada", icon: Package, color: "text-orange-600", bg: "bg-orange-50", desc: "Pedidos para retirar na loja" },
+          { href: "/admin/financeiro/fluxo", label: "Fluxo de Caixa", icon: DollarSign, color: "text-blue-600", bg: "bg-blue-50", desc: "Entradas e saídas" },
+          { href: "/admin/financeiro/relatorios", label: "Relatórios", icon: BarChart2, color: "text-teal-600", bg: "bg-teal-50", desc: "Relatórios financeiros" },
         ].map((link) => (
           <Link key={link.href} href={link.href}>
             <Card className="border-0 shadow-sm hover:shadow-md transition-shadow cursor-pointer">
