@@ -12,6 +12,7 @@ import { serveStatic, setupVite } from "./vite";
 import { storagePut, storageGetSignedUrl } from "../storage";
 import { applySecurityHeaders, createRateLimiter, enforceHttpsInProduction, isLoginAttempt, isPublicUploadRequest } from "./security";
 import { cleanupAbandonedCartsScheduled } from "../abandonedCartsSchedule";
+import { ADMIN_SESSION_COOKIE, authenticateAdminRequest } from "../admin-auth";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -75,6 +76,30 @@ async function startServer() {
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   registerStorageProxy(app);
   registerOAuthRoutes(app);
+
+  // Entrada da loja para vendedores: mantém a sessão HTTP-only existente,
+  // explicitamente no escopo do site, e só permite a passagem para vendedores ativos.
+  app.get("/api/seller/store-entry", async (req, res) => {
+    const seller = await authenticateAdminRequest(req);
+    const returnPath = typeof req.query.return === "string"
+      && req.query.return.startsWith("/")
+      && !req.query.return.startsWith("//")
+      ? req.query.return
+      : "/loja?sellerMode=1";
+    if (!seller || seller.role !== "seller") {
+      return res.redirect(`/admin/login?return=${encodeURIComponent(returnPath)}`);
+    }
+
+    const cookieHeader = req.headers.cookie || "";
+    const currentToken = cookieHeader.split(";").map((entry) => entry.trim())
+      .find((entry) => entry.startsWith(`${ADMIN_SESSION_COOKIE}=`))
+      ?.slice(`${ADMIN_SESSION_COOKIE}=`.length);
+    if (currentToken) {
+      const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+      res.setHeader("Set-Cookie", `${ADMIN_SESSION_COOKIE}=${encodeURIComponent(currentToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=28800${secure}`);
+    }
+    return res.redirect(returnPath);
+  });
   
   // Upload endpoint
   const upload = multer({ 

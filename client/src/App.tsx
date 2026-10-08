@@ -503,6 +503,7 @@ function AppLayout() {
   const { isOpen } = useCartDrawer();
   const [location] = useLocation();
   const isAdminRoute = location.startsWith("/admin") || location.startsWith("/producao") || location.startsWith("/vendedor") || location.startsWith("/expedicao/rastreio");
+  const isSellerStoreMode = location.startsWith("/loja") && new URLSearchParams(window.location.search).get("sellerMode") === "1";
 
   useEffect(() => {
     if (isAdminRoute) return;
@@ -522,7 +523,7 @@ function AppLayout() {
   }
 
   return (
-    <div className="min-h-screen flex items-stretch">
+    <div className={`min-h-screen flex items-stretch ${isSellerStoreMode ? "pt-14" : ""}`}>
       {/* Coluna principal: 70% quando carrinho aberto, 100% quando fechado */}
       <div className={`flex min-w-0 flex-col transition-all duration-300 ${isOpen ? "w-[70%]" : "w-full"}`}>
         <Header />

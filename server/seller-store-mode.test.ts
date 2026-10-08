@@ -9,10 +9,12 @@ describe("modo Vendas Loja", () => {
     const layout = source("client/src/components/seller/SellerLayout.tsx");
     const app = source("client/src/App.tsx");
     expect(layout).toContain('href: "/vendedor/vendas"');
-    expect(layout).toContain('href: "/loja"');
+    expect(layout).toContain('/api/seller/store-entry?return=%2Floja%3FsellerMode%3D1');
     expect(layout).toContain('label: "Vendas Loja"');
     expect(app).toContain('<Route path="/loja" component={Home} />');
     expect(app).toContain("<SellerStoreBar />");
+    expect(app).toContain('isSellerStoreMode');
+    expect(app).toContain('pt-14');
   });
 
   it("associa o cliente escolhido ao carrinho do vendedor sem aceitar sellerId do navegador", () => {
@@ -27,6 +29,10 @@ describe("modo Vendas Loja", () => {
     expect(router).toContain("resolvedLegacyClientId");
     expect(router).toContain("clientId: resolvedLegacyClientId ?? userId ?? 0");
     expect(router).toContain("sellerId: checkoutSeller?.id ?? null");
+    const server = source("server/_core/index.ts");
+    expect(server).toContain('/api/seller/store-entry');
+    expect(server).toContain("seller.role !== \"seller\"");
+    expect(server).toContain("Path=/; HttpOnly; SameSite=Lax");
   });
 
   it("exibe vendedor responsável nos dados administrativos, com fallback de venda direta", () => {

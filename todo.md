@@ -13,3 +13,8 @@
 - [x] Exibir vendedor responsável nos Dados do Cliente, com fallback Venda Direta - Site
 - [x] Preservar cadastro administrativo opcional/uppercase já implementado
 - [x] Validar TypeScript, 10 regressões focadas, build e diff
+
+## Vendas Loja — layout e sessão compartilhada
+- [ ] Deslocar header e conteúdo abaixo da barra flutuante apenas no modo vendedor
+- [ ] Criar entrada segura que preserva o cookie HTTP-only e redireciona para /loja
+- [ ] Validar regressões, TypeScript, build e checkpoint

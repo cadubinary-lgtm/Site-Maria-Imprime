@@ -7,7 +7,7 @@ import { Link, useLocation } from "wouter";
 
 const navigation = [
   { href: "/vendedor/vendas", label: "Vendas", icon: ShoppingCart },
-  { href: "/loja", label: "Vendas Loja", icon: Store },
+  { href: "/api/seller/store-entry?return=%2Floja%3FsellerMode%3D1", label: "Vendas Loja", icon: Store },
   { href: "/vendedor/pedidos", label: "Meus Pedidos / Minhas Vendas", icon: ClipboardList },
   { href: "/vendedor/orcamentos", label: "Meus orçamentos", icon: FileText },
 ];
@@ -28,15 +28,18 @@ export default function SellerLayout({ title, description, children }: { title: 
           <Store className="h-4 w-4 text-pink-400" aria-hidden="true" />
           Voltar para a loja
         </Link>
-        {navigation.map(({ href, label, icon: Icon }) => (
-          <Link key={href} href={href} onClick={() => setMobileOpen(false)} className={cn(
+        {navigation.map(({ href, label, icon: Icon }) => {
+          const className = cn(
             "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors",
             location === href ? "bg-pink-600 font-semibold text-white shadow-lg shadow-pink-950/40" : "text-slate-300 hover:bg-slate-800 hover:text-white",
-          )}>
-            <Icon className="h-4 w-4" aria-hidden="true" />
-            {label}
-          </Link>
-        ))}
+          );
+          const content = <><Icon className="h-4 w-4" aria-hidden="true" />{label}</>;
+          return href.startsWith("/api/") ? (
+            <a key={href} href={href} onClick={() => setMobileOpen(false)} className={className}>{content}</a>
+          ) : (
+            <Link key={href} href={href} onClick={() => setMobileOpen(false)} className={className}>{content}</Link>
+          );
+        })}
       </nav>
       <div className="mt-auto rounded-xl border border-slate-800 bg-slate-900/80 p-3">
         <p className="truncate text-sm font-medium">{adminUser?.name ?? "Vendedor"}</p>
