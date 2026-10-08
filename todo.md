@@ -46,3 +46,9 @@
 - [x] Exibir Vendedor no cabeçalho da OS, incluindo Venda Direta (Site)
 - [x] Padronizar Vendedor Responsável nos Dados do Cliente do administrador
 - [x] Atualizar regressões e validar build/checkpoint
+
+## Pedidos Administrativos — filtro por vendedor
+- [x] Adicionar seletor Filtrar por Vendedor com vendedores ativos e Venda Direta (Site)
+- [x] Aplicar sellerId/directSite na query checkout.getAllOrders e preservar pedidos excluídos
+- [x] Combinar o filtro de vendedor com status e busca sem alterar o restante da listagem
+- [x] Validar 6 regressões focadas, TypeScript, build e git diff --check

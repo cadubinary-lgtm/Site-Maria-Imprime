@@ -121,17 +121,20 @@ export default function AdminOrders() {
     onError: (error) => toast.error(error.message || "Não foi possível preparar o reenvio do Pix."),
   });
 
-  const { data: allOrders, isLoading } = trpc.checkout.getAllOrders.useQuery();
+  const sellerQueryInput = useMemo(() => {
+    if (sellerFilter === "__site__") return { directSite: true };
+    if (sellerFilter !== "todos") return { sellerId: Number(sellerFilter) };
+    return undefined;
+  }, [sellerFilter]);
+  const { data: allOrders, isLoading } = trpc.checkout.getAllOrders.useQuery(sellerQueryInput);
+  const { data: activeSellers = [] } = trpc.checkout.getActiveSellers.useQuery();
   const { data: trashedOrders = [], isLoading: isLoadingTrash } = trpc.ordersTrash.list.useQuery(undefined, { enabled: canManageTrash && showTrash });
-  const sellerOptions = useMemo(() => Array.from(new Set((allOrders as any[] ?? []).map((order) => String(order.sellerName ?? "").trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, "pt-BR")), [allOrders]);
 
   const filtered = useMemo(() => {
     if (!allOrders) return [];
     return (allOrders as any[]).filter((o) => {
       if (filter === "todos" && isNewOrderStatus(o.status)) return false;
       if (filter !== "todos" && o.status !== filter) return false;
-      if (sellerFilter === "__site__" && o.sellerName) return false;
-      if (sellerFilter !== "todos" && sellerFilter !== "__site__" && String(o.sellerName ?? "") !== sellerFilter) return false;
       if (search) {
         const q = search.toLowerCase();
         return (
@@ -233,7 +236,7 @@ export default function AdminOrders() {
 
             {showFilters && (
               <div id="admin-order-status-filters" className="space-y-3 pt-4 border-t" aria-label="Filtrar pedidos por status e vendedor">
-                {adminUser?.role === "superadmin" && <label className="block max-w-xs text-sm font-medium text-gray-700">Vendedor<select value={sellerFilter} onChange={(event) => setSellerFilter(event.target.value)} className="mt-1 h-9 w-full rounded-md border border-gray-300 bg-white px-3 text-sm focus:border-pink-500 focus:outline-none focus:ring-2 focus:ring-pink-100"><option value="todos">Todos os vendedores</option><option value="__site__">Somente vendas diretas do site</option>{sellerOptions.map((seller) => <option key={seller} value={seller}>{seller}</option>)}</select></label>}
+                <label className="block max-w-xs text-sm font-medium text-gray-700">Filtrar por Vendedor<select aria-label="Filtrar por Vendedor" value={sellerFilter} onChange={(event) => setSellerFilter(event.target.value)} className="mt-1 h-9 w-full rounded-md border border-gray-300 bg-white px-3 text-sm focus:border-pink-500 focus:outline-none focus:ring-2 focus:ring-pink-100"><option value="todos">Todos os vendedores</option><option value="__site__">Venda Direta (Site)</option>{activeSellers.map((seller: any) => <option key={seller.id} value={String(seller.id)}>{seller.name}</option>)}</select></label>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">{FILTER_OPTIONS.map((opt) => (
                   <Button
                     key={opt.id}

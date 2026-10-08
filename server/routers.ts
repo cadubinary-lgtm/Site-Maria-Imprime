@@ -85,10 +85,9 @@ import {
   addEmailToHistory,
   deriveCustomerOrderStatus,
 } from "./db";
-import { desc, inArray, and, or } from "drizzle-orm";
+import { asc, desc, inArray, and, or, eq, isNull } from "drizzle-orm";
 import { nanoid } from "nanoid";
-import { products, orders, orderItems, orderProductionStatusHistory, segments, sellers, clients } from "../drizzle/schema";
-import { eq } from "drizzle-orm";
+import { products, orders, orderItems, orderProductionStatusHistory, segments, sellers, adminAccounts, clients } from "../drizzle/schema";
 import { crmRouter } from "./routers-crm";
 import { customerAuthRouter } from "./routers/customerAuth";
 import { financialRouter } from "./routers-financial";
@@ -2158,16 +2157,31 @@ export const appRouter = router({
         }
         return { addedCount };
       }),
-    getAllOrders: adminAnyProcedure.query(async ({ ctx }) => {
+    getActiveSellers: adminAnyProcedure.query(async ({ ctx }) => {
+      requireOrderOperationalAccess(ctx);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Database not available" });
+      return db.select({ id: sellers.id, name: adminAccounts.name })
+        .from(sellers)
+        .innerJoin(adminAccounts, eq(sellers.adminAccountId, adminAccounts.id))
+        .where(and(eq(sellers.status, "active"), eq(adminAccounts.status, "active")))
+        .orderBy(asc(adminAccounts.name));
+    }),
+    getAllOrders: adminAnyProcedure
+      .input(z.object({ sellerId: z.number().int().positive().optional(), directSite: z.boolean().optional() }).optional())
+      .query(async ({ ctx, input }) => {
       requireOrderOperationalAccess(ctx);
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Database not available" });
       const { orders: ordersTable, deletedOrders: deletedOrdersTable } = await import("../drizzle/schema.js");
       const { desc, sql } = await import("drizzle-orm");
       const deletedRows = await db.select({ orderId: deletedOrdersTable.orderId }).from(deletedOrdersTable);
-      if (!deletedRows.length) return db.select().from(ordersTable).orderBy(desc(ordersTable.createdAt));
+      const conditions = [] as any[];
+      if (input?.directSite) conditions.push(and(isNull(ordersTable.sellerId), isNull(ordersTable.sellerName)));
+      if (input?.sellerId) conditions.push(eq(ordersTable.sellerId, input.sellerId));
+      if (deletedRows.length) conditions.push(sql`${ordersTable.id} NOT IN (${sql.join(deletedRows.map((row) => sql`${row.orderId}`), sql`, `)})`);
       return db.select().from(ordersTable)
-        .where(sql`${ordersTable.id} NOT IN (${sql.join(deletedRows.map((row) => sql`${row.orderId}`), sql`, `)})`)
+        .where(conditions.length ? and(...conditions) : undefined)
         .orderBy(desc(ordersTable.createdAt));
     }),
     updateOrderStatus: adminAnyProcedure

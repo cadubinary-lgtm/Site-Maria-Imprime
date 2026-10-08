@@ -330,7 +330,7 @@ export async function getOrderById(id: number) {
   return result[0];
 }
 
-export async function getAllOrders() {
+export async function getAllOrders(options?: { sellerId?: number; directSite?: boolean }) {
   const db = await getDb();
   if (!db) return [];
 
@@ -342,6 +342,11 @@ export async function getAllOrders() {
     })
     .from(orders)
     .leftJoin(customerAccounts, eq(orders.customerId, customerAccounts.id))
+    .where(options?.directSite
+      ? and(isNull(orders.sellerId), isNull(orders.sellerName))
+      : options?.sellerId !== undefined
+        ? eq(orders.sellerId, options.sellerId)
+        : undefined)
     .limit(1000),
     db
       .select({

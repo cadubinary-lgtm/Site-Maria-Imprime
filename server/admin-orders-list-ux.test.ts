@@ -8,7 +8,7 @@ describe("listagem administrativa de pedidos", () => {
   it("padroniza a operação na identidade rosa e preserva aviso semântico", () => {
     expect(source).toContain('text-pink-600');
     expect(source).toContain('bg-pink-600 text-white hover:bg-pink-700');
-    expect(source).toContain('bg-amber-100 text-amber-800');
+    expect(source).toContain('bg-amber-50 text-amber-800');
     expect(source).not.toContain('bg-orange-100 text-orange-800');
   });
 
@@ -18,6 +18,13 @@ describe("listagem administrativa de pedidos", () => {
     expect(source).toContain('aria-controls="admin-order-status-filters"');
     expect(source).toContain('aria-pressed={filter === opt.id}');
     expect(source).toContain('aria-live="polite"');
+  });
+
+  it("expõe o filtro administrativo por vendedor com venda direta", () => {
+    expect(source).toContain('aria-label="Filtrar por Vendedor"');
+    expect(source).toContain("Venda Direta (Site)");
+    expect(source).toContain("trpc.checkout.getActiveSellers.useQuery");
+    expect(source).toContain("sellerQueryInput");
   });
 
   it("nomeia a tabela e as ações operacionais dos pedidos", () => {
