@@ -11,7 +11,9 @@
 - [x] Validar TypeScript, 7 regressões focadas, build e diff
 
 ## Ordem de Serviço — vendedor e status de pagamento
-- [x] Exibir o vendedor logo abaixo do número do pedido sem alterar a composição
+- [x] Exibir o vendedor somente abaixo do número do pedido, sem duplicidade
 - [x] Exibir parcelas, status e valores reais somente no documento do vendedor
+- [x] Usar “Recebido pelo vendedor” para o sinal e pagamento total
+- [x] Corrigir especificações, medidas e fallbacks sem `[object Object]`
 - [x] Exibir Pagamento Total ou Pagamento na Retirada no resumo financeiro
 - [x] Validar 8 regressões focadas, TypeScript, build e diff; captura autenticada não disponível no sandbox

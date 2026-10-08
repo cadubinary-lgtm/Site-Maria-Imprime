@@ -11,7 +11,7 @@ import {
   Printer, ArrowLeft, Loader2, AlertCircle, FileText,
   Phone, MapPin, Package, DollarSign,
   Calendar, Image as ImageIcon, Download,
-  FileDown, Info, ClipboardList, User, Settings, CheckSquare,
+  FileDown, Info, ClipboardList, Settings, CheckSquare,
 } from "lucide-react";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -39,31 +39,57 @@ function fileNameFromUrl(url: string) {
   } catch { return "arquivo"; }
 }
 
-/** Parseia variationSnapshot ou selectedAttributes → [{name, value}] */
+function formatSpecValue(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") return String(value).trim();
+  if (Array.isArray(value)) return value.map(formatSpecValue).filter(Boolean).join(", ");
+  if (typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    for (const key of ["label", "name", "value", "title", "displayValue", "text"]) {
+      const candidate = formatSpecValue(record[key]);
+      if (candidate) return candidate;
+    }
+    return Object.values(record).map(formatSpecValue).filter(Boolean).join(" · ");
+  }
+  return "";
+}
+
+function formatDimensions(value: unknown): string {
+  if (!value) return "";
+  if (typeof value === "object" && !Array.isArray(value)) {
+    const record = value as Record<string, unknown>;
+    const width = formatSpecValue(record.width ?? record.largura ?? record.widthM);
+    const height = formatSpecValue(record.height ?? record.altura ?? record.heightM);
+    const unit = formatSpecValue(record.unit ?? record.unidade) || "m";
+    if (width && height) return `${width} × ${height} ${unit}`;
+  }
+  return formatSpecValue(value);
+}
+
+/** Parseia variationSnapshot ou selectedAttributes → [{name, value}] sem exibir [object Object]. */
 function parseSpecifications(item: any): Array<{ name: string; value: string }> {
   const raw = item.variationSnapshot || item.selectedAttributes;
   if (!raw) return [];
-  try {
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      return parsed
-        .map((p: any) => ({
-          name: String(p.name ?? "").trim().replace(/:$/, ""),
-          value: String(p.value ?? "").trim(),
-        }))
-        .filter((p) => p.name && p.value);
+  let parsed: unknown = raw;
+  if (typeof raw === "string") {
+    try { parsed = JSON.parse(raw); } catch {
+      return raw.split(" | ").map((attr: string) => {
+        const idx = attr.indexOf(": ");
+        if (idx > -1) return { name: attr.slice(0, idx).trim(), value: attr.slice(idx + 2).trim() };
+        return { name: attr.trim(), value: "" };
+      }).filter((p) => p.name && p.value);
     }
-    if (typeof parsed === "object" && parsed !== null) {
-      return Object.entries(parsed)
-        .map(([k, v]) => ({ name: k.trim(), value: String(v).trim() }))
-        .filter((p) => p.name && p.value);
-    }
-  } catch {
-    return raw.split(" | ").map((attr: string) => {
-      const idx = attr.indexOf(": ");
-      if (idx > -1) return { name: attr.slice(0, idx).trim(), value: attr.slice(idx + 2).trim() };
-      return { name: attr.trim(), value: "" };
-    }).filter((p: any) => p.name);
+  }
+  if (Array.isArray(parsed)) {
+    return parsed.map((p: any) => ({
+      name: formatSpecValue(p?.name ?? p?.label ?? p?.key).replace(/:$/, ""),
+      value: formatSpecValue(p?.value ?? p?.selected ?? p?.option ?? p?.text),
+    })).filter((p) => p.name && p.value);
+  }
+  if (typeof parsed === "object" && parsed !== null) {
+    return Object.entries(parsed)
+      .map(([key, value]) => ({ name: key.trim(), value: formatSpecValue(value) }))
+      .filter((p) => p.name && p.value);
   }
   return [];
 }
@@ -236,13 +262,7 @@ export default function AdminOSPrint() {
   const clientName = o.deliveryFullName || o.guestName || `Cliente #${o.clientId}`;
   const clientPhone = o.deliveryPhone || o.guestPhone || "";
   const clientEmail = o.guestEmail || "";
-  const salesOwnerName = o.salesOwnerName || o.sellerName || null;
   const sellerDisplayName = isSellerPrintRoute ? (o.sellerName || null) : null;
-  const salesOwnerLabel = o.salesOwnerType === "admin"
-    ? "ADMINISTRADOR RESPONSÁVEL"
-    : o.salesOwnerType === "seller" || o.sellerName
-      ? "VENDEDOR RESPONSÁVEL"
-      : null;
 
   const subtotal = items.reduce(
     (acc: number, item: any) =>
@@ -271,25 +291,29 @@ export default function AdminOSPrint() {
 
   const paymentPlan = o.paymentPlan === "sinal_50" ? "sinal_50" : "integral";
   const paymentStatus = String(o.paymentStatus || "pendente");
-  const amountPaid = Number(o.amountPaid ?? 0);
   const amountDue = Math.max(Number(o.amountDue ?? total), 0);
   const installmentRows = Array.isArray(o.paymentInstallments) ? o.paymentInstallments : [];
+  const sellerReceivedLabel = "Recebido pelo vendedor";
   const paymentLines: Array<{ label: string; status: string; amount: number }> = !isSellerPrintRoute
     ? []
     : paymentPlan === "sinal_50"
-      ? installmentRows.length >= 2
+          ? installmentRows.length >= 2
         ? installmentRows.slice(0, 2).map((installment: any) => ({
             label: installment.installmentNumber === 1 ? "Parcela 1 · Sinal" : "Parcela 2 · Entrega",
-            status: installment.status === "pago" ? "Pago" : "Pendente",
+            status: installment.installmentNumber === 1
+              ? sellerReceivedLabel
+              : installment.status === "pago" ? sellerReceivedLabel : "Pendente",
             amount: Number(installment.amount ?? 0),
           }))
         : [
-            { label: "Parcela 1 · Sinal", status: amountPaid > 0 ? "Pago" : "Pendente", amount: total / 2 },
-            { label: "Parcela 2 · Entrega", status: amountDue <= 0.005 ? "Pago" : "Pendente", amount: total / 2 },
+            { label: "Parcela 1 · Sinal", status: sellerReceivedLabel, amount: total / 2 },
+            { label: "Parcela 2 · Entrega", status: amountDue <= 0.005 ? sellerReceivedLabel : "Pendente", amount: total / 2 },
           ]
       : [{
           label: o.paymentMethod === "pagar_na_retirada" ? "Pagamento na Retirada" : "Pagamento Total",
-          status: amountDue <= 0.005 || paymentStatus === "pago" ? "Pago" : "Pendente",
+          status: o.paymentMethod === "pagar_na_retirada"
+            ? (amountDue <= 0.005 || paymentStatus === "pago" ? sellerReceivedLabel : "Pendente")
+            : sellerReceivedLabel,
           amount: total,
         }];
 
@@ -459,20 +483,6 @@ export default function AdminOSPrint() {
             </div>
           </div>
 
-          {/* ══ RESPONSÁVEL COMERCIAL: faixa exclusiva alinhada ao cabeçalho ══ */}
-          {salesOwnerName && salesOwnerLabel && (
-            <div style={{ display: "flex", minHeight: "40px", borderBottom: `1px solid ${border}`, backgroundColor: "#fff" }}>
-              <div style={{ flex: 1, borderRight: `1px solid ${border}` }} />
-              <div style={{ flex: 1, padding: "9px 18px", display: "flex", alignItems: "center", gap: "6px" }}>
-                <User style={{ width: "12px", height: "12px", flexShrink: 0, color: orange }} aria-hidden="true" />
-                <span style={{ fontSize: "9px", color: "#374151", lineHeight: 1.2 }}>
-                  <strong style={{ fontSize: "8px", letterSpacing: "0.55px" }}>{salesOwnerLabel}:</strong> {salesOwnerName}
-                </span>
-              </div>
-              <div style={{ width: "150px", flexShrink: 0, borderLeft: `1px solid ${border}` }} />
-            </div>
-          )}
-
           {/* ══ 2. FAIXA: DADOS DO CLIENTE (esq) | NÚMERO DO PEDIDO (dir) ══════════════ */}
           <div style={{ display: "flex", borderBottom: `1px solid ${border}`, backgroundColor: "#fff" }}>
 
@@ -593,7 +603,7 @@ export default function AdminOSPrint() {
                   const unitPrice = parseFloat(item.priceAtOrder?.toString() ?? "0");
                   const lineTotal = unitPrice * item.quantity;
                   const specs = parseSpecifications(item);
-                  const dims = item.customDimensions || "";
+                  const dims = formatDimensions(item.customDimensions);
                   const artFileName = firstFile ? fileNameFromUrl(firstFile.artFileUrl) : null;
                   const urgencyBreakdown = formatProductionDeadlineSurcharge({
                     rate: item.urgencyRate,
@@ -682,7 +692,7 @@ export default function AdminOSPrint() {
                           ) : (
                             /* Fallback: sem variationSnapshot, mostrar selectedAttributes bruto */
                             item.selectedAttributes ? (
-                              <div style={{ fontSize: "9px", color: "#374151" }}>{item.selectedAttributes}</div>
+                              <div style={{ fontSize: "9px", color: "#374151" }}>{formatSpecValue(item.selectedAttributes)}</div>
                             ) : (
                               <span style={{ color: "#9ca3af", fontSize: "9px" }}>—</span>
                             )

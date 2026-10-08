@@ -23,7 +23,11 @@ describe("impressão de OS na Central do Vendedor", () => {
     expect(printSource).toContain("Parcela 1 · Sinal");
     expect(printSource).toContain("Parcela 2 · Entrega");
     expect(printSource).toContain("Pagamento na Retirada");
-    expect(printSource).toContain('line.status === "Pago"');
+    expect(printSource).toContain('const sellerReceivedLabel = "Recebido pelo vendedor"');
+    expect(printSource).toContain("sellerReceivedLabel");
+    expect(printSource).toContain("formatSpecValue");
+    expect(printSource).toContain("formatDimensions");
+    expect(printSource).not.toContain("salesOwnerLabel");
     expect(printSource).toContain("!isSellerPrintRoute");
     expect(printSource).toContain("paymentInstallments");
   });
