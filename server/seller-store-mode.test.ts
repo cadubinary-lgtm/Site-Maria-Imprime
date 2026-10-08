@@ -8,6 +8,7 @@ describe("modo Vendas Loja", () => {
   it("mantém Vendas separado e adiciona o atalho Vendas Loja para /loja", () => {
     const layout = source("client/src/components/seller/SellerLayout.tsx");
     const app = source("client/src/App.tsx");
+    const header = source("client/src/components/layout/Header.tsx");
     expect(layout).toContain('href: "/vendedor/vendas"');
     expect(layout).toContain('/api/seller/store-entry?return=%2Floja%3FsellerMode%3D1');
     expect(layout).toContain('label: "Vendas Loja"');
@@ -15,6 +16,8 @@ describe("modo Vendas Loja", () => {
     expect(app).toContain("<SellerStoreBar />");
     expect(app).toContain('isSellerStoreMode');
     expect(app).toContain('pt-14');
+    expect(header).toContain('top-[50px]');
+    expect(header).toContain('window.location.pathname === "/loja"');
   });
 
   it("associa o cliente escolhido ao carrinho do vendedor sem aceitar sellerId do navegador", () => {

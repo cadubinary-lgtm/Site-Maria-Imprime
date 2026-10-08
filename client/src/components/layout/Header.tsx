@@ -43,6 +43,9 @@ export default function Header() {
   const isAuthenticated = isManus ? isManusAuth : !!adminUser;
   const user = isManus ? manusUser : (adminUser ? { name: adminUser.name, email: adminUser.email } : null);
   const isSellerSession = !isManus && adminUser?.role === "seller";
+  const isSellerStoreMode = typeof window !== "undefined"
+    && window.location.pathname === "/loja"
+    && new URLSearchParams(window.location.search).get("sellerMode") === "1";
   const { customer, isAuthenticated: isCustomerAuth, refetch: refetchCustomer } = useCustomerAuth();
   const priceAudience = customer?.priceTier === "reseller" ? "reseller" : "final";
   const [searchQuery, setSearchQuery] = useState("");
@@ -120,7 +123,7 @@ export default function Header() {
     (searchResults?.materials.length || 0);
 
   return (
-    <header className="sticky top-0 z-50 bg-white border-b border-gray-100 shadow-sm no-print">
+    <header className={`sticky z-50 bg-white border-b border-gray-100 shadow-sm no-print ${isSellerStoreMode ? "top-[50px]" : "top-0"}`}>
       <div className="max-w-7xl mx-auto px-4" style={{paddingTop: '18px', paddingBottom: '2px', paddingLeft: '1px'}}>
         {/* Desktop Layout */}
         <div className="hidden md:flex items-center justify-between gap-6" style={{height: '73px', paddingLeft: '23px'}}>

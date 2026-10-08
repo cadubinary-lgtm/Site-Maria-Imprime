@@ -18,3 +18,8 @@
 - [x] Deslocar header e conteúdo abaixo da barra flutuante apenas no modo vendedor
 - [x] Criar entrada segura que preserva o cookie HTTP-only e redireciona para /loja
 - [x] Validar regressões, TypeScript, build e checkpoint
+
+## Vendas Loja — correção do cabeçalho sob a barra
+- [x] Aplicar top de 50px ao Header quando sellerMode estiver ativo
+- [x] Manter o conteúdo da loja deslocado sem cobrir hero ou menu
+- [x] Atualizar regressão e validar build/checkpoint
