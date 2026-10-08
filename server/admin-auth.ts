@@ -11,12 +11,14 @@ import { eq, and, gt } from "drizzle-orm";
 import { getDb } from "./db";
 import { adminAccounts, adminSessions, auditLogs, sellers } from "../drizzle/schema";
 import type { Request } from "express";
+import crypto from "node:crypto";
 
 // Cookie name para sessão admin
 export const ADMIN_SESSION_COOKIE = "admin_session";
 
 // Duração da sessão: 8 horas
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
+const SELLER_HANDOFF_TTL_MS = 60 * 1000;
 
 // Máximo de tentativas de login antes de bloquear
 const MAX_LOGIN_ATTEMPTS = 5;
@@ -71,6 +73,55 @@ export async function verifyAdminToken(token: string): Promise<AdminSessionPaylo
   } catch {
     return null;
   }
+}
+
+/** Cria um token de entrada única para o modo Vendas Loja. */
+export async function createSellerStoreHandoff(seller: AdminSessionPayload, request?: Request): Promise<string> {
+  const now = Date.now();
+  const token = await new SignJWT({ ...seller, purpose: "seller_store_handoff" })
+    .setProtectedHeader({ alg: "HS256" })
+    .setJti(crypto.randomUUID())
+    .setIssuedAt()
+    .setExpirationTime("60s")
+    .sign(getJwtSecret());
+  const db = (await getDb())!;
+  await db.insert(adminSessions).values({
+    adminId: seller.adminId,
+    token,
+    expiresAt: now + SELLER_HANDOFF_TTL_MS,
+    createdAt: now,
+    ipAddress: request?.ip,
+    userAgent: request?.headers["user-agent"],
+  });
+  return token;
+}
+
+/** Consome o token temporário e emite a sessão HTTP-only definitiva. */
+export async function consumeSellerStoreHandoff(token: string): Promise<{ token: string; admin: AdminSessionPayload } | null> {
+  const payload = await verifyAdminToken(token);
+  if (!payload || (payload as any).purpose !== "seller_store_handoff") return null;
+  const db = (await getDb())!;
+  const now = Date.now();
+  const handoff = await (db as any).query.adminSessions.findFirst({
+    where: and(eq(adminSessions.token, token), gt(adminSessions.expiresAt, now)),
+  });
+  if (!handoff) return null;
+  await db.delete(adminSessions).where(eq(adminSessions.token, token));
+  const [seller] = await db.select({
+    id: adminAccounts.id,
+    email: adminAccounts.email,
+    role: adminAccounts.role,
+    name: adminAccounts.name,
+  }).from(adminAccounts).innerJoin(sellers, eq(sellers.adminAccountId, adminAccounts.id)).where(and(
+    eq(adminAccounts.id, payload.adminId),
+    eq(adminAccounts.status, "active"),
+    eq(sellers.status, "active"),
+  )).limit(1);
+  if (!seller || seller.role !== "seller") return null;
+  const admin: AdminSessionPayload = { adminId: seller.id, email: seller.email, role: seller.role, name: seller.name };
+  const sessionToken = await generateAdminToken(admin);
+  await db.insert(adminSessions).values({ adminId: admin.adminId, token: sessionToken, expiresAt: now + SESSION_TTL_MS, createdAt: now });
+  return { token: sessionToken, admin };
 }
 
 /**

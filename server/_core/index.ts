@@ -12,7 +12,7 @@ import { serveStatic, setupVite } from "./vite";
 import { storagePut, storageGetSignedUrl } from "../storage";
 import { applySecurityHeaders, createRateLimiter, enforceHttpsInProduction, isLoginAttempt, isPublicUploadRequest } from "./security";
 import { cleanupAbandonedCartsScheduled } from "../abandonedCartsSchedule";
-import { ADMIN_SESSION_COOKIE, authenticateAdminRequest } from "../admin-auth";
+import { ADMIN_SESSION_COOKIE, authenticateAdminRequest, consumeSellerStoreHandoff, createSellerStoreHandoff } from "../admin-auth";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -77,8 +77,7 @@ async function startServer() {
   registerStorageProxy(app);
   registerOAuthRoutes(app);
 
-  // Entrada da loja para vendedores: mantém a sessão HTTP-only existente,
-  // explicitamente no escopo do site, e só permite a passagem para vendedores ativos.
+  // Gera um link temporário de entrada para o modo Vendas Loja.
   app.get("/api/seller/store-entry", async (req, res) => {
     const seller = await authenticateAdminRequest(req);
     const returnPath = typeof req.query.return === "string"
@@ -89,15 +88,22 @@ async function startServer() {
     if (!seller || seller.role !== "seller") {
       return res.redirect(`/admin/login?return=${encodeURIComponent(returnPath)}`);
     }
+    const token = await createSellerStoreHandoff(seller, req);
+    return res.redirect(`/api/seller/store-auth?auth_sales_token=${encodeURIComponent(token)}&return=${encodeURIComponent(returnPath)}`);
+  });
 
-    const cookieHeader = req.headers.cookie || "";
-    const currentToken = cookieHeader.split(";").map((entry) => entry.trim())
-      .find((entry) => entry.startsWith(`${ADMIN_SESSION_COOKIE}=`))
-      ?.slice(`${ADMIN_SESSION_COOKIE}=`.length);
-    if (currentToken) {
-      const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-      res.setHeader("Set-Cookie", `${ADMIN_SESSION_COOKIE}=${encodeURIComponent(currentToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=28800${secure}`);
-    }
+  // Consome o token uma única vez, cria a sessão HTTP-only e só então abre a Home.
+  app.get("/api/seller/store-auth", async (req, res) => {
+    const token = typeof req.query.auth_sales_token === "string" ? req.query.auth_sales_token : "";
+    const returnPath = typeof req.query.return === "string"
+      && req.query.return.startsWith("/")
+      && !req.query.return.startsWith("//")
+      ? req.query.return
+      : "/loja?sellerMode=1";
+    const result = token ? await consumeSellerStoreHandoff(token) : null;
+    if (!result) return res.redirect(`/admin/login?return=${encodeURIComponent(returnPath)}`);
+    const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+    res.setHeader("Set-Cookie", `${ADMIN_SESSION_COOKIE}=${encodeURIComponent(result.token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=28800${secure}`);
     return res.redirect(returnPath);
   });
   

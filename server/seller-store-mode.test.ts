@@ -39,8 +39,14 @@ describe("modo Vendas Loja", () => {
     expect(router).toContain("sellerId: checkoutSeller?.id ?? null");
     const server = source("server/_core/index.ts");
     expect(server).toContain('/api/seller/store-entry');
-    expect(server).toContain("seller.role !== \"seller\"");
+    expect(server).toContain('/api/seller/store-auth');
+    expect(server).toContain("auth_sales_token");
+    expect(server).toContain("createSellerStoreHandoff");
+    expect(server).toContain("consumeSellerStoreHandoff");
     expect(server).toContain("Path=/; HttpOnly; SameSite=Lax");
+    const auth = source("server/admin-auth.ts");
+    expect(auth).toContain("seller_store_handoff");
+    expect(auth).toContain("SELLER_HANDOFF_TTL_MS");
   });
 
   it("exibe vendedor responsável nos dados administrativos, com fallback de venda direta", () => {

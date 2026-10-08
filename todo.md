@@ -29,3 +29,9 @@
 - [x] Ocultar Login/Cadastrar e mostrar o perfil do vendedor
 - [x] Liberar checkout sem login tradicional usando cliente associado
 - [x] Atualizar regressão, validar build e salvar checkpoint
+
+## Vendas Loja — Direct Auth Link por token
+- [x] Gerar token JWT temporário e de uso único para o vendedor ativo
+- [x] Consumir o token no servidor, criar cookie HTTP-only e redirecionar para a Home
+- [x] Impedir retorno à tela pública de login após a entrada válida
+- [x] Validar TypeScript, regressão, build e diff
