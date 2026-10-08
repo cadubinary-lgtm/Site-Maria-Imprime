@@ -19,7 +19,8 @@ describe("impressão de OS na Central do Vendedor", () => {
 
   it("exibe vendedor, parcelas e modalidade no resumo financeiro sem alterar a composição da OS", () => {
     expect(printSource).toContain("sellerDisplayName");
-    expect(printSource).toContain("VENDEDOR:");
+    expect(printSource).toContain("Vendedor:");
+    expect(printSource).toContain('o.sellerName || o.salesOwnerName || "Venda Direta (Site)"');
     expect(printSource).toContain("Parcela 1 · Sinal");
     expect(printSource).toContain("Parcela 2 · Entrega");
     expect(printSource).toContain("Pagamento na Retirada");
@@ -36,5 +37,10 @@ describe("impressão de OS na Central do Vendedor", () => {
     expect(printSource).not.toContain("salesOwnerLabel");
     expect(printSource).toContain("!isSellerPrintRoute");
     expect(printSource).toContain("paymentInstallments");
+  });
+
+  it("exibe o vendedor responsável no detalhe administrativo com fallback de venda direta", () => {
+    expect(detailSource).toContain("Vendedor Responsável");
+    expect(detailSource).toContain('o.sellerName || o.salesOwnerName || "Venda Direta (Site)"');
   });
 });

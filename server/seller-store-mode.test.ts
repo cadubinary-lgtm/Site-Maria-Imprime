@@ -55,7 +55,7 @@ describe("modo Vendas Loja", () => {
 
   it("exibe vendedor responsável nos dados administrativos, com fallback de venda direta", () => {
     const detail = source("client/src/pages/admin/AdminOrderDetail.tsx");
-    expect(detail).toContain("Vendedor responsável");
-    expect(detail).toContain("o.sellerName || o.salesOwnerName || \"Venda Direta - Site\"");
+    expect(detail).toContain("Vendedor Responsável");
+    expect(detail).toContain("o.sellerName || o.salesOwnerName || \"Venda Direta (Site)\"");
   });
 });

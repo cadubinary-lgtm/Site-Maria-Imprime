@@ -271,7 +271,7 @@ export default function AdminOSPrint() {
   const clientName = o.deliveryFullName || o.guestName || `Cliente #${o.clientId}`;
   const clientPhone = o.deliveryPhone || o.guestPhone || "";
   const clientEmail = o.guestEmail || "";
-  const sellerDisplayName = isSellerPrintRoute ? (o.sellerName || null) : null;
+  const sellerDisplayName = o.sellerName || o.salesOwnerName || "Venda Direta (Site)";
 
   const subtotal = items.reduce(
     (acc: number, item: any) =>
@@ -452,11 +452,9 @@ export default function AdminOSPrint() {
                   }}>
                     <span style={{ fontSize: "11px", fontWeight: 700, color: orange }}>{o.orderNumber}</span>
                   </div>
-                  {sellerDisplayName && (
-                    <div style={{ fontSize: "8px", color: "#374151", whiteSpace: "nowrap" }}>
-                      <strong style={{ color: "#6b7280", letterSpacing: "0.35px" }}>VENDEDOR:</strong> {sellerDisplayName}
-                    </div>
-                  )}
+                  <div style={{ fontSize: "8px", color: "#374151", whiteSpace: "nowrap" }}>
+                    <strong style={{ color: "#6b7280", letterSpacing: "0.35px" }}>Vendedor:</strong> {sellerDisplayName}
+                  </div>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
                 <div style={{

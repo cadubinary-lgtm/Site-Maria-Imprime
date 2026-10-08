@@ -41,3 +41,8 @@
 - [x] Ocultar Login/Cadastrar sem esperar a query de sessão
 - [x] Exibir “Olá, Vendedor” ou o nome retornado pela sessão
 - [x] Validar TypeScript, 3 regressões, build e diff
+
+## Vendedor visível na OS e no detalhe do pedido
+- [x] Exibir Vendedor no cabeçalho da OS, incluindo Venda Direta (Site)
+- [x] Padronizar Vendedor Responsável nos Dados do Cliente do administrador
+- [x] Atualizar regressões e validar build/checkpoint
