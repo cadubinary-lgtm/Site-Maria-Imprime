@@ -21,6 +21,7 @@ import { adminOrManusAuthProcedure } from "./routers-admin-auth";
 import { calculateSellerCommission } from "./sellerCommission";
 import { ensureSellerCommissionForOrder } from "./sellerCommissionService";
 import { createClient } from "./db-crm";
+import { ensureOrderPaymentInstallments } from "./order-payment-installments";
 import { publicProcedure, router } from "./_core/trpc";
 
 const salesAdminProcedure = adminOrManusAuthProcedure.use(({ ctx, next }) => {
@@ -713,6 +714,9 @@ export const sellersRouter = router({
               selectedAttributes: item.specifications,
               artFileUrl: item.artFileUrl ?? null,
             } as any);
+          }
+          if (input.paymentPlan === "sinal_50") {
+            await ensureOrderPaymentInstallments(tx, createdOrderId, total);
           }
           await ensureSellerCommissionForOrder(tx, createdOrderId, { source: "seller_order", discountAmount: commission.discountAmount });
           return createdOrderId;

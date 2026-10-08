@@ -3,7 +3,11 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const source = readFileSync(resolve(import.meta.dirname, "../client/src/pages/admin/AdminOrderDetail.tsx"), "utf8");
+const cashFlowSource = readFileSync(resolve(import.meta.dirname, "../client/src/pages/admin/FinanceiroFluxoCaixa.tsx"), "utf8");
 const financeiroRouterSource = readFileSync(resolve(import.meta.dirname, "routers-financeiro.ts"), "utf8");
+const installmentsSource = readFileSync(resolve(import.meta.dirname, "order-payment-installments.ts"), "utf8");
+const sellersSource = readFileSync(resolve(import.meta.dirname, "sellersRouter.ts"), "utf8");
+const schemaSource = readFileSync(resolve(import.meta.dirname, "../drizzle/schema.ts"), "utf8");
 
 describe("resumo financeiro administrativo", () => {
   it("formata métodos de pagamento sem expor identificadores técnicos", () => {
@@ -42,7 +46,7 @@ describe("resumo financeiro administrativo", () => {
     expect(financeiroRouterSource).toContain("confirmarPagamento: adminOrManusAuthProcedure");
     expect(financeiroRouterSource).toContain('paymentStatus: isPartial ? "parcial" : "pago"');
     expect(financeiroRouterSource).toContain("paymentMethod: input.formaPagamento");
-    expect(financeiroRouterSource).toContain('status: "pago"');
+    expect(financeiroRouterSource).toContain('status: isPartial ? "a_receber" : "pago"');
     expect(financeiroRouterSource).toContain("dataPagamento: isPartial ? null : paidAt");
     expect(financeiroRouterSource).toContain("ensurePaymentReceipt(");
     expect(financeiroRouterSource).toContain("receiptId: receipt.id");
@@ -54,5 +58,30 @@ describe("resumo financeiro administrativo", () => {
   it("exibe alerta operacional quando o pedido está pronto para entrega ou retirada", () => {
     expect(source).toContain('o.status === "pronto_entrega" || o.status === "pronto_retirada"');
     expect(source).toContain("Pedido Pronto! Verifique se há saldo devedor pendente");
+  });
+
+  it("integra o sinal nas contas recebidas, contas a receber e fluxo de caixa", () => {
+    expect(financeiroRouterSource).toContain('eq(orders.paymentStatus, "parcial")');
+    expect(financeiroRouterSource).toContain('valor: order.paymentStatus === "parcial" ? (order.amountDue ?? "0") : order.totalPrice');
+    expect(financeiroRouterSource).toContain('valor: order.paymentStatus === "parcial" ? (order.amountPaid ?? "0") : order.totalPrice');
+    expect(financeiroRouterSource).toContain("paymentEntries");
+    expect(financeiroRouterSource).toContain("financial_record_");
+    expect(financeiroRouterSource).toContain("formaPagamento: record.paymentMethod");
+    expect(financeiroRouterSource).toContain("await tx.insert(financialRecords).values");
+    expect(cashFlowSource).toContain("formatPaymentMethod(entry.formaPagamento)");
+    expect(cashFlowSource).toContain('"Forma de pagamento"');
+  });
+
+  it("cria duas parcelas por pedido e conclui a segunda na retirada", () => {
+    expect(schemaSource).toContain('export const orderPaymentInstallments = mysqlTable("orderPaymentInstallments"');
+    expect(schemaSource).toContain('kind: mysqlEnum("kind", ["sinal", "entrega"])');
+    expect(schemaSource).toContain('status: mysqlEnum("status", ["pendente", "aguardando_retirada", "pago"])');
+    expect(sellersSource).toContain("ensureOrderPaymentInstallments(tx, createdOrderId, total)");
+    expect(installmentsSource).toContain('installmentNumber: 1');
+    expect(installmentsSource).toContain('installmentNumber: 2');
+    expect(installmentsSource).toContain('status: "aguardando_retirada"');
+    expect(financeiroRouterSource).toContain("syncOrderPaymentInstallments(tx, input.orderId, total, newAmountPaid");
+    expect(financeiroRouterSource).toContain('"finalizado"');
+    expect(financeiroRouterSource).toContain('notes: "Saldo final recebido; pedido finalizado na retirada."');
   });
 });

@@ -41,6 +41,19 @@ function formatCurrencyForExport(value: number | string) {
   return Number(value).toFixed(2).replace(".", ",");
 }
 
+function formatPaymentMethod(value?: string | null) {
+  const labels: Record<string, string> = {
+    dinheiro: "Dinheiro",
+    pix: "Pix",
+    cartao_credito: "Cartão de crédito",
+    cartao_debito: "Cartão de débito",
+    transferencia: "Transferência",
+    boleto: "Boleto",
+    cheque: "Cheque",
+  };
+  return value ? (labels[value] || value) : "—";
+}
+
 const CATEGORIAS_ENTRADA = ["Vendas", "Serviços", "Outros Recebimentos", "Transferência Recebida"];
 const CATEGORIAS_SAIDA = ["Fornecedores", "Aluguel", "Funcionários", "Marketing", "Equipamentos", "Impostos", "Outros Gastos"];
 
@@ -149,12 +162,13 @@ export default function FinanceiroFluxoCaixa() {
       ["Saídas no período", formatCurrencyForExport(data.totalExpense)],
       ["Saldo final", formatCurrencyForExport(data.closingBalance)],
       [],
-      ["Data", "Tipo", "Categoria", "Descrição", "Origem", "Valor", "Saldo acumulado"],
+      ["Data", "Tipo", "Categoria", "Descrição", "Forma de pagamento", "Origem", "Valor", "Saldo acumulado"],
       ...data.timeline.flatMap((day: any) => day.entries.map((entry: any) => [
         formatDate(entry.data),
         entry.tipo === "income" ? "Entrada" : "Saída",
         entry.categoria || "",
         entry.descricao || "",
+        formatPaymentMethod(entry.formaPagamento),
         entry.origem === "automatico" ? "Automático" : "Manual",
         formatCurrencyForExport(entry.valor),
         formatCurrencyForExport(day.closingBalance),
@@ -213,8 +227,9 @@ export default function FinanceiroFluxoCaixa() {
         write(entry.tipo === "income" ? "Entrada" : "Saída", 18, { size: 8, color: entry.tipo === "income" ? [22, 130, 73] : [190, 24, 93] });
         write((entry.categoria || "Outros").slice(0, 28), 48, { size: 8 });
         write(description, 92, { size: 8 });
-        write(entry.origem === "automatico" ? "Automático" : "Manual", 205, { size: 8, color: [90, 90, 90] });
-        write(`${entry.tipo === "income" ? "+" : "-"}${formatCurrency(entry.valor)}`, 236, { bold: true, size: 8, color: entry.tipo === "income" ? [22, 130, 73] : [190, 24, 93] });
+        write(formatPaymentMethod(entry.formaPagamento), 190, { size: 8, color: [90, 90, 90] });
+        write(entry.origem === "automatico" ? "Automático" : "Manual", 232, { size: 8, color: [90, 90, 90] });
+        write(`${entry.tipo === "income" ? "+" : "-"}${formatCurrency(entry.valor)}`, 262, { bold: true, size: 8, color: entry.tipo === "income" ? [22, 130, 73] : [190, 24, 93] });
         y += 5;
       }
       y += 2;
@@ -359,6 +374,11 @@ export default function FinanceiroFluxoCaixa() {
                     <Badge variant="outline" className={`text-xs flex-shrink-0 ${entry.origem === "automatico" ? "bg-gray-50" : "bg-white"}`}>
                       {entry.origem === "automatico" ? "Auto" : "Manual"}
                     </Badge>
+                    {entry.formaPagamento && (
+                      <Badge variant="outline" className="text-xs flex-shrink-0 bg-pink-50 text-pink-700 border-pink-200">
+                        {formatPaymentMethod(entry.formaPagamento)}
+                      </Badge>
+                    )}
                     <span className={`text-sm font-semibold flex-shrink-0 ${entry.tipo === "income" ? "text-green-600" : "text-red-600"}`}>
                       {entry.tipo === "income" ? "+" : "-"}{formatCurrency(entry.valor)}
                     </span>

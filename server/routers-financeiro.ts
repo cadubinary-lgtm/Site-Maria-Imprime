@@ -11,6 +11,7 @@ import { getDb } from "./db";
 import { logAudit } from "./admin-auth";
 import {
   orders,
+  orderPaymentInstallments,
   financeiro,
   financeiroNotificacoes,
   cashFlowEntries,
@@ -40,6 +41,7 @@ import {
 import { eq, ne, and, gte, lte, lt, desc, sql, or, like, isNull, isNotNull, inArray } from "drizzle-orm";
 import { sendPaymentReceiptEmail, sendStandaloneReceiptEmail } from "./emailService";
 import { ensurePaymentReceipt } from "./payment-receipts";
+import { ensureOrderPaymentInstallments, syncOrderPaymentInstallments } from "./order-payment-installments";
 import { randomUUID } from "node:crypto";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -339,6 +341,7 @@ export const financeiroRouter = router({
       // Contas a receber: pedidos com pagamento pendente OU pedidos com pagamento na retirada
       const baseCondition = or(
         eq(orders.paymentStatus, "pendente"),
+        eq(orders.paymentStatus, "parcial"),
         eq(orders.paymentMethod, "pagar_na_retirada")
       );
 
@@ -377,9 +380,24 @@ export const financeiroRouter = router({
         .orderBy(desc(orders.updatedAt))
         .limit(input.limit)
         .offset(offset);
+      const installmentRows = paginated.length
+        ? await db.select().from(orderPaymentInstallments)
+          .where(inArray(orderPaymentInstallments.orderId, paginated.map((order) => order.id)))
+          .orderBy(orderPaymentInstallments.installmentNumber)
+        : [];
+      const installmentsByOrder = new Map<number, typeof installmentRows>();
+      for (const installment of installmentRows) {
+        const current = installmentsByOrder.get(installment.orderId) || [];
+        current.push(installment);
+        installmentsByOrder.set(installment.orderId, current);
+      }
       const total = Number(summary?.total ?? 0);
       return {
-        data: paginated.map(mapOrderToFinanceiro),
+        data: paginated.map((order) => ({
+          ...mapOrderToFinanceiro(order),
+          valor: order.paymentStatus === "parcial" ? (order.amountDue ?? "0") : order.totalPrice,
+          parcelas: installmentsByOrder.get(order.id) || [],
+        })),
         total,
         page: input.page,
         totalPages: Math.ceil(total / input.limit),
@@ -414,11 +432,26 @@ export const financeiroRouter = router({
 
       const deletedRows = await db.select({ orderId: deletedReceivedAccounts.orderId }).from(deletedReceivedAccounts);
       const deletedOrderIds = deletedRows.map((row) => row.orderId);
-      const conditions: any[] = [
-        eq(orders.paymentStatus, "pago"),
-        gte(orders.createdAt, startDate),
-        lte(orders.createdAt, endDate),
-      ];
+      const partialPaymentRows = await db.select({ orderId: financialRecords.orderId })
+        .from(financialRecords)
+        .where(and(
+          eq(financialRecords.type, "venda"),
+          eq(financialRecords.status, "concluido"),
+          gte(financialRecords.createdAt, startDate),
+          lte(financialRecords.createdAt, endDate),
+        ));
+      const partialOrderIds = Array.from(new Set(partialPaymentRows.map((row) => row.orderId)));
+      const receivedPeriodCondition = or(
+        and(
+          eq(orders.paymentStatus, "pago"),
+          gte(orders.createdAt, startDate),
+          lte(orders.createdAt, endDate),
+        ),
+        partialOrderIds.length
+          ? and(eq(orders.paymentStatus, "parcial"), inArray(orders.id, partialOrderIds))
+          : sql`1 = 0`,
+      );
+      const conditions: any[] = [receivedPeriodCondition!];
       if (input.search) {
         conditions.push(or(
           like(orders.orderNumber, `%${input.search}%`),
@@ -433,7 +466,7 @@ export const financeiroRouter = router({
       const [summary] = await db
         .select({
           total: sql<number>`count(*)`,
-          totalValor: sql<string>`coalesce(sum(${orders.totalPrice}), 0)`,
+          totalValor: sql<string>`coalesce(sum(case when ${orders.paymentStatus} = 'parcial' then ${orders.amountPaid} else ${orders.totalPrice} end), 0)`,
         })
         .from(orders)
         .where(whereClause);
@@ -458,6 +491,7 @@ export const financeiroRouter = router({
       return {
         data: paginated.map((order) => ({
           ...mapOrderToFinanceiro(order),
+          valor: order.paymentStatus === "parcial" ? (order.amountPaid ?? "0") : order.totalPrice,
           receiptId: receiptByOrderId.get(order.id)?.receiptId ?? null,
           receiptNumber: receiptByOrderId.get(order.id)?.receiptNumber ?? null,
         })),
@@ -590,6 +624,7 @@ export const financeiroRouter = router({
       await db.delete(shipments).where(eq(shipments.orderId, input.orderId));
       await db.delete(fiscalNotes).where(eq(fiscalNotes.orderId, input.orderId));
       await db.delete(orderPayments).where(eq(orderPayments.orderId, input.orderId));
+      await db.delete(orderPaymentInstallments).where(eq(orderPaymentInstallments.orderId, input.orderId));
       await db.delete(emailHistory).where(eq(emailHistory.orderId, input.orderId));
       await db.delete(orderItems).where(eq(orderItems.orderId, input.orderId));
       await db.delete(orders).where(eq(orders.id, input.orderId));
@@ -634,6 +669,7 @@ export const financeiroRouter = router({
         await db.delete(shipments).where(eq(shipments.orderId, orderId));
         await db.delete(fiscalNotes).where(eq(fiscalNotes.orderId, orderId));
         await db.delete(orderPayments).where(eq(orderPayments.orderId, orderId));
+        await db.delete(orderPaymentInstallments).where(eq(orderPaymentInstallments.orderId, orderId));
         await db.delete(emailHistory).where(eq(emailHistory.orderId, orderId));
         await db.delete(orderItems).where(eq(orderItems.orderId, orderId));
         await db.delete(orders).where(eq(orders.id, orderId));
@@ -741,6 +777,33 @@ export const financeiroRouter = router({
           amountDue: signal.toFixed(2),
           updatedAt: new Date(),
         }).where(and(eq(orders.id, input.orderId), eq(orders.status, "aguardando_pagamento")));
+        await syncOrderPaymentInstallments(tx, input.orderId, total, signal, input.formaPagamento, Date.now());
+        const [existingFinanceiro] = await tx.select().from(financeiro)
+          .where(eq(financeiro.pedidoId, input.orderId)).limit(1);
+        if (existingFinanceiro) {
+          await tx.update(financeiro).set({
+            status: "a_receber",
+            dataPagamento: null,
+            formaPagamento: input.formaPagamento,
+            observacoes: input.observacoes,
+            atualizadoEm: new Date(),
+          }).where(eq(financeiro.pedidoId, input.orderId));
+        } else {
+          await tx.insert(financeiro).values({
+            pedidoId: order.id,
+            orderNumber: order.orderNumber,
+            cliente: order.guestName || order.deliveryFullName || "Cliente",
+            telefone: order.deliveryPhone || "",
+            email: order.guestEmail || "",
+            valor: order.totalPrice,
+            formaPagamento: input.formaPagamento,
+            formaEntrega: mapShippingMethod(order.shippingMethod) as any,
+            status: "a_receber",
+            dataPagamento: null,
+            observacoes: input.observacoes,
+            criadoPor: (ctx as any).adminUser?.adminId ?? null,
+          });
+        }
         await tx.insert(financialRecords).values({
           orderId: input.orderId,
           type: "venda",
@@ -750,6 +813,15 @@ export const financeiroRouter = router({
           status: "concluido",
           recordedBy: (ctx as any).adminUser?.adminId ?? null,
         } as any);
+        await ensurePaymentReceipt(
+          tx,
+          order,
+          null,
+          input.formaPagamento,
+          Date.now(),
+          (ctx as any).adminUser,
+          signal,
+        );
         await tx.insert(orderStatusHistory).values({
           orderId: input.orderId,
           newStatus: "analisando",
@@ -797,17 +869,73 @@ export const financeiroRouter = router({
       const newAmountDue = Math.max(Math.round((total - newAmountPaid) * 100) / 100, 0);
       const isPartial = newAmountDue > 0.005;
 
-      // Atualiza o pedido sem liberar a produção enquanto houver saldo pendente.
-      await db.update(orders)
-        .set({
-          paymentStatus: isPartial ? "parcial" : "pago",
+      const { order, financeiroRecord } = await (db as any).transaction(async (tx: any) => {
+        const [order] = await tx.select().from(orders).where(eq(orders.id, input.orderId)).limit(1);
+        if (!order) throw new TRPCError({ code: "NOT_FOUND", message: "Pedido não encontrado." });
+        const finalStatus = !isPartial && (order.status === "pronto_retirada" || order.status === "pronto_entrega")
+          ? "finalizado"
+          : (!isPartial ? "pago" : order.status);
+        await tx.update(orders)
+          .set({
+            paymentStatus: isPartial ? "parcial" : "pago",
+            paymentMethod: input.formaPagamento,
+            amountPaid: newAmountPaid.toFixed(2),
+            amountDue: newAmountDue.toFixed(2),
+            status: finalStatus as any,
+            updatedAt: new Date(),
+          })
+          .where(eq(orders.id, input.orderId));
+        await syncOrderPaymentInstallments(tx, input.orderId, total, newAmountPaid, input.formaPagamento, paidAt);
+
+        const [existing] = await tx.select().from(financeiro)
+          .where(eq(financeiro.pedidoId, input.orderId)).limit(1);
+        if (existing) {
+          await tx.update(financeiro).set({
+            status: isPartial ? "a_receber" : "pago",
+            dataPagamento: isPartial ? null : paidAt,
+            formaPagamento: input.formaPagamento,
+            observacoes: input.observacoes,
+            atualizadoEm: new Date(),
+          }).where(eq(financeiro.pedidoId, input.orderId));
+        } else {
+          await tx.insert(financeiro).values({
+            pedidoId: order.id,
+            orderNumber: order.orderNumber,
+            cliente: order.guestName || order.deliveryFullName || "Cliente",
+            telefone: order.deliveryPhone || "",
+            email: order.guestEmail || "",
+            valor: order.totalPrice,
+            formaPagamento: input.formaPagamento,
+            formaEntrega: mapShippingMethod(order.shippingMethod) as any,
+            status: isPartial ? "a_receber" : "pago",
+            dataPagamento: isPartial ? null : paidAt,
+            observacoes: input.observacoes,
+            criadoPor: ctx.adminUser.adminId,
+          });
+        }
+        const [financeiroRecord] = await tx.select({ id: financeiro.id })
+          .from(financeiro).where(eq(financeiro.pedidoId, input.orderId)).limit(1);
+        await tx.insert(financialRecords).values({
+          orderId: input.orderId,
+          type: "venda",
+          amount: received.toFixed(2),
+          description: isPartial
+            ? `Pagamento parcial recebido — saldo devedor ${formatReceiptCurrency(newAmountDue)}${input.observacoes ? ` — ${input.observacoes}` : ""}`
+            : `Pagamento recebido${input.observacoes ? ` — ${input.observacoes}` : ""}`,
           paymentMethod: input.formaPagamento,
-          amountPaid: newAmountPaid.toFixed(2),
-          amountDue: newAmountDue.toFixed(2),
-          ...(isPartial ? { status: currentOrder.status } : { status: "pago" as any }),
-          updatedAt: new Date(),
-        })
-        .where(eq(orders.id, input.orderId));
+          status: "concluido",
+          recordedBy: (ctx as any).adminUser?.adminId ?? null,
+        } as any);
+        if (finalStatus !== order.status) {
+          await tx.insert(orderStatusHistory).values({
+            orderId: input.orderId,
+            newStatus: finalStatus,
+            changedBy: (ctx as any).adminUser?.adminId ?? null,
+            notes: "Saldo final recebido; pedido finalizado na retirada.",
+          } as any);
+        }
+        return { order, financeiroRecord };
+      });
 
       try {
         const { reconcileSellerCommissionForOrder } = await import("./sellerCommissionService");
@@ -816,44 +944,8 @@ export const financeiroRouter = router({
         console.error("[COMISSOES] Não foi possível sincronizar a comissão após confirmar o pagamento:", error);
       }
 
-      // Registra na tabela financeiro própria
-      const order = await db.select().from(orders).where(eq(orders.id, input.orderId)).limit(1);
-      if (order.length > 0) {
-        const o = order[0];
-        const existing = await db.select().from(financeiro)
-          .where(eq(financeiro.pedidoId, input.orderId)).limit(1);
-
-        if (existing.length > 0) {
-          await db.update(financeiro)
-            .set({
-              status: isPartial ? "a_receber" : "pago",
-              dataPagamento: isPartial ? null : paidAt,
-              formaPagamento: input.formaPagamento,
-              observacoes: input.observacoes,
-              atualizadoEm: new Date(),
-            })
-            .where(eq(financeiro.pedidoId, input.orderId));
-        } else {
-          await db.insert(financeiro).values({
-            pedidoId: o.id,
-            orderNumber: o.orderNumber,
-            cliente: o.guestName || o.deliveryFullName || "Cliente",
-            telefone: o.deliveryPhone || "",
-            email: o.guestEmail || "",
-            valor: o.totalPrice,
-            formaPagamento: input.formaPagamento,
-            formaEntrega: mapShippingMethod(o.shippingMethod) as any,
-            status: isPartial ? "a_receber" : "pago",
-            dataPagamento: isPartial ? null : paidAt,
-            observacoes: input.observacoes,
-            criadoPor: ctx.adminUser.adminId,
-          });
-        }
-
-        const [financeiroRecord] = await db.select({ id: financeiro.id })
-          .from(financeiro)
-          .where(eq(financeiro.pedidoId, input.orderId))
-          .limit(1);
+      {
+        const o = order;
         const receipt = await ensurePaymentReceipt(
           db,
           o,
@@ -893,17 +985,6 @@ export const financeiroRouter = router({
             console.error("[RECEIPT] Automatic e-mail failed:", receiptEmailError);
           }
         }
-        if (isPartial) {
-          await db.insert(financialRecords).values({
-            orderId: input.orderId,
-            type: "venda",
-            amount: received.toFixed(2),
-            description: `Pagamento parcial recebido — saldo devedor ${formatReceiptCurrency(newAmountDue)}${input.observacoes ? ` — ${input.observacoes}` : ""}`,
-            paymentMethod: input.formaPagamento,
-            status: "concluido",
-            recordedBy: (ctx as any).adminUser?.adminId ?? null,
-          } as any);
-        }
         return {
           success: true,
           partial: isPartial,
@@ -918,8 +999,6 @@ export const financeiroRouter = router({
           receiptEmailError,
         };
       }
-
-      throw new TRPCError({ code: "NOT_FOUND", message: "Pedido não encontrado para emissão do recibo." });
     }),
 
   // ── Recibos ──────────────────────────────────────────────────────────────────
@@ -1526,7 +1605,7 @@ export const financeiroRouter = router({
 
       // Entradas automáticas vêm do registro financeiro confirmado, que possui
       // a data de pagamento real e evita distorções pela data de criação do pedido.
-      const [paidRecords, paidRecordsBeforeStart, manualEntries, manualEntriesBeforeStart, trashedReceivedAccounts] = await Promise.all([
+      const [paidRecords, paidRecordsBeforeStart, paymentEntries, paymentEntriesBeforeStart, manualEntries, manualEntriesBeforeStart, trashedReceivedAccounts] = await Promise.all([
         db.select().from(financeiro).where(and(
           eq(financeiro.status, "pago"),
           isNotNull(financeiro.dataPagamento),
@@ -1538,6 +1617,17 @@ export const financeiroRouter = router({
           isNotNull(financeiro.dataPagamento),
           lt(financeiro.dataPagamento, start)
         )),
+        db.select().from(financialRecords).where(and(
+          eq(financialRecords.type, "venda"),
+          eq(financialRecords.status, "concluido"),
+          gte(financialRecords.createdAt, new Date(start)),
+          lte(financialRecords.createdAt, new Date(end)),
+        )),
+        db.select().from(financialRecords).where(and(
+          eq(financialRecords.type, "venda"),
+          eq(financialRecords.status, "concluido"),
+          lt(financialRecords.createdAt, new Date(start)),
+        )),
         db.select().from(cashFlowEntries)
           .where(and(gte(cashFlowEntries.entryDate, start), lte(cashFlowEntries.entryDate, end)))
           .orderBy(desc(cashFlowEntries.entryDate)),
@@ -1546,10 +1636,21 @@ export const financeiroRouter = router({
       ]);
 
       const trashedOrderIds = new Set(trashedReceivedAccounts.map((item) => item.orderId));
-      const visiblePaidRecords = paidRecords.filter((record) => !record.pedidoId || !trashedOrderIds.has(record.pedidoId));
-      const visiblePaidRecordsBeforeStart = paidRecordsBeforeStart.filter((record) => !record.pedidoId || !trashedOrderIds.has(record.pedidoId));
+      const paymentEntryOrderIds = new Set([
+        ...paymentEntries.map((record) => record.orderId),
+        ...paymentEntriesBeforeStart.map((record) => record.orderId),
+      ]);
+      const visiblePaidRecords = paidRecords.filter((record) =>
+        (!record.pedidoId || !trashedOrderIds.has(record.pedidoId)) &&
+        (!record.pedidoId || !paymentEntryOrderIds.has(record.pedidoId))
+      );
+      const visiblePaidRecordsBeforeStart = paidRecordsBeforeStart.filter((record) =>
+        (!record.pedidoId || !trashedOrderIds.has(record.pedidoId)) &&
+        (!record.pedidoId || !paymentEntryOrderIds.has(record.pedidoId))
+      );
 
       const openingIncome = visiblePaidRecordsBeforeStart.reduce((total, record) => total + parseFloat(record.valor || "0"), 0)
+        + paymentEntriesBeforeStart.filter((record) => !trashedOrderIds.has(record.orderId)).reduce((total, record) => total + parseFloat(record.amount || "0"), 0)
         + manualEntriesBeforeStart.filter((entry) => entry.entryType === "income").reduce((total, entry) => total + parseFloat(entry.amount || "0"), 0);
       const openingExpense = manualEntriesBeforeStart.filter((entry) => entry.entryType === "expense").reduce((total, entry) => total + parseFloat(entry.amount || "0"), 0);
       const openingBalance = openingIncome - openingExpense;
@@ -1570,6 +1671,26 @@ export const financeiroRouter = router({
           valor: value,
           data: receivedAt,
           origem: "automatico",
+        });
+      }
+
+      for (const record of paymentEntries) {
+        if (trashedOrderIds.has(record.orderId)) continue;
+        const receivedAt = record.createdAt;
+        const date = new Date(receivedAt).toISOString().split("T")[0];
+        if (!dateMap[date]) dateMap[date] = { income: 0, expense: 0, entries: [] };
+        const value = parseFloat(record.amount || "0");
+        dateMap[date].income += value;
+        dateMap[date].entries.push({
+          id: `financial_record_${record.id}`,
+          tipo: "income",
+          categoria: "Vendas",
+          descricao: record.description || "Recebimento confirmado",
+          valor: value,
+          data: receivedAt,
+          origem: "automatico",
+          formaPagamento: record.paymentMethod,
+          orderId: record.orderId,
         });
       }
 

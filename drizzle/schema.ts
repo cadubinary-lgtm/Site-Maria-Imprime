@@ -273,7 +273,7 @@ export const orders = mysqlTable("orders", {
   salesOwnerType: varchar("salesOwnerType", { length: 20 }), // seller | admin; origem comercial congelada da venda
   salesOwnerName: varchar("salesOwnerName", { length: 255 }), // Responsável comercial congelado no momento da venda
   orderNumber: varchar("orderNumber", { length: 50 }).notNull().unique(),
-  status: mysqlEnum("status", ["aguardando_pagamento", "pagamento_aprovado", "pagamento_retirada", "analisando", "com_problemas", "em_producao", "pronto_entrega", "pronto_retirada", "saiu_entrega", "em_transporte", "entregue", "cancelado"]).notNull(),
+  status: mysqlEnum("status", ["aguardando_pagamento", "pagamento_aprovado", "pagamento_retirada", "analisando", "com_problemas", "em_producao", "pronto_entrega", "pronto_retirada", "saiu_entrega", "em_transporte", "entregue", "finalizado", "cancelado"]).notNull(),
   totalPrice: decimal("totalPrice", { precision: 10, scale: 2 }).notNull(),
   artFileUrl: text("artFileUrl"), // URL do arquivo de arte enviado
   artFileKey: varchar("artFileKey", { length: 255 }), // Chave para referência no S3
@@ -320,6 +320,29 @@ export const orders = mysqlTable("orders", {
 
 export type Order = typeof orders.$inferSelect;
 export type InsertOrder = typeof orders.$inferInsert;
+
+/**
+ * Parcelas de pedidos com pagamento por sinal.
+ * Mantém o sinal e o saldo da entrega independentes, sempre vinculados ao pedido.
+ */
+export const orderPaymentInstallments = mysqlTable("orderPaymentInstallments", {
+  id: int("id").autoincrement().primaryKey(),
+  orderId: int("orderId").notNull(),
+  installmentNumber: int("installmentNumber").notNull(),
+  kind: mysqlEnum("kind", ["sinal", "entrega"]).notNull(),
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  status: mysqlEnum("status", ["pendente", "aguardando_retirada", "pago"]).notNull().default("pendente"),
+  paymentMethod: varchar("paymentMethod", { length: 50 }),
+  dueAt: bigint("dueAt", { mode: "number" }),
+  paidAt: bigint("paidAt", { mode: "number" }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  orderInstallmentUnique: uniqueIndex("orderPaymentInstallments_order_number_unique").on(table.orderId, table.installmentNumber),
+}));
+
+export type OrderPaymentInstallment = typeof orderPaymentInstallments.$inferSelect;
+export type InsertOrderPaymentInstallment = typeof orderPaymentInstallments.$inferInsert;
 
 /**
  * Lixeira reversível de Contas Recebidas. Mantém o pedido intacto e apenas

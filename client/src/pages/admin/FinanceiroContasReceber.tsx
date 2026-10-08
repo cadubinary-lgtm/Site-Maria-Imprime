@@ -337,6 +337,11 @@ export default function FinanceiroContasReceber() {
                       <td className="p-3 text-right font-semibold text-gray-900">
                         {formatCurrency(item.valor)}
                         {(item.paymentPlan === "sinal_50" || item.paymentStatus === "parcial") && <span className="mt-1 block text-[11px] font-normal text-amber-700">Recebido: {formatCurrency(item.amountPaid)} · Saldo: {formatCurrency(item.amountDue)}</span>}
+                        {!!item.parcelas?.length && <div className="mt-1 space-y-0.5 text-[10px] font-normal text-gray-500">
+                          {item.parcelas.map((parcela: any) => <span key={parcela.id} className="block">
+                            Parcela {parcela.installmentNumber} · {parcela.kind === "sinal" ? "Sinal" : "Entrega"}: {parcela.status === "pago" ? "Pago" : "Pendente"} · {formatCurrency(parcela.amount)}
+                          </span>)}
+                        </div>}
                       </td>
                       <td className="p-3 text-gray-500">{formatDate(item.createdAt)}</td>
                       <td className="p-3">

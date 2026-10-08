@@ -9,3 +9,13 @@
 - [x] Persistir pagamento parcial, status Sinal Pago (Parcial) e saldo devedor
 - [x] Exibir alerta ao status pronto para entrega ou retirada
 - [x] Validar migração, TypeScript, regressões, build e diff
+
+## Financeiro — integração do sinal nas visões do caixa
+- [x] Exibir o sinal em Contas Recebidas e manter o saldo em Contas a Receber
+- [x] Incluir o lançamento parcial no Fluxo de Caixa com data e forma de pagamento
+- [x] Cobrir a integração com regressão, build e checkpoint
+
+## Financeiro — parcelas e baixa integrada por pedido
+- [x] Persistir as parcelas 1 (sinal) e 2 (entrega) ao criar venda com sinal
+- [x] Baixar a parcela correta, sincronizar status do pedido e registrar todas as visões em transação
+- [x] Finalizar o pedido ao quitar o saldo na retirada e validar migrações, testes, build e checkpoint
