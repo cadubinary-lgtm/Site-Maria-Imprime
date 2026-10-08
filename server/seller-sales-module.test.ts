@@ -74,5 +74,7 @@ describe("Central de Vendas", () => {
     expect(page).toContain("Retirar na Loja");
     expect(page).toContain("Previsão: até");
     expect(page).toContain("Peso total considerado no frete");
+    expect(page).toContain("bg-slate-50 hover:bg-slate-100");
+    expect(page).toContain("transition-colors");
   });
 });
