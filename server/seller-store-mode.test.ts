@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const source = (relativePath: string) => readFileSync(resolve(process.cwd(), relativePath), "utf8");
+
+describe("modo Vendas Loja", () => {
+  it("mantém Vendas separado e adiciona o atalho Vendas Loja para /loja", () => {
+    const layout = source("client/src/components/seller/SellerLayout.tsx");
+    const app = source("client/src/App.tsx");
+    expect(layout).toContain('href: "/vendedor/vendas"');
+    expect(layout).toContain('href: "/loja"');
+    expect(layout).toContain('label: "Vendas Loja"');
+    expect(app).toContain('<Route path="/loja" component={Home} />');
+    expect(app).toContain("<SellerStoreBar />");
+  });
+
+  it("associa o cliente escolhido ao carrinho do vendedor sem aceitar sellerId do navegador", () => {
+    const bar = source("client/src/components/seller/SellerStoreBar.tsx");
+    const checkout = source("client/src/pages/ecommerce/CheckoutPage.tsx");
+    const router = source("server/routers.ts");
+    expect(bar).toContain("SELLER_ASSOCIATED_CLIENT_KEY");
+    expect(bar).toContain("trpc.sellers.seller.clients.useQuery");
+    expect(checkout).toContain("associatedClientId");
+    expect(checkout).toContain("SELLER_ASSOCIATED_CLIENT_KEY");
+    expect(router).toContain("associatedClientId: z.number().int().positive().optional()");
+    expect(router).toContain("resolvedLegacyClientId");
+    expect(router).toContain("clientId: resolvedLegacyClientId ?? userId ?? 0");
+    expect(router).toContain("sellerId: checkoutSeller?.id ?? null");
+  });
+
+  it("exibe vendedor responsável nos dados administrativos, com fallback de venda direta", () => {
+    const detail = source("client/src/pages/admin/AdminOrderDetail.tsx");
+    expect(detail).toContain("Vendedor responsável");
+    expect(detail).toContain("o.sellerName || o.salesOwnerName || \"Venda Direta - Site\"");
+  });
+});

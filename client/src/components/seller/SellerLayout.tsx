@@ -7,6 +7,7 @@ import { Link, useLocation } from "wouter";
 
 const navigation = [
   { href: "/vendedor/vendas", label: "Vendas", icon: ShoppingCart },
+  { href: "/loja", label: "Vendas Loja", icon: Store },
   { href: "/vendedor/pedidos", label: "Meus Pedidos / Minhas Vendas", icon: ClipboardList },
   { href: "/vendedor/orcamentos", label: "Meus orçamentos", icon: FileText },
 ];

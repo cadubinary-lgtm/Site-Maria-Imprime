@@ -143,6 +143,7 @@ import SellerOrderDetail from "./pages/seller/SellerOrderDetail";
 import SellerCommissions from "./pages/seller/SellerCommissions";
 import SellerNewSale from "./pages/seller/SellerNewSale";
 import SellerSales from "./pages/seller/SellerSales";
+import SellerStoreBar from "./components/seller/SellerStoreBar";
 
 /**
  * AdminRoutes — detecta ambiente (Manus vs site) e usa autenticação apropriada.
@@ -458,6 +459,7 @@ function Router() {
     <Switch>
       {/* ── Rotas Públicas ─────────────────────────────────────────────── */}
       <Route path="/" component={Home} />
+      <Route path="/loja" component={Home} />
       <Route path="/catalogo" component={Catalog} />
       <Route path="/gabaritos" component={PrintTemplatesPage} />
       <Route path="/login" component={CustomerLogin} />
@@ -528,6 +530,7 @@ function AppLayout() {
           <Router />
         </div>
         <FloatingWhatsAppButton />
+        <SellerStoreBar />
         <CookieConsentBanner />
       </div>
       {/* Coluna do carrinho: 30% fixo quando aberto */}

@@ -1,4 +1,3 @@
-
 ## Ordem de Serviço — especificações e logística
 - [x] Manter somente medida e variações relevantes nas especificações
 - [x] Remover prazo, urgência e arquivo das especificações
@@ -6,3 +5,11 @@
 - [x] Exibir transportadora, CEP e endereço real nas entregas
 - [x] Deixar o prazo exclusivamente no campo Prazo de Entrega
 - [x] Validar TypeScript, 8 testes focados, build e diff
+
+## Central do Vendedor — Vendas Loja e vínculo CRM
+- [x] Adicionar Vendas Loja sem remover Vendas, apontando para /loja
+- [x] Exibir barra flutuante exclusiva do vendedor com busca e associação de cliente
+- [x] Vincular cliente CRM e vendedor ao novo pedido público com validação backend
+- [x] Exibir vendedor responsável nos Dados do Cliente, com fallback Venda Direta - Site
+- [x] Preservar cadastro administrativo opcional/uppercase já implementado
+- [x] Validar TypeScript, 10 regressões focadas, build e diff

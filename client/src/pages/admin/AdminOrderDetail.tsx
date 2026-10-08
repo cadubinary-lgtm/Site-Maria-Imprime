@@ -2120,6 +2120,10 @@ export function OrderDetailContent({
                       <p className="text-xs text-gray-500 font-medium uppercase tracking-wide">Telefone</p>
                       <p className="font-semibold text-gray-900">{formatPhone(phone)}</p>
                     </div>
+                    <div>
+                      <p className="text-xs text-gray-500 font-medium uppercase tracking-wide">Vendedor responsável</p>
+                      <p className="font-semibold text-gray-900">{o.sellerName || o.salesOwnerName || "Venda Direta - Site"}</p>
+                    </div>
                     {email && (
                       <div>
                         <p className="text-xs text-gray-500 font-medium uppercase tracking-wide">E-mail</p>

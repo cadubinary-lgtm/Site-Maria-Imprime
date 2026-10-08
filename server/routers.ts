@@ -87,7 +87,7 @@ import {
 } from "./db";
 import { desc, inArray, and, or } from "drizzle-orm";
 import { nanoid } from "nanoid";
-import { products, orders, orderItems, orderProductionStatusHistory, segments, sellers } from "../drizzle/schema";
+import { products, orders, orderItems, orderProductionStatusHistory, segments, sellers, clients } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
 import { crmRouter } from "./routers-crm";
 import { customerAuthRouter } from "./routers/customerAuth";
@@ -1681,6 +1681,7 @@ export const appRouter = router({
         // Compra como convidado
         guestEmail: z.string().email().optional(),
         guestName: z.string().optional(),
+        associatedClientId: z.number().int().positive().optional(),
         // Criação opcional de conta
         createAccount: z.boolean().optional(),
         accountPassword: z.string().min(6).optional(),
@@ -1705,6 +1706,17 @@ export const appRouter = router({
 
         // Resolver customerId via customer_session. A sessão comercial sempre usa carrinho próprio.
         let resolvedCustomerId: number | null = null;
+        let resolvedLegacyClientId: number | null = null;
+        if (checkoutSeller && input.associatedClientId) {
+          const db = await getDb();
+          const [associatedCustomer] = db
+            ? await db.select({ id: clients.id }).from(clients).where(eq(clients.id, input.associatedClientId)).limit(1)
+            : [];
+          if (!associatedCustomer) {
+            throw new TRPCError({ code: "NOT_FOUND", message: "Cliente associado não encontrado no CRM." });
+          }
+          resolvedLegacyClientId = associatedCustomer.id;
+        }
         if (!checkoutSeller && !userId && customerSessionToken) {
           try {
             const { getDb: getDbInner } = await import("./db");
@@ -1851,7 +1863,7 @@ export const appRouter = router({
         // 5. Montar payload
         const orderPayload = {
           userId: userId ?? 0, // 0 = pedido de visitante
-          clientId: userId ?? 0,
+          clientId: resolvedLegacyClientId ?? userId ?? 0,
           customerId: finalCustomerId ?? null,
           sellerId: checkoutSeller?.id ?? null,
           sellerName: checkoutSeller?.name ?? null,

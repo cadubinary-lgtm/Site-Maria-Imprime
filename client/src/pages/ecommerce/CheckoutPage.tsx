@@ -13,6 +13,7 @@ import { OrderItemSpecs } from "@/components/OrderItemSpecs";
 import { MapView } from "@/components/Map";
 import { HOME_PRIMARY_ACTION_CLASS } from "@/lib/homeActionStyles";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
+import { SELLER_ASSOCIATED_CLIENT_KEY, type AssociatedSellerClient } from "@/components/seller/SellerStoreBar";
 import {
   ChevronRight, ChevronLeft, ChevronDown, ShoppingBag, MapPin,
   ClipboardList, CheckCircle2, Loader2, Truck, CreditCard,
@@ -153,6 +154,7 @@ export default function CheckoutPage() {
 
   // Convidado / conta opcional
   const [guestEmail, setGuestEmail] = useState("");
+  const [associatedClient, setAssociatedClient] = useState<AssociatedSellerClient | null>(null);
   const [createAccountPassword, setCreateAccountPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const { adminUser } = useAdminAuth();
@@ -173,6 +175,21 @@ export default function CheckoutPage() {
   );
   const trpcUtils = trpc.useUtils();
   const { data: cardPricing } = trpc.cardPricing.getPublic.useQuery();
+
+  useEffect(() => {
+    if (!isSellerCheckout) return;
+    try {
+      const saved = window.localStorage.getItem(SELLER_ASSOCIATED_CLIENT_KEY);
+      if (!saved) return;
+      const client = JSON.parse(saved) as AssociatedSellerClient;
+      setAssociatedClient(client);
+      if (client.name) setFullName(client.name);
+      if (client.phone || client.whatsapp) setPhone(client.phone || client.whatsapp || "");
+      if (client.email) setGuestEmail(client.email);
+    } catch {
+      window.localStorage.removeItem(SELLER_ASSOCIATED_CLIENT_KEY);
+    }
+  }, [isSellerCheckout]);
 
   useEffect(() => {
     if (paymentMethod || !cartItems?.length) return;
@@ -349,7 +366,7 @@ export default function CheckoutPage() {
     if (!fullName.trim() || fullName.trim().length < 3) { toast.error(isSellerCheckout ? "Informe o nome completo do cliente" : "Informe seu nome completo"); return false; }
     if (!phone.trim() || phone.replace(/\D/g, "").length < 8) { toast.error("Informe um telefone válido"); return false; }
     if (!customerProfile || isSellerCheckout) {
-      if (!guestEmail.trim() || !/^[^@]+@[^@]+\.[^@]+$/.test(guestEmail.trim())) { toast.error(isSellerCheckout ? "Informe o e-mail do cliente" : "Informe um e-mail válido"); return false; }
+      if (!associatedClient && (!guestEmail.trim() || !/^[^@]+@[^@]+\.[^@]+$/.test(guestEmail.trim()))) { toast.error(isSellerCheckout ? "Informe o e-mail do cliente ou associe um cadastro do CRM" : "Informe um e-mail válido"); return false; }
       if (!isSellerCheckout && createAccountPassword && createAccountPassword.length < 6) { toast.error("A senha deve ter pelo menos 6 caracteres"); return false; }
     }
     return true;
@@ -526,6 +543,7 @@ export default function CheckoutPage() {
         notes: notes || undefined,
         guestEmail: guestEmail.trim() || undefined,
         guestName: fullName.trim() || undefined,
+        associatedClientId: isSellerCheckout ? associatedClient?.id : undefined,
         accountPassword: isSellerCheckout ? undefined : createAccountPassword.trim() || undefined,
         paymentMethod: paymentMethod === "pix" ? "pix" : paymentMethod === "cartao" ? "cartao_credito" : paymentMethod === "retirada_loja" ? "pagar_na_retirada" : undefined,
         termsVersion: localStorage.getItem("maria_imprime_terms_version") ?? "",
