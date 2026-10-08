@@ -9,3 +9,9 @@
 - [x] Reutilizar a tela e a lógica de impressão administrativa em rota autenticada do vendedor
 - [x] Preservar retorno, PDF, impressão A4/térmica e dados do pedido
 - [x] Validar TypeScript, 7 regressões focadas, build e diff
+
+## Ordem de Serviço — vendedor e status de pagamento
+- [x] Exibir o vendedor logo abaixo do número do pedido sem alterar a composição
+- [x] Exibir parcelas, status e valores reais somente no documento do vendedor
+- [x] Exibir Pagamento Total ou Pagamento na Retirada no resumo financeiro
+- [x] Validar 8 regressões focadas, TypeScript, build e diff; captura autenticada não disponível no sandbox

@@ -6,6 +6,7 @@ import {
   adminSessions,
   clients,
   orderItems,
+  orderPaymentInstallments,
   orderProductionStatusHistory,
   orderStatusHistory,
   orders,
@@ -465,6 +466,9 @@ export const sellersRouter = router({
         sql`SELECT oi.*, p.imageUrl as productImage FROM orderItems oi LEFT JOIN products p ON oi.productId = p.id WHERE oi.orderId = ${order.id}`
       ) as any;
       const items = (itemRows[0] ?? []) as any[];
+      const paymentInstallments = await db.select().from(orderPaymentInstallments)
+        .where(eq(orderPaymentInstallments.orderId, order.id))
+        .orderBy(orderPaymentInstallments.installmentNumber);
 
       let customerData: any = null;
       if ((order as any).customerId) {
@@ -484,7 +488,7 @@ export const sellersRouter = router({
         customerData = (customerRows[0] ?? [])[0] ?? null;
       }
 
-      return { ...order, items, customerData };
+      return { ...order, sellerName: seller.name, items, customerData, paymentInstallments };
     }),
 
     orderHistory: sellerProcedure.input(z.object({ orderId: z.number().int().positive() })).query(async ({ input, ctx }) => {

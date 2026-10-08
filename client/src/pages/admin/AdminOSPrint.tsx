@@ -237,6 +237,7 @@ export default function AdminOSPrint() {
   const clientPhone = o.deliveryPhone || o.guestPhone || "";
   const clientEmail = o.guestEmail || "";
   const salesOwnerName = o.salesOwnerName || o.sellerName || null;
+  const sellerDisplayName = isSellerPrintRoute ? (o.sellerName || null) : null;
   const salesOwnerLabel = o.salesOwnerType === "admin"
     ? "ADMINISTRADOR RESPONSÁVEL"
     : o.salesOwnerType === "seller" || o.sellerName
@@ -267,6 +268,30 @@ export default function AdminOSPrint() {
     o.paymentMethod === "boleto" ? "Boleto" :
     o.paymentMethod === "pagar_na_retirada" ? "Pagamento na Retirada" :
     o.paymentMethod || "";
+
+  const paymentPlan = o.paymentPlan === "sinal_50" ? "sinal_50" : "integral";
+  const paymentStatus = String(o.paymentStatus || "pendente");
+  const amountPaid = Number(o.amountPaid ?? 0);
+  const amountDue = Math.max(Number(o.amountDue ?? total), 0);
+  const installmentRows = Array.isArray(o.paymentInstallments) ? o.paymentInstallments : [];
+  const paymentLines: Array<{ label: string; status: string; amount: number }> = !isSellerPrintRoute
+    ? []
+    : paymentPlan === "sinal_50"
+      ? installmentRows.length >= 2
+        ? installmentRows.slice(0, 2).map((installment: any) => ({
+            label: installment.installmentNumber === 1 ? "Parcela 1 · Sinal" : "Parcela 2 · Entrega",
+            status: installment.status === "pago" ? "Pago" : "Pendente",
+            amount: Number(installment.amount ?? 0),
+          }))
+        : [
+            { label: "Parcela 1 · Sinal", status: amountPaid > 0 ? "Pago" : "Pendente", amount: total / 2 },
+            { label: "Parcela 2 · Entrega", status: amountDue <= 0.005 ? "Pago" : "Pendente", amount: total / 2 },
+          ]
+      : [{
+          label: o.paymentMethod === "pagar_na_retirada" ? "Pagamento na Retirada" : "Pagamento Total",
+          status: amountDue <= 0.005 || paymentStatus === "pago" ? "Pago" : "Pendente",
+          amount: total,
+        }];
 
   const freteLabel = isStorePickup
     ? "Retirada na Loja"
@@ -387,11 +412,18 @@ export default function AdminOSPrint() {
                 </h1>
               </div>
               <div style={{ display: "flex", alignItems: "flex-start", gap: "16px" }}>
-                <div style={{
-                  border: `2px solid ${orange}`, borderRadius: "5px",
-                  padding: "3px 12px", display: "inline-flex", alignItems: "center",
-                }}>
-                  <span style={{ fontSize: "11px", fontWeight: 700, color: orange }}>{o.orderNumber}</span>
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "3px" }}>
+                  <div style={{
+                    border: `2px solid ${orange}`, borderRadius: "5px",
+                    padding: "3px 12px", display: "inline-flex", alignItems: "center",
+                  }}>
+                    <span style={{ fontSize: "11px", fontWeight: 700, color: orange }}>{o.orderNumber}</span>
+                  </div>
+                  {sellerDisplayName && (
+                    <div style={{ fontSize: "8px", color: "#374151", whiteSpace: "nowrap" }}>
+                      <strong style={{ color: "#6b7280", letterSpacing: "0.35px" }}>VENDEDOR:</strong> {sellerDisplayName}
+                    </div>
+                  )}
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
                 <div style={{
@@ -759,6 +791,16 @@ export default function AdminOSPrint() {
               {discount > 0 && (
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: "9px", color: "#15803d", marginBottom: "2px" }}>
                   <span>Desconto</span><span>- {fmt(discount)}</span>
+                </div>
+              )}
+              {paymentLines.length > 0 && (
+                <div style={{ borderTop: `1px solid ${border}`, marginTop: "4px", paddingTop: "4px", display: "flex", flexDirection: "column", gap: "2px" }}>
+                  {paymentLines.map((line) => (
+                    <div key={line.label} style={{ display: "flex", justifyContent: "space-between", gap: "8px", fontSize: "8.5px", color: "#374151" }}>
+                      <span>{line.label}: <strong style={{ color: line.status === "Pago" ? "#15803d" : "#b45309" }}>{line.status}</strong></span>
+                      <span style={{ whiteSpace: "nowrap" }}>{fmt(line.amount)}</span>
+                    </div>
+                  ))}
                 </div>
               )}
               <div style={{

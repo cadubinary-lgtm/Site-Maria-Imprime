@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 const appSource = readFileSync(resolve(import.meta.dirname, "../client/src/App.tsx"), "utf8");
 const detailSource = readFileSync(resolve(import.meta.dirname, "../client/src/pages/admin/AdminOrderDetail.tsx"), "utf8");
+const printSource = readFileSync(resolve(import.meta.dirname, "../client/src/pages/admin/AdminOSPrint.tsx"), "utf8");
 
 describe("impressão de OS na Central do Vendedor", () => {
   it("registra uma rota de impressão dentro do escopo autenticado do vendedor", () => {
@@ -14,5 +15,16 @@ describe("impressão de OS na Central do Vendedor", () => {
     expect(detailSource).toContain("sellerMode && <Button size=\"sm\"");
     expect(detailSource).toContain('setLocation(`/vendedor/os/${o.id}`)');
     expect(detailSource).toContain("Imprimir OS");
+  });
+
+  it("exibe vendedor, parcelas e modalidade no resumo financeiro sem alterar a composição da OS", () => {
+    expect(printSource).toContain("sellerDisplayName");
+    expect(printSource).toContain("VENDEDOR:");
+    expect(printSource).toContain("Parcela 1 · Sinal");
+    expect(printSource).toContain("Parcela 2 · Entrega");
+    expect(printSource).toContain("Pagamento na Retirada");
+    expect(printSource).toContain('line.status === "Pago"');
+    expect(printSource).toContain("!isSellerPrintRoute");
+    expect(printSource).toContain("paymentInstallments");
   });
 });
