@@ -1595,7 +1595,13 @@ export function OrderDetailContent({
               <Button variant="ghost" onClick={() => setLocation(backRoute)}>
                 <ChevronLeft className="w-4 h-4 mr-1" /> {backLabel}
               </Button>
-              {!sellerMode && <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2">
+                {sellerMode && <Button size="sm"
+                  onClick={() => setLocation(`/vendedor/os/${o.id}`)}
+                  className="bg-orange-500 hover:bg-orange-600 text-white">
+                  <Printer className="w-4 h-4 mr-1" /> Imprimir OS
+                </Button>}
+              {!sellerMode && <>
                 <Button variant="outline" size="sm"
                   onClick={() => setLocation("/admin/os")}
                   className="border-orange-200 text-orange-600 hover:bg-orange-50">
@@ -1606,7 +1612,8 @@ export function OrderDetailContent({
                   className="bg-orange-500 hover:bg-orange-600 text-white">
                   <Printer className="w-4 h-4 mr-1" /> Imprimir OS
                 </Button>
-              </div>}
+              </>}
+              </div>
             </div>
             <div className="flex items-start justify-between flex-wrap gap-4">
               <div>

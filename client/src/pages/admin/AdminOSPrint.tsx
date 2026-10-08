@@ -1,4 +1,4 @@
-import { useParams, useLocation } from "wouter";
+import { useParams, useLocation, useRoute } from "wouter";
 import { useState, useCallback } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
@@ -141,20 +141,33 @@ const border = "#d1d5db";
 export default function AdminOSPrint() {
   const params = useParams<{ id: string }>();
   const [, setLocation] = useLocation();
+  const [isSellerPrintRoute] = useRoute("/vendedor/os/:id");
   const { company } = useCompanySettings();
   const orderId = params.id ? parseInt(params.id) : undefined;
-  const returnTarget = getAdminMenuParentTarget(`/admin/os/${orderId ?? "0"}`);
+  const returnTarget = isSellerPrintRoute
+    ? { path: "/vendedor/pedidos", label: "Voltar para Meus Pedidos" }
+    : getAdminMenuParentTarget(`/admin/os/${orderId ?? "0"}`);
   const [printMode, setPrintMode] = useState<"a4" | "thermal">("a4");
   const [isExportingPdf, setIsExportingPdf] = useState(false);
 
-  const { data, isLoading, error } = trpc.admin.getOrderWithItems.useQuery(
+  const { data: adminData, isLoading: adminLoading, error: adminError } = trpc.admin.getOrderWithItems.useQuery(
     { orderId: orderId! },
-    { enabled: !!orderId }
+    { enabled: !!orderId && !isSellerPrintRoute }
   );
-  const { data: orderFiles = [] } = trpc.checkout.getOrderFiles.useQuery(
+  const { data: sellerData, isLoading: sellerLoading, error: sellerError } = trpc.sellers.seller.orderDetail.useQuery(
+    { id: orderId! },
+    { enabled: !!orderId && Boolean(isSellerPrintRoute) }
+  );
+  const { data: adminOrderFiles = [] } = trpc.checkout.getOrderFiles.useQuery(
     { orderId: orderId! },
-    { enabled: !!orderId }
+    { enabled: !!orderId && !isSellerPrintRoute }
   );
+  const data = isSellerPrintRoute && sellerData
+    ? { order: sellerData, items: sellerData.items ?? [] }
+    : adminData;
+  const orderFiles = isSellerPrintRoute ? [] : adminOrderFiles;
+  const isLoading = isSellerPrintRoute ? sellerLoading : adminLoading;
+  const error = isSellerPrintRoute ? sellerError : adminError;
 
   const trackingUrl = `${window.location.origin}/acompanhar`;
   const handlePrint = useCallback(() => window.print(), []);
@@ -274,7 +287,7 @@ export default function AdminOSPrint() {
           <Button variant="ghost" size="sm" className="text-pink-700 hover:bg-pink-50 hover:text-pink-800" onClick={() => setLocation(returnTarget.path)}>
             <ArrowLeft className="w-4 h-4 mr-1" aria-hidden="true" /> {returnTarget.label}
           </Button>
-          <Button variant="ghost" size="sm" className="text-pink-700 hover:bg-pink-50 hover:text-pink-800" onClick={() => setLocation(createAdminDetailLocation(`/admin/pedidos/${orderId}`, returnTarget.path))}>
+          <Button variant="ghost" size="sm" className="text-pink-700 hover:bg-pink-50 hover:text-pink-800" onClick={() => setLocation(isSellerPrintRoute ? `/vendedor/pedidos/${orderId}` : createAdminDetailLocation(`/admin/pedidos/${orderId}`, returnTarget.path))}>
             Ver Pedido
           </Button>
           <div style={{ display: "flex", gap: "4px", backgroundColor: "#f3f4f6", borderRadius: "8px", padding: "4px", marginLeft: "8px" }}>

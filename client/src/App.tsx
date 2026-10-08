@@ -191,6 +191,7 @@ function SellerRoutes() {
     <Switch>
       <Route path="/vendedor/vendas" component={SellerSales} />
       <Route path="/vendedor" component={SellerOrders} />
+      <Route path="/vendedor/os/:id" component={AdminOSPrint} />
       <Route path="/vendedor/pedidos/:id" component={SellerOrderDetail} />
       <Route path="/vendedor/pedidos" component={SellerOrders} />
       <Route path="/vendedor/orcamentos/novo" component={SellerQuotationForm} />

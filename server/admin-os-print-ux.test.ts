@@ -30,4 +30,10 @@ describe("impressão de ordem de serviço", () => {
     expect(source).toContain('aria-label="Área para notas internas manuscritas"');
     expect(source).toContain('justifyContent: "space-between"');
   });
+
+  it("reutiliza a mesma impressão para a rota autenticada do vendedor", () => {
+    expect(source).toContain('useRoute("/vendedor/os/:id")');
+    expect(source).toContain("trpc.sellers.seller.orderDetail.useQuery");
+    expect(source).toContain('isSellerPrintRoute ? `/vendedor/pedidos/${orderId}`');
+  });
 });
