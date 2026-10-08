@@ -244,37 +244,47 @@ export const financeiroRouter = router({
           start = new Date(now.getFullYear(), now.getMonth(), 1);
       }
 
-      const allOrders = await db
-        .select()
-        .from(orders)
-        .where(and(
-          gte(orders.createdAt, start),
-          lte(orders.createdAt, end)
-        ));
+      const sixMonthStart = new Date(now.getFullYear(), now.getMonth() - 5, 1);
+      const allOrders = await db.select().from(orders).where(lte(orders.createdAt, end));
+      const orderById = new Map(allOrders.map((order) => [order.id, order]));
+      const paymentRecords = await db.select().from(financialRecords).where(and(
+        eq(financialRecords.type, "venda"),
+        eq(financialRecords.status, "concluido"),
+        gte(financialRecords.createdAt, sixMonthStart),
+        lte(financialRecords.createdAt, end),
+      ));
+      const recordedOrderIds = new Set(paymentRecords.map((record) => record.orderId));
+      const paymentLines = paymentRecords.map((record) => ({
+        order: orderById.get(record.orderId),
+        amount: Number(record.amount || 0),
+        date: new Date(record.createdAt),
+      })).filter((line) => line.order);
+      // Compatibilidade com pedidos integrais antigos que não possuem lançamento financeiro.
+      for (const order of allOrders) {
+        if ((order.paymentStatus === "pago" || order.status === "entregue" || order.status === "finalizado") && !recordedOrderIds.has(order.id)) {
+          const paidAt = new Date(order.updatedAt ?? order.createdAt);
+          if (paidAt >= sixMonthStart && paidAt <= end) {
+            paymentLines.push({ order, amount: Number(order.totalPrice || 0), date: paidAt });
+          }
+        }
+      }
+      const periodLines = paymentLines.filter((line) => line.date >= start && line.date <= end);
+      const periodPaidOrderIds = new Set(periodLines.map((line) => line.order!.id));
+      const periodOrders = allOrders.filter((order) => new Date(order.createdAt) >= start && new Date(order.createdAt) <= end);
 
-      const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
-      const todayOrders = await db.select().from(orders)
-        .where(gte(orders.createdAt, todayStart));
+      // Os cards mostram caixa recebido; pedidos parciais entram pelo valor do sinal.
+      const totalRecebidoHoje = paymentLines
+        .filter((line) => line.date >= new Date(now.getFullYear(), now.getMonth(), now.getDate()))
+        .reduce((sum, line) => sum + line.amount, 0);
+      const totalRecebidoMes = paymentLines
+        .filter((line) => line.date >= new Date(now.getFullYear(), now.getMonth(), 1))
+        .reduce((sum, line) => sum + line.amount, 0);
+      const totalPendente = periodOrders
+        .filter((order) => (order.paymentStatus === "pendente" || order.paymentStatus === "parcial") && order.status !== "cancelado")
+        .reduce((sum, order) => sum + Number(order.paymentStatus === "parcial" ? (order.amountDue || 0) : (order.totalPrice || 0)), 0);
 
-      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-      const monthOrders = await db.select().from(orders)
-        .where(gte(orders.createdAt, monthStart));
-
-      // Totais
-      const totalRecebidoHoje = todayOrders
-        .filter(o => o.paymentStatus === "pago")
-        .reduce((s, o) => s + parseFloat(o.totalPrice || "0"), 0);
-
-      const totalRecebidoMes = monthOrders
-        .filter(o => o.paymentStatus === "pago")
-        .reduce((s, o) => s + parseFloat(o.totalPrice || "0"), 0);
-
-      const totalPendente = allOrders
-        .filter(o => o.paymentStatus === "pendente" && o.status !== "cancelado")
-        .reduce((s, o) => s + parseFloat(o.totalPrice || "0"), 0);
-
-      const pedidosPagos = allOrders.filter(o => o.paymentStatus === "pago");
-      const pedidosPendentes = allOrders.filter(o => o.paymentStatus === "pendente" && o.status !== "cancelado");
+      const pedidosPagos = Array.from(periodPaidOrderIds);
+      const pedidosPendentes = periodOrders.filter((order) => (order.paymentStatus === "pendente" || order.paymentStatus === "parcial") && order.status !== "cancelado");
 
       const aguardandoRetirada = allOrders.filter(o =>
         (o.shippingMethod === "pickup" || o.shippingMethod === "retirada") &&
@@ -282,7 +292,7 @@ export const financeiroRouter = router({
       );
 
       const ticketMedio = pedidosPagos.length > 0
-        ? pedidosPagos.reduce((s, o) => s + parseFloat(o.totalPrice || "0"), 0) / pedidosPagos.length
+        ? periodLines.reduce((sum, line) => sum + line.amount, 0) / pedidosPagos.length
         : 0;
 
       // Evolução mensal (últimos 6 meses)
@@ -292,22 +302,19 @@ export const financeiroRouter = router({
         d.setMonth(d.getMonth() - i);
         const mStart = new Date(d.getFullYear(), d.getMonth(), 1);
         const mEnd = new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59);
-        const mOrders = allOrders.filter(o =>
-          new Date(o.createdAt) >= mStart && new Date(o.createdAt) <= mEnd
-        );
+        const mLines = paymentLines.filter((line) => line.date >= mStart && line.date <= mEnd);
         evolucao.push({
           mes: mStart.toLocaleDateString("pt-BR", { month: "short", year: "2-digit" }),
-          receita: mOrders.filter(o => o.paymentStatus === "pago")
-            .reduce((s, o) => s + parseFloat(o.totalPrice || "0"), 0),
-          pedidos: mOrders.length,
+          receita: mLines.reduce((sum, line) => sum + line.amount, 0),
+          pedidos: new Set(mLines.map((line) => line.order!.id)).size,
         });
       }
 
       // Vendas por segmento (via orderItems → products)
       const segmentMap: Record<string, number> = {};
-      for (const o of allOrders.filter(o => o.paymentStatus === "pago")) {
+      for (const line of periodLines) {
         const seg = "Geral"; // simplificado — sem join pesado
-        segmentMap[seg] = (segmentMap[seg] || 0) + parseFloat(o.totalPrice || "0");
+        segmentMap[seg] = (segmentMap[seg] || 0) + line.amount;
       }
 
       return {

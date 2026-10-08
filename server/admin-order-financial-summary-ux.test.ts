@@ -98,4 +98,13 @@ describe("resumo financeiro administrativo", () => {
     expect(financeiroRouterSource).toContain("new Date(line.paidAt).toISOString()");
     expect(financeiroRouterSource).toContain("paymentStatus === \"parcial\"");
   });
+
+  it("alimenta o Dashboard Financeiro pelos lançamentos recebidos e pelo saldo devido", () => {
+    expect(financeiroRouterSource).toContain("const paymentRecords = await db.select().from(financialRecords)");
+    expect(financeiroRouterSource).toContain("const totalRecebidoHoje = paymentLines");
+    expect(financeiroRouterSource).toContain("const totalRecebidoMes = paymentLines");
+    expect(financeiroRouterSource).toContain("order.amountDue");
+    expect(financeiroRouterSource).toContain("receita: mLines.reduce");
+    expect(financeiroRouterSource).toContain("new Set(mLines.map((line) => line.order!.id)).size");
+  });
 });

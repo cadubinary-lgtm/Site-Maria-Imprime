@@ -29,3 +29,8 @@
 - [x] Usar lançamentos financeiros recebidos como fonte dos indicadores do período
 - [x] Exibir parcial em forma de pagamento, evolução diária e ranking sem inflar o total
 - [x] Validar regressões, TypeScript, build e checkpoint
+
+## Correção — pagamentos parciais no Dashboard Financeiro
+- [x] Calcular cards de recebido pelo valor dos lançamentos financeiros
+- [x] Incluir sinais na evolução mensal, ticket médio e vendas por segmento
+- [x] Manter saldo pendente baseado em amountDue e validar build/checkpoint
