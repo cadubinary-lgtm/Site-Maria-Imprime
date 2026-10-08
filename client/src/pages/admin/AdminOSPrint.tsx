@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { getCompanyAddressLine, getCompanyLocationLine, useCompanySettings } from "@/hooks/useCompanySettings";
 import { QRCodeSVG } from "qrcode.react";
 import { createAdminDetailLocation, getAdminMenuParentTarget } from "@/lib/adminNavigation";
-import { formatProductionDeadlineSurcharge } from "@/lib/production-deadline-pricing";
 import { toast } from "sonner";
 import {
   Printer, ArrowLeft, Loader2, AlertCircle, FileText,
@@ -77,21 +76,31 @@ function parseSpecifications(item: any): Array<{ name: string; value: string }> 
         const idx = attr.indexOf(": ");
         if (idx > -1) return { name: attr.slice(0, idx).trim(), value: attr.slice(idx + 2).trim() };
         return { name: attr.trim(), value: "" };
-      }).filter((p) => p.name && p.value);
+      }).filter((p) => p.name && p.value && isProductSpecification(p.name));
     }
   }
   if (Array.isArray(parsed)) {
     return parsed.map((p: any) => ({
       name: formatSpecValue(p?.name ?? p?.label ?? p?.key).replace(/:$/, ""),
       value: formatSpecValue(p?.value ?? p?.selected ?? p?.option ?? p?.text),
-    })).filter((p) => p.name && p.value);
+    })).filter((p) => p.name && p.value && isProductSpecification(p.name));
   }
   if (typeof parsed === "object" && parsed !== null) {
     return Object.entries(parsed)
       .map(([key, value]) => ({ name: key.trim(), value: formatSpecValue(value) }))
-      .filter((p) => p.name && p.value);
+      .filter((p) => p.name && p.value && isProductSpecification(p.name));
   }
   return [];
+}
+
+function isProductSpecification(name: string): boolean {
+  const normalized = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return [
+    "medida", "medidas", "tamanho", "dimensao", "dimensoes",
+    "tipo de material", "material", "tipo de papel", "papel",
+    "tipo de espessura", "espessura", "acabamento", "impressao",
+    "cores", "cobertura", "bastao",
+  ].some((allowed) => normalized === allowed || normalized.startsWith(`${allowed} `));
 }
 
 // ─── Ícones do Controle de Produção (mesmos do acompanhamento, todos cinza claro) ──
@@ -536,6 +545,7 @@ export default function AdminOSPrint() {
             {/* Direita: PRAZO DE ENTREGA */}
             {(() => {
               const deadline = o.deliveryDeadline ? Number(o.deliveryDeadline) : null;
+              const estimatedDays = Number(o.shippingEstimatedDays ?? 0);
               const isUrgent = deadline
                 ? new Date(deadline).toDateString() === new Date().toDateString()
                 : false;
@@ -547,7 +557,11 @@ export default function AdminOSPrint() {
                       PRAZO DE ENTREGA
                     </span>
                   </div>
-                  {deadline ? (
+                  {estimatedDays > 0 ? (
+                    <div style={{ fontSize: "13px", fontWeight: 900, color: "#111827", marginBottom: "1px", letterSpacing: "0.2px" }}>
+                      {estimatedDays} {estimatedDays === 1 ? "Dia" : "Dias"}
+                    </div>
+                  ) : deadline ? (
                     <>
                       <div style={{ fontSize: "13px", fontWeight: 900, color: "#111827", marginBottom: "1px", letterSpacing: "0.2px" }}>
                         {fmtDate(deadline)}
@@ -604,14 +618,6 @@ export default function AdminOSPrint() {
                   const lineTotal = unitPrice * item.quantity;
                   const specs = parseSpecifications(item);
                   const dims = formatDimensions(item.customDimensions);
-                  const artFileName = firstFile ? fileNameFromUrl(firstFile.artFileUrl) : null;
-                  const urgencyBreakdown = formatProductionDeadlineSurcharge({
-                    rate: item.urgencyRate,
-                    multiplier: item.urgencyMultiplier,
-                    unit: item.urgencyUnit,
-                    surcharge: item.urgencySurcharge,
-                    quantity: item.quantity,
-                  });
 
                   return (
                     <tr key={i} style={{
@@ -677,7 +683,7 @@ export default function AdminOSPrint() {
                           {/* Medidas */}
                           {dims && (
                             <div>
-                              <span style={{ color: "#6b7280", fontSize: "9px" }}>Medidas:</span>{" "}
+                              <span style={{ color: "#6b7280", fontSize: "9px" }}>Medida:</span>{" "}
                               <strong style={{ fontSize: "9px" }}>{dims}</strong>
                             </div>
                           )}
@@ -690,25 +696,7 @@ export default function AdminOSPrint() {
                               </div>
                             ))
                           ) : (
-                            /* Fallback: sem variationSnapshot, mostrar selectedAttributes bruto */
-                            item.selectedAttributes ? (
-                              <div style={{ fontSize: "9px", color: "#374151" }}>{formatSpecValue(item.selectedAttributes)}</div>
-                            ) : (
-                              <span style={{ color: "#9ca3af", fontSize: "9px" }}>—</span>
-                            )
-                          )}
-                          {/* Nome do arquivo de arte */}
-                          {artFileName && (
-                            <div style={{ marginTop: "2px" }}>
-                              <span style={{ color: "#6b7280", fontSize: "9px" }}>Arte:</span>{" "}
-                              <span style={{ fontSize: "8px", color: "#374151", wordBreak: "break-all" }}>{artFileName}</span>
-                            </div>
-                          )}
-                          {urgencyBreakdown && (
-                            <div style={{ marginTop: "2px" }}>
-                              <span style={{ color: "#6b7280", fontSize: "9px" }}>Urgência:</span>{" "}
-                              <strong style={{ fontSize: "8px", color: "#374151" }}>{urgencyBreakdown}</strong>
-                            </div>
+                            <span style={{ color: "#9ca3af", fontSize: "9px" }}>—</span>
                           )}
                         </div>
                       </td>
@@ -750,12 +738,13 @@ export default function AdminOSPrint() {
                 </div>
 
                 {/* Endereço completo — apenas se não for retirada */}
-                {!isStorePickup && s(o.deliveryStreet) && (
+                {!isStorePickup && (
                   <div style={{ display: "flex", alignItems: "flex-start", gap: "4px" }}>
                     <svg style={{ width: "9px", height: "9px", flexShrink: 0, marginTop: "1px" }} viewBox="0 0 24 24" fill="none" stroke={orange} strokeWidth="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
                     <div>
                       <div>
-                        {o.deliveryStreet}{o.deliveryNumber ? `, ${o.deliveryNumber}` : ""}
+                        {o.shippingLabel && <div style={{ fontWeight: 700 }}>{o.shippingLabel}</div>}
+                        {o.deliveryStreet ? `${o.deliveryStreet}${o.deliveryNumber ? `, ${o.deliveryNumber}` : ""}` : "Endereço de entrega não informado"}
                         {o.deliveryComplement ? ` - ${o.deliveryComplement}` : ""}
                       </div>
                       <div>
@@ -763,22 +752,19 @@ export default function AdminOSPrint() {
                         {o.deliveryCity ? `${o.deliveryCity}` : ""}
                         {o.deliveryState ? ` - ${o.deliveryState}` : ""}
                       </div>
-                      {o.deliveryZipCode && <div>CEP: {o.deliveryZipCode}</div>}
+                      {(o.shippingZipCode || o.deliveryZipCode) && <div>CEP: {o.shippingZipCode || o.deliveryZipCode}</div>}
                     </div>
                   </div>
                 )}
 
-                {/* Retirada na loja — sem endereço */}
+                {/* Retirada na loja — endereço da unidade */}
                 {isStorePickup && (
                   <div style={{ display: "flex", alignItems: "center", gap: "4px", color: "#6b7280" }}>
                     <svg style={{ width: "9px", height: "9px", flexShrink: 0 }} viewBox="0 0 24 24" fill="none" stroke={orange} strokeWidth="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
-                    <span>Retirar na Loja</span>
+                    <span><strong>Retirar na Loja</strong><br />{getCompanyAddressLine(company)}<br />{getCompanyLocationLine(company)}</span>
                   </div>
                 )}
 
-                {o.shippingEstimatedDays > 0 && !isStorePickup && (
-                  <div style={{ color: "#6b7280", marginTop: "2px" }}>Prazo: {o.shippingEstimatedDays} dias úteis</div>
-                )}
               </div>
             </div>
 

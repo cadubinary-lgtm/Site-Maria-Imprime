@@ -27,6 +27,12 @@ describe("impressão de OS na Central do Vendedor", () => {
     expect(printSource).toContain("sellerReceivedLabel");
     expect(printSource).toContain("formatSpecValue");
     expect(printSource).toContain("formatDimensions");
+    expect(printSource).toContain("isProductSpecification");
+    expect(printSource).toContain("Retirar na Loja");
+    expect(printSource).toContain("getCompanyAddressLine(company)");
+    expect(printSource).toContain("shippingLabel");
+    expect(printSource).toContain("shippingEstimatedDays");
+    expect(printSource).not.toContain('>Prazo: {o.shippingEstimatedDays} dias úteis<');
     expect(printSource).not.toContain("salesOwnerLabel");
     expect(printSource).toContain("!isSellerPrintRoute");
     expect(printSource).toContain("paymentInstallments");
