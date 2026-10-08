@@ -19,6 +19,10 @@ describe("modo Vendas Loja", () => {
     expect(header).toContain('top-[50px]');
     expect(header).toContain("trpc.sellers.seller.me.useQuery");
     expect(header).toContain("activeSeller");
+    expect(header).toContain("auth_sales_token");
+    expect(header).toContain("const isSellerModeActive = isSellerStoreMode || Boolean(salesToken)");
+    expect(header).toContain("{isSellerModeActive ? (");
+    expect(header).toContain('Olá, {sellerDisplayName}');
     expect(header).toContain("SELLER_STORE_MODE_KEY");
   });
 

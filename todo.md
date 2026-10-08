@@ -35,3 +35,9 @@
 - [x] Consumir o token no servidor, criar cookie HTTP-only e redirecionar para a Home
 - [x] Impedir retorno à tela pública de login após a entrada válida
 - [x] Validar TypeScript, regressão, build e diff
+
+## Vendas Loja — estado visual direto no Header
+- [x] Usar sellerMode ou auth_sales_token como condição imediata
+- [x] Ocultar Login/Cadastrar sem esperar a query de sessão
+- [x] Exibir “Olá, Vendedor” ou o nome retornado pela sessão
+- [x] Validar TypeScript, 3 regressões, build e diff

@@ -46,15 +46,22 @@ export default function Header() {
   const isSellerStoreMode = typeof window !== "undefined"
     && (new URLSearchParams(window.location.search).get("sellerMode") === "1"
       || window.localStorage.getItem(SELLER_STORE_MODE_KEY) === "1");
+  const salesToken = typeof window !== "undefined"
+    ? new URLSearchParams(window.location.search).get("auth_sales_token")
+    : null;
+  // A barra rosa é o sinal visual imediato do modo comercial. O Header não
+  // deve esperar seller.me para esconder Login/Cadastrar.
+  const isSellerModeActive = isSellerStoreMode || Boolean(salesToken);
   const { data: sellerSession } = trpc.sellers.seller.me.useQuery(undefined, {
-    enabled: isSellerStoreMode,
+    enabled: isSellerModeActive,
     retry: false,
     staleTime: 60 * 1000,
   });
   const activeSeller = sellerSession ?? (adminUser?.role === "seller" ? adminUser : null);
   const isAuthenticated = isManus ? isManusAuth : !!adminUser || !!sellerSession;
   const user = isManus ? manusUser : (activeSeller ?? (adminUser ? { name: adminUser.name, email: adminUser.email } : null));
-  const isSellerSession = !isManus && !!activeSeller;
+  const isSellerSession = isSellerModeActive || !!activeSeller;
+  const sellerDisplayName = activeSeller?.name?.trim() || "Vendedor";
   const { customer, isAuthenticated: isCustomerAuth, refetch: refetchCustomer } = useCustomerAuth();
   const priceAudience = customer?.priceTier === "reseller" ? "reseller" : "final";
   const [searchQuery, setSearchQuery] = useState("");
@@ -249,7 +256,7 @@ export default function Header() {
             <CartIcon />
 
             {/* Sessão comercial do vendedor */}
-            {isSellerSession && activeSeller ? (
+            {isSellerModeActive ? (
               <div className="flex items-center gap-2">
                 <Link href="/vendedor/pedidos">
                   <Button variant="ghost" size="sm" className="flex items-center gap-1.5 text-gray-700 hover:text-pink-600">
@@ -258,7 +265,7 @@ export default function Header() {
                   </Button>
                 </Link>
                 <span className="rounded-full border border-pink-200 bg-pink-50 px-3 py-1.5 text-xs font-semibold text-pink-700" translate="no">
-                  Olá, {activeSeller.name}
+                  Olá, {sellerDisplayName}
                 </span>
                 <Button onClick={handleAdminLogout} variant="ghost" size="sm" className="text-red-600 hover:bg-red-50 hover:text-red-700" title="Sair do modo vendedor">
                   <LogOut className="mr-1 h-4 w-4" />Sair
@@ -408,9 +415,9 @@ export default function Header() {
             </div>
 
             {/* Mobile User Menu */}
-            {isSellerSession && activeSeller ? (
+            {isSellerModeActive ? (
               <div className="space-y-2">
-                <div className="rounded-lg bg-pink-50 px-3 py-2 text-sm font-medium text-pink-700" translate="no">Olá, {activeSeller.name}</div>
+                <div className="rounded-lg bg-pink-50 px-3 py-2 text-sm font-medium text-pink-700" translate="no">Olá, {sellerDisplayName}</div>
                 <Link href="/vendedor/pedidos">
                   <Button variant="outline" size="sm" className={`w-full justify-start ${HOME_SECONDARY_ACTION_CLASS}`} onClick={() => setMobileMenuOpen(false)}>
                     <Package className="mr-2 h-4 w-4" />Minhas Vendas
