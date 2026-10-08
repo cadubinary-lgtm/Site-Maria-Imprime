@@ -1854,10 +1854,7 @@ export const financeiroRouter = router({
       }
 
       let allOrders = await db.select().from(orders)
-        .where(and(
-          gte(orders.createdAt, start),
-          lte(orders.createdAt, end)
-        ));
+        .where(lte(orders.createdAt, end));
       if (input.sellerId) allOrders = allOrders.filter((order) => order.sellerId === input.sellerId);
       if (input.clientType) {
         const accountType = input.clientType === "site" ? "customer" : input.clientType === "revendedor" ? "reseller" : input.clientType === "agencia" ? "agency" : "balcao";
@@ -1870,41 +1867,70 @@ export const financeiroRouter = router({
         allOrders = allOrders.filter((order) => (order.clientId ? allowedLegacy.has(order.clientId) : false) || (order.customerId ? allowedAccounts.has(order.customerId) : false));
       }
 
-      const paidOrders = allOrders.filter(o => o.paymentStatus === "pago" || o.status === "entregue");
-      const pendingOrders = allOrders.filter(o => o.paymentStatus === "pendente" && o.status !== "cancelado");
+      const periodRecords = await db.select().from(financialRecords).where(and(
+        eq(financialRecords.type, "venda"),
+        eq(financialRecords.status, "concluido"),
+        gte(financialRecords.createdAt, start),
+        lte(financialRecords.createdAt, end),
+      ));
+      const ordersById = new Map(allOrders.map((order) => [order.id, order]));
+      const recordedOrderIds = new Set(periodRecords.map((record) => record.orderId));
+      const paymentLines = periodRecords
+        .map((record) => ({
+          order: ordersById.get(record.orderId),
+          amount: Number(record.amount || 0),
+          paymentMethod: record.paymentMethod || ordersById.get(record.orderId)?.paymentMethod || "outro",
+          paidAt: record.createdAt,
+        }))
+        .filter((line) => line.order);
+      // Pagamentos integrais antigos podem não ter financialRecords; preservá-los como fallback.
+      for (const order of allOrders) {
+        if ((order.paymentStatus === "pago" || order.status === "entregue" || order.status === "finalizado") && !recordedOrderIds.has(order.id)) {
+          const paidAt = order.updatedAt ?? order.createdAt;
+          if (paidAt >= start && paidAt <= end) {
+            paymentLines.push({ order, amount: Number(order.totalPrice || 0), paymentMethod: order.paymentMethod || "outro", paidAt });
+          }
+        }
+      }
+      const paidOrderIds = Array.from(new Set(paymentLines.map((line) => line.order!.id)));
+      const paidOrders = paidOrderIds.map((id) => ordersById.get(id)).filter(Boolean) as typeof allOrders;
+      const pendingOrders = allOrders.filter(o => (o.paymentStatus === "pendente" || o.paymentStatus === "parcial") && o.status !== "cancelado");
 
-      const receitaBruta = paidOrders.reduce((s, o) => s + parseFloat(o.totalPrice || "0"), 0);
-      const fretes = paidOrders.reduce((s, o) => s + parseFloat(o.shippingPrice || "0"), 0);
-      const ticketMedio = allOrders.length > 0 ? receitaBruta / allOrders.length : 0;
+      // O relatório registra o dinheiro recebido no período, não o total contratado de um pedido parcial.
+      const receitaBruta = paymentLines.reduce((sum, line) => sum + line.amount, 0);
+      const fretes = paymentLines.reduce((sum, line) => {
+        const order = line.order!;
+        const total = Number(order.totalPrice || 0);
+        const ratio = total > 0 ? Math.min(line.amount / total, 1) : 0;
+        return sum + Number(order.shippingPrice || 0) * ratio;
+      }, 0);
+      const ticketMedio = paidOrderIds.length > 0 ? receitaBruta / paidOrderIds.length : 0;
 
       const [settings] = await db.select({ cardFeePercentage: storeSettings.cardFeePercentage })
         .from(storeSettings).where(eq(storeSettings.id, 1)).limit(1);
       const cardFeePercentage = Math.max(0, Number(settings?.cardFeePercentage ?? 0) || 0);
       const isCardPayment = (method: string) => ["cartao_credito", "cartao_debito", "cartao", "credit_card"].includes(method);
-      const cardFees = paidOrders.reduce((sum, order) => {
-        const gross = parseFloat(order.totalPrice || "0");
-        return sum + (isCardPayment(order.paymentMethod || "") ? gross * (cardFeePercentage / 100) : 0);
+      const cardFees = paymentLines.reduce((sum, line) => {
+        return sum + (isCardPayment(line.paymentMethod) ? line.amount * (cardFeePercentage / 100) : 0);
       }, 0);
       const receitaLiquida = receitaBruta - fretes - cardFees;
 
       // Forma de pagamento: cartão é exibido líquido, abatendo a taxa global vigente.
       const pagamentos: Record<string, { count: number; valor: number }> = {};
-      for (const o of paidOrders) {
-        const m = o.paymentMethod || "outro";
-        const group = isCardPayment(m) ? "cartao" : "pix_dinheiro";
+      for (const line of paymentLines) {
+        const group = isCardPayment(line.paymentMethod) ? "cartao" : "pix_dinheiro";
         if (!pagamentos[group]) pagamentos[group] = { count: 0, valor: 0 };
         pagamentos[group].count++;
-        const bruto = parseFloat(o.totalPrice || "0");
-        pagamentos[group].valor += isCardPayment(m) ? bruto * (1 - cardFeePercentage / 100) : bruto;
+        pagamentos[group].valor += isCardPayment(line.paymentMethod) ? line.amount * (1 - cardFeePercentage / 100) : line.amount;
       }
 
       // Ranking por produto/segmento: priceAtOrder é unitário e quantity é a tiragem.
-      const paidOrderIds = paidOrders.map((o) => o.id);
       const productRankingMap = new Map<string, { productName: string; category: string; segment: string; quantity: number; revenue: number }>();
       const categoryRankingMap = new Map<string, { category: string; segment: string; quantity: number; revenue: number }>();
       if (paidOrderIds.length > 0) {
-        const itemRows = await db.select({
-          productName: orderItems.productName,
+         const itemRows = await db.select({
+           orderId: orderItems.orderId,
+           productName: orderItems.productName,
           category: products.category,
           segment: products.segment,
           quantity: orderItems.quantity,
@@ -1916,14 +1942,18 @@ export const financeiroRouter = router({
           const productName = item.productName || "Produto sem nome";
           const key = `${item.category || item.segment || "geral"}::${productName}`;
           const current = productRankingMap.get(key) || { productName, category: item.category || "Sem categoria", segment: item.segment || "Geral", quantity: 0, revenue: 0 };
-          const quantity = Number(item.quantity || 0);
-          current.quantity += quantity;
-          current.revenue += (Number(item.unitPrice || 0) || 0) * quantity;
+           const order = ordersById.get((item as any).orderId);
+           const receivedForOrder = paymentLines.filter((line) => line.order!.id === (item as any).orderId).reduce((sum, line) => sum + line.amount, 0);
+           const orderTotal = Number(order?.totalPrice || 0);
+           const revenueRatio = orderTotal > 0 ? Math.min(receivedForOrder / orderTotal, 1) : 1;
+           const quantity = Number(item.quantity || 0);
+           current.quantity += quantity;
+           current.revenue += (Number(item.unitPrice || 0) || 0) * quantity * revenueRatio;
           productRankingMap.set(key, current);
           const category = item.category || item.segment || "Geral";
           const categoryCurrent = categoryRankingMap.get(category) || { category, segment: item.segment || "Geral", quantity: 0, revenue: 0 };
           categoryCurrent.quantity += quantity;
-          categoryCurrent.revenue += (Number(item.unitPrice || 0) || 0) * quantity;
+           categoryCurrent.revenue += (Number(item.unitPrice || 0) || 0) * quantity * revenueRatio;
           categoryRankingMap.set(category, categoryCurrent);
         }
       }
@@ -1932,9 +1962,9 @@ export const financeiroRouter = router({
 
       // Evolução por dia
       const dailyMap: Record<string, number> = {};
-      for (const o of paidOrders) {
-        const d = new Date(o.createdAt).toISOString().split("T")[0];
-        dailyMap[d] = (dailyMap[d] || 0) + parseFloat(o.totalPrice || "0");
+       for (const line of paymentLines) {
+         const d = new Date(line.paidAt).toISOString().split("T")[0];
+         dailyMap[d] = (dailyMap[d] || 0) + line.amount;
       }
 
       const evolucaoDiaria = Object.entries(dailyMap)

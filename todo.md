@@ -24,3 +24,8 @@
 - [x] Não gravar o status inexistente `pago` na tabela de pedidos
 - [x] Preservar o status atual e usar `finalizado` somente após quitação em pedido pronto
 - [x] Validar regressão do erro, TypeScript, build e checkpoint
+
+## Correção — pagamentos parciais nos Relatórios Financeiros
+- [x] Usar lançamentos financeiros recebidos como fonte dos indicadores do período
+- [x] Exibir parcial em forma de pagamento, evolução diária e ranking sem inflar o total
+- [x] Validar regressões, TypeScript, build e checkpoint

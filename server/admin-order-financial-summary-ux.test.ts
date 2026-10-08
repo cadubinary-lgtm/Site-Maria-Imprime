@@ -89,4 +89,13 @@ describe("resumo financeiro administrativo", () => {
     expect(financeiroRouterSource).toContain(": order.status;");
     expect(financeiroRouterSource).not.toContain(': (!isPartial ? "pago" : order.status)');
   });
+
+  it("considera pagamentos parciais nos indicadores, formas de pagamento e evolução diária", () => {
+    expect(financeiroRouterSource).toContain("const periodRecords = await db.select().from(financialRecords)");
+    expect(financeiroRouterSource).toContain("const paymentLines = periodRecords");
+    expect(financeiroRouterSource).toContain("const receitaBruta = paymentLines.reduce");
+    expect(financeiroRouterSource).toContain("line.amount * (1 - cardFeePercentage / 100)");
+    expect(financeiroRouterSource).toContain("new Date(line.paidAt).toISOString()");
+    expect(financeiroRouterSource).toContain("paymentStatus === \"parcial\"");
+  });
 });
