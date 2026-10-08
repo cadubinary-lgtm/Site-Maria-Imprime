@@ -34,9 +34,12 @@ describe("Central de Vendas", () => {
     expect(page).toContain("requiredVariationsComplete");
     expect(page).toContain("requiredAttributesComplete");
     expect(page).toContain("totalPrice: unitPrice * quantity");
-    expect(page).toContain("Configure como na loja online e veja o preço atualizado.");
-    expect(page).toContain('details open className="group rounded-xl border border-slate-200"');
-    expect(page).toContain("bg-pink-500 text-[10px] font-bold text-white");
+    expect(page).toContain("Configure como na loja online e avance etapa por etapa.");
+    expect(page).toContain('details open={openStep === "variations"}');
+    expect(page).toContain("confirmMeasures");
+    expect(page).toContain("confirmFile");
+    expect(page).toContain("Confirmar medidas e avançar");
+    expect(page).toContain("Confirmar arquivo e avançar");
     expect(page).toContain("Medidas (metros)");
     expect(page).toContain("Enviar Arquivo");
     expect(page).toContain("Prazo de produção");
@@ -61,5 +64,15 @@ describe("Central de Vendas", () => {
     expect(finance).toContain("Confirme primeiro o recebimento do sinal de 50%.");
     expect(financePage).toContain("confirmarSinal");
     expect(financePage).toContain("Confirmar sinal");
+  });
+
+  it("reutiliza a logística pública por CEP, peso, dimensões e transportadoras", () => {
+    expect(page).toContain("trpc.logistics.shipping.calculate.useMutation");
+    expect(page).toContain("viacep.com.br/ws/");
+    expect(page).toContain("calculateDeliveryByCep");
+    expect(page).toContain("shippingParams");
+    expect(page).toContain("Retirar na Loja");
+    expect(page).toContain("Previsão: até");
+    expect(page).toContain("Peso total considerado no frete");
   });
 });
