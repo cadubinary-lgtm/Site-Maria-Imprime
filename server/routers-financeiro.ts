@@ -874,7 +874,7 @@ export const financeiroRouter = router({
         if (!order) throw new TRPCError({ code: "NOT_FOUND", message: "Pedido não encontrado." });
         const finalStatus = !isPartial && (order.status === "pronto_retirada" || order.status === "pronto_entrega")
           ? "finalizado"
-          : (!isPartial ? "pago" : order.status);
+          : order.status;
         await tx.update(orders)
           .set({
             paymentStatus: isPartial ? "parcial" : "pago",

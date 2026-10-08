@@ -84,4 +84,9 @@ describe("resumo financeiro administrativo", () => {
     expect(financeiroRouterSource).toContain('"finalizado"');
     expect(financeiroRouterSource).toContain('notes: "Saldo final recebido; pedido finalizado na retirada."');
   });
+
+  it("não grava o status financeiro pago na coluna operacional do pedido", () => {
+    expect(financeiroRouterSource).toContain(": order.status;");
+    expect(financeiroRouterSource).not.toContain(': (!isPartial ? "pago" : order.status)');
+  });
 });

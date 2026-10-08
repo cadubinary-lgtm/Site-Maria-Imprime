@@ -19,3 +19,8 @@
 - [x] Persistir as parcelas 1 (sinal) e 2 (entrega) ao criar venda com sinal
 - [x] Baixar a parcela correta, sincronizar status do pedido e registrar todas as visões em transação
 - [x] Finalizar o pedido ao quitar o saldo na retirada e validar migrações, testes, build e checkpoint
+
+## Correção — baixa financeira com status operacional válido
+- [x] Não gravar o status inexistente `pago` na tabela de pedidos
+- [x] Preservar o status atual e usar `finalizado` somente após quitação em pedido pronto
+- [x] Validar regressão do erro, TypeScript, build e checkpoint
