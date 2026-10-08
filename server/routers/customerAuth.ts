@@ -229,8 +229,10 @@ export const customerAuthRouter = router({
         });
       }
 
-      // Verificar senha
-      const passwordValid = await bcrypt.compare(input.password, customer.passwordHash);
+      // Contas criadas pelo CRM sem e-mail/senha são registros sem acesso ao site.
+      const passwordValid = customer.passwordHash
+        ? await bcrypt.compare(input.password, customer.passwordHash)
+        : false;
 
       if (!passwordValid) {
         const newAttempts = (customer.loginAttempts || 0) + 1;
@@ -246,7 +248,7 @@ export const customerAuthRouter = router({
           .where(eq(customerAccounts.id, customer.id));
 
         if (shouldLock) {
-          await sendSuspiciousLoginAlert(customer.email, customer.firstName, ip);
+          await sendSuspiciousLoginAlert(customer.email || input.email, customer.firstName || "Cliente", ip);
           throw new TRPCError({
             code: "TOO_MANY_REQUESTS",
             message: "Muitas tentativas incorretas. Conta bloqueada por 15 minutos. Um email de alerta foi enviado.",
@@ -461,7 +463,7 @@ export const customerAuthRouter = router({
         })
         .where(eq(customerAccounts.id, customer.id));
 
-      await sendPasswordResetEmail(customer.email, customer.firstName, resetToken);
+      if (customer.email && customer.firstName) await sendPasswordResetEmail(customer.email, customer.firstName, resetToken);
 
       return { success: true, message: "Se este email estiver cadastrado, você receberá as instruções em breve." };
     }),
@@ -521,7 +523,7 @@ export const customerAuthRouter = router({
       // Invalidar todas as sessões existentes
       await db.delete(customerSessions).where(eq(customerSessions.customerId, customer.id));
 
-      await sendPasswordChangedEmail(customer.email, customer.firstName);
+      if (customer.email && customer.firstName) await sendPasswordChangedEmail(customer.email, customer.firstName);
 
       return { success: true, message: "Senha redefinida com sucesso! Faça login com sua nova senha." };
     }),
@@ -557,7 +559,7 @@ export const customerAuthRouter = router({
         })
         .where(eq(customerAccounts.id, customer.id));
 
-      await sendVerificationEmail(customer.email, customer.firstName, emailVerificationToken);
+      if (customer.email && customer.firstName) await sendVerificationEmail(customer.email, customer.firstName, emailVerificationToken);
 
       return { success: true, message: "Novo link de verificação enviado para seu email." };
     }),
@@ -606,9 +608,9 @@ export const customerAuthRouter = router({
         const s = input.search.toLowerCase();
         filtered = filtered.filter(
           (c) =>
-            c.firstName.toLowerCase().includes(s) ||
-            c.lastName.toLowerCase().includes(s) ||
-            c.email.toLowerCase().includes(s) ||
+            c.firstName?.toLowerCase().includes(s) ||
+            c.lastName?.toLowerCase().includes(s) ||
+            c.email?.toLowerCase().includes(s) ||
             (c.phone && c.phone.includes(s))
         );
       }
@@ -636,18 +638,23 @@ export const customerAuthRouter = router({
 
   adminCreatePartnerAccount: publicProcedure
     .input(z.object({
-      firstName: z.string().min(2), lastName: z.string().min(2), email: z.string().email(),
+      firstName: z.string().optional(), lastName: z.string().optional(), email: z.string().email().optional().or(z.literal("")),
       phone: z.string().optional(), cpfCnpj: z.string().optional(), accountType: z.enum(["customer", "reseller", "agency"]), priceTier: z.enum(["final", "reseller"]),
-      password: z.string().min(8, "A senha temporária deve ter ao menos 8 caracteres"),
+      password: z.string().optional(),
       addressZipCode: z.string().optional(), addressStreet: z.string().optional(), addressNumber: z.string().optional(),
       addressComplement: z.string().optional(), addressNeighborhood: z.string().optional(), addressCity: z.string().optional(), addressState: z.string().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const admin = await requireCustomerAdmin(ctx);
       const db = await requireDb();
-      const email = input.email.toLowerCase().trim();
+      const firstName = input.firstName?.trim().toUpperCase() || null;
+      const lastName = input.lastName?.trim().toUpperCase() || null;
+      const email = input.email?.toLowerCase().trim() || null;
+      const password = input.password && input.password.length >= 8 ? input.password : null;
       const normalizedCpfCnpj = input.cpfCnpj?.replace(/\D/g, "") || null;
-      const [existing] = await db.select({ id: customerAccounts.id }).from(customerAccounts).where(eq(customerAccounts.email, email)).limit(1);
+      const [existing] = email
+        ? await db.select({ id: customerAccounts.id }).from(customerAccounts).where(eq(customerAccounts.email, email)).limit(1)
+        : [];
       if (existing) throw new TRPCError({ code: "CONFLICT", message: "Este e-mail já está cadastrado. Reenvie o acesso ou use a recuperação de senha." });
       if (normalizedCpfCnpj) {
         const [existingCpfCnpj] = await db.select({ id: customerAccounts.id }).from(customerAccounts).where(eq(customerAccounts.cpfCnpj, normalizedCpfCnpj)).limit(1);
@@ -656,17 +663,17 @@ export const customerAuthRouter = router({
       const now = Date.now();
       const resetToken = nanoid(64);
       await db.insert(customerAccounts).values({
-        firstName: input.firstName.trim(), lastName: input.lastName.trim(), email,
+        firstName, lastName, email,
         phone: input.phone?.trim() || null, cpfCnpj: normalizedCpfCnpj,
-        addressZipCode: input.addressZipCode?.trim() || null, addressStreet: input.addressStreet?.trim() || null, addressNumber: input.addressNumber?.trim() || null,
-        addressComplement: input.addressComplement?.trim() || null, addressNeighborhood: input.addressNeighborhood?.trim() || null, addressCity: input.addressCity?.trim() || null, addressState: input.addressState?.trim() || null,
-        passwordHash: await bcrypt.hash(input.password, SALT_ROUNDS), emailVerified: true, status: "active",
+        addressZipCode: input.addressZipCode?.trim() || null, addressStreet: input.addressStreet?.trim().toUpperCase() || null, addressNumber: input.addressNumber?.trim() || null,
+        addressComplement: input.addressComplement?.trim().toUpperCase() || null, addressNeighborhood: input.addressNeighborhood?.trim().toUpperCase() || null, addressCity: input.addressCity?.trim().toUpperCase() || null, addressState: input.addressState?.trim().toUpperCase() || null,
+        passwordHash: password ? await bcrypt.hash(password, SALT_ROUNDS) : null, emailVerified: false, status: "active",
         priceTier: input.priceTier, accountType: input.accountType, resetPasswordToken: resetToken,
         resetPasswordExpires: now + RESET_EXPIRES_MS, loginAttempts: 0, createdAt: now, updatedAt: now,
       });
-      await sendPasswordResetEmail(email, input.firstName.trim(), resetToken);
+      if (email && firstName) await sendPasswordResetEmail(email, firstName, resetToken);
       await logAudit({ adminId: admin.adminId, adminName: admin.name, action: "partner_access_created", entity: "customerAccounts", after: { email, accountType: input.accountType } });
-      return { success: true, message: "Acesso criado. O parceiro recebeu um link temporário para definir a senha." };
+      return { success: true, message: email ? "Acesso criado. O parceiro recebeu um link temporário para definir a senha." : "Cadastro criado sem acesso ao site; adicione um e-mail para enviar o convite." };
     }),
 
   adminResendPartnerInvite: publicProcedure
@@ -678,6 +685,7 @@ export const customerAuthRouter = router({
         input.email ? eq(customerAccounts.email, input.email.toLowerCase().trim()) : eq(customerAccounts.id, input.customerId!),
       ).limit(1);
       if (!customer) throw new TRPCError({ code: "NOT_FOUND", message: "Cliente não possui uma conta de acesso ao site." });
+      if (!customer.email || !customer.firstName) throw new TRPCError({ code: "BAD_REQUEST", message: "Cadastre nome e e-mail antes de reenviar o acesso." });
       const resetToken = nanoid(64);
       await db.update(customerAccounts).set({ resetPasswordToken: resetToken, resetPasswordExpires: Date.now() + RESET_EXPIRES_MS, updatedAt: Date.now() }).where(eq(customerAccounts.id, customer.id));
       await sendPasswordResetEmail(customer.email, customer.firstName, resetToken);

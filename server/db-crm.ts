@@ -181,7 +181,8 @@ export async function getOperationalCrmDashboard(options: {
   const accountEmailsOfOtherProfiles = new Set(
     otherProfileAccountRows
       .filter((account) => requestedAccountType && account.accountType !== requestedAccountType)
-      .map((account) => account.email.trim().toLowerCase()),
+      .filter((account) => Boolean(account.email))
+      .map((account) => account.email!.trim().toLowerCase()),
   );
   const filteredLegacyClientRows = clientType
     ? legacyClientRows.filter((client) => !client.email || !accountEmailsOfOtherProfiles.has(client.email.trim().toLowerCase()))

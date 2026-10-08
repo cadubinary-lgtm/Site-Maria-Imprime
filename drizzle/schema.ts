@@ -1465,12 +1465,12 @@ export type InsertCustomerProfile = typeof customerProfiles.$inferInsert;
  */
 export const customerAccounts = mysqlTable("customer_accounts", {
   id: int("id").autoincrement().primaryKey(),
-  firstName: varchar("firstName", { length: 100 }).notNull(),
-  lastName: varchar("lastName", { length: 100 }).notNull(),
-  email: varchar("email", { length: 255 }).notNull().unique(),
+  firstName: varchar("firstName", { length: 100 }),
+  lastName: varchar("lastName", { length: 100 }),
+  email: varchar("email", { length: 255 }).unique(),
   phone: varchar("phone", { length: 20 }),
   cpfCnpj: varchar("cpfCnpj", { length: 20 }).unique(),
-  passwordHash: varchar("passwordHash", { length: 255 }).notNull(),
+  passwordHash: varchar("passwordHash", { length: 255 }),
   emailVerified: boolean("emailVerified").default(false).notNull(),
   emailVerificationToken: varchar("emailVerificationToken", { length: 255 }),
   emailVerificationExpires: bigint("emailVerificationExpires", { mode: "number" }),

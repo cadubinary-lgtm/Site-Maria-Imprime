@@ -522,10 +522,6 @@ export default function AdminCustomers() {
 
   const handleCreateCustomer = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!partnerForm.firstName.trim() || !partnerForm.lastName.trim()) {
-      toast.error("Informe nome e sobrenome do cliente.");
-      return;
-    }
     if (isBalcaoCreation) {
       await createBalcao.mutateAsync({
         name: `${partnerForm.firstName.trim()} ${partnerForm.lastName.trim()}`,
@@ -543,10 +539,6 @@ export default function AdminCustomers() {
         clientType: "balcao",
         priceTier: partnerForm.priceTier,
       });
-      return;
-    }
-    if (!partnerForm.email.trim() || partnerForm.password.length < 8 || partnerForm.password !== partnerForm.confirmPassword) {
-      toast.error("Informe um e-mail e uma senha temporária válida de ao menos 8 caracteres.");
       return;
     }
     const { confirmPassword, ...payload } = partnerForm;
@@ -583,18 +575,18 @@ export default function AdminCustomers() {
           {showPartnerForm && (
             <Card className="mb-6 border-pink-100"><CardHeader><CardTitle className="text-base text-gray-900">Novo cliente</CardTitle><p className="text-sm text-gray-500">Escolha o tipo antes de criar. O cadastro será refletido na lista unificada e nos indicadores de clientes.</p></CardHeader><CardContent><form onSubmit={handleCreateCustomer} className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <div className="grid gap-3 md:col-span-2 md:grid-cols-2"><div><label htmlFor="creation-client-type" className="mb-1.5 block text-sm font-medium text-gray-700">Tipo de cliente *</label><Select value={creationClientType} onValueChange={(value: "site" | "balcao" | "revendedor" | "agencia") => setCreationClientType(value)} disabled={Boolean(forcedClientType)}><SelectTrigger id="creation-client-type" aria-label="Tipo de cliente para o novo cadastro"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="site">Cliente site</SelectItem><SelectItem value="balcao">Cliente balcão</SelectItem><SelectItem value="revendedor">Revendedor</SelectItem><SelectItem value="agencia">Agência</SelectItem></SelectContent></Select><p className="mt-1 text-xs text-gray-500">{isBalcaoCreation ? "Cliente de balcão não recebe acesso ao site; os dados ficam disponíveis no CRM." : "Este tipo terá acesso ao site e receberá um e-mail para definir a senha."}</p></div><label className="grid content-start gap-1.5 text-sm font-medium text-gray-700"><span>Tabela de preços</span><Select value={partnerForm.priceTier} onValueChange={(value: "final" | "reseller") => setPartnerForm({ ...partnerForm, priceTier: value })}><SelectTrigger aria-label="Tabela de preços do novo cliente"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="final">Cliente final</SelectItem><SelectItem value="reseller">Revendedor</SelectItem></SelectContent></Select></label></div>
-              <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Nome *</span><Input value={partnerForm.firstName} onChange={(e) => setPartnerForm({ ...partnerForm, firstName: e.target.value })} required /></label>
-              <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Sobrenome *</span><Input value={partnerForm.lastName} onChange={(e) => setPartnerForm({ ...partnerForm, lastName: e.target.value })} required /></label>
-              <label className="grid gap-1.5 text-sm font-medium text-gray-700 md:col-span-2"><span>E-mail{isBalcaoCreation ? "" : " *"}</span><Input type="email" value={partnerForm.email} onChange={(e) => setPartnerForm({ ...partnerForm, email: e.target.value })} required={!isBalcaoCreation} /></label>
+              <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Nome</span><Input className="uppercase" value={partnerForm.firstName} onChange={(e) => setPartnerForm({ ...partnerForm, firstName: e.target.value })} /></label>
+              <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Sobrenome</span><Input className="uppercase" value={partnerForm.lastName} onChange={(e) => setPartnerForm({ ...partnerForm, lastName: e.target.value })} /></label>
+              <label className="grid gap-1.5 text-sm font-medium text-gray-700 md:col-span-2"><span>E-mail</span><Input type="email" value={partnerForm.email} onChange={(e) => setPartnerForm({ ...partnerForm, email: e.target.value })} /></label>
               <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Telefone</span><Input value={partnerForm.phone} onChange={(e) => setPartnerForm({ ...partnerForm, phone: e.target.value })} /></label>
               <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>CPF/CNPJ</span><Input value={partnerForm.cpfCnpj} onChange={(e) => setPartnerForm({ ...partnerForm, cpfCnpj: e.target.value })} /></label>
-              {!isBalcaoCreation && <><label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Senha temporária *</span><Input type="password" minLength={8} value={partnerForm.password} onChange={(e) => setPartnerForm({ ...partnerForm, password: e.target.value })} required /></label><label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Confirmar senha *</span><Input type="password" minLength={8} value={partnerForm.confirmPassword} onChange={(e) => setPartnerForm({ ...partnerForm, confirmPassword: e.target.value })} required /></label></>}
+              {!isBalcaoCreation && <><label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Senha temporária</span><Input type="password" value={partnerForm.password} onChange={(e) => setPartnerForm({ ...partnerForm, password: e.target.value })} /></label><label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Confirmar senha</span><Input type="password" value={partnerForm.confirmPassword} onChange={(e) => setPartnerForm({ ...partnerForm, confirmPassword: e.target.value })} /></label></>}
               <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>CEP</span><Input value={partnerForm.addressZipCode} onChange={(e) => setPartnerForm({ ...partnerForm, addressZipCode: e.target.value })} /></label>
-              <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Rua / Avenida</span><Input value={partnerForm.addressStreet} onChange={(e) => setPartnerForm({ ...partnerForm, addressStreet: e.target.value })} /></label>
+              <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Rua / Avenida</span><Input className="uppercase" value={partnerForm.addressStreet} onChange={(e) => setPartnerForm({ ...partnerForm, addressStreet: e.target.value })} /></label>
               <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Número</span><Input value={partnerForm.addressNumber} onChange={(e) => setPartnerForm({ ...partnerForm, addressNumber: e.target.value })} /></label>
-              <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Complemento</span><Input value={partnerForm.addressComplement} onChange={(e) => setPartnerForm({ ...partnerForm, addressComplement: e.target.value })} /></label>
-              <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Bairro</span><Input value={partnerForm.addressNeighborhood} onChange={(e) => setPartnerForm({ ...partnerForm, addressNeighborhood: e.target.value })} /></label>
-              <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Cidade</span><Input value={partnerForm.addressCity} onChange={(e) => setPartnerForm({ ...partnerForm, addressCity: e.target.value })} /></label>
+              <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Complemento</span><Input className="uppercase" value={partnerForm.addressComplement} onChange={(e) => setPartnerForm({ ...partnerForm, addressComplement: e.target.value })} /></label>
+              <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Bairro</span><Input className="uppercase" value={partnerForm.addressNeighborhood} onChange={(e) => setPartnerForm({ ...partnerForm, addressNeighborhood: e.target.value })} /></label>
+              <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Cidade</span><Input className="uppercase" value={partnerForm.addressCity} onChange={(e) => setPartnerForm({ ...partnerForm, addressCity: e.target.value })} /></label>
               <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>UF</span><Input maxLength={2} value={partnerForm.addressState} onChange={(e) => setPartnerForm({ ...partnerForm, addressState: e.target.value.toUpperCase() })} /></label>
               <div className="flex gap-2 pt-2 md:col-span-2"><Button type="submit" disabled={isCreatingCustomer} aria-busy={isCreatingCustomer}>{isCreatingCustomer ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : null}{isBalcaoCreation ? "Criar cliente de balcão" : "Criar e enviar acesso"}</Button><Button type="button" variant="outline" onClick={() => { resetCreationForm(); setShowPartnerForm(false); }}>Cancelar</Button></div>
             </form></CardContent></Card>

@@ -28,7 +28,7 @@ export const crmRouter = router({
   createClient: adminOrManusAuthProcedure
     .input(
       z.object({
-        name: z.string().min(1),
+        name: z.string().optional(),
         email: z.string().email().optional().or(z.literal("")),
         phone: z.string().optional(),
         whatsapp: z.string().optional(),
@@ -46,7 +46,16 @@ export const crmRouter = router({
       })
     )
     .mutation(async ({ input }) => {
-      const result = await createClient({ ...input, email: input.email?.trim() || undefined });
+      const uppercase = (value?: string | null) => value?.trim().toUpperCase() || undefined;
+      const result = await createClient({
+        ...input,
+        name: uppercase(input.name) || "NÃO INFORMADO",
+        email: input.email?.trim() || undefined,
+        addressStreet: uppercase(input.addressStreet),
+        addressComplement: uppercase(input.addressComplement),
+        addressNeighborhood: uppercase(input.addressNeighborhood),
+        addressCity: uppercase(input.addressCity),
+      });
       return result;
     }),
 
