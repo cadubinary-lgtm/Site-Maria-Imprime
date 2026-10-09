@@ -1,9 +1,6 @@
-# Continuidade — Tabela de preços regressivos
+# Continuidade — Campo de quantidade digitável
 
-- [x] Integrar faixas nos formulários Novo Produto e Editar Produto
-- [x] Enviar e persistir `priceTiers` em criação, edição e duplicação
-- [x] Aplicar preço por faixa na loja pública e no configurador do vendedor
-- [x] Exibir incentivo para a próxima faixa
-- [x] Adicionar regressões e executar TypeScript, testes focados e build
-
-> A suíte completa legada foi executada; há falhas preexistentes em testes de contratos/UI não relacionados a esta funcionalidade. A regressão específica de faixas, o TypeScript e o build de produção passam.
+- [x] Tornar a quantidade editável por teclado na loja pública
+- [x] Tornar a quantidade editável por teclado na Central do Vendedor
+- [x] Manter cálculo das faixas e incentivo reativos durante a digitação
+- [x] Validar TypeScript, regressão focada, diff e build de produção

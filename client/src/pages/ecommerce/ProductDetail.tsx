@@ -131,6 +131,7 @@ export default function ProductDetail() {
 
   // Configuração
   const [quantity, setQuantity] = useState(1);
+  const [quantityInput, setQuantityInput] = useState("1");
   const [artFiles, setArtFiles] = useState<SelectedArtFile[]>([]);
   const [artUploadMode, setArtUploadMode] = useState<"single" | "multiple">("single");
   const [artFilesConfirmed, setArtFilesConfirmed] = useState(false);
@@ -2065,14 +2066,30 @@ export default function ProductDetail() {
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setQuantity(q => Math.max(1, q - 1))}
+                      onClick={() => setQuantity((q) => { const next = Math.max(1, q - 1); setQuantityInput(String(next)); return next; })}
                       className="w-7 h-7 rounded-full border border-gray-200 flex items-center justify-center text-gray-600 hover:border-pink-400 hover:text-pink-600 transition-colors text-sm font-bold"
                       aria-label="Diminuir quantidade"
                     >−</button>
-                    <span className="text-sm font-semibold text-gray-800 w-6 text-center">{quantity}</span>
+                    <Input
+                      aria-label="Quantidade"
+                      inputMode="numeric"
+                      type="text"
+                      value={quantityInput}
+                      onChange={(event) => {
+                        const rawValue = event.target.value.replace(/\D/g, "");
+                        setQuantityInput(rawValue);
+                        if (rawValue) setQuantity(Math.max(1, Number(rawValue)));
+                      }}
+                      onBlur={() => {
+                        const next = Math.max(1, Number(quantityInput) || 1);
+                        setQuantity(next);
+                        setQuantityInput(String(next));
+                      }}
+                      className="h-8 w-16 border-gray-200 bg-gray-50 px-1 text-center text-sm font-semibold text-gray-800"
+                    />
                     <button
                       type="button"
-                      onClick={() => setQuantity(q => q + 1)}
+                      onClick={() => setQuantity((q) => { const next = q + 1; setQuantityInput(String(next)); return next; })}
                       className="w-7 h-7 rounded-full border border-gray-200 flex items-center justify-center text-gray-600 hover:border-pink-400 hover:text-pink-600 transition-colors text-sm font-bold"
                       aria-label="Aumentar quantidade"
                     >+</button>
