@@ -2062,7 +2062,7 @@ export default function ProductDetail() {
               <div className="px-5 pt-4 space-y-3">
                 {/* Quantidade */}
                 <div className="flex items-center justify-between pb-2 border-b border-gray-100">
-                  <span className="text-xs text-gray-400">Quantidade</span>
+                  <span className="text-sm font-semibold text-gray-600">Quantidade</span>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
@@ -2105,7 +2105,7 @@ export default function ProductDetail() {
                 {/* Totais */}
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
-                    <span className="text-gray-600">Subtotal</span>
+                    <span className="text-sm font-semibold text-gray-600">Subtotal</span>
                     <span className="font-medium">R$ {subtotal.toFixed(2)}</span>
                   </div>
                   {deliveryTax > 0 && (
@@ -2123,7 +2123,7 @@ export default function ProductDetail() {
                     </div>
                   )}
                   <div className="flex justify-between text-sm">
-                    <span className="text-gray-600">Entrega</span>
+                    <span className="text-sm font-semibold text-gray-600">Entrega</span>
                     <span className={`font-medium ${shippingSummary.isFree ? "text-green-600" : shippingSummary.isPending ? "text-gray-500" : ""}`}>
                       {shippingSummary.label}
                     </span>
