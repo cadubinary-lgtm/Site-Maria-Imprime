@@ -27,6 +27,7 @@ import { getProductEditDraftKey, parseProductEditDraft, serializeProductEditDraf
 import { formatProductPriceInput, normalizeProductPriceInput, parseProductPriceInput } from "@/lib/product-price-input";
 import { scheduleProductPriceAutoAdvance } from "@/lib/product-price-auto-advance";
 import { calculateCardPriceFromBase } from "@/lib/cardPricing";
+import { ProductPriceTiersEditor, apiTiersToDraft, draftTiersToPayload, type ProductPriceTierDraft } from "@/components/products/ProductPriceTiersEditor";
 
 type EditPriceField = "price" | "pixPrice" | "cardPrice" | "resellerPrice" | "pricePerM2" | "pixPricePerM2" | "cardPricePerM2" | "resellerPricePerM2";
 const DEFAULT_BRL_PRICE = "0,00";
@@ -86,6 +87,7 @@ export default function AdminProducts() {
     tagPosition: "top-right" as string,
     cardDescription: "",
     templateId: null as number | null,
+    priceTiers: [] as ProductPriceTierDraft[],
   });
   const lastCommittedEditFormRef = useRef<typeof editForm | null>(null);
   const [undoEditForm, setUndoEditForm] = useState<typeof editForm | null>(null);
@@ -95,6 +97,10 @@ export default function AdminProducts() {
   const { data: productSegments } = trpc.productSegments.getProductSegments.useQuery(
     editingId || 0,
     { enabled: !!editingId }
+  );
+  const { data: editPriceTiers = [], isLoading: editPriceTiersLoading } = trpc.products.getPriceTiers.useQuery(
+    { productId: editingId || 0 },
+    { enabled: !!editingId },
   );
   const { data: availableSegments, isLoading: availableSegmentsLoading } = trpc.productSegments.getAllSegments.useQuery();
   const { data: selectedSegmentProducts, isLoading: selectedSegmentProductsLoading } = trpc.productSegments.getProductsBySegment.useQuery(
@@ -142,12 +148,13 @@ export default function AdminProducts() {
 
   // ─── Sincronizar segmentos ao editar ─────────────────────────────────────
   useEffect(() => {
-    if (!shouldInitializeProductEditSession(editingId, waitingInitialSegments, productSegments) || editingId === null || !productSegments) return;
+    if (!shouldInitializeProductEditSession(editingId, waitingInitialSegments, productSegments) || editingId === null || !productSegments || editPriceTiersLoading) return;
     const productId = editingId;
 
     let nextForm = {
       ...editForm,
       segmentIds: productSegments.map((segment) => segment.id),
+      priceTiers: apiTiersToDraft(editPriceTiers as any),
     };
     const committedForm = nextForm;
     const baselineSignature = createProductEditSignature(nextForm);
@@ -172,7 +179,7 @@ export default function AdminProducts() {
     lastCommittedEditFormRef.current = committedForm;
     setUndoEditForm(null);
     setWaitingInitialSegments(false);
-  }, [editingId, productSegments, waitingInitialSegments]);
+  }, [editPriceTiers, editPriceTiersLoading, editingId, productSegments, waitingInitialSegments]);
 
   useEffect(() => {
     if (!editingId || !editBaselineSignature || !hasUnsavedProductChanges(editBaselineSignature, editForm)) return;
@@ -417,6 +424,7 @@ export default function AdminProducts() {
         tagPosition: (editForm as any).tagPosition || "top-right",
         cardDescription: (editForm as any).cardDescription?.trim() || "",
         templateId: (editForm as any).templateId ?? null,
+        priceTiers: editForm.calculationType === "unidade" ? draftTiersToPayload(editForm.priceTiers) : [],
       });
       await updateSegmentsMutation.mutateAsync({
         productId: editingId,
@@ -835,6 +843,13 @@ export default function AdminProducts() {
                               </div>
                             )}
                               </div>
+
+                              {(editForm as any).calculationType === "unidade" && (
+                                <ProductPriceTiersEditor
+                                  tiers={editForm.priceTiers}
+                                  onChange={(priceTiers) => setEditForm((current) => ({ ...current, priceTiers }))}
+                                />
+                              )}
 
                               {((editForm as any).calculationType === "m2" || (editForm as any).calculationType === "metro_linear") && (
                             <div className={EDIT_PRODUCT_MODAL_LAYOUT.measureFields}>

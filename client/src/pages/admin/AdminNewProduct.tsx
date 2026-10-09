@@ -17,6 +17,7 @@ import { ProductImageUploader } from "@/components/products/ProductImageUploader
 import { GlobalCardSurchargeField } from "@/components/products/GlobalCardSurchargeField";
 import { EDIT_PRODUCT_MODAL_LAYOUT, NEW_PRODUCT_FIELD_LAYOUT, PRODUCT_FORM_PANEL } from "@/lib/new-product-layout";
 import { getLegacySegmentFromSelection } from "@/lib/new-product-segment";
+import { ProductPriceTiersEditor, apiTiersToDraft, draftTiersToPayload, type ProductPriceTierDraft } from "@/components/products/ProductPriceTiersEditor";
 import { getCardDescriptionLines, PRODUCT_CARD_DESCRIPTION_LINE_MAX_LENGTH, updateCardDescriptionLine } from "@/lib/product-card-description";
 import { formatProductPriceInput, normalizeProductPriceInput, parseProductPriceInput } from "@/lib/product-price-input";
 import { scheduleProductPriceAutoAdvance } from "@/lib/product-price-auto-advance";
@@ -69,6 +70,7 @@ const getInitialCreateForm = () => ({
   tagPosition: "top-right" as string,
   cardDescription: "",
   templateId: null as number | null,
+  priceTiers: [] as ProductPriceTierDraft[],
 });
 
 type CreatePriceField = "price" | "pixPrice" | "resellerPrice" | "pricePerM2" | "pixPricePerM2" | "resellerPricePerM2";
@@ -108,6 +110,10 @@ export default function AdminNewProduct() {
     { enabled: duplicateProductId !== null },
   );
   const { data: duplicateSourceDeliveryOptions, isLoading: isDuplicateDeliveryOptionsLoading } = trpc.deliveryOptions.getByProduct.useQuery(
+    { productId: duplicateProductId || 0 },
+    { enabled: duplicateProductId !== null },
+  );
+  const { data: duplicateSourcePriceTiers, isLoading: isDuplicatePriceTiersLoading } = trpc.products.getPriceTiers.useQuery(
     { productId: duplicateProductId || 0 },
     { enabled: duplicateProductId !== null },
   );
@@ -152,6 +158,7 @@ export default function AdminNewProduct() {
       || isDuplicateSourceLoading
       || isDuplicateSegmentsLoading
       || isDuplicateDeliveryOptionsLoading
+      || isDuplicatePriceTiersLoading
       || !duplicateSourceProduct
     ) return;
 
@@ -200,6 +207,7 @@ export default function AdminNewProduct() {
       tagPosition: source.tagPosition || "top-right",
       cardDescription: source.cardDescription || "",
       templateId: source.templateId ?? null,
+      priceTiers: apiTiersToDraft(duplicateSourcePriceTiers as any),
     };
     const duplicatedLogistics = {
       weight: toInputValue(source.weight),
@@ -225,7 +233,7 @@ export default function AdminNewProduct() {
       duration: 3500,
       id: `product-duplicate-ready-${duplicateProductId}`,
     });
-  }, [duplicateProductId, duplicateSourceDeliveryOptions, duplicateSourceProduct, duplicateSourceSegments, isDuplicateDeliveryOptionsLoading, isDuplicateSegmentsLoading, isDuplicateSourceLoading]);
+  }, [duplicateProductId, duplicateSourceDeliveryOptions, duplicateSourcePriceTiers, duplicateSourceProduct, duplicateSourceSegments, isDuplicateDeliveryOptionsLoading, isDuplicatePriceTiersLoading, isDuplicateSegmentsLoading, isDuplicateSourceLoading]);
 
   const handleCreateSegmentsChange = useCallback((segmentIds: number[]) => {
     setCreateForm((prev) => ({
@@ -296,6 +304,7 @@ export default function AdminNewProduct() {
       tagPosition: createForm.tagPosition || "top-right",
       cardDescription: createForm.cardDescription.trim(),
       templateId: createForm.templateId,
+      priceTiers: createForm.calculationType === "unidade" ? draftTiersToPayload(createForm.priceTiers) : [],
       skipDefaultDeliveryOptions: isDuplicatingDraft,
     };
   }, [createForm, createLogistics, isDuplicatingDraft]);
@@ -610,6 +619,12 @@ export default function AdminNewProduct() {
                   </div>
                 )}
               </div>
+              {createForm.calculationType === "unidade" && (
+                <ProductPriceTiersEditor
+                  tiers={createForm.priceTiers}
+                  onChange={(priceTiers) => setCreateForm((current) => ({ ...current, priceTiers }))}
+                />
+              )}
               {/* Campos condicionais para m² e metro linear */}
               {(createForm.calculationType === "m2" || createForm.calculationType === "metro_linear") && (
                 <div className={EDIT_PRODUCT_MODAL_LAYOUT.measureFields}>

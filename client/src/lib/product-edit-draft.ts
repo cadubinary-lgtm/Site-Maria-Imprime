@@ -33,7 +33,15 @@ export function parseProductEditDraft(value: string | null): ProductEditDraft | 
     ) {
       return null;
     }
-    return draft;
+    return {
+      ...draft,
+      form: {
+        ...draft.form,
+        priceTiers: Array.isArray((draft.form as Partial<ProductEditSnapshot>).priceTiers)
+          ? (draft.form as ProductEditSnapshot).priceTiers
+          : [],
+      },
+    };
   } catch {
     return null;
   }

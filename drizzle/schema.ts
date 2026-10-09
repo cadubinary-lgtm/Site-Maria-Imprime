@@ -70,6 +70,23 @@ export const products = mysqlTable("products", {
 export type Product = typeof products.$inferSelect;
 export type InsertProduct = typeof products.$inferInsert;
 
+/** Faixas regressivas opcionais; não altera as variações fixas do produto. */
+export const productPriceTiers = mysqlTable("product_price_tiers", {
+  id: int("id").autoincrement().primaryKey(),
+  productId: int("product_id").notNull(),
+  minQuantity: int("min_quantity").notNull(),
+  maxQuantity: int("max_quantity"),
+  unitPrice: decimal("unit_price", { precision: 10, scale: 2 }).notNull(),
+  position: int("position").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  productMinQuantity: uniqueIndex("product_price_tiers_product_min_quantity_idx").on(table.productId, table.minQuantity),
+}));
+
+export type ProductPriceTier = typeof productPriceTiers.$inferSelect;
+export type InsertProductPriceTier = typeof productPriceTiers.$inferInsert;
+
 /**
  * Biblioteca de gabaritos disponibilizados para download no site.
  * O arquivo em si permanece no S3; esta tabela armazena apenas os metadados

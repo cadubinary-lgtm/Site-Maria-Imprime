@@ -7,6 +7,7 @@ import { z } from "zod";
 import { parse as parseCookieHeader } from "cookie";
 import type { Request as ExpressRequest, Response as ExpressResponse } from "express";
 import { resolveInsertedProductId } from "./product-insert-result";
+import { getProductPriceTiers, replaceProductPriceTiers } from "./product-price-tiers";
 
 /** Lê um cookie diretamente do header Cookie da requisição (sem cookie-parser) */
 function getCookieFromReq(req: ExpressRequest, name: string): string | undefined {
@@ -88,6 +89,12 @@ import {
 import { asc, desc, inArray, and, or, eq, isNull } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { products, orders, orderItems, orderProductionStatusHistory, segments, sellers, adminAccounts, clients } from "../drizzle/schema";
+
+const productPriceTiersSchema = z.array(z.object({
+  minQuantity: z.number().int().positive(),
+  maxQuantity: z.number().int().positive().nullable().optional(),
+  unitPrice: z.number().nonnegative(),
+})).max(100);
 import { crmRouter } from "./routers-crm";
 import { customerAuthRouter } from "./routers/customerAuth";
 import { financialRouter } from "./routers-financial";
@@ -197,6 +204,9 @@ export const appRouter = router({
   // Products - Público (qualquer um pode ver)
   products: router({
     getAll: publicProcedure.query(() => getAllProducts()),
+    getPriceTiers: publicProcedure
+      .input(z.object({ productId: z.number().int().positive() }))
+      .query(({ input }) => getProductPriceTiers(input.productId)),
     getBySegment: publicProcedure
       .input(z.object({ segment: z.string() }))
       .query(({ input }) => getProductsBySegment(input.segment)),
@@ -300,6 +310,15 @@ export const appRouter = router({
 
   // Admin - Gerenciar produtos
   admin: router({
+    getProductPriceTiers: adminAnyProcedure
+      .input(z.object({ productId: z.number().int().positive() }))
+      .query(({ input }) => getProductPriceTiers(input.productId)),
+    saveProductPriceTiers: adminAnyProcedure
+      .input(z.object({
+        productId: z.number().int().positive(),
+        tiers: productPriceTiersSchema,
+      }))
+      .mutation(({ input }) => replaceProductPriceTiers(input.productId, input.tiers)),
     deleteMultipleProducts: adminAnyProcedure
       .input(z.object({ ids: z.array(z.number()) }))
       .mutation(async ({ input }) => {
@@ -350,6 +369,7 @@ export const appRouter = router({
         tagPosition: z.string().optional(), // Posição das tags no card
         cardDescription: z.string().max(180).optional(), // Texto comercial abaixo dos preços no card
         templateId: z.number().int().positive().nullable().optional(),
+        priceTiers: productPriceTiersSchema.optional(),
         skipDefaultDeliveryOptions: z.boolean().optional(), // Duplicação usa exclusivamente os prazos do produto original
       }))
       .mutation(async ({ input }) => {
@@ -398,6 +418,9 @@ export const appRouter = router({
           } as any);
           
           const newProductId = resolveInsertedProductId(result);
+          if (input.priceTiers !== undefined) {
+            await replaceProductPriceTiers(newProductId, input.priceTiers);
+          }
           const testProduct = input.skipDefaultDeliveryOptions ? null : await getProductByName('MODELO - Não Excluir');
           if (testProduct && testProduct.id) {
             try {
@@ -960,6 +983,7 @@ export const appRouter = router({
         tagPosition: z.string().optional(), // Posição das tags no card
         cardDescription: z.string().max(180).optional(), // Texto comercial abaixo dos preços no card
         templateId: z.number().int().positive().nullable().optional(),
+        priceTiers: productPriceTiersSchema.optional(),
         // Campos de logística
         weight: z.number().optional(),
         logisticsWidth: z.number().optional(),
@@ -1009,6 +1033,9 @@ export const appRouter = router({
         const result = await db.update(products)
           .set(updateData)
           .where(eq(products.id, input.id));
+        if (input.priceTiers !== undefined) {
+          await replaceProductPriceTiers(input.id, input.priceTiers);
+        }
         return result;
       }),
     deleteProduct: adminAnyProcedure

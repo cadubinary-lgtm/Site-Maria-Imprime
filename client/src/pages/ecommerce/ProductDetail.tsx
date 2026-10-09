@@ -30,6 +30,7 @@ import { getOrderTotal, getShippingSummary } from "@/lib/shipping-summary";
 import { getProductRatingDisplay } from "@/lib/product-rating";
 import { PENDING_FIELDS_NOTICE_MOTION } from "@/lib/pending-fields-notice";
 import { formatProductionDeadlineSurcharge, getProductionDeadlineSurcharge } from "@/lib/production-deadline-pricing";
+import { getNextTierMessage, resolveTierPrice } from "@/lib/product-price-tiers";
 import { getProductSeoMetadata, getProductSeoScript } from "@shared/productSeo";
 import { formatProductSpecificationItems } from "@/lib/product-specifications";
 import { analyzeImageQuality, professionalFileNotice, type ImageQualityResult } from "@/lib/fileValidation";
@@ -179,6 +180,9 @@ export default function ProductDetail() {
   const { data: product, isLoading } = trpc.products.getById.useQuery(
     { id: productId || 0 }, { enabled: !!productId }
   );
+  const { data: productPriceTiers = [] } = trpc.products.getPriceTiers.useQuery(
+    { productId: productId || 0 }, { enabled: !!productId }
+  );
   const { data: productTemplate } = trpc.printTemplates.getPublicForProduct.useQuery(
     { productId: productId || 0 }, { enabled: !!productId }
   );
@@ -189,6 +193,14 @@ export default function ProductDetail() {
     [product, priceAudience],
   );
   const commercialProductPrice = paymentProductPrices.pix.value;
+  const tieredUnitPrice = useMemo(() => {
+    if (product?.calculationType !== "unidade") return commercialProductPrice;
+    return resolveTierPrice(productPriceTiers as any, quantity) ?? commercialProductPrice;
+  }, [commercialProductPrice, product?.calculationType, productPriceTiers, quantity]);
+  const nextTierMessage = useMemo(
+    () => product?.calculationType === "unidade" ? getNextTierMessage(productPriceTiers as any, quantity) : null,
+    [product?.calculationType, productPriceTiers, quantity],
+  );
   const productRating = useMemo(
     () => getProductRatingDisplay({ rating: (product as any)?.rating, reviewCount: (product as any)?.reviewCount }),
     [product],
@@ -328,7 +340,7 @@ export default function ProductDetail() {
     // Para m² e metro_linear, o preço base vem de pricePerM2 (calculado em effectivePrice)
     // Aqui só calculamos os modificadores de variações/atributos/prazo para não-m2
     const isM2Type = product.calculationType === "m2" || product.calculationType === "metro_linear";
-    let total = isM2Type ? 0 : commercialProductPrice;
+    let total = isM2Type ? 0 : tieredUnitPrice;
     // Modificadores de variações (variationTypes/variationOptions)
     // O cálculo depende do calculationType da opção:
     // - unit: valor fixo por unidade (multiplicado pela quantidade no subtotal)
@@ -365,7 +377,7 @@ export default function ProductDetail() {
     // Modificadores de prazo
     if (selectedDeliveryOption && !isM2Type) total += deliveryTax;
     return Math.max(0, total);
-  }, [product, commercialProductPrice, selectedVariations, variationTypes, selectedAttributes, productAttributes, selectedDeliveryOption, deliveryTax, dimWidth, dimHeight]);
+  }, [product, tieredUnitPrice, selectedVariations, variationTypes, selectedAttributes, productAttributes, selectedDeliveryOption, deliveryTax, dimWidth, dimHeight]);
 
   const area = useMemo(() => {
     const w = parseFloat(dimWidth.replace(",", "."));
@@ -2066,6 +2078,12 @@ export default function ProductDetail() {
                     >+</button>
                   </div>
                 </div>
+                {nextTierMessage && (
+                  <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium leading-5 text-amber-800">
+                    <Lightbulb className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />
+                    {nextTierMessage}
+                  </div>
+                )}
 
                 {/* Totais */}
                 <div className="space-y-2">

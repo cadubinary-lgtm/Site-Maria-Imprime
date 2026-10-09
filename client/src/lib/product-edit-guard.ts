@@ -26,6 +26,7 @@ export type ProductEditSnapshot = {
   tagPosition: string;
   cardDescription: string;
   templateId: number | null;
+  priceTiers: Array<{ minQuantity: string; maxQuantity: string; unitPrice: string }>;
 };
 
 export function createProductEditSignature(form: ProductEditSnapshot): string {
@@ -43,6 +44,7 @@ export function createProductEditSignature(form: ProductEditSnapshot): string {
     segmentIds: [...form.segmentIds].sort((a, b) => a - b),
     specifications: form.specifications.map((spec) => ({ ...spec })),
     tags: [...form.tags].sort(),
+    priceTiers: form.priceTiers.map((tier) => ({ ...tier })),
   });
 }
 
