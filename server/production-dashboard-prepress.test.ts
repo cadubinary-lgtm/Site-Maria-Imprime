@@ -32,6 +32,11 @@ describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
     expect(source).toContain('quickCardFilter === "approved"');
   });
 
+  it("mantém o conteúdo do Dashboard expandido sem max-width na raiz", () => {
+    expect(source).toContain('<div className="w-full space-y-5">');
+    expect(source).not.toContain("max-w-7xl");
+  });
+
   it("exibe o resumo de Status de Produção abaixo da fila principal", () => {
     expect(source).toContain("PRODUCTION_STATUS_STAGES");
     expect(source).toContain('aria-label="Status de Produção"');

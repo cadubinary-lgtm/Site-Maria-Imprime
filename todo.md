@@ -1,5 +1,5 @@
-# Continuidade — Cards clicáveis e atualização em tempo real
+# Continuidade — Dashboard de Produção em largura total
 
-- [x] Adicionar o estado do filtro rápido e a regra de cada card
-- [x] Tornar os cards de resumo, Pré-Impressão e produção clicáveis
-- [x] Configurar refetch automático dos indicadores e validar TypeScript, 7 testes focados, diff e build
+- [x] Remover a trava max-width da raiz
+- [x] Expandir o conteúdo com w-full e padding interno preservado
+- [x] Validar TypeScript, 8 testes focados, diff e build

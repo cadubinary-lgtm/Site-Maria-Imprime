@@ -113,7 +113,7 @@ export default function ProductionDashboard() {
   return (
     <AdminLayout>
       <div className="min-h-full bg-gray-50 p-4 sm:p-6 lg:p-8 admin-visual-system">
-        <div className="mx-auto max-w-7xl space-y-5">
+        <div className="w-full space-y-5">
           <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <p className="text-sm font-medium text-pink-600">Linha de Produção</p>
