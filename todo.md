@@ -1,5 +1,5 @@
-# Continuidade — Filtros rápidos nos cards da Linha de Produção
+# Continuidade — Cards de Pré-Impressão no Dashboard de Produção
 
-- [x] Adicionar estado e filtro combinado por card e vendedor
-- [x] Tornar os seis cards clicáveis com destaque e toggle para limpar
-- [x] Preservar rotas do menu e validar TypeScript, 8 testes focados, diff e build
+- [x] Reutilizar a mesma fonte global de pedidos da Pré-Impressão
+- [x] Inserir os três cards reativos acima de Status de Produção
+- [x] Validar atualização por refetch, TypeScript, teste focado e build

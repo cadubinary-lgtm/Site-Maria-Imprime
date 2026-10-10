@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { getProductionDashboardOverview, isProductionPriority } from "@/lib/production-dashboard";
-import { getEffectivePrepressStatus, getPrepressIndicators, hasPrepressItemInStatus } from "@/lib/prepressIndicators";
+import { getPrepressIndicators } from "@/lib/prepressIndicators";
 import { filterAndSortProductionOrders, type ProductionDashboardSort } from "@/lib/production-dashboard-filters";
 import { paginateProductionDashboardItems } from "@/lib/production-dashboard-pagination";
 import { getProductionDashboardDateRange, type ProductionDashboardPeriod } from "@/lib/production-dashboard-period";
@@ -38,39 +38,18 @@ export default function ProductionDashboard() {
     refetchOnWindowFocus: true,
   });
   const { data: prepressIndicators } = trpc.admin.getPrepressMenuIndicators.useQuery();
-  const { data: activeSellers = [] } = trpc.checkout.getActiveSellers.useQuery();
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [sort, setSort] = useState<ProductionDashboardSort>("newest");
   const [period, setPeriod] = useState<ProductionDashboardPeriod>("all");
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState("");
-  const [sellerFilter, setSellerFilter] = useState("todos");
-  const [quickCardFilter, setQuickCardFilter] = useState<string | null>(null);
   const [priorityPage, setPriorityPage] = useState(1);
   const dateRange = useMemo(() => getProductionDashboardDateRange(period, new Date(), customFrom, customTo), [period, customFrom, customTo]);
-  const filteredOrders = useMemo(() => {
-    const baseOrders = filterAndSortProductionOrders(orders, { query, status: statusFilter, sort, ...dateRange });
-    const sellerOrders = sellerFilter === "todos"
-      ? baseOrders
-      : sellerFilter === "__site__"
-        ? baseOrders.filter((order: any) => !order.sellerId && !order.sellerName)
-        : baseOrders.filter((order: any) => String(order.sellerId ?? "") === sellerFilter);
-    if (!quickCardFilter) return sellerOrders;
-    if (["pendente", "impresso", "acabamento_finalizado"].includes(quickCardFilter)) {
-      return sellerOrders.filter((order: any) => {
-        if (order.status !== "em_producao") return false;
-        const stage = order.productionStatus === "pending" ? "pendente" : order.productionStatus || "pendente";
-        return stage === quickCardFilter;
-      });
-    }
-    return sellerOrders.filter((order: any) => {
-      if (quickCardFilter === "aguardando_liberacao_comercial") return getEffectivePrepressStatus(order) === quickCardFilter;
-      if (quickCardFilter === "liberado_analise") return hasPrepressItemInStatus(order, quickCardFilter) || getEffectivePrepressStatus(order) === quickCardFilter;
-      if (quickCardFilter === "arte_final_aprovada") return hasPrepressItemInStatus(order, quickCardFilter) || getEffectivePrepressStatus(order) === quickCardFilter;
-      return true;
-    });
-  }, [orders, query, statusFilter, sort, dateRange, sellerFilter, quickCardFilter]);
+  const filteredOrders = useMemo(
+    () => filterAndSortProductionOrders(orders, { query, status: statusFilter, sort, ...dateRange }),
+    [orders, query, statusFilter, sort, dateRange]
+  );
   const overview = getProductionDashboardOverview(filteredOrders);
   const prepressSummary = useMemo(() => getPrepressIndicators(orders as any[]), [orders]);
   const productionStatusSummary = useMemo(() => {
@@ -83,11 +62,11 @@ export default function ProductionDashboard() {
   }, [filteredOrders]);
   const priorityOrders = filteredOrders.filter((order) => isProductionPriority(order.status));
   const paginatedPriorityOrders = paginateProductionDashboardItems(priorityOrders, priorityPage, PRIORITY_PAGE_SIZE);
-  const hasActiveFilters = query.length > 0 || statusFilter !== "all" || sort !== "newest" || period !== "all" || sellerFilter !== "todos" || Boolean(quickCardFilter);
+  const hasActiveFilters = query.length > 0 || statusFilter !== "all" || sort !== "newest" || period !== "all";
 
   useEffect(() => {
     setPriorityPage(1);
-  }, [query, statusFilter, sort, period, customFrom, customTo, sellerFilter, quickCardFilter]);
+  }, [query, statusFilter, sort, period, customFrom, customTo]);
 
   useEffect(() => {
     if (priorityPage !== paginatedPriorityOrders.currentPage) {
@@ -102,12 +81,6 @@ export default function ProductionDashboard() {
     setPeriod("all");
     setCustomFrom("");
     setCustomTo("");
-    setSellerFilter("todos");
-    setQuickCardFilter(null);
-  };
-
-  const toggleQuickCardFilter = (filter: string) => {
-    setQuickCardFilter((current) => current === filter ? null : filter);
   };
 
   return (
@@ -176,14 +149,6 @@ export default function ProductionDashboard() {
                       <option value="highest_value">Maior valor</option>
                     </select>
                   </label>
-                  <label className="block min-w-52">
-                    <span className="mb-1.5 text-xs font-medium text-gray-600">Filtrar por Vendedor</span>
-                    <select aria-label="Filtrar por Vendedor" value={sellerFilter} onChange={(event) => setSellerFilter(event.target.value)} className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-700 outline-none transition focus:border-pink-500 focus:ring-2 focus:ring-pink-100">
-                      <option value="todos">Todos os vendedores</option>
-                      <option value="__site__">Venda Direta (Site)</option>
-                      {(activeSellers as any[]).map((seller) => <option key={seller.id} value={String(seller.id)}>{seller.name}</option>)}
-                    </select>
-                  </label>
                   {hasActiveFilters && <Button variant="ghost" onClick={clearFilters} className="text-gray-500 hover:text-pink-600"><X className="mr-1.5 h-4 w-4" />Limpar</Button>}
                 </div>
                 <p className="mt-3 text-xs text-gray-500">{filteredOrders.length} pedido{filteredOrders.length !== 1 ? "s" : ""} encontrado{filteredOrders.length !== 1 ? "s" : ""}.</p>
@@ -214,9 +179,9 @@ export default function ProductionDashboard() {
               </section>
 
               <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Indicadores da pré-impressão">
-                <PrePressMetric label="Aguardando Liberação" value={prepressSummary.aguardandoLiberacaoComercial} description="Aguardando encaminhamento" icon={Layers} tone="pink" active={quickCardFilter === "aguardando_liberacao_comercial"} onClick={() => toggleQuickCardFilter("aguardando_liberacao_comercial")} />
-                <PrePressMetric label="Liberado para Análise" value={prepressSummary.liberadoParaAnalise} description="Aguardando revisão da arte" icon={CircleAlert} tone="amber" active={quickCardFilter === "liberado_analise"} onClick={() => toggleQuickCardFilter("liberado_analise")} />
-                <PrePressMetric label="Arte aprovada" value={prepressSummary.arteFinalAprovada} description="Aguardando sequência operacional" icon={CheckCircle2} tone="green" active={quickCardFilter === "arte_final_aprovada"} onClick={() => toggleQuickCardFilter("arte_final_aprovada")} />
+                <PrePressMetric label="Aguardando Liberação" value={prepressSummary.aguardandoLiberacaoComercial} description="Aguardando encaminhamento" icon={Layers} tone="pink" />
+                <PrePressMetric label="Liberado para Análise" value={prepressSummary.liberadoParaAnalise} description="Aguardando revisão da arte" icon={CircleAlert} tone="amber" />
+                <PrePressMetric label="Arte aprovada" value={prepressSummary.arteFinalAprovada} description="Aguardando sequência operacional" icon={CheckCircle2} tone="green" />
               </section>
 
               <section className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4" aria-label="Status de Produção">
@@ -229,11 +194,11 @@ export default function ProductionDashboard() {
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   {PRODUCTION_STATUS_STAGES.map((stage) => (
-                    <button key={stage.key} type="button" onClick={() => toggleQuickCardFilter(stage.key)} className={`rounded-xl border p-3 text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${stage.color} ${quickCardFilter === stage.key ? "border-2 border-pink-600 shadow-md ring-2 ring-pink-100" : ""}`} aria-pressed={quickCardFilter === stage.key} aria-label={`Filtrar ${productionStatusSummary[stage.key]} pedido(s) em ${stage.label}`}>
+                    <Link key={stage.key} href={stage.href} className={`rounded-xl border p-3 transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${stage.color}`} aria-label={`Ver ${productionStatusSummary[stage.key]} pedido(s) em ${stage.label}`}>
                       <p className="text-xs font-semibold">{stage.label}</p>
                       <p className="mt-1 text-2xl font-bold">{productionStatusSummary[stage.key]}</p>
                       <p className="mt-1 text-xs opacity-80">{stage.description}</p>
-                    </button>
+                    </Link>
                   ))}
                 </div>
               </section>
@@ -289,14 +254,12 @@ export default function ProductionDashboard() {
   );
 }
 
-function PrePressMetric({ label, value, description, icon: Icon, tone, active = false, onClick }: {
+function PrePressMetric({ label, value, description, icon: Icon, tone }: {
   label: string;
   value: number;
   description: string;
   icon: typeof Layers;
   tone: "pink" | "amber" | "green";
-  active?: boolean;
-  onClick?: () => void;
 }) {
   const styles = {
     pink: "bg-pink-50 text-pink-700",
@@ -305,8 +268,7 @@ function PrePressMetric({ label, value, description, icon: Icon, tone, active = 
   }[tone];
 
   return (
-    <button type="button" onClick={onClick} aria-pressed={active} className={`w-full rounded-xl text-left transition-all hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${active ? "ring-2 ring-pink-200" : ""}`}>
-    <Card className={`border-gray-200 bg-white shadow-sm ${active ? "border-2 border-pink-600 shadow-md" : ""}`}>
+    <Card className="border-gray-200 bg-white shadow-sm">
       <CardContent className="flex items-start justify-between gap-3 p-4">
         <div>
           <p className="text-sm font-medium text-gray-600">{label}</p>
@@ -318,6 +280,5 @@ function PrePressMetric({ label, value, description, icon: Icon, tone, active = 
         </div>
       </CardContent>
     </Card>
-    </button>
   );
 }

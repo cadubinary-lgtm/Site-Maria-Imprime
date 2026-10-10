@@ -27,16 +27,6 @@ describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
     expect(source).toContain('label="Arte aprovada"');
   });
 
-  it("filtra a fila por card sem alterar a árvore de rotas e combina com vendedor", () => {
-    expect(source).toContain("const [quickCardFilter, setQuickCardFilter]");
-    expect(source).toContain("const toggleQuickCardFilter = (filter: string) =>");
-    expect(source).toContain('aria-label="Filtrar por Vendedor"');
-    expect(source).toContain('aria-pressed={quickCardFilter === stage.key}');
-    expect(source).toContain('quickCardFilter === "liberado_analise"');
-    expect(source).toContain('sellerFilter === "__site__"');
-    expect(source).toContain('href: "/admin/status-producao?status=impresso"');
-  });
-
   it("exibe o resumo de Status de Produção abaixo da fila principal", () => {
     expect(source).toContain("PRODUCTION_STATUS_STAGES");
     expect(source).toContain('aria-label="Status de Produção"');
