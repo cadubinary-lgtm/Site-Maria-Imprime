@@ -7,6 +7,11 @@ const source = fs.readFileSync(path.resolve(process.cwd(), "client/src/pages/erp
 describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
   it("reutiliza a procedure oficial de indicadores e exibe os dois status", () => {
     expect(source).toContain("trpc.admin.getPrepressMenuIndicators.useQuery()");
+    expect(source).toContain('aria-label="Indicadores da pré-impressão"');
+    expect(source).toContain('label="Aguardando Liberação"');
+    expect(source).toContain('prepressIndicators?.aguardandoLiberacaoComercial ?? 0');
+    expect(source).toContain('label="Liberado para Análise"');
+    expect(source).toContain('label="Arte aprovada"');
     expect(source).toContain("Liberado para análise");
     expect(source).toContain("Nova Arte Recebida");
     expect(source).toContain("prepressIndicators?.novaArteRecebida ?? 0");
