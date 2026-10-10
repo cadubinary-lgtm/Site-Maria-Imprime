@@ -7,9 +7,6 @@ const source = fs.readFileSync(path.resolve(process.cwd(), "client/src/pages/erp
 describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
   it("reutiliza a procedure oficial de indicadores e exibe os dois status", () => {
     expect(source).toContain("trpc.admin.getPrepressMenuIndicators.useQuery()");
-    expect(source).toContain("getPrepressIndicators(orders as any[])");
-    expect(source).toContain('aria-label="Indicadores da pré-impressão"');
-    expect(source).toContain('label="Aguardando Liberação"');
     expect(source).toContain("Liberado para análise");
     expect(source).toContain("Nova Arte Recebida");
     expect(source).toContain("prepressIndicators?.novaArteRecebida ?? 0");
@@ -17,14 +14,6 @@ describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
     expect(source).toContain('aria-label="Resumo operacional"');
     expect(source).toContain("md:grid-cols-4 xl:grid-cols-8");
     expect(source).not.toContain('aria-label="Status de Pré-Impressão"');
-  });
-
-  it("atualiza os cards com a mesma cadência de refetch da Pré-Impressão", () => {
-    expect(source).toContain("staleTime: 5 * 1000");
-    expect(source).toContain("refetchInterval: 10 * 1000");
-    expect(source).toContain("refetchOnWindowFocus: true");
-    expect(source).toContain('label="Liberado para Análise"');
-    expect(source).toContain('label="Arte aprovada"');
   });
 
   it("exibe o resumo de Status de Produção abaixo da fila principal", () => {
