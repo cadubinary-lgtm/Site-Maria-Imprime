@@ -6,10 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { getProductionDashboardOverview, isProductionPriority } from "@/lib/production-dashboard";
+import { getPrepressIndicators } from "@/lib/prepressIndicators";
 import { filterAndSortProductionOrders, type ProductionDashboardSort } from "@/lib/production-dashboard-filters";
 import { paginateProductionDashboardItems } from "@/lib/production-dashboard-pagination";
 import { getProductionDashboardDateRange, type ProductionDashboardPeriod } from "@/lib/production-dashboard-period";
-import { AlertTriangle, ArrowRight, CalendarDays, ChevronLeft, ChevronRight, CircleAlert, ClipboardCheck, Loader2, PackageCheck, Printer, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, ClipboardCheck, Layers, Loader2, PackageCheck, Printer, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
 import { Link } from "wouter";
 import { ORDER_STATUS_COLORS, PRODUCTION_STATUS_COLORS } from "@/lib/statusStyles";
 
@@ -31,7 +32,11 @@ const PRODUCTION_STATUS_STAGES = [
 ] as const;
 
 export default function ProductionDashboard() {
-  const { data: orders = [], isLoading, isFetching, refetch } = trpc.admin.getAllOrders.useQuery();
+  const { data: orders = [], isLoading, isFetching, refetch } = trpc.admin.getAllOrders.useQuery(undefined, {
+    staleTime: 5 * 1000,
+    refetchInterval: 10 * 1000,
+    refetchOnWindowFocus: true,
+  });
   const { data: prepressIndicators } = trpc.admin.getPrepressMenuIndicators.useQuery();
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -46,6 +51,7 @@ export default function ProductionDashboard() {
     [orders, query, statusFilter, sort, dateRange]
   );
   const overview = getProductionDashboardOverview(filteredOrders);
+  const prepressSummary = useMemo(() => getPrepressIndicators(orders as any[]), [orders]);
   const productionStatusSummary = useMemo(() => {
     const counts = { pendente: 0, impresso: 0, acabamento_finalizado: 0 };
     filteredOrders.filter((order) => order.status === "em_producao").forEach((order) => {
@@ -172,6 +178,12 @@ export default function ProductionDashboard() {
                 ))}
               </section>
 
+              <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Indicadores da pré-impressão">
+                <PrePressMetric label="Aguardando Liberação" value={prepressSummary.aguardandoLiberacaoComercial} description="Aguardando encaminhamento" icon={Layers} tone="pink" />
+                <PrePressMetric label="Liberado para Análise" value={prepressSummary.liberadoParaAnalise} description="Aguardando revisão da arte" icon={CircleAlert} tone="amber" />
+                <PrePressMetric label="Arte aprovada" value={prepressSummary.arteFinalAprovada} description="Aguardando sequência operacional" icon={CheckCircle2} tone="green" />
+              </section>
+
               <section className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4" aria-label="Status de Produção">
                 <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
                   <div>
@@ -239,5 +251,34 @@ export default function ProductionDashboard() {
         </div>
       </div>
     </AdminLayout>
+  );
+}
+
+function PrePressMetric({ label, value, description, icon: Icon, tone }: {
+  label: string;
+  value: number;
+  description: string;
+  icon: typeof Layers;
+  tone: "pink" | "amber" | "green";
+}) {
+  const styles = {
+    pink: "bg-pink-50 text-pink-700",
+    amber: "bg-amber-50 text-amber-700",
+    green: "bg-green-50 text-green-700",
+  }[tone];
+
+  return (
+    <Card className="border-gray-200 bg-white shadow-sm">
+      <CardContent className="flex items-start justify-between gap-3 p-4">
+        <div>
+          <p className="text-sm font-medium text-gray-600">{label}</p>
+          <p className="mt-1 text-2xl font-bold text-gray-900" aria-live="polite">{value}</p>
+          <p className="mt-1 text-xs leading-5 text-gray-500">{description}</p>
+        </div>
+        <div className={`rounded-xl p-2.5 ${styles}`}>
+          <Icon className="h-5 w-5" aria-hidden="true" />
+        </div>
+      </CardContent>
+    </Card>
   );
 }
