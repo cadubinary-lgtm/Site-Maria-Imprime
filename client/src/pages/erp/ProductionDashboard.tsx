@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { getProductionDashboardOverview, isProductionPriority } from "@/lib/production-dashboard";
+import { getEffectivePrepressStatus, hasPrepressItemInStatus } from "@/lib/prepressIndicators";
 import { filterAndSortProductionOrders, type ProductionDashboardSort } from "@/lib/production-dashboard-filters";
 import { paginateProductionDashboardItems } from "@/lib/production-dashboard-pagination";
 import { getProductionDashboardDateRange, type ProductionDashboardPeriod } from "@/lib/production-dashboard-period";
@@ -31,8 +32,16 @@ const PRODUCTION_STATUS_STAGES = [
 ] as const;
 
 export default function ProductionDashboard() {
-  const { data: orders = [], isLoading, isFetching, refetch } = trpc.admin.getAllOrders.useQuery();
-  const { data: prepressIndicators } = trpc.admin.getPrepressMenuIndicators.useQuery();
+  const { data: orders = [], isLoading, isFetching, refetch } = trpc.admin.getAllOrders.useQuery(undefined, {
+    staleTime: 5 * 1000,
+    refetchInterval: 10 * 1000,
+    refetchOnWindowFocus: true,
+  });
+  const { data: prepressIndicators } = trpc.admin.getPrepressMenuIndicators.useQuery(undefined, {
+    staleTime: 5 * 1000,
+    refetchInterval: 10 * 1000,
+    refetchOnWindowFocus: true,
+  });
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [sort, setSort] = useState<ProductionDashboardSort>("newest");
@@ -40,27 +49,46 @@ export default function ProductionDashboard() {
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState("");
   const [priorityPage, setPriorityPage] = useState(1);
+  const [quickCardFilter, setQuickCardFilter] = useState<string | null>(null);
   const dateRange = useMemo(() => getProductionDashboardDateRange(period, new Date(), customFrom, customTo), [period, customFrom, customTo]);
-  const filteredOrders = useMemo(
+  const baseFilteredOrders = useMemo(
     () => filterAndSortProductionOrders(orders, { query, status: statusFilter, sort, ...dateRange }),
     [orders, query, statusFilter, sort, dateRange]
   );
-  const overview = getProductionDashboardOverview(filteredOrders);
+  const filteredOrders = useMemo(() => {
+    if (!quickCardFilter || quickCardFilter === "total") return baseFilteredOrders;
+    if (quickCardFilter === "awaiting_release") return baseFilteredOrders.filter((order: any) => getEffectivePrepressStatus(order) === "aguardando_liberacao_comercial");
+    if (quickCardFilter === "analysis") return baseFilteredOrders.filter((order: any) => hasPrepressItemInStatus(order, "liberado_analise") || getEffectivePrepressStatus(order) === "liberado_analise");
+    if (quickCardFilter === "new_art") return baseFilteredOrders.filter((order: any) => hasPrepressItemInStatus(order, "nova_arte_reenviada") || getEffectivePrepressStatus(order) === "nova_arte_reenviada");
+    if (quickCardFilter === "approved") return baseFilteredOrders.filter((order: any) => hasPrepressItemInStatus(order, "arte_final_aprovada") || getEffectivePrepressStatus(order) === "arte_final_aprovada");
+    if (quickCardFilter === "attention") return baseFilteredOrders.filter((order: any) => order.status === "com_problemas");
+    if (quickCardFilter === "production") return baseFilteredOrders.filter((order: any) => order.status === "em_producao");
+    if (quickCardFilter === "ready") return baseFilteredOrders.filter((order: any) => ["pronto_entrega", "pronto_retirada"].includes(order.status));
+    if (["pendente", "impresso", "acabamento_finalizado"].includes(quickCardFilter)) {
+      return baseFilteredOrders.filter((order: any) => {
+        if (order.status !== "em_producao") return false;
+        const stage = order.productionStatus === "pending" ? "pendente" : order.productionStatus || "pendente";
+        return stage === quickCardFilter;
+      });
+    }
+    return baseFilteredOrders;
+  }, [baseFilteredOrders, quickCardFilter]);
+  const overview = getProductionDashboardOverview(baseFilteredOrders);
   const productionStatusSummary = useMemo(() => {
     const counts = { pendente: 0, impresso: 0, acabamento_finalizado: 0 };
-    filteredOrders.filter((order) => order.status === "em_producao").forEach((order) => {
+    baseFilteredOrders.filter((order) => order.status === "em_producao").forEach((order) => {
       const stage = order.productionStatus === "pending" ? "pendente" : order.productionStatus || "pendente";
       if (stage in counts) counts[stage as keyof typeof counts] += 1;
     });
     return counts;
-  }, [filteredOrders]);
+  }, [baseFilteredOrders]);
   const priorityOrders = filteredOrders.filter((order) => isProductionPriority(order.status));
   const paginatedPriorityOrders = paginateProductionDashboardItems(priorityOrders, priorityPage, PRIORITY_PAGE_SIZE);
-  const hasActiveFilters = query.length > 0 || statusFilter !== "all" || sort !== "newest" || period !== "all";
+  const hasActiveFilters = query.length > 0 || statusFilter !== "all" || sort !== "newest" || period !== "all" || Boolean(quickCardFilter);
 
   useEffect(() => {
     setPriorityPage(1);
-  }, [query, statusFilter, sort, period, customFrom, customTo]);
+  }, [query, statusFilter, sort, period, customFrom, customTo, quickCardFilter]);
 
   useEffect(() => {
     if (priorityPage !== paginatedPriorityOrders.currentPage) {
@@ -75,6 +103,11 @@ export default function ProductionDashboard() {
     setPeriod("all");
     setCustomFrom("");
     setCustomTo("");
+    setQuickCardFilter(null);
+  };
+
+  const toggleQuickCardFilter = (filter: string) => {
+    setQuickCardFilter((current) => current === filter ? null : filter);
   };
 
   return (
@@ -150,32 +183,34 @@ export default function ProductionDashboard() {
 
               <section className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8" aria-label="Resumo operacional">
                 {[
-                  { label: "Aguardando liberação", value: overview.awaitingRelease, detail: "Aguardando encaminhamento", Icon: AlertTriangle, tone: "text-pink-600" },
-                  { label: "Liberado para análise", value: prepressIndicators?.liberadoParaAnalise ?? 0, detail: "Aguardando análise da arte", Icon: ClipboardCheck, tone: "text-amber-600" },
-                  { label: "Nova Arte Recebida", value: prepressIndicators?.novaArteRecebida ?? 0, detail: "Reenvio do cliente para revisar", Icon: CircleAlert, tone: "text-indigo-600" },
-                  { label: "Atenção necessária", value: overview.needsAttention, detail: "Pendências e problemas", Icon: AlertTriangle, tone: "text-orange-600" },
-                  { label: "Arte Final Aprovada", value: prepressIndicators?.arteFinalAprovada ?? 0, detail: "Pronta para iniciar a produção", Icon: ClipboardCheck, tone: "text-indigo-600" },
-                  { label: "Em produção", value: filteredOrders.filter((order) => order.status === "em_producao").length, detail: "Impressão e acabamento", Icon: Printer, tone: "text-blue-600" },
-                  { label: "Prontos", value: overview.ready, detail: "Entrega ou retirada", Icon: PackageCheck, tone: "text-emerald-600" },
-                  { label: "Total de itens", value: overview.total, detail: "No período selecionado", Icon: ClipboardCheck, tone: "text-gray-700" },
-                ].map(({ label, value, detail, Icon, tone }) => (
-                  <Card key={label} className="border-gray-200">
-                    <CardContent className="flex items-center gap-3 p-3">
-                      <div className={`rounded-lg bg-gray-50 p-2 ${tone}`}><Icon className="h-4 w-4" /></div>
-                      <div className="min-w-0">
-                        <p className="text-lg font-semibold leading-none text-gray-900">{value}</p>
-                        <p className="mt-1 min-h-6 text-[11px] font-medium leading-3 text-gray-700">{label}</p>
-                        <p className="mt-0.5 line-clamp-2 text-[10px] leading-3 text-gray-500">{detail}</p>
-                      </div>
-                    </CardContent>
-                  </Card>
+                  { label: "Aguardando liberação", filter: "awaiting_release", value: overview.awaitingRelease, detail: "Aguardando encaminhamento", Icon: AlertTriangle, tone: "text-pink-600" },
+                  { label: "Liberado para análise", filter: "analysis", value: prepressIndicators?.liberadoParaAnalise ?? 0, detail: "Aguardando análise da arte", Icon: ClipboardCheck, tone: "text-amber-600" },
+                  { label: "Nova Arte Recebida", filter: "new_art", value: prepressIndicators?.novaArteRecebida ?? 0, detail: "Reenvio do cliente para revisar", Icon: CircleAlert, tone: "text-indigo-600" },
+                  { label: "Atenção necessária", filter: "attention", value: overview.needsAttention, detail: "Pendências e problemas", Icon: AlertTriangle, tone: "text-orange-600" },
+                  { label: "Arte Final Aprovada", filter: "approved", value: prepressIndicators?.arteFinalAprovada ?? 0, detail: "Pronta para iniciar a produção", Icon: ClipboardCheck, tone: "text-indigo-600" },
+                  { label: "Em produção", filter: "production", value: baseFilteredOrders.filter((order) => order.status === "em_producao").length, detail: "Impressão e acabamento", Icon: Printer, tone: "text-blue-600" },
+                  { label: "Prontos", filter: "ready", value: overview.ready, detail: "Entrega ou retirada", Icon: PackageCheck, tone: "text-emerald-600" },
+                  { label: "Total de itens", filter: "total", value: overview.total, detail: "No período selecionado", Icon: ClipboardCheck, tone: "text-gray-700" },
+                ].map(({ label, filter, value, detail, Icon, tone }) => (
+                  <button key={label} type="button" onClick={() => toggleQuickCardFilter(filter)} aria-pressed={quickCardFilter === filter || (filter === "total" && !quickCardFilter)} className={`rounded-xl text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${quickCardFilter === filter ? "ring-2 ring-pink-200" : ""}`}>
+                    <Card className={`h-full border-gray-200 ${quickCardFilter === filter ? "border-2 border-pink-600 shadow-md" : ""}`}>
+                      <CardContent className="flex items-center gap-3 p-3">
+                        <div className={`rounded-lg bg-gray-50 p-2 ${tone}`}><Icon className="h-4 w-4" /></div>
+                        <div className="min-w-0">
+                          <p className="text-lg font-semibold leading-none text-gray-900">{value}</p>
+                          <p className="mt-1 min-h-6 text-[11px] font-medium leading-3 text-gray-700">{label}</p>
+                          <p className="mt-0.5 line-clamp-2 text-[10px] leading-3 text-gray-500">{detail}</p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </button>
                 ))}
               </section>
 
               <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Indicadores da pré-impressão">
-                <PrePressMetric label="Aguardando Liberação" value={prepressIndicators?.aguardandoLiberacaoComercial ?? 0} description="Aguardando encaminhamento" icon={Layers} tone="pink" />
-                <PrePressMetric label="Liberado para Análise" value={prepressIndicators?.liberadoParaAnalise ?? 0} description="Aguardando revisão da arte" icon={CircleAlert} tone="amber" />
-                <PrePressMetric label="Arte aprovada" value={prepressIndicators?.arteFinalAprovada ?? 0} description="Aguardando sequência operacional" icon={CheckCircle2} tone="green" />
+                <PrePressMetric label="Aguardando Liberação" value={prepressIndicators?.aguardandoLiberacaoComercial ?? 0} description="Aguardando encaminhamento" icon={Layers} tone="pink" active={quickCardFilter === "awaiting_release"} onClick={() => toggleQuickCardFilter("awaiting_release")} />
+                <PrePressMetric label="Liberado para Análise" value={prepressIndicators?.liberadoParaAnalise ?? 0} description="Aguardando revisão da arte" icon={CircleAlert} tone="amber" active={quickCardFilter === "analysis"} onClick={() => toggleQuickCardFilter("analysis")} />
+                <PrePressMetric label="Arte aprovada" value={prepressIndicators?.arteFinalAprovada ?? 0} description="Aguardando sequência operacional" icon={CheckCircle2} tone="green" active={quickCardFilter === "approved"} onClick={() => toggleQuickCardFilter("approved")} />
               </section>
 
               <section className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4" aria-label="Status de Produção">
@@ -188,11 +223,11 @@ export default function ProductionDashboard() {
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   {PRODUCTION_STATUS_STAGES.map((stage) => (
-                    <Link key={stage.key} href={stage.href} className={`rounded-xl border p-3 transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${stage.color}`} aria-label={`Ver ${productionStatusSummary[stage.key]} pedido(s) em ${stage.label}`}>
+                    <button key={stage.key} type="button" onClick={() => toggleQuickCardFilter(stage.key)} aria-pressed={quickCardFilter === stage.key} className={`rounded-xl border p-3 text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${stage.color} ${quickCardFilter === stage.key ? "border-2 border-pink-600 shadow-md ring-2 ring-pink-100" : ""}`} aria-label={`Filtrar ${productionStatusSummary[stage.key]} pedido(s) em ${stage.label}`}>
                       <p className="text-xs font-semibold">{stage.label}</p>
                       <p className="mt-1 text-2xl font-bold">{productionStatusSummary[stage.key]}</p>
                       <p className="mt-1 text-xs opacity-80">{stage.description}</p>
-                    </Link>
+                    </button>
                   ))}
                 </div>
               </section>
@@ -248,12 +283,14 @@ export default function ProductionDashboard() {
   );
 }
 
-function PrePressMetric({ label, value, description, icon: Icon, tone }: {
+function PrePressMetric({ label, value, description, icon: Icon, tone, active = false, onClick }: {
   label: string;
   value: number;
   description: string;
   icon: typeof Layers;
   tone: "pink" | "amber" | "green";
+  active?: boolean;
+  onClick?: () => void;
 }) {
   const styles = {
     pink: "bg-pink-50 text-pink-700",
@@ -262,7 +299,8 @@ function PrePressMetric({ label, value, description, icon: Icon, tone }: {
   }[tone];
 
   return (
-    <Card className="border-gray-200 bg-white shadow-sm">
+    <button type="button" onClick={onClick} aria-pressed={active} className={`w-full rounded-xl text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${active ? "ring-2 ring-pink-200" : ""}`}>
+    <Card className={`border-gray-200 bg-white shadow-sm ${active ? "border-2 border-pink-600 shadow-md" : ""}`}>
       <CardContent className="flex items-start justify-between gap-3 p-4">
         <div>
           <p className="text-sm font-medium text-gray-600">{label}</p>
@@ -274,5 +312,6 @@ function PrePressMetric({ label, value, description, icon: Icon, tone }: {
         </div>
       </CardContent>
     </Card>
+    </button>
   );
 }

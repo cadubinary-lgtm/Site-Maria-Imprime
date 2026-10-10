@@ -6,7 +6,7 @@ const source = fs.readFileSync(path.resolve(process.cwd(), "client/src/pages/erp
 
 describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
   it("reutiliza a procedure oficial de indicadores e exibe os dois status", () => {
-    expect(source).toContain("trpc.admin.getPrepressMenuIndicators.useQuery()");
+    expect(source).toContain("trpc.admin.getPrepressMenuIndicators.useQuery(undefined, {");
     expect(source).toContain('aria-label="Indicadores da pré-impressão"');
     expect(source).toContain('label="Aguardando Liberação"');
     expect(source).toContain('prepressIndicators?.aguardandoLiberacaoComercial ?? 0');
@@ -19,6 +19,17 @@ describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
     expect(source).toContain('aria-label="Resumo operacional"');
     expect(source).toContain("md:grid-cols-4 xl:grid-cols-8");
     expect(source).not.toContain('aria-label="Status de Pré-Impressão"');
+  });
+
+  it("torna todos os cards filtros rápidos e atualiza os indicadores automaticamente", () => {
+    expect(source).toContain("const [quickCardFilter, setQuickCardFilter]");
+    expect(source).toContain("const toggleQuickCardFilter = (filter: string) =>");
+    expect(source).toContain('aria-pressed={quickCardFilter === filter || (filter === "total" && !quickCardFilter)}');
+    expect(source).toContain('aria-pressed={quickCardFilter === stage.key}');
+    expect(source).toContain("refetchInterval: 10 * 1000");
+    expect(source).toContain("refetchOnWindowFocus: true");
+    expect(source).toContain('quickCardFilter === "awaiting_release"');
+    expect(source).toContain('quickCardFilter === "approved"');
   });
 
   it("exibe o resumo de Status de Produção abaixo da fila principal", () => {
