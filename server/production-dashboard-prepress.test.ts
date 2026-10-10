@@ -37,6 +37,12 @@ describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
     expect(source).not.toContain("max-w-7xl");
   });
 
+  it("mantém Status de Produção neutro por padrão e rosa apenas quando ativo", () => {
+    expect(source).toContain("border-gray-200 bg-gray-100 p-3 text-left text-gray-700");
+    expect(source).toContain("border-2 border-pink-600 bg-pink-600 text-white");
+    expect(source).toContain("quickCardFilter === stage.key ?");
+  });
+
   it("exibe o resumo de Status de Produção abaixo da fila principal", () => {
     expect(source).toContain("PRODUCTION_STATUS_STAGES");
     expect(source).toContain('aria-label="Status de Produção"');

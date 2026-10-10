@@ -12,7 +12,7 @@ import { paginateProductionDashboardItems } from "@/lib/production-dashboard-pag
 import { getProductionDashboardDateRange, type ProductionDashboardPeriod } from "@/lib/production-dashboard-period";
 import { AlertTriangle, ArrowRight, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, ClipboardCheck, Layers, Loader2, PackageCheck, Printer, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
 import { Link } from "wouter";
-import { ORDER_STATUS_COLORS, PRODUCTION_STATUS_COLORS } from "@/lib/statusStyles";
+import { ORDER_STATUS_COLORS } from "@/lib/statusStyles";
 
 const STATUS_LABELS: Record<string, string> = {
   analisando: "Analisando",
@@ -26,9 +26,9 @@ const STATUS_LABELS: Record<string, string> = {
 
 const PRIORITY_PAGE_SIZE = 8;
 const PRODUCTION_STATUS_STAGES = [
-  { key: "pendente", label: "Pendente", description: "Aguardando início da impressão", color: PRODUCTION_STATUS_COLORS.pendente, href: "/admin/status-producao?status=pendente" },
-  { key: "impresso", label: "Impresso", description: "Aguardando acabamento", color: PRODUCTION_STATUS_COLORS.impresso, href: "/admin/status-producao?status=impresso" },
-  { key: "acabamento_finalizado", label: "Acabamento Finalizado", description: "Conferência final em andamento", color: PRODUCTION_STATUS_COLORS.acabamento_finalizado, href: "/admin/status-producao?status=acabamento_finalizado" },
+  { key: "pendente", label: "Pendente", description: "Aguardando início da impressão" },
+  { key: "impresso", label: "Impresso", description: "Aguardando acabamento" },
+  { key: "acabamento_finalizado", label: "Acabamento Finalizado", description: "Conferência final em andamento" },
 ] as const;
 
 export default function ProductionDashboard() {
@@ -223,7 +223,7 @@ export default function ProductionDashboard() {
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   {PRODUCTION_STATUS_STAGES.map((stage) => (
-                    <button key={stage.key} type="button" onClick={() => toggleQuickCardFilter(stage.key)} aria-pressed={quickCardFilter === stage.key} className={`rounded-xl border p-3 text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${stage.color} ${quickCardFilter === stage.key ? "border-2 border-pink-600 shadow-md ring-2 ring-pink-100" : ""}`} aria-label={`Filtrar ${productionStatusSummary[stage.key]} pedido(s) em ${stage.label}`}>
+                    <button key={stage.key} type="button" onClick={() => toggleQuickCardFilter(stage.key)} aria-pressed={quickCardFilter === stage.key} className={`rounded-xl border border-gray-200 bg-gray-100 p-3 text-left text-gray-700 transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${quickCardFilter === stage.key ? "border-2 border-pink-600 bg-pink-600 text-white shadow-md ring-2 ring-pink-100" : ""}`} aria-label={`Filtrar ${productionStatusSummary[stage.key]} pedido(s) em ${stage.label}`}>
                       <p className="text-xs font-semibold">{stage.label}</p>
                       <p className="mt-1 text-2xl font-bold">{productionStatusSummary[stage.key]}</p>
                       <p className="mt-1 text-xs opacity-80">{stage.description}</p>

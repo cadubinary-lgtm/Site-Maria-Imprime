@@ -1,5 +1,5 @@
-# Continuidade — Dashboard de Produção em largura total
+# Continuidade — Cores dos cards de Status de Produção
 
-- [x] Remover a trava max-width da raiz
-- [x] Expandir o conteúdo com w-full e padding interno preservado
-- [x] Validar TypeScript, 8 testes focados, diff e build
+- [x] Definir classes neutras e ativas para os três cards
+- [x] Aplicar estado cinza padrão e rosa somente no card selecionado
+- [x] Validar regressão visual, TypeScript, 9 testes focados, diff e build
