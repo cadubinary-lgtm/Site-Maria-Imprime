@@ -207,10 +207,18 @@ export default function ProductionDashboard() {
                 ))}
               </section>
 
-              <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Indicadores da pré-impressão">
-                <PrePressMetric label="Aguardando Liberação" value={prepressIndicators?.aguardandoLiberacaoComercial ?? 0} description="Aguardando encaminhamento" icon={Layers} tone="pink" active={quickCardFilter === "awaiting_release"} onClick={() => toggleQuickCardFilter("awaiting_release")} />
-                <PrePressMetric label="Liberado para Análise" value={prepressIndicators?.liberadoParaAnalise ?? 0} description="Aguardando revisão da arte" icon={CircleAlert} tone="amber" active={quickCardFilter === "analysis"} onClick={() => toggleQuickCardFilter("analysis")} />
-                <PrePressMetric label="Arte aprovada" value={prepressIndicators?.arteFinalAprovada ?? 0} description="Aguardando sequência operacional" icon={CheckCircle2} tone="green" active={quickCardFilter === "approved"} onClick={() => toggleQuickCardFilter("approved")} />
+              <section className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4" aria-label="Pré-Impressão">
+                <div className="grid gap-4 lg:grid-cols-[minmax(220px,0.8fr)_minmax(0,2fr)] lg:items-center">
+                  <div>
+                    <h2 className="text-sm font-semibold text-gray-900">Pré-Impressão</h2>
+                    <p className="mt-1 text-xs leading-5 text-gray-500">Acompanhe as artes em análise, aprovadas e os pedidos já encaminhados para produção.</p>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <PrePressMetric label="Aguardando Liberação" value={prepressIndicators?.aguardandoLiberacaoComercial ?? 0} description="Aguardando encaminhamento" icon={Layers} tone="pink" active={quickCardFilter === "awaiting_release"} onClick={() => toggleQuickCardFilter("awaiting_release")} />
+                    <PrePressMetric label="Liberado para Análise" value={prepressIndicators?.liberadoParaAnalise ?? 0} description="Aguardando revisão da arte" icon={CircleAlert} tone="amber" active={quickCardFilter === "analysis"} onClick={() => toggleQuickCardFilter("analysis")} />
+                    <PrePressMetric label="Arte aprovada" value={prepressIndicators?.arteFinalAprovada ?? 0} description="Aguardando sequência operacional" icon={CheckCircle2} tone="green" active={quickCardFilter === "approved"} onClick={() => toggleQuickCardFilter("approved")} />
+                  </div>
+                </div>
               </section>
 
               <section className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4" aria-label="Status de Produção">

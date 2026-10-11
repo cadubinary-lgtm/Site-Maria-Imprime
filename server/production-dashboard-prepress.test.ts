@@ -7,7 +7,7 @@ const source = fs.readFileSync(path.resolve(process.cwd(), "client/src/pages/erp
 describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
   it("reutiliza a procedure oficial de indicadores e exibe os dois status", () => {
     expect(source).toContain("trpc.admin.getPrepressMenuIndicators.useQuery(undefined, {");
-    expect(source).toContain('aria-label="Indicadores da pré-impressão"');
+    expect(source).toContain('aria-label="Pré-Impressão"');
     expect(source).toContain('label="Aguardando Liberação"');
     expect(source).toContain('prepressIndicators?.aguardandoLiberacaoComercial ?? 0');
     expect(source).toContain('label="Liberado para Análise"');
@@ -41,6 +41,13 @@ describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
     expect(source).toContain("border-gray-200 bg-gray-100 p-3 text-left text-gray-700");
     expect(source).toContain("border-2 border-pink-600 bg-pink-600 text-white");
     expect(source).toContain("quickCardFilter === stage.key ?");
+  });
+
+  it("usa o mesmo contêiner visual e posiciona os cards à direita de Pré-Impressão", () => {
+    expect(source).toContain('aria-label="Pré-Impressão"');
+    expect(source).toContain("Acompanhe as artes em análise, aprovadas e os pedidos já encaminhados para produção.");
+    expect(source).toContain("lg:grid-cols-[minmax(220px,0.8fr)_minmax(0,2fr)]");
+    expect(source).toContain("sm:grid-cols-3");
   });
 
   it("exibe o resumo de Status de Produção abaixo da fila principal", () => {
