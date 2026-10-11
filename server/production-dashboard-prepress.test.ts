@@ -5,13 +5,8 @@ import path from "node:path";
 const source = fs.readFileSync(path.resolve(process.cwd(), "client/src/pages/erp/ProductionDashboard.tsx"), "utf8");
 
 describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
-  it("reutiliza a procedure oficial de indicadores e exibe os dois status", () => {
+  it("mantém os indicadores oficiais para o resumo operacional", () => {
     expect(source).toContain("trpc.admin.getPrepressMenuIndicators.useQuery(undefined, {");
-    expect(source).toContain('aria-label="Pré-Impressão"');
-    expect(source).toContain('label="Aguardando Liberação"');
-    expect(source).toContain('prepressIndicators?.aguardandoLiberacaoComercial ?? 0');
-    expect(source).toContain('label="Liberado para Análise"');
-    expect(source).toContain('label="Arte aprovada"');
     expect(source).toContain("Liberado para análise");
     expect(source).toContain("Nova Arte Recebida");
     expect(source).toContain("prepressIndicators?.novaArteRecebida ?? 0");
@@ -43,11 +38,10 @@ describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
     expect(source).toContain("quickCardFilter === stage.key ?");
   });
 
-  it("usa o mesmo contêiner visual e posiciona os cards à direita de Pré-Impressão", () => {
-    expect(source).toContain('aria-label="Pré-Impressão"');
-    expect(source).toContain("Acompanhe as artes em análise, aprovadas e os pedidos já encaminhados para produção.");
-    expect(source).toContain("lg:grid-cols-[minmax(220px,0.8fr)_minmax(0,2fr)]");
-    expect(source).toContain("sm:grid-cols-3");
+  it("remove o contêiner visual dos três cards de Pré-Impressão", () => {
+    expect(source).not.toContain('aria-label="Pré-Impressão"');
+    expect(source).not.toContain("Acompanhe as artes em análise, aprovadas e os pedidos já encaminhados para produção.");
+    expect(source).not.toContain("<PrePressMetric");
   });
 
   it("exibe o resumo de Status de Produção abaixo da fila principal", () => {

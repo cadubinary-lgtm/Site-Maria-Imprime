@@ -10,7 +10,7 @@ import { getEffectivePrepressStatus, hasPrepressItemInStatus } from "@/lib/prepr
 import { filterAndSortProductionOrders, type ProductionDashboardSort } from "@/lib/production-dashboard-filters";
 import { paginateProductionDashboardItems } from "@/lib/production-dashboard-pagination";
 import { getProductionDashboardDateRange, type ProductionDashboardPeriod } from "@/lib/production-dashboard-period";
-import { AlertTriangle, ArrowRight, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, ClipboardCheck, Layers, Loader2, PackageCheck, Printer, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarDays, ChevronLeft, ChevronRight, CircleAlert, ClipboardCheck, Loader2, PackageCheck, Printer, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
 import { Link } from "wouter";
 import { ORDER_STATUS_COLORS } from "@/lib/statusStyles";
 
@@ -207,20 +207,6 @@ export default function ProductionDashboard() {
                 ))}
               </section>
 
-              <section className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4" aria-label="Pré-Impressão">
-                <div className="grid gap-4 lg:grid-cols-[minmax(220px,0.8fr)_minmax(0,2fr)] lg:items-center">
-                  <div>
-                    <h2 className="text-sm font-semibold text-gray-900">Pré-Impressão</h2>
-                    <p className="mt-1 text-xs leading-5 text-gray-500">Acompanhe as artes em análise, aprovadas e os pedidos já encaminhados para produção.</p>
-                  </div>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <PrePressMetric label="Aguardando Liberação" value={prepressIndicators?.aguardandoLiberacaoComercial ?? 0} description="Aguardando encaminhamento" icon={Layers} tone="pink" active={quickCardFilter === "awaiting_release"} onClick={() => toggleQuickCardFilter("awaiting_release")} />
-                    <PrePressMetric label="Liberado para Análise" value={prepressIndicators?.liberadoParaAnalise ?? 0} description="Aguardando revisão da arte" icon={CircleAlert} tone="amber" active={quickCardFilter === "analysis"} onClick={() => toggleQuickCardFilter("analysis")} />
-                    <PrePressMetric label="Arte aprovada" value={prepressIndicators?.arteFinalAprovada ?? 0} description="Aguardando sequência operacional" icon={CheckCircle2} tone="green" active={quickCardFilter === "approved"} onClick={() => toggleQuickCardFilter("approved")} />
-                  </div>
-                </div>
-              </section>
-
               <section className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4" aria-label="Status de Produção">
                 <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
                   <div>
@@ -288,38 +274,5 @@ export default function ProductionDashboard() {
         </div>
       </div>
     </AdminLayout>
-  );
-}
-
-function PrePressMetric({ label, value, description, icon: Icon, tone, active = false, onClick }: {
-  label: string;
-  value: number;
-  description: string;
-  icon: typeof Layers;
-  tone: "pink" | "amber" | "green";
-  active?: boolean;
-  onClick?: () => void;
-}) {
-  const styles = {
-    pink: "bg-pink-50 text-pink-700",
-    amber: "bg-amber-50 text-amber-700",
-    green: "bg-green-50 text-green-700",
-  }[tone];
-
-  return (
-    <button type="button" onClick={onClick} aria-pressed={active} className={`w-full rounded-xl text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${active ? "ring-2 ring-pink-200" : ""}`}>
-    <Card className={`border-gray-200 bg-white shadow-sm ${active ? "border-2 border-pink-600 shadow-md" : ""}`}>
-      <CardContent className="flex items-start justify-between gap-3 p-4">
-        <div>
-          <p className="text-sm font-medium text-gray-600">{label}</p>
-          <p className="mt-1 text-2xl font-bold text-gray-900" aria-live="polite">{value}</p>
-          <p className="mt-1 text-xs leading-5 text-gray-500">{description}</p>
-        </div>
-        <div className={`rounded-xl p-2.5 ${styles}`}>
-          <Icon className="h-5 w-5" aria-hidden="true" />
-        </div>
-      </CardContent>
-    </Card>
-    </button>
   );
 }
