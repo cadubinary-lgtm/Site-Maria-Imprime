@@ -187,6 +187,7 @@ export default function ProductionDashboard() {
                     <h2 className="text-sm font-semibold text-gray-900">Pré-Impressão</h2>
                     <p className="mt-1 text-xs text-gray-500">Acompanhe as artes em análise, aprovadas e os pedidos já encaminhados para produção.</p>
                   </div>
+                  <Link href="/admin/pre-impressao" className="text-xs font-medium text-pink-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300">Ver Pré-Impressão →</Link>
                 </div>
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
                 {[

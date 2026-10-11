@@ -1,5 +1,5 @@
-# Continuidade — Visual dos 8 cards de Pré-Impressão
+# Continuidade — Link Ver Pré-Impressão no Dashboard
 
-- [x] Remover ícones dos 8 cards
-- [x] Aumentar as informações e aplicar padrão cinza claro
-- [x] Preservar seleção e validar TypeScript, 10 testes focados, diff e build
+- [x] Confirmar a rota oficial de Pré-Impressão
+- [x] Adicionar o link ao cabeçalho no mesmo padrão de Status de Produção
+- [x] Validar TypeScript, 10 testes focados, diff e build

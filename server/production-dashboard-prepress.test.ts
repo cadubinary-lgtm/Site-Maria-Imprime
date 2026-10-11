@@ -9,6 +9,8 @@ describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
     expect(source).toContain("trpc.admin.getPrepressMenuIndicators.useQuery(undefined, {");
     expect(source).toContain('aria-label="Pré-Impressão"');
     expect(source).toContain("Acompanhe as artes em análise, aprovadas e os pedidos já encaminhados para produção.");
+    expect(source).toContain('href="/admin/pre-impressao"');
+    expect(source).toContain("Ver Pré-Impressão →");
     expect(source).toContain("Liberado para análise");
     expect(source).toContain("Nova Arte Recebida");
     expect(source).toContain("prepressIndicators?.novaArteRecebida ?? 0");
