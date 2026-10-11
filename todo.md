@@ -1,5 +1,6 @@
-# Continuidade — Remoção dos três cards de Pré-Impressão
+# Continuidade — Contêiner de Pré-Impressão para os 8 cards
 
-- [x] Remover o contêiner visual e os três cards do Dashboard
-- [x] Preservar Status de Produção e demais áreas
-- [x] Atualizar regressões e validar TypeScript, 10 testes focados, diff e build
+- [x] Envolver os 8 cards em contêiner unificado
+- [x] Adicionar título e subtítulo acima dos cards
+- [x] Remover friso rosa dos cards e preservar seleção de Status de Produção
+- [x] Validar TypeScript, 10 testes focados, diff e build

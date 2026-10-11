@@ -5,13 +5,14 @@ import path from "node:path";
 const source = fs.readFileSync(path.resolve(process.cwd(), "client/src/pages/erp/ProductionDashboard.tsx"), "utf8");
 
 describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
-  it("mantém os indicadores oficiais para o resumo operacional", () => {
+  it("usa os indicadores oficiais dentro do contêiner de Pré-Impressão", () => {
     expect(source).toContain("trpc.admin.getPrepressMenuIndicators.useQuery(undefined, {");
+    expect(source).toContain('aria-label="Pré-Impressão"');
+    expect(source).toContain("Acompanhe as artes em análise, aprovadas e os pedidos já encaminhados para produção.");
     expect(source).toContain("Liberado para análise");
     expect(source).toContain("Nova Arte Recebida");
     expect(source).toContain("prepressIndicators?.novaArteRecebida ?? 0");
     expect(source).toContain("Arte Final Aprovada");
-    expect(source).toContain('aria-label="Resumo operacional"');
     expect(source).toContain("md:grid-cols-4 xl:grid-cols-8");
     expect(source).not.toContain('aria-label="Status de Pré-Impressão"');
   });
@@ -38,10 +39,10 @@ describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
     expect(source).toContain("quickCardFilter === stage.key ?");
   });
 
-  it("remove o contêiner visual dos três cards de Pré-Impressão", () => {
-    expect(source).not.toContain('aria-label="Pré-Impressão"');
-    expect(source).not.toContain("Acompanhe as artes em análise, aprovadas e os pedidos já encaminhados para produção.");
-    expect(source).not.toContain("<PrePressMetric");
+  it("mantém os 8 cards neutros e pinta o card inteiro somente quando selecionado", () => {
+    expect(source).toContain('className="rounded-xl text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300"');
+    expect(source).toContain("border-2 border-pink-600 bg-pink-600 text-white shadow-md ring-2 ring-pink-100");
+    expect(source).toContain("quickCardFilter === filter || (filter === \"total\" && !quickCardFilter)");
   });
 
   it("exibe o resumo de Status de Produção abaixo da fila principal", () => {
