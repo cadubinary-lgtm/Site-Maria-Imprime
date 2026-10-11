@@ -4,6 +4,7 @@ import path from "node:path";
 
 const source = fs.readFileSync(path.resolve(process.cwd(), "client/src/pages/erp/ProductionDashboard.tsx"), "utf8");
 const prepressSource = fs.readFileSync(path.resolve(process.cwd(), "client/src/pages/admin/AdminPreImpressao.tsx"), "utf8");
+const productionStatusSource = fs.readFileSync(path.resolve(process.cwd(), "client/src/pages/admin/AdminStatusProducao.tsx"), "utf8");
 
 describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
   it("usa os indicadores oficiais dentro do contêiner de Pré-Impressão", () => {
@@ -76,5 +77,14 @@ describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
     expect(prepressSource).toContain('value="highest_value">Maior valor</option>');
     expect(prepressSource).not.toContain("Etapa da arte");
     expect(prepressSource).not.toContain('aria-label="Status de produção"');
+  });
+
+  it("espelha o Dashboard e mantém somente a esteira de Status de Produção", () => {
+    const prepressBlock = /\n\s*<section className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4" aria-label="Pré-Impressão">.*?\n\s*<\/section>/s;
+    const expected = source.replace(prepressBlock, "");
+    expect(productionStatusSource).toBe(expected);
+    expect(productionStatusSource).toContain('aria-label="Status de Produção"');
+    expect(productionStatusSource).toContain("PRODUCTION_STATUS_STAGES");
+    expect(productionStatusSource).not.toContain('aria-label="Pré-Impressão"');
   });
 });

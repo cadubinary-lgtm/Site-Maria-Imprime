@@ -1,510 +1,251 @@
-import { useState, useMemo, useEffect } from "react";
-import { trpc } from "@/lib/trpc";
-import { useAdminAuth } from "@/hooks/useAdminAuth";
 import AdminLayout from "@/components/AdminLayout";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { useEffect, useMemo, useState } from "react";
+import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Link, useSearch } from "wouter";
-import { Search, ChevronDown, ChevronRight, Printer, Loader2, Trash2 } from "lucide-react";
-import { toast } from "sonner";
-import { ProductionQuickDetailsDialog } from "@/components/admin/ProductionQuickDetailsDialog";
-import { ThermalLabelButton } from "@/components/expedition/ThermalLabelButton";
-import { BulkThermalLabelsButton } from "@/components/expedition/BulkThermalLabelsButton";
-import { Checkbox } from "@/components/ui/checkbox";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { getProductionDashboardOverview, isProductionPriority } from "@/lib/production-dashboard";
+import { getEffectivePrepressStatus, hasPrepressItemInStatus } from "@/lib/prepressIndicators";
+import { filterAndSortProductionOrders, type ProductionDashboardSort } from "@/lib/production-dashboard-filters";
+import { paginateProductionDashboardItems } from "@/lib/production-dashboard-pagination";
+import { getProductionDashboardDateRange, type ProductionDashboardPeriod } from "@/lib/production-dashboard-period";
+import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Loader2, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
+import { Link } from "wouter";
+import { ORDER_STATUS_COLORS } from "@/lib/statusStyles";
 
-const PRODUCTION_STATUS: Record<string, { label: string; color: string }> = {
-  pendente:               { label: "Pendente",               color: "bg-gray-100 text-gray-800 border-gray-200" },
-  impresso:               { label: "Impresso",               color: "bg-blue-100 text-blue-800 border-blue-200" },
-  acabamento_finalizado:  { label: "Acabamento Finalizado",  color: "bg-green-100 text-green-800 border-green-200" },
-  encerrado:              { label: "Encerrado",              color: "bg-slate-100 text-slate-700 border-slate-200" },
+const STATUS_LABELS: Record<string, string> = {
+  analisando: "Analisando",
+  com_problemas: "Com problema",
+  em_producao: "Em produção",
+  pronto_entrega: "Pronto para entrega",
+  pronto_retirada: "Pronto para retirada",
+  pagamento_aprovado: "Pagamento aprovado",
+  pagamento_retirada: "Pagamento na retirada",
 };
 
+const PRIORITY_PAGE_SIZE = 8;
 const PRODUCTION_STATUS_STAGES = [
-  { key: "pendente", label: "Pendente", description: "Aguardando início da impressão", color: "border-slate-200 bg-slate-50 text-slate-700" },
-  { key: "impresso", label: "Impresso", description: "Aguardando acabamento", color: "border-blue-200 bg-blue-50 text-blue-700" },
-  { key: "acabamento_finalizado", label: "Acabamento Finalizado", description: "Conferência final em andamento", color: "border-green-200 bg-green-50 text-green-700" },
+  { key: "pendente", label: "Pendente", description: "Aguardando início da impressão" },
+  { key: "impresso", label: "Impresso", description: "Aguardando acabamento" },
+  { key: "acabamento_finalizado", label: "Acabamento Finalizado", description: "Conferência final em andamento" },
 ] as const;
 
-const normalizeProductionStatus = (status?: string | null) =>
-  status === "pending" ? "pendente" : status || "pendente";
-
-const ORDER_STATUS_LABEL: Record<string, string> = {
-  pagamento_aprovado: "Pagamento Aprovado",
-  pagamento_retirada: "Pagamento Retirada",
-  analisando:         "Analisando",
-  com_problemas:      "Com Problemas",
-  em_producao:        "Em Produção",
-  pronto_entrega:     "Pronto p/ Entrega",
-  pronto_retirada:    "Pronto p/ Retirada",
-  entregue:           "Entregue",
-  cancelado:          "Cancelado",
-};
-
-const fmtDate = (d: any) =>
-  d ? new Date(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" }) : "-";
-
-const fmtTime = (d: any) =>
-  d ? new Date(d).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "-";
-
-export default function AdminStatusProducao() {
-  const searchStr = useSearch();
-  const urlStatus = new URLSearchParams(searchStr).get("status") || "todos";
-  const [search, setSearch] = useState("");
-  const [filterStatus, setFilterStatus] = useState<string>(urlStatus);
-  const [quickDetailsStatus, setQuickDetailsStatus] = useState<string | null>(null);
-  const [historyEntryToDelete, setHistoryEntryToDelete] = useState<any | null>(null);
-  const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
-  const [selectedExpeditionItemIds, setSelectedExpeditionItemIds] = useState<Set<number>>(() => new Set());
-  const [labelPrintFilter, setLabelPrintFilter] = useState<"pending" | "printed">("pending");
-  const { adminUser } = useAdminAuth();
-  const canDeleteHistory = adminUser?.role === "admin" || adminUser?.role === "superadmin";
+export default function ProductionDashboard() {
+  const { data: orders = [], isLoading, isFetching, refetch } = trpc.admin.getAllOrders.useQuery(undefined, {
+    staleTime: 5 * 1000,
+    refetchInterval: 10 * 1000,
+    refetchOnWindowFocus: true,
+  });
+  const { data: prepressIndicators } = trpc.admin.getPrepressMenuIndicators.useQuery(undefined, {
+    staleTime: 5 * 1000,
+    refetchInterval: 10 * 1000,
+    refetchOnWindowFocus: true,
+  });
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [sort, setSort] = useState<ProductionDashboardSort>("newest");
+  const [period, setPeriod] = useState<ProductionDashboardPeriod>("all");
+  const [customFrom, setCustomFrom] = useState("");
+  const [customTo, setCustomTo] = useState("");
+  const [priorityPage, setPriorityPage] = useState(1);
+  const [quickCardFilter, setQuickCardFilter] = useState<string | null>(null);
+  const dateRange = useMemo(() => getProductionDashboardDateRange(period, new Date(), customFrom, customTo), [period, customFrom, customTo]);
+  const baseFilteredOrders = useMemo(
+    () => filterAndSortProductionOrders(orders, { query, status: statusFilter, sort, ...dateRange }),
+    [orders, query, statusFilter, sort, dateRange]
+  );
+  const filteredOrders = useMemo(() => {
+    if (!quickCardFilter || quickCardFilter === "total") return baseFilteredOrders;
+    if (quickCardFilter === "awaiting_release") return baseFilteredOrders.filter((order: any) => getEffectivePrepressStatus(order) === "aguardando_liberacao_comercial");
+    if (quickCardFilter === "analysis") return baseFilteredOrders.filter((order: any) => hasPrepressItemInStatus(order, "liberado_analise") || getEffectivePrepressStatus(order) === "liberado_analise");
+    if (quickCardFilter === "new_art") return baseFilteredOrders.filter((order: any) => hasPrepressItemInStatus(order, "nova_arte_reenviada") || getEffectivePrepressStatus(order) === "nova_arte_reenviada");
+    if (quickCardFilter === "approved") return baseFilteredOrders.filter((order: any) => hasPrepressItemInStatus(order, "arte_final_aprovada") || getEffectivePrepressStatus(order) === "arte_final_aprovada");
+    if (quickCardFilter === "attention") return baseFilteredOrders.filter((order: any) => order.status === "com_problemas");
+    if (quickCardFilter === "production") return baseFilteredOrders.filter((order: any) => order.status === "em_producao");
+    if (quickCardFilter === "ready") return baseFilteredOrders.filter((order: any) => ["pronto_entrega", "pronto_retirada"].includes(order.status));
+    if (["pendente", "impresso", "acabamento_finalizado"].includes(quickCardFilter)) {
+      return baseFilteredOrders.filter((order: any) => {
+        if (order.status !== "em_producao") return false;
+        const stage = order.productionStatus === "pending" ? "pendente" : order.productionStatus || "pendente";
+        return stage === quickCardFilter;
+      });
+    }
+    return baseFilteredOrders;
+  }, [baseFilteredOrders, quickCardFilter]);
+  const overview = getProductionDashboardOverview(baseFilteredOrders);
+  const productionStatusSummary = useMemo(() => {
+    const counts = { pendente: 0, impresso: 0, acabamento_finalizado: 0 };
+    baseFilteredOrders.filter((order) => order.status === "em_producao").forEach((order) => {
+      const stage = order.productionStatus === "pending" ? "pendente" : order.productionStatus || "pendente";
+      if (stage in counts) counts[stage as keyof typeof counts] += 1;
+    });
+    return counts;
+  }, [baseFilteredOrders]);
+  const priorityOrders = filteredOrders.filter((order) => isProductionPriority(order.status));
+  const paginatedPriorityOrders = paginateProductionDashboardItems(priorityOrders, priorityPage, PRIORITY_PAGE_SIZE);
+  const hasActiveFilters = query.length > 0 || statusFilter !== "all" || sort !== "newest" || period !== "all" || Boolean(quickCardFilter);
 
   useEffect(() => {
-    const s = new URLSearchParams(searchStr).get("status") || "todos";
-    setFilterStatus(s);
-  }, [searchStr]);
-  const utils = trpc.useUtils();
-
-  const { data: allOrders = [], isLoading } = trpc.admin.getAllOrders.useQuery();
-  const { data: productionHistory = [], isLoading: isLoadingHistory } = trpc.admin.getProductionStatusHistory.useQuery();
-  const { data: expeditionItems = [], isLoading: isLoadingExpeditionItems } = trpc.expedition.listReadyItems.useQuery();
-
-  const updateProductionMutation = trpc.admin.updateProductionStatus.useMutation({
-    onSuccess: async (_data, variables) => {
-      toast.success(variables.productionStatus === "acabamento_finalizado" ? "Acabamento finalizado: itens disponíveis para etiqueta e expedição." : "Status de produção atualizado!");
-      await Promise.all([
-        utils.admin.getAllOrders.invalidate(),
-        utils.admin.getProductionStatusHistory.invalidate(),
-        utils.expedition.listReadyItems.invalidate(),
-      ]);
-    },
-    onError: (err) => toast.error(err.message || "Erro ao atualizar status"),
-  });
-  const deleteProductionHistoryMutation = trpc.admin.deleteProductionStatusHistory.useMutation({
-    onSuccess: async () => {
-      toast.success("Registro removido do Histórico de Status de Produção.");
-      setHistoryEntryToDelete(null);
-      await utils.admin.getProductionStatusHistory.invalidate();
-    },
-    onError: (error) => toast.error(error.message || "Não foi possível excluir o registro histórico."),
-  });
-
-  const filtered = useMemo(() => {
-    return (allOrders as any[])
-      .filter((o) => {
-        const productionItems = (o.prepressItems ?? []).filter((item: any) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus));
-        const itemStages = productionItems.map((item: any) => item.preProductionStatus === "em_producao" ? "pendente" : item.preProductionStatus);
-        const hasProductionItem = productionItems.length > 0 || o.status === "em_producao";
-        if (!hasProductionItem) return false;
-        const matchStatus = filterStatus === "todos" || itemStages.includes(filterStatus) || (productionItems.length === 0 && normalizeProductionStatus(o.productionStatus) === filterStatus);
-        const matchSearch =
-          !search ||
-          o.orderNumber?.toLowerCase().includes(search.toLowerCase()) ||
-          o.deliveryFullName?.toLowerCase().includes(search.toLowerCase()) ||
-          o.deliveryPhone?.toLowerCase().includes(search.toLowerCase());
-        return matchStatus && matchSearch;
-      })
-      .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [allOrders, filterStatus, search]);
-
-  const history = useMemo(() => (allOrders as any[])
-    .filter((o) => ["pronto_retirada", "pronto_entrega", "entregue"].includes(o.status) && o.productionStatus === "acabamento_finalizado")
-    .sort((a: any, b: any) => new Date(b.updatedAt ?? b.createdAt).getTime() - new Date(a.updatedAt ?? a.createdAt).getTime()), [allOrders]);
-
-  const productionOrdersByStatus = useMemo(() => {
-    const activeOrders = (allOrders as any[]).filter((o) => o.status === "em_producao" || (o.prepressItems ?? []).some((item: any) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus)));
-    const ordersWithItemStage = (stage: string) => activeOrders.filter((o) => {
-      const items = (o.prepressItems ?? []).filter((item: any) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus));
-      return items.length > 0
-        ? items.some((item: any) => (item.preProductionStatus === "em_producao" ? "pendente" : item.preProductionStatus) === stage)
-        : normalizeProductionStatus(o.productionStatus) === stage;
-    });
-    return {
-      pendente: ordersWithItemStage("pendente"),
-      impresso: ordersWithItemStage("impresso"),
-      acabamento_finalizado: ordersWithItemStage("acabamento_finalizado"),
-    } as Record<string, any[]>;
-  }, [allOrders]);
-
-  const finishedOrderIds = useMemo(() => new Set(
-    expeditionItems.map((item: any) => item.orderId),
-  ), [expeditionItems]);
-
-  const finishedExpeditionItems = useMemo(
-    () => expeditionItems.filter((item) => finishedOrderIds.has(item.orderId)),
-    [expeditionItems, finishedOrderIds],
-  );
-
-  const pendingLabelCount = useMemo(
-    () => finishedExpeditionItems.filter((item) => !item.etiquetaImpressa).length,
-    [finishedExpeditionItems],
-  );
-  const printedLabelCount = useMemo(
-    () => finishedExpeditionItems.filter((item) => Boolean(item.etiquetaImpressa)).length,
-    [finishedExpeditionItems],
-  );
-
-  const visibleExpeditionItems = useMemo(
-    () => finishedExpeditionItems.filter((item) => labelPrintFilter === "pending" ? !item.etiquetaImpressa : Boolean(item.etiquetaImpressa)),
-    [finishedExpeditionItems, labelPrintFilter],
-  );
-
-  const expeditionItemsByOrderId = useMemo(() => {
-    const grouped = new Map<number, typeof expeditionItems>();
-    visibleExpeditionItems.forEach((item) => {
-      const current = grouped.get(item.orderId) ?? [];
-      current.push(item);
-      grouped.set(item.orderId, current);
-    });
-    return grouped;
-  }, [visibleExpeditionItems]);
-
-  const selectableExpeditionItems = useMemo(() => {
-    return visibleExpeditionItems;
-  }, [visibleExpeditionItems]);
-
-  const selectableItemIdsKey = useMemo(
-    () => selectableExpeditionItems.map((item) => item.orderItemId).sort((a, b) => a - b).join(","),
-    [selectableExpeditionItems],
-  );
+    setPriorityPage(1);
+  }, [query, statusFilter, sort, period, customFrom, customTo, quickCardFilter]);
 
   useEffect(() => {
-    const selectableIds = new Set(selectableExpeditionItems.map((item) => item.orderItemId));
-    setSelectedExpeditionItemIds((previous) => {
-      const next = new Set(Array.from(previous).filter((itemId) => selectableIds.has(itemId)));
-      return next.size === previous.size ? previous : next;
-    });
-  }, [selectableExpeditionItems, selectableItemIdsKey]);
+    if (priorityPage !== paginatedPriorityOrders.currentPage) {
+      setPriorityPage(paginatedPriorityOrders.currentPage);
+    }
+  }, [paginatedPriorityOrders.currentPage, priorityPage]);
 
-  const selectedExpeditionItems = useMemo(
-    () => selectableExpeditionItems.filter((item) => selectedExpeditionItemIds.has(item.orderItemId)),
-    [selectableExpeditionItems, selectedExpeditionItemIds],
-  );
-  const isAllExpeditionItemsSelected = selectableExpeditionItems.length > 0 && selectedExpeditionItems.length === selectableExpeditionItems.length;
-  const isSomeExpeditionItemsSelected = selectedExpeditionItems.length > 0 && !isAllExpeditionItemsSelected;
-
-  const toggleExpeditionItem = (itemId: number, checked: boolean) => {
-    setSelectedExpeditionItemIds((previous) => {
-      const next = new Set(previous);
-      if (checked) next.add(itemId);
-      else next.delete(itemId);
-      return next;
-    });
+  const clearFilters = () => {
+    setQuery("");
+    setStatusFilter("all");
+    setSort("newest");
+    setPeriod("all");
+    setCustomFrom("");
+    setCustomTo("");
+    setQuickCardFilter(null);
   };
 
-  const toggleAllExpeditionItems = (checked: boolean) => {
-    setSelectedExpeditionItemIds(checked ? new Set(selectableExpeditionItems.map((item) => item.orderItemId)) : new Set());
+  const toggleQuickCardFilter = (filter: string) => {
+    setQuickCardFilter((current) => current === filter ? null : filter);
   };
-
-  if (isLoading) {
-    return (
-      <AdminLayout>
-        <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-          <Loader2 className="w-8 h-8 animate-spin text-pink-600" aria-label="Carregando pedidos de produção" />
-        </div>
-      </AdminLayout>
-    );
-  }
 
   return (
     <AdminLayout>
-      <div className="p-6 space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between flex-wrap gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-              <Printer className="w-6 h-6 text-pink-600" aria-hidden="true" />
-              Status de Produção
-            </h1>
-            <p className="text-gray-500 mt-1 text-sm">
-              Pedidos em produção entram automaticamente nesta fila para acompanhamento operacional.
-            </p>
-          </div>
-          <div className="flex items-center gap-2 text-xs text-gray-500 bg-white border border-gray-200 rounded-lg px-3 py-2">
-            <Printer className="w-4 h-4" aria-hidden="true" />
-            <span aria-live="polite">{filtered.length} pedido{filtered.length !== 1 ? "s" : ""}</span>
-          </div>
-        </div>
+      <div className="min-h-full bg-gray-50 p-4 sm:p-6 lg:p-8 admin-visual-system">
+        <div className="w-full space-y-5">
+          <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <p className="text-sm font-medium text-pink-600">Linha de Produção</p>
+              <h1 className="text-2xl font-bold tracking-tight text-gray-900">Acompanhamento operacional</h1>
+              <p className="mt-1 text-sm text-gray-500">Visualize as filas prioritárias e avance pelo procedimento correto em cada área.</p>
+            </div>
+            <Button variant="outline" onClick={() => refetch()} disabled={isFetching} className="self-start">
+              <RefreshCw className={`mr-2 h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />
+              Atualizar
+            </Button>
+          </header>
 
-        <Card className="border-slate-200 shadow-sm" aria-label="Resumo dos status de produção">
-          <CardContent className="p-4">
-            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-              <div>
-                <h2 className="text-base font-semibold text-gray-900">Status de Produção</h2>
-                <p className="mt-1 text-xs text-gray-500">Pedidos em produção organizados por etapa operacional.</p>
-              </div>
-              <span className="text-xs text-gray-500">{productionOrdersByStatus.pendente.length + productionOrdersByStatus.impresso.length + productionOrdersByStatus.acabamento_finalizado.length} pedidos</span>
+          {isLoading ? (
+            <div className="flex min-h-52 items-center justify-center rounded-xl border bg-white">
+              <Loader2 className="h-7 w-7 animate-spin text-pink-600" />
             </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              {PRODUCTION_STATUS_STAGES.map((stage) => (
-                <Link
-                  key={stage.key}
-                  href={`/admin/status-producao?status=${stage.key}`}
-                  className={`rounded-xl border p-3 text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${stage.color}`}
-                  aria-label={`Filtrar ${productionOrdersByStatus[stage.key]?.length ?? 0} pedido(s) em ${stage.label}`}
-                >
-                  <p className="text-xs font-semibold">{stage.label}</p>
-                  <p className="mt-1 text-2xl font-bold">{productionOrdersByStatus[stage.key]?.length ?? 0}</p>
-                  <p className="mt-1 text-xs opacity-80">{stage.description}</p>
-                </Link>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Filtros */}
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
-          <div className="flex flex-wrap gap-3 items-center">
-            <div className="relative flex-1 min-w-[200px]">
-              <label htmlFor="production-status-search" className="sr-only">Buscar pedidos de produção</label>
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" aria-hidden="true" />
-              <Input
-                id="production-status-search"
-                placeholder="Buscar por número, cliente ou telefone..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-9 h-9 text-sm"
-              />
-            </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              {["todos", "pendente", "impresso", "acabamento_finalizado"].map((s) => (
-                <div key={s} className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setFilterStatus(s)}
-                    className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
-                      filterStatus === s
-                        ? "bg-pink-600 text-white"
-                        : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                    }`}
-                    aria-pressed={filterStatus === s}
-                  >
-                    {s === "todos" ? "Todos" : PRODUCTION_STATUS[s]?.label ?? s}
-                  </button>
-                  {s !== "todos" && (
-                    <button
-                      type="button"
-                      onClick={() => setQuickDetailsStatus(s)}
-                      className="min-w-5 rounded-full border border-pink-200 bg-pink-50 px-1.5 py-0.5 text-xs font-semibold text-pink-700 hover:bg-pink-100"
-                      title={`Ver detalhes de ${PRODUCTION_STATUS[s]?.label}`}
-                      aria-label={`Ver detalhes de ${productionOrdersByStatus[s]?.length ?? 0} itens em ${PRODUCTION_STATUS[s]?.label}`}
-                    >
-                      {productionOrdersByStatus[s]?.length ?? 0}
-                    </button>
+          ) : (
+            <>
+              <section className="rounded-xl border border-gray-200 bg-white p-3 sm:p-4">
+                <div className="mb-3 flex flex-col gap-2 border-b border-gray-100 pb-3 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                    <CalendarDays className="h-4 w-4 shrink-0 text-pink-600" />
+                    {([
+                      ["all", "Todo período"],
+                      ["today", "Hoje"],
+                      ["this_month", "Este mês"],
+                      ["last_month", "Mês passado"],
+                      ["custom", "Personalizado"],
+                    ] as const).map(([value, label]) => (
+                      <Button key={value} size="sm" variant={period === value ? "default" : "outline"} onClick={() => setPeriod(value)} className="shrink-0">
+                        {label}
+                      </Button>
+                    ))}
+                  </div>
+                  {period === "custom" && (
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <input aria-label="Data inicial" type="date" value={customFrom} onChange={(event) => setCustomFrom(event.target.value)} className="h-9 rounded-md border border-gray-200 bg-white px-2 text-sm outline-none transition focus:border-pink-500 focus:ring-2 focus:ring-pink-100" />
+                      <input aria-label="Data final" type="date" value={customTo} onChange={(event) => setCustomTo(event.target.value)} className="h-9 rounded-md border border-gray-200 bg-white px-2 text-sm outline-none transition focus:border-pink-500 focus:ring-2 focus:ring-pink-100" />
+                    </div>
                   )}
                 </div>
-              ))}
-            </div>
-          </div>
-        </div>
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
+                  <label className="relative block flex-1">
+                    <span className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-gray-600"><Search className="h-3.5 w-3.5" />Buscar pedido</span>
+                    <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Número do pedido" className="pl-9" />
+                    <Search className="pointer-events-none absolute bottom-3 left-3 h-4 w-4 text-gray-400" />
+                  </label>
+                  <label className="block min-w-48">
+                    <span className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-gray-600"><SlidersHorizontal className="h-3.5 w-3.5" />Status</span>
+                    <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-700 outline-none transition focus:border-pink-500 focus:ring-2 focus:ring-pink-100">
+                      <option value="all">Todas as filas</option>
+                      {Object.entries(STATUS_LABELS).map(([status, label]) => <option key={status} value={status}>{label}</option>)}
+                    </select>
+                  </label>
+                  <label className="block min-w-48">
+                    <span className="mb-1.5 text-xs font-medium text-gray-600">Ordenar por</span>
+                    <select value={sort} onChange={(event) => setSort(event.target.value as ProductionDashboardSort)} className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-700 outline-none transition focus:border-pink-500 focus:ring-2 focus:ring-pink-100">
+                      <option value="newest">Mais recentes</option>
+                      <option value="oldest">Mais antigos</option>
+                      <option value="highest_value">Maior valor</option>
+                    </select>
+                  </label>
+                  {hasActiveFilters && <Button variant="ghost" onClick={clearFilters} className="text-gray-500 hover:text-pink-600"><X className="mr-1.5 h-4 w-4" />Limpar</Button>}
+                </div>
+                <p className="mt-3 text-xs text-gray-500">{filteredOrders.length} pedido{filteredOrders.length !== 1 ? "s" : ""} encontrado{filteredOrders.length !== 1 ? "s" : ""}.</p>
+              </section>
 
-        {(filterStatus === "acabamento_finalizado" || finishedExpeditionItems.length > 0) && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm" aria-label="Filtro de impressão de etiquetas">
-            <div>
-              <p className="text-sm font-semibold text-slate-800">Etiquetas de expedição</p>
-              <p className="mt-0.5 text-xs text-slate-500">A fila padrão mostra somente os produtos que ainda precisam de etiqueta.</p>
-            </div>
-            <div className="flex items-center gap-2" role="group" aria-label="Estado de impressão da etiqueta">
-              <Button
-                type="button"
-                size="sm"
-                variant={labelPrintFilter === "pending" ? "default" : "outline"}
-                className={labelPrintFilter === "pending" ? "bg-pink-600 hover:bg-pink-700" : ""}
-                onClick={() => setLabelPrintFilter("pending")}
-                aria-pressed={labelPrintFilter === "pending"}
-              >
-                Pendentes de Etiqueta ({pendingLabelCount})
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant={labelPrintFilter === "printed" ? "default" : "outline"}
-                className={labelPrintFilter === "printed" ? "bg-pink-600 hover:bg-pink-700" : ""}
-                onClick={() => setLabelPrintFilter("printed")}
-                aria-pressed={labelPrintFilter === "printed"}
-              >
-                Já Impressos ({printedLabelCount})
-              </Button>
-            </div>
-          </div>
-        )}
+              <section className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4" aria-label="Status de Produção">
+                <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-semibold text-gray-900">Status de Produção</h2>
+                    <p className="mt-1 text-xs text-gray-500">Pedidos em produção organizados por etapa operacional.</p>
+                  </div>
+                  <Link href="/admin/status-producao" className="text-xs font-medium text-pink-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300">Ver Status de Produção →</Link>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  {PRODUCTION_STATUS_STAGES.map((stage) => (
+                    <button key={stage.key} type="button" onClick={() => toggleQuickCardFilter(stage.key)} aria-pressed={quickCardFilter === stage.key} className={`rounded-xl border border-gray-200 bg-gray-100 p-3 text-left text-gray-700 transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${quickCardFilter === stage.key ? "border-2 border-pink-600 bg-pink-600 text-white shadow-md ring-2 ring-pink-100" : ""}`} aria-label={`Filtrar ${productionStatusSummary[stage.key]} pedido(s) em ${stage.label}`}>
+                      <p className="text-2xl font-bold">{productionStatusSummary[stage.key]}</p>
+                      <p className="mt-2 text-sm font-semibold">{stage.label}</p>
+                      <p className="mt-1 text-xs leading-5 opacity-80">{stage.description}</p>
+                    </button>
+                  ))}
+                </div>
+              </section>
 
-        {/* Seleção e impressão consolidada da expedição */}
-        {selectableExpeditionItems.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm" aria-label="Impressão em lote de etiquetas">
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="select-all-expedition-labels"
-                checked={isAllExpeditionItemsSelected ? true : isSomeExpeditionItemsSelected ? "indeterminate" : false}
-                onCheckedChange={(checked) => toggleAllExpeditionItems(Boolean(checked))}
-                aria-label="Selecionar todos os produtos finalizados para impressão"
-              />
-              <label htmlFor="select-all-expedition-labels" className="cursor-pointer text-sm font-medium text-slate-800">
-                Selecionar todos os produtos finalizados
-              </label>
-              <span className="text-xs text-slate-500">{selectedExpeditionItems.length} de {selectableExpeditionItems.length} selecionado{selectableExpeditionItems.length !== 1 ? "s" : ""}</span>
-            </div>
-            <BulkThermalLabelsButton items={selectedExpeditionItems} />
-          </div>
-        )}
+              <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+                <div className="flex flex-col gap-2 border-b border-gray-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h2 className="text-sm font-semibold text-gray-900">Fila prioritária</h2>
+                    <p className="text-xs text-gray-500">Pedidos que exigem análise ou atuação da produção.</p>
+                  </div>
+                  <Badge variant="secondary" className="w-fit bg-pink-50 text-pink-700">{priorityOrders.length} em acompanhamento</Badge>
+                </div>
 
-        {/* Lista */}
-        {filtered.length === 0 ? (
-          <Card>
-            <CardContent className="pt-12 pb-12 text-center">
-              <Printer className="w-12 h-12 text-gray-300 mx-auto mb-4" aria-hidden="true" />
-              <p className="text-gray-500">Nenhum pedido encontrado</p>
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="space-y-3">
-            {filtered.map((order: any) => {
-              const currentProdStatus = normalizeProductionStatus(order.productionStatus);
-              const statusCfg = PRODUCTION_STATUS[currentProdStatus];
-              const itemsReadyForExpedition = expeditionItemsByOrderId.get(order.orderId ?? order.id) ?? [];
-              const productionItems = (order.prepressItems ?? []).filter((item: any) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus));
-              const visibleProductionItems = productionItems.filter((item: any) => {
-                const itemStage = item.preProductionStatus === "em_producao" ? "pendente" : item.preProductionStatus;
-                return filterStatus === "todos" || itemStage === filterStatus;
-              });
-              const itemRows = visibleProductionItems.length > 0
-                ? visibleProductionItems
-                : productionItems.length === 0
-                  ? [{ id: undefined, productName: "Produção do pedido", preProductionStatus: currentProdStatus === "pendente" ? "em_producao" : currentProdStatus }]
-                  : [];
-              return (
-                <Card key={order.orderId ?? order.id} className="hover:shadow-md transition-shadow">
-                  <CardContent className="pt-4 pb-4">
-                    <div className="flex items-center gap-4 flex-wrap">
-                      {/* Info do pedido */}
-                      <div className="flex-1 min-w-[200px]">
-                        <div className="flex items-center gap-2 mb-1">
-                          <p className="font-semibold text-gray-900 text-sm">
-                            #{order.orderNumber}
-                          </p>
-                          <Badge variant="outline" className="text-xs">
-                            {ORDER_STATUS_LABEL[order.status] ?? order.status}
-                          </Badge>
+                {priorityOrders.length === 0 ? (
+                  <div className="px-4 py-8 text-center text-sm text-gray-500">Não há pedidos prioritários para os filtros selecionados.</div>
+                ) : (
+                  <div className="divide-y divide-gray-100">
+                    {paginatedPriorityOrders.items.map((order) => (
+                      <div key={order.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-gray-900">{order.orderNumber}</p>
+                          <p className="mt-0.5 text-xs text-gray-500">Criado em {new Date(order.createdAt).toLocaleDateString("pt-BR")} · R$ {Number(order.totalPrice).toFixed(2).replace(".", ",")}</p>
                         </div>
-                        <p className="text-xs text-gray-500">
-                          {order.deliveryFullName} • {order.deliveryPhone} • {fmtTime(order.createdAt)} • {fmtDate(order.createdAt)}
-                        </p>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="secondary" className={ORDER_STATUS_COLORS[order.status] ?? "bg-gray-100 text-gray-700"}>{STATUS_LABELS[order.status] || order.status}</Badge>
+                          <Link href={`/admin/pedidos/${order.id}?view=production&from=dashboard-producao`}>
+                            <Button size="sm" variant="outline">Abrir pedido <ArrowRight className="ml-1 h-3.5 w-3.5" /></Button>
+                          </Link>
+                        </div>
                       </div>
-
-                      {/* Status de Produção */}
-                      <div className="flex items-center gap-2">
-                        <span id={`production-status-label-${order.orderId ?? order.id}`} className="text-xs text-gray-500 whitespace-nowrap">Produção:</span>
-                        <Badge className={`text-xs border ${statusCfg?.color}`}>
-                          {statusCfg?.label ?? currentProdStatus}
-                        </Badge>
-                      </div>
-
-                      <div className="flex w-full flex-col gap-2 lg:w-auto lg:min-w-[360px]">
-                        {itemRows.map((item: any) => {
-                          const itemStage = item.preProductionStatus === "em_producao" ? "pendente" : normalizeProductionStatus(item.preProductionStatus);
-                          return (
-                            <div key={`${order.orderId ?? order.id}-production-item-${item.id ?? "order"}`} className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 px-2 py-1.5">
-                              <span className="min-w-0 truncate text-xs font-medium text-slate-700">{item.productName ?? "Produto"}</span>
-                              <Select
-                                value={itemStage}
-                                onValueChange={(val) => updateProductionMutation.mutate({ orderId: order.orderId ?? order.id, orderItemId: item.id, productionStatus: val as any })}
-                              >
-                                <SelectTrigger className="h-8 w-[180px] shrink-0 text-xs" disabled={updateProductionMutation.isPending} aria-label={`Atualizar produção de ${item.productName ?? "produto"}`}>
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="pendente">Pendente</SelectItem>
-                                  <SelectItem value="impresso">Impresso</SelectItem>
-                                  <SelectItem value="acabamento_finalizado">Acabamento Finalizado</SelectItem>
-                                </SelectContent>
-                              </Select>
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      {/* Link para detalhes */}
-                      <Button variant="outline" size="sm" className="gap-1 h-8 text-xs" asChild>
-                        <Link href={`/admin/pedidos/${order.orderId ?? order.id}?view=production&from=status-producao`} aria-label={`Ver detalhes operacionais do pedido ${order.orderNumber}`}>
-                          Detalhes
-                          <ChevronRight className="w-3 h-3" aria-hidden="true" />
-                        </Link>
+                    ))}
+                  </div>
+                )}
+                {priorityOrders.length > PRIORITY_PAGE_SIZE && (
+                  <div className="flex flex-col gap-2 border-t border-gray-100 px-4 py-3 text-xs text-gray-500 sm:flex-row sm:items-center sm:justify-between">
+                    <span>Página {paginatedPriorityOrders.currentPage} de {paginatedPriorityOrders.totalPages} · {paginatedPriorityOrders.totalItems} pedidos</span>
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="outline" onClick={() => setPriorityPage((page) => page - 1)} disabled={paginatedPriorityOrders.currentPage === 1}>
+                        <ChevronLeft className="mr-1 h-3.5 w-3.5" />Anterior
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => setPriorityPage((page) => page + 1)} disabled={paginatedPriorityOrders.currentPage === paginatedPriorityOrders.totalPages}>
+                        Próxima<ChevronRight className="ml-1 h-3.5 w-3.5" />
                       </Button>
                     </div>
-                    {itemsReadyForExpedition.length > 0 && (
-                      <div className="mt-4 border-t border-slate-100 pt-3">
-                        <p className="mb-2 text-xs font-semibold text-slate-700">Produtos finalizados — etiquetas de expedição</p>
-                        <div className="flex flex-wrap gap-2">
-                          {itemsReadyForExpedition.length > 0 ? itemsReadyForExpedition.map((item) => (
-                            <div key={item.orderItemId} className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5">
-                              <Checkbox
-                                id={`select-expedition-item-${item.orderItemId}`}
-                                checked={selectedExpeditionItemIds.has(item.orderItemId)}
-                                onCheckedChange={(checked) => toggleExpeditionItem(item.orderItemId, Boolean(checked))}
-                                aria-label={`Selecionar ${item.productName || `item ${item.orderItemId}`} para impressão em lote`}
-                              />
-                              <label htmlFor={`select-expedition-item-${item.orderItemId}`} className="max-w-[220px] cursor-pointer truncate text-xs font-medium text-slate-700">{item.productName || `Item #${item.orderItemId}`}</label>
-                              {item.etiquetaImpressa && <Badge variant="outline" className="border-slate-300 bg-white text-[10px] text-slate-600">Impressa · {item.labelPrintCount ?? 0}x</Badge>}
-                              <ThermalLabelButton item={item} compact />
-                            </div>
-                          )) : (
-                            <span className="text-xs text-slate-500">{isLoadingExpeditionItems ? "Preparando itens de expedição…" : labelPrintFilter === "pending" ? "Todos os produtos finalizados já possuem etiqueta impressa." : "Nenhuma etiqueta impressa encontrada."}</span>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        )}
-
-        <Card>
-          <CardContent className="pt-5 pb-5">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 className="text-base font-semibold text-gray-900">Histórico de Status de Produção</h2>
-                <p className="mt-1 text-sm text-gray-500">Todas as mudanças de estágio, incluindo a retirada automática da tag nos estados finais.</p>
-              </div>
-              <Button type="button" variant="ghost" size="sm" className="h-8 w-8 shrink-0 p-0 text-pink-700 hover:bg-pink-50 hover:text-pink-800" onClick={() => setIsHistoryExpanded((expanded) => !expanded)} aria-expanded={isHistoryExpanded} aria-controls="production-status-history" aria-label={isHistoryExpanded ? "Recolher Histórico de Status de Produção" : "Expandir Histórico de Status de Produção"} title={isHistoryExpanded ? "Recolher histórico" : "Expandir histórico"}>
-                <ChevronDown className={`h-4 w-4 transition-transform ${isHistoryExpanded ? "rotate-180" : ""}`} aria-hidden="true" />
-              </Button>
-            </div>
-            {isHistoryExpanded && <div id="production-status-history">{isLoadingHistory ? <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-pink-600" /></div> : productionHistory.length === 0 ? <p className="py-6 text-center text-sm text-gray-400">Nenhuma alteração de produção registrada.</p> : <div className="mt-4 space-y-2" aria-live="polite">{productionHistory.map((entry: any) => { const statusCfg = PRODUCTION_STATUS[entry.newStatus] ?? PRODUCTION_STATUS.encerrado; return <div key={`production-history-${entry.id}`} className="flex items-center justify-between gap-3 rounded-lg border border-gray-100 px-3 py-2 text-sm"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="font-medium">#{entry.orderNumber ?? entry.orderId} · {entry.deliveryFullName || "Cliente não informado"}</span><Badge className={`border ${statusCfg.color}`}>{statusCfg.label}</Badge></div><p className="mt-1 text-xs text-gray-500">{fmtDate(entry.createdAt)} às {fmtTime(entry.createdAt)}{entry.changedByName ? ` · ${entry.changedByName}` : ""}</p>{entry.notes && <p className="mt-1 text-xs text-gray-600">{entry.notes}</p>}</div>{canDeleteHistory && <Button type="button" variant="ghost" size="sm" className="h-8 w-8 shrink-0 p-0 text-red-500 hover:bg-red-50 hover:text-red-600" title="Excluir registro do histórico" aria-label={`Excluir registro de produção do pedido ${entry.orderNumber ?? entry.orderId}`} onClick={() => setHistoryEntryToDelete(entry)}><Trash2 className="h-4 w-4" aria-hidden="true" /></Button>}</div>; })}</div>}</div>}
-          </CardContent>
-        </Card>
-        <AlertDialog open={Boolean(historyEntryToDelete)} onOpenChange={(open) => !open && setHistoryEntryToDelete(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Excluir este registro do Histórico de Status de Produção?</AlertDialogTitle>
-              <AlertDialogDescription>Esta exclusão remove somente o evento selecionado do histórico e não altera o status atual do pedido.</AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={deleteProductionHistoryMutation.isPending}>Cancelar</AlertDialogCancel>
-              <AlertDialogAction className="bg-red-600 hover:bg-red-700" disabled={deleteProductionHistoryMutation.isPending} onClick={(event) => { event.preventDefault(); if (historyEntryToDelete?.id) deleteProductionHistoryMutation.mutate({ id: historyEntryToDelete.id }); }}>
-                {deleteProductionHistoryMutation.isPending ? "Excluindo..." : "Excluir registro"}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-        <ProductionQuickDetailsDialog
-          open={Boolean(quickDetailsStatus)}
-          onOpenChange={(open) => !open && setQuickDetailsStatus(null)}
-          title={quickDetailsStatus ? `Detalhes rápidos — ${PRODUCTION_STATUS[quickDetailsStatus]?.label}` : "Detalhes rápidos"}
-          statusLabel={quickDetailsStatus ? PRODUCTION_STATUS[quickDetailsStatus]?.label ?? quickDetailsStatus : ""}
-          orders={quickDetailsStatus ? productionOrdersByStatus[quickDetailsStatus] ?? [] : []}
-        />
+                  </div>
+                )}
+              </section>
+            </>
+          )}
+        </div>
       </div>
     </AdminLayout>
   );

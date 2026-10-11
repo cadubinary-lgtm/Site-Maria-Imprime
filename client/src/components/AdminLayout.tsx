@@ -352,11 +352,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           },
           {
             label: "Status de Produção",
-            children: [
-              { label: "Pendente", href: "/admin/status-producao?status=pendente" },
-              { label: "Impresso", href: "/admin/status-producao?status=impresso" },
-              { label: "Acabamento Finalizado", href: "/admin/status-producao?status=acabamento_finalizado" },
-            ],
+            href: "/admin/status-producao",
           },
           { label: "Produção Kanban", href: "/admin/producao/kanban" },
         ],
