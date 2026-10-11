@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const source = fs.readFileSync(path.resolve(process.cwd(), "client/src/pages/erp/ProductionDashboard.tsx"), "utf8");
+const prepressSource = fs.readFileSync(path.resolve(process.cwd(), "client/src/pages/admin/AdminPreImpressao.tsx"), "utf8");
 
 describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
   it("usa os indicadores oficiais dentro do contêiner de Pré-Impressão", () => {
@@ -63,5 +64,17 @@ describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
     expect(source).toContain("Pendente");
     expect(source).toContain("Impresso");
     expect(source).toContain("Acabamento Finalizado");
+  });
+
+  it("espelha a fileira de oito cards e a barra de filtros sem trazer Status de Produção", () => {
+    expect(prepressSource).toContain('aria-label="Pré-Impressão"');
+    expect(prepressSource).toContain("md:grid-cols-4 xl:grid-cols-8");
+    expect(prepressSource).toContain("bg-gray-100 text-gray-700");
+    expect(prepressSource).toContain("text-2xl font-bold leading-none");
+    expect(prepressSource).toContain("CalendarDays");
+    expect(prepressSource).toContain('value="all">Todas as filas</option>');
+    expect(prepressSource).toContain('value="highest_value">Maior valor</option>');
+    expect(prepressSource).not.toContain("Etapa da arte");
+    expect(prepressSource).not.toContain('aria-label="Status de produção"');
   });
 });

@@ -1,6 +1,5 @@
-# Continuidade — Página única de Pré-Impressão
+# Continuidade — Pré-Impressão espelhada do Dashboard
 
-- [x] Transformar a página em fluxo de arte com 8 cards e fila filtrável
-- [x] Remover apenas a renderização de Status de Produção e histórico dessa tela
-- [x] Ocultar subitens da Pré-Impressão na sidebar sem remover rotas
-- [x] Validar TypeScript, 10 testes focados, diff e build
+- [x] Copiar integralmente a página do Dashboard de Produção
+- [x] Remover somente a seção Status de Produção da cópia
+- [x] Validar equivalência estrutural, TypeScript, 11 testes focados, diff e build

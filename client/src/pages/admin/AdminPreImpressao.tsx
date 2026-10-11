@@ -1,304 +1,265 @@
+import AdminLayout from "@/components/AdminLayout";
 import { useEffect, useMemo, useState } from "react";
 import { trpc } from "@/lib/trpc";
-import AdminLayout from "@/components/AdminLayout";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Link, useSearch } from "wouter";
-import { Search, ChevronRight, Layers, Loader2, RotateCcw } from "lucide-react";
-import { ProductionQuickDetailsDialog } from "@/components/admin/ProductionQuickDetailsDialog";
-import { ORDER_STATUS_COLORS, PRE_PRODUCTION_STATUS_COLORS } from "@/lib/statusStyles";
-import { getEffectivePrepressStatus, getPrepressIndicators, hasPrepressItemInStatus, isActivePrepressOrder } from "@/lib/prepressIndicators";
+import { getProductionDashboardOverview, isProductionPriority } from "@/lib/production-dashboard";
+import { getEffectivePrepressStatus, hasPrepressItemInStatus } from "@/lib/prepressIndicators";
+import { filterAndSortProductionOrders, type ProductionDashboardSort } from "@/lib/production-dashboard-filters";
+import { paginateProductionDashboardItems } from "@/lib/production-dashboard-pagination";
+import { getProductionDashboardDateRange, type ProductionDashboardPeriod } from "@/lib/production-dashboard-period";
+import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Loader2, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
+import { Link } from "wouter";
+import { ORDER_STATUS_COLORS } from "@/lib/statusStyles";
 
-const PRE_PRODUCTION_STATUS: Record<string, { label: string; color: string }> = {
-  aguardando_liberacao_comercial: { label: "Aguardando Liberação", color: PRE_PRODUCTION_STATUS_COLORS.aguardando_liberacao_comercial },
-  liberado_analise: { label: "Analisando", color: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
-  aguardando_reenvio: { label: "Aguardando Reenvio", color: PRE_PRODUCTION_STATUS_COLORS.nova_arte_reenviada },
-  nova_arte_reenviada: { label: "Nova Arte Recebida", color: PRE_PRODUCTION_STATUS_COLORS.nova_arte_reenviada },
-  arte_final_aprovada: { label: "Arte Final Aprovada", color: PRE_PRODUCTION_STATUS_COLORS.arte_final_aprovada },
-  em_producao: { label: "Em Produção", color: ORDER_STATUS_COLORS.em_producao },
-};
-
-const ORDER_STATUS_LABEL: Record<string, string> = {
-  pagamento_aprovado: "Pagamento Aprovado",
-  pagamento_retirada: "Pagamento Retirada",
+const STATUS_LABELS: Record<string, string> = {
   analisando: "Analisando",
-  com_problemas: "Com Problemas",
-  em_producao: "Em Produção",
-  pronto_entrega: "Pronto p/ Entrega",
-  pronto_retirada: "Pronto p/ Retirada",
-  entregue: "Entregue",
-  cancelado: "Cancelado",
+  com_problemas: "Com problema",
+  em_producao: "Em produção",
+  pronto_entrega: "Pronto para entrega",
+  pronto_retirada: "Pronto para retirada",
+  pagamento_aprovado: "Pagamento aprovado",
+  pagamento_retirada: "Pagamento na retirada",
 };
 
-const fmtDate = (date: any) => date ? new Date(date).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" }) : "-";
-const fmtTime = (date: any) => date ? new Date(date).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "-";
-export default function AdminPreImpressao() {
-  const searchStr = useSearch();
-  const urlStatus = new URLSearchParams(searchStr).get("status") || "todos";
-  const [search, setSearch] = useState("");
-  const [filterStatus, setFilterStatus] = useState<string>(urlStatus);
-  const [quickDetailsStatus, setQuickDetailsStatus] = useState<string | null>(null);
+const PRIORITY_PAGE_SIZE = 8;
+const PRODUCTION_STATUS_STAGES = [
+  { key: "pendente", label: "Pendente", description: "Aguardando início da impressão" },
+  { key: "impresso", label: "Impresso", description: "Aguardando acabamento" },
+  { key: "acabamento_finalizado", label: "Acabamento Finalizado", description: "Conferência final em andamento" },
+] as const;
 
-  useEffect(() => {
-    const status = new URLSearchParams(searchStr).get("status") || "todos";
-    setFilterStatus(status);
-  }, [searchStr]);
-
-  // A fonte administrativa agrega o status dos itens e expõe hasNewArtReceived.
-  // A consulta simplificada do checkout retornava somente o status agregado do
-  // pedido, fazendo o badge da sidebar apontar para uma fila vazia.
-  const { data: allOrders = [], isLoading } = trpc.admin.getAllOrders.useQuery(undefined, {
+export default function ProductionDashboard() {
+  const { data: orders = [], isLoading, isFetching, refetch } = trpc.admin.getAllOrders.useQuery(undefined, {
     staleTime: 5 * 1000,
     refetchInterval: 10 * 1000,
     refetchOnWindowFocus: true,
   });
+  const { data: prepressIndicators } = trpc.admin.getPrepressMenuIndicators.useQuery(undefined, {
+    staleTime: 5 * 1000,
+    refetchInterval: 10 * 1000,
+    refetchOnWindowFocus: true,
+  });
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [sort, setSort] = useState<ProductionDashboardSort>("newest");
+  const [period, setPeriod] = useState<ProductionDashboardPeriod>("all");
+  const [customFrom, setCustomFrom] = useState("");
+  const [customTo, setCustomTo] = useState("");
+  const [priorityPage, setPriorityPage] = useState(1);
+  const [quickCardFilter, setQuickCardFilter] = useState<string | null>(null);
+  const dateRange = useMemo(() => getProductionDashboardDateRange(period, new Date(), customFrom, customTo), [period, customFrom, customTo]);
+  const baseFilteredOrders = useMemo(
+    () => filterAndSortProductionOrders(orders, { query, status: statusFilter, sort, ...dateRange }),
+    [orders, query, statusFilter, sort, dateRange]
+  );
+  const filteredOrders = useMemo(() => {
+    if (!quickCardFilter || quickCardFilter === "total") return baseFilteredOrders;
+    if (quickCardFilter === "awaiting_release") return baseFilteredOrders.filter((order: any) => getEffectivePrepressStatus(order) === "aguardando_liberacao_comercial");
+    if (quickCardFilter === "analysis") return baseFilteredOrders.filter((order: any) => hasPrepressItemInStatus(order, "liberado_analise") || getEffectivePrepressStatus(order) === "liberado_analise");
+    if (quickCardFilter === "new_art") return baseFilteredOrders.filter((order: any) => hasPrepressItemInStatus(order, "nova_arte_reenviada") || getEffectivePrepressStatus(order) === "nova_arte_reenviada");
+    if (quickCardFilter === "approved") return baseFilteredOrders.filter((order: any) => hasPrepressItemInStatus(order, "arte_final_aprovada") || getEffectivePrepressStatus(order) === "arte_final_aprovada");
+    if (quickCardFilter === "attention") return baseFilteredOrders.filter((order: any) => order.status === "com_problemas");
+    if (quickCardFilter === "production") return baseFilteredOrders.filter((order: any) => order.status === "em_producao");
+    if (quickCardFilter === "ready") return baseFilteredOrders.filter((order: any) => ["pronto_entrega", "pronto_retirada"].includes(order.status));
+    if (["pendente", "impresso", "acabamento_finalizado"].includes(quickCardFilter)) {
+      return baseFilteredOrders.filter((order: any) => {
+        if (order.status !== "em_producao") return false;
+        const stage = order.productionStatus === "pending" ? "pendente" : order.productionStatus || "pendente";
+        return stage === quickCardFilter;
+      });
+    }
+    return baseFilteredOrders;
+  }, [baseFilteredOrders, quickCardFilter]);
+  const overview = getProductionDashboardOverview(baseFilteredOrders);
+  const productionStatusSummary = useMemo(() => {
+    const counts = { pendente: 0, impresso: 0, acabamento_finalizado: 0 };
+    baseFilteredOrders.filter((order) => order.status === "em_producao").forEach((order) => {
+      const stage = order.productionStatus === "pending" ? "pendente" : order.productionStatus || "pendente";
+      if (stage in counts) counts[stage as keyof typeof counts] += 1;
+    });
+    return counts;
+  }, [baseFilteredOrders]);
+  const priorityOrders = filteredOrders.filter((order) => isProductionPriority(order.status));
+  const paginatedPriorityOrders = paginateProductionDashboardItems(priorityOrders, priorityPage, PRIORITY_PAGE_SIZE);
+  const hasActiveFilters = query.length > 0 || statusFilter !== "all" || sort !== "newest" || period !== "all" || Boolean(quickCardFilter);
 
-  const activeOrders = useMemo(() => (allOrders as any[]).filter(isActivePrepressOrder), [allOrders]);
+  useEffect(() => {
+    setPriorityPage(1);
+  }, [query, statusFilter, sort, period, customFrom, customTo, quickCardFilter]);
 
-  const filtered = useMemo(() => {
-    return activeOrders
-      .filter((order) => {
-        const effectivePreProductionStatus = getEffectivePrepressStatus(order);
-        const hasItems = (order.prepressItems ?? []).length > 0;
-        const isApprovedOrProducing = hasPrepressItemInStatus(order, "arte_final_aprovada") || (!hasItems && effectivePreProductionStatus === "arte_final_aprovada");
-        const isAnalyzing = hasPrepressItemInStatus(order, "liberado_analise") || (!hasItems && effectivePreProductionStatus === "liberado_analise");
-        const isNewArt = hasPrepressItemInStatus(order, "nova_arte_reenviada") || (!hasItems && effectivePreProductionStatus === "nova_arte_reenviada");
-        const matchesStatus = filterStatus === "todos"
-          ? true
-          : filterStatus === "attention"
-            ? order.status === "com_problemas"
-            : filterStatus === "em_producao"
-              ? order.status === "em_producao"
-              : filterStatus === "prontos"
-                ? ["pronto_entrega", "pronto_retirada"].includes(order.status)
-          : filterStatus === "arte_final_aprovada"
-            ? isApprovedOrProducing
-            : filterStatus === "liberado_analise"
-              ? isAnalyzing
-            : filterStatus === "aguardando_reenvio" || filterStatus === "nova_arte_reenviada"
-              ? isNewArt
-            : effectivePreProductionStatus === filterStatus;
-        const matchesSearch = !search
-          || order.orderNumber?.toLowerCase().includes(search.toLowerCase())
-          || order.deliveryFullName?.toLowerCase().includes(search.toLowerCase())
-          || order.deliveryPhone?.toLowerCase().includes(search.toLowerCase());
-        return matchesStatus && matchesSearch;
-      })
-      .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [activeOrders, filterStatus, search]);
+  useEffect(() => {
+    if (priorityPage !== paginatedPriorityOrders.currentPage) {
+      setPriorityPage(paginatedPriorityOrders.currentPage);
+    }
+  }, [paginatedPriorityOrders.currentPage, priorityPage]);
 
-  const preProductionOrdersByStatus = useMemo(() => ({
-    aguardando_liberacao_comercial: activeOrders.filter((order) => getEffectivePrepressStatus(order) === "aguardando_liberacao_comercial"),
-    liberado_analise: activeOrders.filter((order) => hasPrepressItemInStatus(order, "liberado_analise") || getEffectivePrepressStatus(order) === "liberado_analise"),
-    nova_arte_reenviada: activeOrders.filter((order) => hasPrepressItemInStatus(order, "nova_arte_reenviada") || getEffectivePrepressStatus(order) === "nova_arte_reenviada"),
-    arte_final_aprovada: activeOrders.filter((order) => hasPrepressItemInStatus(order, "arte_final_aprovada") || getEffectivePrepressStatus(order) === "arte_final_aprovada"),
-  }) as Record<string, any[]>, [activeOrders]);
-
-  const prepressIndicators = useMemo(() => getPrepressIndicators(allOrders as any[]), [allOrders]);
-
-  const hasActiveFilters = Boolean(search) || filterStatus !== "todos";
   const clearFilters = () => {
-    setSearch("");
-    setFilterStatus("todos");
+    setQuery("");
+    setStatusFilter("all");
+    setSort("newest");
+    setPeriod("all");
+    setCustomFrom("");
+    setCustomTo("");
+    setQuickCardFilter(null);
   };
 
-  if (isLoading) {
-    return (
-      <AdminLayout>
-        <div className="flex min-h-screen items-center justify-center bg-slate-50">
-          <Loader2 className="h-8 w-8 animate-spin text-pink-600" aria-label="Carregando pedidos da pré-impressão" />
-        </div>
-      </AdminLayout>
-    );
-  }
+  const toggleQuickCardFilter = (filter: string) => {
+    setQuickCardFilter((current) => current === filter ? null : filter);
+  };
 
   return (
     <AdminLayout>
-      <main className="min-h-screen bg-slate-50 p-4 sm:p-6" aria-labelledby="prepress-title">
-        <div className="mx-auto max-w-7xl space-y-6">
-          <header className="flex flex-wrap items-start justify-between gap-4">
+      <div className="min-h-full bg-gray-50 p-4 sm:p-6 lg:p-8 admin-visual-system">
+        <div className="w-full space-y-5">
+          <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-pink-600">Linha de produção</p>
-              <h1 id="prepress-title" className="mt-1 flex items-center gap-2 text-2xl font-bold text-slate-900">
-                <span className="rounded-xl bg-pink-600 p-2 text-white shadow-sm shadow-pink-200">
-                  <Layers className="h-5 w-5" aria-hidden="true" />
-                </span>
-                Pré-Impressão
-              </h1>
-              <p className="mt-2 text-sm text-slate-600">Acompanhe as artes em análise, aprovadas e os pedidos já encaminhados para produção.</p>
+              <p className="text-sm font-medium text-pink-600">Linha de Produção</p>
+              <h1 className="text-2xl font-bold tracking-tight text-gray-900">Acompanhamento operacional</h1>
+              <p className="mt-1 text-sm text-gray-500">Visualize as filas prioritárias e avance pelo procedimento correto em cada área.</p>
             </div>
-            <div className="flex items-center gap-2 rounded-xl border border-pink-200 bg-pink-50 px-3 py-2 text-xs font-medium text-pink-700">
-              <Layers className="h-4 w-4" aria-hidden="true" />
-              <span aria-live="polite">{filtered.length} pedido{filtered.length !== 1 ? "s" : ""} na visualização</span>
-            </div>
+            <Button variant="outline" onClick={() => refetch()} disabled={isFetching} className="self-start">
+              <RefreshCw className={`mr-2 h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />
+              Atualizar
+            </Button>
           </header>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" aria-label="Indicadores da Pré-Impressão">
-            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-              <div>
-                <h2 className="text-base font-semibold text-slate-900">Pré-Impressão</h2>
-                <p className="mt-1 text-xs text-slate-500">Acompanhe as artes em análise, aprovadas e os pedidos já encaminhados para produção.</p>
-              </div>
+          {isLoading ? (
+            <div className="flex min-h-52 items-center justify-center rounded-xl border bg-white">
+              <Loader2 className="h-7 w-7 animate-spin text-pink-600" />
             </div>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
-              {[
-                { label: "Aguardando liberação", filter: "aguardando_liberacao_comercial", value: prepressIndicators.aguardandoLiberacaoComercial, detail: "Aguardando encaminhamento" },
-                { label: "Liberado para análise", filter: "liberado_analise", value: prepressIndicators.liberadoParaAnalise, detail: "Aguardando análise da arte" },
-                { label: "Nova Arte Recebida", filter: "nova_arte_reenviada", value: prepressIndicators.novaArteRecebida, detail: "Reenvio do cliente para revisar" },
-                { label: "Atenção necessária", filter: "attention", value: activeOrders.filter((order) => order.status === "com_problemas").length, detail: "Pendências e problemas" },
-                { label: "Arte Final Aprovada", filter: "arte_final_aprovada", value: prepressIndicators.arteFinalAprovada, detail: "Pronta para iniciar a produção" },
-                { label: "Em produção", filter: "em_producao", value: activeOrders.filter((order) => order.status === "em_producao").length, detail: "Impressão e acabamento" },
-                { label: "Prontos", filter: "prontos", value: activeOrders.filter((order) => ["pronto_entrega", "pronto_retirada"].includes(order.status)).length, detail: "Entrega ou retirada" },
-                { label: "Total de itens", filter: "todos", value: activeOrders.length, detail: "No período selecionado" },
-              ].map(({ label, filter, value, detail }) => (
-                <button
-                  key={label}
-                  type="button"
-                  onClick={() => setFilterStatus(filter)}
-                  aria-pressed={filterStatus === filter}
-                  className={`rounded-xl border p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${filterStatus === filter ? "border-pink-600 bg-pink-600 text-white shadow-md" : "border-slate-200 bg-slate-100 text-slate-700"}`}
-                >
-                  <p className={`text-2xl font-bold ${filterStatus === filter ? "text-white" : "text-slate-900"}`}>{value}</p>
-                  <p className={`mt-2 text-sm font-semibold ${filterStatus === filter ? "text-white" : "text-slate-800"}`}>{label}</p>
-                  <p className={`mt-1 text-xs leading-5 ${filterStatus === filter ? "text-white/80" : "text-slate-600"}`}>{detail}</p>
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <Card className="border-pink-100 shadow-sm">
-            <CardContent className="p-4">
-              <div className="flex flex-col gap-4 lg:flex-row lg:items-end" aria-label="Filtros da pré-impressão">
-                <div className="relative min-w-[200px] flex-1">
-                  <label htmlFor="prepress-search" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">Buscar pedido</label>
-                  <Search className="absolute left-3 top-[calc(50%+11px)] h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-                  <Input
-                    id="prepress-search"
-                    placeholder="Buscar por número, cliente ou telefone..."
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    className="h-10 border-slate-200 pl-9 text-sm focus-visible:ring-pink-500"
-                  />
+          ) : (
+            <>
+              <section className="rounded-xl border border-gray-200 bg-white p-3 sm:p-4">
+                <div className="mb-3 flex flex-col gap-2 border-b border-gray-100 pb-3 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                    <CalendarDays className="h-4 w-4 shrink-0 text-pink-600" />
+                    {([
+                      ["all", "Todo período"],
+                      ["today", "Hoje"],
+                      ["this_month", "Este mês"],
+                      ["last_month", "Mês passado"],
+                      ["custom", "Personalizado"],
+                    ] as const).map(([value, label]) => (
+                      <Button key={value} size="sm" variant={period === value ? "default" : "outline"} onClick={() => setPeriod(value)} className="shrink-0">
+                        {label}
+                      </Button>
+                    ))}
+                  </div>
+                  {period === "custom" && (
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <input aria-label="Data inicial" type="date" value={customFrom} onChange={(event) => setCustomFrom(event.target.value)} className="h-9 rounded-md border border-gray-200 bg-white px-2 text-sm outline-none transition focus:border-pink-500 focus:ring-2 focus:ring-pink-100" />
+                      <input aria-label="Data final" type="date" value={customTo} onChange={(event) => setCustomTo(event.target.value)} className="h-9 rounded-md border border-gray-200 bg-white px-2 text-sm outline-none transition focus:border-pink-500 focus:ring-2 focus:ring-pink-100" />
+                    </div>
+                  )}
                 </div>
-                <div className="flex flex-col gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Etapa da arte</span>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {["todos", "aguardando_liberacao_comercial", "liberado_analise", "nova_arte_reenviada", "arte_final_aprovada"].map((status) => (
-                      <div key={status} className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => setFilterStatus(status)}
-                          className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${filterStatus === status
-                            ? "border-pink-600 bg-pink-600 text-white shadow-sm shadow-pink-200"
-                            : "border-slate-200 bg-white text-slate-600 hover:border-pink-200 hover:bg-pink-50 hover:text-pink-700"}`}
-                          aria-pressed={filterStatus === status}
-                          aria-label={`Filtrar por ${status === "todos" ? "todos os pedidos" : PRE_PRODUCTION_STATUS[status]?.label ?? status}`}
-                        >
-                          {status === "todos" ? "Todos" : PRE_PRODUCTION_STATUS[status]?.label ?? status}
-                        </button>
-                        {status !== "todos" && (
-                          <button
-                            type="button"
-                            onClick={() => setQuickDetailsStatus(status)}
-                            className="min-w-6 rounded-full border border-pink-200 bg-pink-50 px-1.5 py-1 text-xs font-semibold text-pink-700 hover:bg-pink-100"
-                            title={`Ver detalhes de ${PRE_PRODUCTION_STATUS[status]?.label}`}
-                            aria-label={`Ver detalhes de ${preProductionOrdersByStatus[status]?.length ?? 0} itens em ${PRE_PRODUCTION_STATUS[status]?.label}`}
-                          >
-                            {preProductionOrdersByStatus[status]?.length ?? 0}
-                          </button>
-                        )}
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
+                  <label className="relative block flex-1">
+                    <span className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-gray-600"><Search className="h-3.5 w-3.5" />Buscar pedido</span>
+                    <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Número do pedido" className="pl-9" />
+                    <Search className="pointer-events-none absolute bottom-3 left-3 h-4 w-4 text-gray-400" />
+                  </label>
+                  <label className="block min-w-48">
+                    <span className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-gray-600"><SlidersHorizontal className="h-3.5 w-3.5" />Status</span>
+                    <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-700 outline-none transition focus:border-pink-500 focus:ring-2 focus:ring-pink-100">
+                      <option value="all">Todas as filas</option>
+                      {Object.entries(STATUS_LABELS).map(([status, label]) => <option key={status} value={status}>{label}</option>)}
+                    </select>
+                  </label>
+                  <label className="block min-w-48">
+                    <span className="mb-1.5 text-xs font-medium text-gray-600">Ordenar por</span>
+                    <select value={sort} onChange={(event) => setSort(event.target.value as ProductionDashboardSort)} className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-700 outline-none transition focus:border-pink-500 focus:ring-2 focus:ring-pink-100">
+                      <option value="newest">Mais recentes</option>
+                      <option value="oldest">Mais antigos</option>
+                      <option value="highest_value">Maior valor</option>
+                    </select>
+                  </label>
+                  {hasActiveFilters && <Button variant="ghost" onClick={clearFilters} className="text-gray-500 hover:text-pink-600"><X className="mr-1.5 h-4 w-4" />Limpar</Button>}
+                </div>
+                <p className="mt-3 text-xs text-gray-500">{filteredOrders.length} pedido{filteredOrders.length !== 1 ? "s" : ""} encontrado{filteredOrders.length !== 1 ? "s" : ""}.</p>
+              </section>
+
+              <section className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4" aria-label="Pré-Impressão">
+                <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-semibold text-gray-900">Pré-Impressão</h2>
+                    <p className="mt-1 text-xs text-gray-500">Acompanhe as artes em análise, aprovadas e os pedidos já encaminhados para produção.</p>
+                  </div>
+                  <Link href="/admin/pre-impressao" className="text-xs font-medium text-pink-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300">Ver Pré-Impressão →</Link>
+                </div>
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
+                {[
+                  { label: "Aguardando liberação", filter: "awaiting_release", value: overview.awaitingRelease, detail: "Aguardando encaminhamento" },
+                  { label: "Liberado para análise", filter: "analysis", value: prepressIndicators?.liberadoParaAnalise ?? 0, detail: "Aguardando análise da arte" },
+                  { label: "Nova Arte Recebida", filter: "new_art", value: prepressIndicators?.novaArteRecebida ?? 0, detail: "Reenvio do cliente para revisar" },
+                  { label: "Atenção necessária", filter: "attention", value: overview.needsAttention, detail: "Pendências e problemas" },
+                  { label: "Arte Final Aprovada", filter: "approved", value: prepressIndicators?.arteFinalAprovada ?? 0, detail: "Pronta para iniciar a produção" },
+                  { label: "Em produção", filter: "production", value: baseFilteredOrders.filter((order) => order.status === "em_producao").length, detail: "Impressão e acabamento" },
+                  { label: "Prontos", filter: "ready", value: overview.ready, detail: "Entrega ou retirada" },
+                  { label: "Total de itens", filter: "total", value: overview.total, detail: "No período selecionado" },
+                ].map(({ label, filter, value, detail }) => (
+                  <button key={label} type="button" onClick={() => toggleQuickCardFilter(filter)} aria-pressed={quickCardFilter === filter || (filter === "total" && !quickCardFilter)} className="rounded-xl text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300">
+                    <Card className={`h-full border-gray-200 ${quickCardFilter === filter ? "border-2 border-pink-600 bg-pink-600 text-white shadow-md ring-2 ring-pink-100" : "bg-gray-100 text-gray-700"}`}>
+                      <CardContent className="p-4">
+                        <p className={`text-2xl font-bold leading-none ${quickCardFilter === filter ? "text-white" : "text-gray-900"}`}>{value}</p>
+                        <p className={`mt-2 text-sm font-semibold ${quickCardFilter === filter ? "text-white" : "text-gray-800"}`}>{label}</p>
+                        <p className={`mt-1 text-xs leading-5 ${quickCardFilter === filter ? "text-white/80" : "text-gray-600"}`}>{detail}</p>
+                      </CardContent>
+                    </Card>
+                  </button>
+                ))}
+                </div>
+              </section>
+
+              <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+                <div className="flex flex-col gap-2 border-b border-gray-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h2 className="text-sm font-semibold text-gray-900">Fila prioritária</h2>
+                    <p className="text-xs text-gray-500">Pedidos que exigem análise ou atuação da produção.</p>
+                  </div>
+                  <Badge variant="secondary" className="w-fit bg-pink-50 text-pink-700">{priorityOrders.length} em acompanhamento</Badge>
+                </div>
+
+                {priorityOrders.length === 0 ? (
+                  <div className="px-4 py-8 text-center text-sm text-gray-500">Não há pedidos prioritários para os filtros selecionados.</div>
+                ) : (
+                  <div className="divide-y divide-gray-100">
+                    {paginatedPriorityOrders.items.map((order) => (
+                      <div key={order.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-gray-900">{order.orderNumber}</p>
+                          <p className="mt-0.5 text-xs text-gray-500">Criado em {new Date(order.createdAt).toLocaleDateString("pt-BR")} · R$ {Number(order.totalPrice).toFixed(2).replace(".", ",")}</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="secondary" className={ORDER_STATUS_COLORS[order.status] ?? "bg-gray-100 text-gray-700"}>{STATUS_LABELS[order.status] || order.status}</Badge>
+                          <Link href={`/admin/pedidos/${order.id}?view=production&from=dashboard-producao`}>
+                            <Button size="sm" variant="outline">Abrir pedido <ArrowRight className="ml-1 h-3.5 w-3.5" /></Button>
+                          </Link>
+                        </div>
                       </div>
                     ))}
                   </div>
-                </div>
-                {hasActiveFilters && (
-                  <Button type="button" variant="ghost" size="sm" onClick={clearFilters} className="h-9 text-pink-700 hover:bg-pink-50 hover:text-pink-800">
-                    <RotateCcw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                    Limpar filtros
-                  </Button>
                 )}
-              </div>
-            </CardContent>
-          </Card>
-
-          {filtered.length === 0 ? (
-            <Card className="border-dashed border-slate-200 bg-white">
-              <CardContent className="py-12 text-center">
-                <Layers className="mx-auto mb-4 h-12 w-12 text-pink-200" aria-hidden="true" />
-                <p className="font-medium text-slate-700">Nenhum pedido encontrado</p>
-                <p className="mt-1 text-sm text-slate-500">Ajuste a busca ou os filtros para visualizar outros pedidos.</p>
-                {hasActiveFilters && <Button type="button" variant="outline" size="sm" onClick={clearFilters} className="mt-4 border-pink-200 text-pink-700 hover:bg-pink-50 hover:text-pink-800">Limpar filtros</Button>}
-              </CardContent>
-            </Card>
-          ) : (
-            <section className="space-y-3" aria-label="Pedidos ativos de pré-impressão">
-              {filtered.map((order: any) => {
-                const currentPreStatus = getEffectivePrepressStatus(order);
-                const displayStatus = filterStatus !== "todos" && PRE_PRODUCTION_STATUS[filterStatus] ? filterStatus : currentPreStatus;
-                const statusConfig = PRE_PRODUCTION_STATUS[displayStatus];
-                const stageItems = (order.prepressItems ?? []).filter((item: any) => {
-                  if (filterStatus === "arte_final_aprovada") return item.preProductionStatus === "arte_final_aprovada";
-                  if (filterStatus === "liberado_analise") return item.preProductionStatus === "liberado_analise";
-                  if (filterStatus === "nova_arte_reenviada") return item.preProductionStatus === "nova_arte_reenviada";
-                  return true;
-                });
-                return (
-                  <Card key={order.orderId ?? order.id} className="border-slate-200 bg-white transition-shadow hover:shadow-md">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="flex flex-col items-start gap-4 lg:flex-row lg:items-center">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="font-semibold text-slate-900">#{order.orderNumber}</p>
-                            <Badge variant="outline" className={`text-xs ${ORDER_STATUS_COLORS[order.status] ?? "border-slate-200 bg-slate-50 text-slate-700"}`}>
-                              {ORDER_STATUS_LABEL[order.status] ?? order.status}
-                            </Badge>
-                          </div>
-                          <p className="mt-1.5 text-sm font-medium text-slate-700">{order.deliveryFullName || "Cliente não informado"}</p>
-                          <p className="mt-1 text-xs text-slate-500">{order.deliveryPhone || "Telefone não informado"} <span aria-hidden="true">•</span> criado em {fmtDate(order.createdAt)} às {fmtTime(order.createdAt)}</p>
-                          {stageItems.length > 0 && (
-                            <div className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="Produtos nesta etapa">
-                              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Produtos nesta etapa:</span>
-                              {stageItems.map((item: any) => (
-                                <span key={item.id} className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] text-slate-600">
-                                  {item.productName || "Item do pedido"}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="flex w-full items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5 lg:w-auto lg:min-w-[230px]">
-                          <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-slate-500">Pré-impressão</span>
-                          <Badge className={`border ${statusConfig?.color}`}>{statusConfig?.label ?? currentPreStatus}</Badge>
-                        </div>
-
-                        <Button variant="outline" size="sm" className="h-9 gap-1 border-pink-200 bg-white text-pink-700 hover:border-pink-300 hover:bg-pink-50 hover:text-pink-800" asChild>
-                          <Link href={`/admin/pedidos/${order.orderId ?? order.id}?view=production&from=pre-impressao`} aria-label={`Ver detalhes operacionais do pedido ${order.orderNumber}`}>
-                            Detalhes
-                            <ChevronRight className="h-3 w-3" aria-hidden="true" />
-                          </Link>
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </section>
+                {priorityOrders.length > PRIORITY_PAGE_SIZE && (
+                  <div className="flex flex-col gap-2 border-t border-gray-100 px-4 py-3 text-xs text-gray-500 sm:flex-row sm:items-center sm:justify-between">
+                    <span>Página {paginatedPriorityOrders.currentPage} de {paginatedPriorityOrders.totalPages} · {paginatedPriorityOrders.totalItems} pedidos</span>
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="outline" onClick={() => setPriorityPage((page) => page - 1)} disabled={paginatedPriorityOrders.currentPage === 1}>
+                        <ChevronLeft className="mr-1 h-3.5 w-3.5" />Anterior
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => setPriorityPage((page) => page + 1)} disabled={paginatedPriorityOrders.currentPage === paginatedPriorityOrders.totalPages}>
+                        Próxima<ChevronRight className="ml-1 h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </section>
+            </>
           )}
-
-
         </div>
-
-        <ProductionQuickDetailsDialog
-          open={Boolean(quickDetailsStatus)}
-          onOpenChange={(open) => !open && setQuickDetailsStatus(null)}
-          title={quickDetailsStatus ? `Detalhes rápidos — ${PRE_PRODUCTION_STATUS[quickDetailsStatus]?.label}` : "Detalhes rápidos"}
-          statusLabel={quickDetailsStatus ? PRE_PRODUCTION_STATUS[quickDetailsStatus]?.label ?? quickDetailsStatus : ""}
-          orders={quickDetailsStatus ? preProductionOrdersByStatus[quickDetailsStatus] ?? [] : []}
-        />
-      </main>
+      </div>
     </AdminLayout>
   );
 }
