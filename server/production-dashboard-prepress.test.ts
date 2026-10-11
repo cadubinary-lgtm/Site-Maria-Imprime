@@ -39,6 +39,11 @@ describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
     expect(source).toContain("border-gray-200 bg-gray-100 p-3 text-left text-gray-700");
     expect(source).toContain("border-2 border-pink-600 bg-pink-600 text-white");
     expect(source).toContain("quickCardFilter === stage.key ?");
+    const numberPosition = source.indexOf('<p className="text-2xl font-bold">{productionStatusSummary[stage.key]}</p>');
+    const labelPosition = source.indexOf('<p className="mt-2 text-sm font-semibold">{stage.label}</p>');
+    expect(numberPosition).toBeGreaterThan(-1);
+    expect(labelPosition).toBeGreaterThan(numberPosition);
+    expect(source).toContain('<p className="mt-1 text-xs leading-5 opacity-80">{stage.description}</p>');
   });
 
   it("mantém os 8 cards neutros e pinta o card inteiro somente quando selecionado", () => {

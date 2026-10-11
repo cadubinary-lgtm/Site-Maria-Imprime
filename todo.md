@@ -1,5 +1,5 @@
-# Continuidade — Link Ver Pré-Impressão no Dashboard
+# Continuidade — Número acima do status nos cards de produção
 
-- [x] Confirmar a rota oficial de Pré-Impressão
-- [x] Adicionar o link ao cabeçalho no mesmo padrão de Status de Produção
+- [x] Reordenar número, status e descrição nos três cards
+- [x] Preservar estilo, seleção e filtros
 - [x] Validar TypeScript, 10 testes focados, diff e build

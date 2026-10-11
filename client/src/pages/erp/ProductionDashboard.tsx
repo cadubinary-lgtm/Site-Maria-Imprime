@@ -224,9 +224,9 @@ export default function ProductionDashboard() {
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   {PRODUCTION_STATUS_STAGES.map((stage) => (
                     <button key={stage.key} type="button" onClick={() => toggleQuickCardFilter(stage.key)} aria-pressed={quickCardFilter === stage.key} className={`rounded-xl border border-gray-200 bg-gray-100 p-3 text-left text-gray-700 transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${quickCardFilter === stage.key ? "border-2 border-pink-600 bg-pink-600 text-white shadow-md ring-2 ring-pink-100" : ""}`} aria-label={`Filtrar ${productionStatusSummary[stage.key]} pedido(s) em ${stage.label}`}>
-                      <p className="text-xs font-semibold">{stage.label}</p>
-                      <p className="mt-1 text-2xl font-bold">{productionStatusSummary[stage.key]}</p>
-                      <p className="mt-1 text-xs opacity-80">{stage.description}</p>
+                      <p className="text-2xl font-bold">{productionStatusSummary[stage.key]}</p>
+                      <p className="mt-2 text-sm font-semibold">{stage.label}</p>
+                      <p className="mt-1 text-xs leading-5 opacity-80">{stage.description}</p>
                     </button>
                   ))}
                 </div>
