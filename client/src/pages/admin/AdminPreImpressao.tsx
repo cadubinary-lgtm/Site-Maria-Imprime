@@ -6,13 +6,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Link, useSearch } from "wouter";
-import { Search, ChevronRight, Layers, Loader2, Trash2, CheckCircle2, CircleAlert, RotateCcw } from "lucide-react";
-import { toast } from "sonner";
+import { Search, ChevronRight, Layers, Loader2, RotateCcw } from "lucide-react";
 import { ProductionQuickDetailsDialog } from "@/components/admin/ProductionQuickDetailsDialog";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { ORDER_STATUS_COLORS, PRE_PRODUCTION_STATUS_COLORS } from "@/lib/statusStyles";
-import { getProductionDashboardOverview } from "@/lib/production-dashboard";
 import { getEffectivePrepressStatus, getPrepressIndicators, hasPrepressItemInStatus, isActivePrepressOrder } from "@/lib/prepressIndicators";
 
 const PRE_PRODUCTION_STATUS: Record<string, { label: string; color: string }> = {
@@ -23,12 +19,6 @@ const PRE_PRODUCTION_STATUS: Record<string, { label: string; color: string }> = 
   arte_final_aprovada: { label: "Arte Final Aprovada", color: PRE_PRODUCTION_STATUS_COLORS.arte_final_aprovada },
   em_producao: { label: "Em Produção", color: ORDER_STATUS_COLORS.em_producao },
 };
-
-const PRODUCTION_DASHBOARD_STAGES = [
-  { key: "pendente", label: "Pendente", description: "Aguardando início da impressão", color: "border-slate-200 bg-slate-50 text-slate-700", href: "/admin/status-producao?status=pendente" },
-  { key: "impresso", label: "Impresso", description: "Aguardando acabamento", color: "border-blue-200 bg-blue-50 text-blue-700", href: "/admin/status-producao?status=impresso" },
-  { key: "acabamento_finalizado", label: "Acabamento Finalizado", description: "Conferência final em andamento", color: "border-green-200 bg-green-50 text-green-700", href: "/admin/status-producao?status=acabamento_finalizado" },
-] as const;
 
 const ORDER_STATUS_LABEL: Record<string, string> = {
   pagamento_aprovado: "Pagamento Aprovado",
@@ -50,11 +40,6 @@ export default function AdminPreImpressao() {
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>(urlStatus);
   const [quickDetailsStatus, setQuickDetailsStatus] = useState<string | null>(null);
-  const [historyPage, setHistoryPage] = useState(1);
-  const [historyOrderToDelete, setHistoryOrderToDelete] = useState<any | null>(null);
-  const { adminUser } = useAdminAuth();
-  const canDeleteHistory = adminUser?.role === "superadmin";
-  const utils = trpc.useUtils();
 
   useEffect(() => {
     const status = new URLSearchParams(searchStr).get("status") || "todos";
@@ -69,20 +54,6 @@ export default function AdminPreImpressao() {
     refetchInterval: 10 * 1000,
     refetchOnWindowFocus: true,
   });
-  const { data: historyResult, isLoading: isLoadingHistory } = trpc.preImpressaoHistory.getHistory.useQuery({ page: historyPage, limit: 20 });
-
-  const deleteHistoryMutation = trpc.preImpressaoHistory.deleteHistoryRecord.useMutation({
-    onSuccess: async () => {
-      toast.success("Registro removido permanentemente do histórico.", {
-        position: "top-right",
-        duration: 3500,
-        id: "prepress-history-delete",
-      });
-      setHistoryOrderToDelete(null);
-      await utils.preImpressaoHistory.getHistory.invalidate();
-    },
-    onError: (error) => toast.error(error.message || "Não foi possível excluir o registro histórico."),
-  });
 
   const activeOrders = useMemo(() => (allOrders as any[]).filter(isActivePrepressOrder), [allOrders]);
 
@@ -96,6 +67,12 @@ export default function AdminPreImpressao() {
         const isNewArt = hasPrepressItemInStatus(order, "nova_arte_reenviada") || (!hasItems && effectivePreProductionStatus === "nova_arte_reenviada");
         const matchesStatus = filterStatus === "todos"
           ? true
+          : filterStatus === "attention"
+            ? order.status === "com_problemas"
+            : filterStatus === "em_producao"
+              ? order.status === "em_producao"
+              : filterStatus === "prontos"
+                ? ["pronto_entrega", "pronto_retirada"].includes(order.status)
           : filterStatus === "arte_final_aprovada"
             ? isApprovedOrProducing
             : filterStatus === "liberado_analise"
@@ -119,26 +96,7 @@ export default function AdminPreImpressao() {
     arte_final_aprovada: activeOrders.filter((order) => hasPrepressItemInStatus(order, "arte_final_aprovada") || getEffectivePrepressStatus(order) === "arte_final_aprovada"),
   }) as Record<string, any[]>, [activeOrders]);
 
-  const productionDashboardOverview = useMemo(
-    () => getProductionDashboardOverview(allOrders as any[]),
-    [allOrders],
-  );
-
   const prepressIndicators = useMemo(() => getPrepressIndicators(allOrders as any[]), [allOrders]);
-  const prePressSummary = useMemo(() => ({
-    awaitingRelease: prepressIndicators.aguardandoLiberacaoComercial,
-    inAnalysis: prepressIndicators.liberadoParaAnalise,
-    approved: prepressIndicators.arteFinalAprovada,
-  }), [prepressIndicators]);
-
-  const productionSummary = useMemo(() => {
-    const counts = { pendente: 0, impresso: 0, acabamento_finalizado: 0 };
-    activeOrders.filter((order) => order.status === "em_producao").forEach((order) => {
-      const stage = order.productionStatus === "pending" ? "pendente" : order.productionStatus || "pendente";
-      if (stage in counts) counts[stage as keyof typeof counts] += 1;
-    });
-    return counts;
-  }, [activeOrders]);
 
   const hasActiveFilters = Boolean(search) || filterStatus !== "todos";
   const clearFilters = () => {
@@ -177,27 +135,35 @@ export default function AdminPreImpressao() {
             </div>
           </header>
 
-          <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Indicadores da pré-impressão">
-            <PrePressMetric label="Aguardando Liberação" value={prePressSummary.awaitingRelease} description="Aguardando encaminhamento" icon={Layers} tone="pink" />
-            <PrePressMetric label="Liberado para Análise" value={prePressSummary.inAnalysis} description="Aguardando revisão da arte" icon={CircleAlert} tone="amber" />
-            <PrePressMetric label="Arte aprovada" value={prePressSummary.approved} description="Aguardando sequência operacional" icon={CheckCircle2} tone="green" />
-          </section>
-
-          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" aria-label="Status de produção">
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" aria-label="Indicadores da Pré-Impressão">
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
               <div>
-                <h2 className="text-base font-semibold text-slate-900">Status de Produção</h2>
-                <p className="mt-1 text-xs text-slate-500">Pedidos em produção organizados por etapa operacional.</p>
+                <h2 className="text-base font-semibold text-slate-900">Pré-Impressão</h2>
+                <p className="mt-1 text-xs text-slate-500">Acompanhe as artes em análise, aprovadas e os pedidos já encaminhados para produção.</p>
               </div>
-              <Link href="/admin/status-producao" className="text-xs font-medium text-pink-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300">Ver Status de Produção →</Link>
             </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              {PRODUCTION_DASHBOARD_STAGES.map((stage) => (
-                <Link key={stage.key} href={stage.href} className={`rounded-xl border p-3 transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${stage.color}`} aria-label={`Ver ${productionSummary[stage.key]} pedido(s) em ${stage.label}`}>
-                  <p className="text-xs font-semibold">{stage.label}</p>
-                  <p className="mt-1 text-2xl font-bold">{productionSummary[stage.key]}</p>
-                  <p className="mt-1 text-xs opacity-80">{stage.description}</p>
-                </Link>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
+              {[
+                { label: "Aguardando liberação", filter: "aguardando_liberacao_comercial", value: prepressIndicators.aguardandoLiberacaoComercial, detail: "Aguardando encaminhamento" },
+                { label: "Liberado para análise", filter: "liberado_analise", value: prepressIndicators.liberadoParaAnalise, detail: "Aguardando análise da arte" },
+                { label: "Nova Arte Recebida", filter: "nova_arte_reenviada", value: prepressIndicators.novaArteRecebida, detail: "Reenvio do cliente para revisar" },
+                { label: "Atenção necessária", filter: "attention", value: activeOrders.filter((order) => order.status === "com_problemas").length, detail: "Pendências e problemas" },
+                { label: "Arte Final Aprovada", filter: "arte_final_aprovada", value: prepressIndicators.arteFinalAprovada, detail: "Pronta para iniciar a produção" },
+                { label: "Em produção", filter: "em_producao", value: activeOrders.filter((order) => order.status === "em_producao").length, detail: "Impressão e acabamento" },
+                { label: "Prontos", filter: "prontos", value: activeOrders.filter((order) => ["pronto_entrega", "pronto_retirada"].includes(order.status)).length, detail: "Entrega ou retirada" },
+                { label: "Total de itens", filter: "todos", value: activeOrders.length, detail: "No período selecionado" },
+              ].map(({ label, filter, value, detail }) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => setFilterStatus(filter)}
+                  aria-pressed={filterStatus === filter}
+                  className={`rounded-xl border p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${filterStatus === filter ? "border-pink-600 bg-pink-600 text-white shadow-md" : "border-slate-200 bg-slate-100 text-slate-700"}`}
+                >
+                  <p className={`text-2xl font-bold ${filterStatus === filter ? "text-white" : "text-slate-900"}`}>{value}</p>
+                  <p className={`mt-2 text-sm font-semibold ${filterStatus === filter ? "text-white" : "text-slate-800"}`}>{label}</p>
+                  <p className={`mt-1 text-xs leading-5 ${filterStatus === filter ? "text-white/80" : "text-slate-600"}`}>{detail}</p>
+                </button>
               ))}
             </div>
           </section>
@@ -322,69 +288,8 @@ export default function AdminPreImpressao() {
             </section>
           )}
 
-          <Card className="border-slate-200 shadow-sm">
-            <CardContent className="p-5">
-              <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <h2 className="text-base font-semibold text-slate-900">Histórico da Pré-Impressão</h2>
-                  <p className="mt-1 text-xs leading-5 text-slate-500">Pedidos removidos da lista ativa após ficarem Prontos para Entrega. São exibidos 20 registros por página.</p>
-                </div>
-                <Badge variant="outline" className="w-fit border-pink-200 bg-pink-50 text-pink-700">Consulta histórica</Badge>
-              </div>
-              {isLoadingHistory ? (
-                <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-pink-600" aria-label="Carregando histórico de pré-impressão" /></div>
-              ) : !historyResult?.data.length ? (
-                <p className="py-8 text-center text-sm text-slate-400">Nenhum pedido finalizado no histórico.</p>
-              ) : (
-                <>
-                  <div className="mt-4 space-y-2">
-                    {historyResult.data.map((order: any) => (
-                      <div key={`history-${order.orderId ?? order.id}`} className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 px-3 py-2.5 text-sm transition-colors hover:bg-slate-50">
-                        <span className="min-w-0 truncate font-medium text-slate-800">#{order.orderNumber} · {order.deliveryFullName || "Cliente não informado"}</span>
-                        <div className="flex shrink-0 items-center gap-2">
-                          <Badge variant="outline" className={ORDER_STATUS_COLORS[order.status] ?? "border-slate-200 bg-slate-50 text-slate-700"}>{ORDER_STATUS_LABEL[order.status] ?? order.status}</Badge>
-                          {canDeleteHistory && (
-                            <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0 text-red-500 hover:bg-red-50 hover:text-red-600" title={`Excluir permanentemente o pedido ${order.orderNumber}`} aria-label={`Excluir permanentemente o pedido ${order.orderNumber}`} onClick={() => setHistoryOrderToDelete(order)}>
-                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            </Button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  {historyResult.totalPages > 1 && (
-                    <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-                      <span className="text-xs text-slate-500" aria-live="polite">Página {historyResult.page} de {historyResult.totalPages} · {historyResult.total} registro(s)</span>
-                      <div className="flex gap-2">
-                        <Button variant="outline" size="sm" className="h-8 border-pink-200 text-xs text-pink-700 hover:bg-pink-50 hover:text-pink-800" disabled={historyPage === 1} onClick={() => setHistoryPage((page) => page - 1)}>Anterior</Button>
-                        <Button variant="outline" size="sm" className="h-8 border-pink-200 text-xs text-pink-700 hover:bg-pink-50 hover:text-pink-800" disabled={historyPage === historyResult.totalPages} onClick={() => setHistoryPage((page) => page + 1)}>Próxima</Button>
-                      </div>
-                    </div>
-                  )}
-                </>
-              )}
-            </CardContent>
-          </Card>
-        </div>
 
-        <AlertDialog open={Boolean(historyOrderToDelete)} onOpenChange={(open) => !open && setHistoryOrderToDelete(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Excluir este registro histórico permanentemente?</AlertDialogTitle>
-              <AlertDialogDescription>O pedido #{historyOrderToDelete?.orderNumber} e seus registros vinculados serão removidos de forma permanente. Esta ação não poderá ser desfeita.</AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={deleteHistoryMutation.isPending}>Cancelar</AlertDialogCancel>
-              <AlertDialogAction className="bg-red-600 hover:bg-red-700" disabled={deleteHistoryMutation.isPending} aria-busy={deleteHistoryMutation.isPending} onClick={(event) => {
-                event.preventDefault();
-                const orderId = historyOrderToDelete?.orderId ?? historyOrderToDelete?.id;
-                if (orderId) deleteHistoryMutation.mutate({ orderId });
-              }}>
-                {deleteHistoryMutation.isPending ? "Excluindo..." : "Excluir permanentemente"}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        </div>
 
         <ProductionQuickDetailsDialog
           open={Boolean(quickDetailsStatus)}
@@ -395,35 +300,5 @@ export default function AdminPreImpressao() {
         />
       </main>
     </AdminLayout>
-  );
-}
-
-function PrePressMetric({ label, value, description, icon: Icon, tone }: {
-  label: string;
-  value: number;
-  description: string;
-  icon: typeof Layers;
-  tone: "pink" | "amber" | "slate" | "green";
-}) {
-  const styles = {
-    pink: "bg-pink-50 text-pink-700",
-    amber: "bg-amber-50 text-amber-700",
-    slate: "bg-slate-100 text-slate-700",
-    green: "bg-green-50 text-green-700",
-  }[tone];
-
-  return (
-    <Card className="border-slate-200 bg-white shadow-sm">
-      <CardContent className="flex items-start justify-between gap-3 p-4">
-        <div>
-          <p className="text-sm font-medium text-slate-600">{label}</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">{value}</p>
-          <p className="mt-1 text-xs leading-5 text-slate-500">{description}</p>
-        </div>
-        <div className={`rounded-xl p-2.5 ${styles}`}>
-          <Icon className="h-5 w-5" aria-hidden="true" />
-        </div>
-      </CardContent>
-    </Card>
   );
 }

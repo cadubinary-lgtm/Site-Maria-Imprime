@@ -1,5 +1,6 @@
-# Continuidade — Número acima do status nos cards de produção
+# Continuidade — Página única de Pré-Impressão
 
-- [x] Reordenar número, status e descrição nos três cards
-- [x] Preservar estilo, seleção e filtros
+- [x] Transformar a página em fluxo de arte com 8 cards e fila filtrável
+- [x] Remover apenas a renderização de Status de Produção e histórico dessa tela
+- [x] Ocultar subitens da Pré-Impressão na sidebar sem remover rotas
 - [x] Validar TypeScript, 10 testes focados, diff e build

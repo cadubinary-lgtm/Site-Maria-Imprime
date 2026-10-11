@@ -347,12 +347,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           { ...ADMIN_DASHBOARD_LINKS.production, icon: <LayoutDashboard className="w-4 h-4" /> },
           {
             label: "Pré-Impressão",
-            children: [
-              { label: "Aguardando Liberação", href: "/admin/pre-impressao?status=aguardando_liberacao_comercial", badge: prepressIndicators?.aguardandoLiberacaoComercial || undefined },
-              { label: "Analisando", href: "/admin/pre-impressao?status=liberado_analise", badge: prepressIndicators?.liberadoParaAnalise || undefined },
-              { label: "Nova Arte Recebida", href: "/admin/pre-impressao?status=nova_arte_reenviada", badge: prepressIndicators?.novaArteRecebida || undefined },
-              { label: "Arte Final Aprovada", href: "/admin/pre-impressao?status=arte_final_aprovada", badge: prepressIndicators?.arteFinalAprovada || undefined },
-            ],
+            href: "/admin/pre-impressao",
+            badge: prepressIndicators?.novaArteRecebida || undefined,
           },
           {
             label: "Status de Produção",
