@@ -41,6 +41,10 @@ describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
 
   it("mantém os 8 cards neutros e pinta o card inteiro somente quando selecionado", () => {
     expect(source).toContain('className="rounded-xl text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300"');
+    expect(source).toContain("bg-gray-100 text-gray-700");
+    expect(source).toContain("text-2xl font-bold leading-none");
+    expect(source).toContain("text-sm font-semibold");
+    expect(source).not.toContain("Icon: AlertTriangle");
     expect(source).toContain("border-2 border-pink-600 bg-pink-600 text-white shadow-md ring-2 ring-pink-100");
     expect(source).toContain("quickCardFilter === filter || (filter === \"total\" && !quickCardFilter)");
   });

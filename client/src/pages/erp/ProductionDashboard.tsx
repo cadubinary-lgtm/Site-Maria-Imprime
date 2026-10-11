@@ -10,7 +10,7 @@ import { getEffectivePrepressStatus, hasPrepressItemInStatus } from "@/lib/prepr
 import { filterAndSortProductionOrders, type ProductionDashboardSort } from "@/lib/production-dashboard-filters";
 import { paginateProductionDashboardItems } from "@/lib/production-dashboard-pagination";
 import { getProductionDashboardDateRange, type ProductionDashboardPeriod } from "@/lib/production-dashboard-period";
-import { AlertTriangle, ArrowRight, CalendarDays, ChevronLeft, ChevronRight, CircleAlert, ClipboardCheck, Loader2, PackageCheck, Printer, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Loader2, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
 import { Link } from "wouter";
 import { ORDER_STATUS_COLORS } from "@/lib/statusStyles";
 
@@ -190,24 +190,21 @@ export default function ProductionDashboard() {
                 </div>
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
                 {[
-                  { label: "Aguardando liberação", filter: "awaiting_release", value: overview.awaitingRelease, detail: "Aguardando encaminhamento", Icon: AlertTriangle, tone: "text-pink-600" },
-                  { label: "Liberado para análise", filter: "analysis", value: prepressIndicators?.liberadoParaAnalise ?? 0, detail: "Aguardando análise da arte", Icon: ClipboardCheck, tone: "text-amber-600" },
-                  { label: "Nova Arte Recebida", filter: "new_art", value: prepressIndicators?.novaArteRecebida ?? 0, detail: "Reenvio do cliente para revisar", Icon: CircleAlert, tone: "text-indigo-600" },
-                  { label: "Atenção necessária", filter: "attention", value: overview.needsAttention, detail: "Pendências e problemas", Icon: AlertTriangle, tone: "text-orange-600" },
-                  { label: "Arte Final Aprovada", filter: "approved", value: prepressIndicators?.arteFinalAprovada ?? 0, detail: "Pronta para iniciar a produção", Icon: ClipboardCheck, tone: "text-indigo-600" },
-                  { label: "Em produção", filter: "production", value: baseFilteredOrders.filter((order) => order.status === "em_producao").length, detail: "Impressão e acabamento", Icon: Printer, tone: "text-blue-600" },
-                  { label: "Prontos", filter: "ready", value: overview.ready, detail: "Entrega ou retirada", Icon: PackageCheck, tone: "text-emerald-600" },
-                  { label: "Total de itens", filter: "total", value: overview.total, detail: "No período selecionado", Icon: ClipboardCheck, tone: "text-gray-700" },
-                ].map(({ label, filter, value, detail, Icon, tone }) => (
+                  { label: "Aguardando liberação", filter: "awaiting_release", value: overview.awaitingRelease, detail: "Aguardando encaminhamento" },
+                  { label: "Liberado para análise", filter: "analysis", value: prepressIndicators?.liberadoParaAnalise ?? 0, detail: "Aguardando análise da arte" },
+                  { label: "Nova Arte Recebida", filter: "new_art", value: prepressIndicators?.novaArteRecebida ?? 0, detail: "Reenvio do cliente para revisar" },
+                  { label: "Atenção necessária", filter: "attention", value: overview.needsAttention, detail: "Pendências e problemas" },
+                  { label: "Arte Final Aprovada", filter: "approved", value: prepressIndicators?.arteFinalAprovada ?? 0, detail: "Pronta para iniciar a produção" },
+                  { label: "Em produção", filter: "production", value: baseFilteredOrders.filter((order) => order.status === "em_producao").length, detail: "Impressão e acabamento" },
+                  { label: "Prontos", filter: "ready", value: overview.ready, detail: "Entrega ou retirada" },
+                  { label: "Total de itens", filter: "total", value: overview.total, detail: "No período selecionado" },
+                ].map(({ label, filter, value, detail }) => (
                   <button key={label} type="button" onClick={() => toggleQuickCardFilter(filter)} aria-pressed={quickCardFilter === filter || (filter === "total" && !quickCardFilter)} className="rounded-xl text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300">
-                    <Card className={`h-full border-gray-200 ${quickCardFilter === filter ? "border-2 border-pink-600 bg-pink-600 text-white shadow-md ring-2 ring-pink-100" : "bg-white"}`}>
-                      <CardContent className="flex items-center gap-3 p-3">
-                        <div className={`rounded-lg p-2 ${quickCardFilter === filter ? "bg-white/15 text-white" : `bg-gray-50 ${tone}`}`}><Icon className="h-4 w-4" /></div>
-                        <div className="min-w-0">
-                          <p className={`text-lg font-semibold leading-none ${quickCardFilter === filter ? "text-white" : "text-gray-900"}`}>{value}</p>
-                          <p className={`mt-1 min-h-6 text-[11px] font-medium leading-3 ${quickCardFilter === filter ? "text-white" : "text-gray-700"}`}>{label}</p>
-                          <p className={`mt-0.5 line-clamp-2 text-[10px] leading-3 ${quickCardFilter === filter ? "text-white/80" : "text-gray-500"}`}>{detail}</p>
-                        </div>
+                    <Card className={`h-full border-gray-200 ${quickCardFilter === filter ? "border-2 border-pink-600 bg-pink-600 text-white shadow-md ring-2 ring-pink-100" : "bg-gray-100 text-gray-700"}`}>
+                      <CardContent className="p-4">
+                        <p className={`text-2xl font-bold leading-none ${quickCardFilter === filter ? "text-white" : "text-gray-900"}`}>{value}</p>
+                        <p className={`mt-2 text-sm font-semibold ${quickCardFilter === filter ? "text-white" : "text-gray-800"}`}>{label}</p>
+                        <p className={`mt-1 text-xs leading-5 ${quickCardFilter === filter ? "text-white/80" : "text-gray-600"}`}>{detail}</p>
                       </CardContent>
                     </Card>
                   </button>

@@ -1,6 +1,5 @@
-# Continuidade — Contêiner de Pré-Impressão para os 8 cards
+# Continuidade — Visual dos 8 cards de Pré-Impressão
 
-- [x] Envolver os 8 cards em contêiner unificado
-- [x] Adicionar título e subtítulo acima dos cards
-- [x] Remover friso rosa dos cards e preservar seleção de Status de Produção
-- [x] Validar TypeScript, 10 testes focados, diff e build
+- [x] Remover ícones dos 8 cards
+- [x] Aumentar as informações e aplicar padrão cinza claro
+- [x] Preservar seleção e validar TypeScript, 10 testes focados, diff e build
