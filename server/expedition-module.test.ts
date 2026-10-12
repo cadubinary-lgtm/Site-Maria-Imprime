@@ -52,6 +52,21 @@ describe("módulo de expedição por QR Code", () => {
     expect(labelSource).toContain("trackingUrl");
   });
 
+  it("inclui a última arte aprovada como thumbnail da etiqueta térmica", () => {
+    const routerSource = projectFile("server/expeditionRouter.ts");
+    const approvalSource = projectFile("server/routers.ts");
+    const labelSource = projectFile("client/src/lib/expeditionLabel.ts");
+
+    expect(routerSource).toContain('eq(orderArtPreviews.status, "arte_final_aprovada")');
+    expect(routerSource).toContain("approvedArtPreviewUrl");
+    expect(approvalSource).toContain('status: "arte_final_aprovada"');
+    expect(approvalSource).toContain('["aguardando_aprovacao", "aguardando_aprovacao_cliente"]');
+    expect(labelSource).toContain("approvedArtPreviewUrl");
+    expect(labelSource).toContain("loadArtworkThumbnail");
+    expect(labelSource).toContain('pdf.addImage(artworkThumbnail, "PNG"');
+    expect(labelSource).toContain('pdf.text("ARTE"');
+  });
+
   it("filtra a fila de expedição pelo estágio do OrderItem, não pelo pedido inteiro", () => {
     const routerSource = projectFile("server/expeditionRouter.ts");
     const productionScreenSource = projectFile("client/src/pages/admin/AdminStatusProducao.tsx");

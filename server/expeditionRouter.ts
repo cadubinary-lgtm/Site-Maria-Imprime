@@ -5,7 +5,7 @@ import { z } from "zod";
 import { getDb, recordProductionStatusHistory } from "./db";
 import { publicProcedure, router } from "./_core/trpc";
 import { adminOrManusAuthProcedure } from "./routers-admin-auth";
-import { adminAccounts, expeditionAuditLogs, orderItemExpeditions, orderItemLogs, orderItems, orders, storeSettings } from "../drizzle/schema";
+import { adminAccounts, expeditionAuditLogs, orderArtPreviews, orderItemExpeditions, orderItemLogs, orderItems, orders, storeSettings } from "../drizzle/schema";
 import { createExpeditionToken, getExpeditionSecuritySettings, isExpeditionTokenExpired, isValidExpeditionToken } from "./expeditionSecurity";
 import { hashPassword } from "./admin-auth";
 
@@ -130,7 +130,7 @@ export const expeditionRouter = router({
     const db = await getDb();
     if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível" });
 
-    return db
+    const rows = await db
       .select({
         expeditionId: orderItemExpeditions.id,
         expeditionStatus: orderItemExpeditions.status,
@@ -168,6 +168,27 @@ export const expeditionRouter = router({
         inArray(orderItemExpeditions.status, ACTIVE_EXPEDITION_STATUSES),
       ))
       .orderBy(desc(orderItemExpeditions.updatedAt), desc(orders.updatedAt));
+
+    const itemIds = rows.map((row) => row.orderItemId);
+    const approvedPreviewRows = itemIds.length > 0
+      ? await db.select({ orderItemId: orderArtPreviews.orderItemId, imageUrl: orderArtPreviews.imageUrl })
+        .from(orderArtPreviews)
+        .where(and(
+          inArray(orderArtPreviews.orderItemId, itemIds),
+          eq(orderArtPreviews.status, "arte_final_aprovada"),
+        ))
+        .orderBy(desc(orderArtPreviews.createdAt))
+      : [];
+    const latestApprovedPreviewByItem = new Map<number, string>();
+    for (const preview of approvedPreviewRows) {
+      if (preview.orderItemId != null && !latestApprovedPreviewByItem.has(preview.orderItemId)) {
+        latestApprovedPreviewByItem.set(preview.orderItemId, preview.imageUrl);
+      }
+    }
+    return rows.map((row) => ({
+      ...row,
+      approvedArtPreviewUrl: latestApprovedPreviewByItem.get(row.orderItemId) ?? null,
+    }));
   }),
 
   getTrackingItem: adminOrManusAuthProcedure

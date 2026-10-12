@@ -2677,7 +2677,7 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
         const { orderItems, orders, customerSessions } = await import("../drizzle/schema.js");
-        const { eq, and, gt } = await import("drizzle-orm");
+        const { eq, and, gt, inArray } = await import("drizzle-orm");
 
         // ── Valida propriedade do pedido quando cliente está logado ──
         const req = ctx.req as ExpressRequest;
@@ -2855,6 +2855,15 @@ export const appRouter = router({
             sendProofForApproval: false,     // reseta flag de prova
           } as any)
           .where(eq(orderItems.id, input.orderItemId));
+
+        // Vincula a aprovação à prévia enviada para que a expedição use a imagem correta.
+        const { orderArtPreviews } = await import("../drizzle/schema.js");
+        await db.update(orderArtPreviews)
+          .set({ status: "arte_final_aprovada", updatedAt: new Date() } as any)
+          .where(and(
+            eq(orderArtPreviews.orderItemId, input.orderItemId),
+            inArray(orderArtPreviews.status, ["aguardando_aprovacao", "aguardando_aprovacao_cliente"]),
+          ));
 
         // Notifica o operador com número do pedido e link direto
         try {

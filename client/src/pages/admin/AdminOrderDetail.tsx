@@ -944,7 +944,7 @@ function PreImpressaoColumn({
                 await saveArtPreviewMutation.mutateAsync({
                   orderId, orderItemId, imageUrl: url, imageKey: key,
                   notes: pendingPreviewNotes || undefined,
-                  status: sendProof ? "aguardando_aprovacao" : requireResend ? "ajustes_solicitados" : "enviada",
+                  status: sendProof ? "aguardando_aprovacao_cliente" : requireResend ? "ajustes_solicitados" : "enviada",
                 });
                 onPreviewUploaded();
               }

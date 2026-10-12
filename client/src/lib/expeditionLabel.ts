@@ -21,6 +21,7 @@ export type ExpeditionItem = {
   expeditionStatus?: string | null;
   etiquetaImpressa?: boolean | null;
   labelPrintCount?: number | null;
+  approvedArtPreviewUrl?: string | null;
 };
 
 type Specification = { name: string; value: string };
@@ -87,9 +88,49 @@ function fitText(doc: jsPDF, text: string, maxWidth: number, maxLines: number) {
   return doc.splitTextToSize(text, maxWidth).slice(0, maxLines);
 }
 
+/** Converte a última arte aprovada em PNG para manter compatibilidade com a impressão térmica. */
+async function loadArtworkThumbnail(url: string): Promise<string | null> {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return null;
+    const blob = await response.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    try {
+      return await new Promise<string | null>((resolve) => {
+        const image = new Image();
+        image.onload = () => {
+          const side = 240;
+          const canvas = document.createElement("canvas");
+          canvas.width = side;
+          canvas.height = side;
+          const context = canvas.getContext("2d");
+          if (!context) {
+            resolve(null);
+            return;
+          }
+          const sourceSide = Math.min(image.naturalWidth, image.naturalHeight);
+          const sourceX = (image.naturalWidth - sourceSide) / 2;
+          const sourceY = (image.naturalHeight - sourceSide) / 2;
+          context.fillStyle = "#FFFFFF";
+          context.fillRect(0, 0, side, side);
+          context.drawImage(image, sourceX, sourceY, sourceSide, sourceSide, 0, 0, side, side);
+          resolve(canvas.toDataURL("image/png"));
+        };
+        image.onerror = () => resolve(null);
+        image.src = objectUrl;
+      });
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  } catch {
+    return null;
+  }
+}
+
 async function addThermalLabelPage(pdf: jsPDF, item: ExpeditionItem, trackingUrl: string) {
   const specs = getExpeditionSpecifications(item);
   const clientName = safeText(item.deliveryFullName || item.guestName, "Cliente não informado");
+  const artworkThumbnail = item.approvedArtPreviewUrl ? await loadArtworkThumbnail(item.approvedArtPreviewUrl) : null;
   const qrCode = await QRCode.toDataURL(trackingUrl, {
     errorCorrectionLevel: "M",
     margin: 1,
@@ -110,11 +151,11 @@ async function addThermalLabelPage(pdf: jsPDF, item: ExpeditionItem, trackingUrl
   pdf.text(`#${safeText(item.orderNumber)}`, 4, 14);
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(7.5);
-  pdf.text(fitText(pdf, clientName, 65, 1), 4, 18);
+  pdf.text(fitText(pdf, clientName, 50, 1), 4, 18);
 
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(8);
-  pdf.text(fitText(pdf, safeText(item.productName, "Produto personalizado"), 65, 2), 4, 23);
+  pdf.text(fitText(pdf, safeText(item.productName, "Produto personalizado"), 50, 2), 4, 23);
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(6.7);
   pdf.text(`Medidas: ${specs.measure}`, 4, 30);
@@ -126,6 +167,15 @@ async function addThermalLabelPage(pdf: jsPDF, item: ExpeditionItem, trackingUrl
   pdf.setFontSize(5.8);
   pdf.text(fitText(pdf, item.itemShippingLabel || item.shippingLabel || "Expedição", 64, 1), 4, 47);
 
+  if (artworkThumbnail) {
+    pdf.setDrawColor(209, 213, 219);
+    pdf.setLineWidth(0.25);
+    pdf.rect(56, 11, 15, 15);
+    pdf.addImage(artworkThumbnail, "PNG", 56.5, 11.5, 14, 14, undefined, "FAST");
+    pdf.setFontSize(5.2);
+    pdf.setTextColor(75, 85, 99);
+    pdf.text("ARTE", 63.5, 28.5, { align: "center" });
+  }
   pdf.addImage(qrCode, "PNG", 74, 11, 22, 22, undefined, "FAST");
   pdf.setFontSize(5.8);
   pdf.setTextColor(75, 85, 99);
