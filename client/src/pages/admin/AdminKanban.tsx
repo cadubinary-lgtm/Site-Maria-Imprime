@@ -384,7 +384,10 @@ export default function AdminKanban() {
                 : "bg-pink-50 text-pink-700 border-pink-200 hover:bg-pink-100"
             }`}
           >
-            {col.icon} {col.label} ({byStatus[col.id].length})
+            <span className="inline-flex items-center gap-1.5">
+              <span className={`inline-block h-2 w-2 rounded-full ${hiddenCols.has(col.id) ? "bg-gray-400" : "bg-pink-500"}`} aria-hidden="true" />
+              {col.label} ({byStatus[col.id].length})
+            </span>
           </button>
         ))}
       </div>
@@ -423,8 +426,7 @@ export default function AdminKanban() {
               >
                 {/* Header da coluna */}
                 <div className={`${col.header} px-3 py-3 flex items-center gap-2 justify-between border-b border-gray-200`}>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-base">{col.icon}</span>
+                  <div className="flex items-center">
                     <span className="text-gray-700 text-xs font-semibold leading-tight">{col.label}</span>
                   </div>
                   <span

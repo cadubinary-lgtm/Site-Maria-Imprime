@@ -30,4 +30,12 @@ describe("Kanban de produção administrativo", () => {
     expect(source).toContain('{ id: "analisando"');
     expect(source).toContain('{ id: "com_problemas"');
   });
+
+  it("mantém somente a bolinha nos filtros e remove ícones dos títulos das colunas", () => {
+    expect(source).toContain('Mostrar/ocultar:');
+    expect(source).toContain('inline-block h-2 w-2 rounded-full');
+    expect(source).toContain('<span className="text-gray-700 text-xs font-semibold leading-tight">{col.label}</span>');
+    expect(source).not.toContain('{col.icon} {col.label}');
+    expect(source).not.toContain('<span className="text-base">{col.icon}</span>');
+  });
 });
