@@ -292,43 +292,62 @@ export default function ProductionDashboard() {
                 {priorityOrders.length === 0 ? (
                   <div className="px-4 py-8 text-center text-sm text-gray-500">Não há pedidos prioritários para os filtros selecionados.</div>
                 ) : (
-                  <div className="divide-y divide-gray-100">
+                  <div className="space-y-3 bg-gray-50/40 p-4">
                     {paginatedPriorityOrders.items.map((order) => {
                       const currentProductionStatus = normalizeProductionStatus((order as any).productionStatus);
                       const itemsReadyForExpedition = expeditionItemsByOrderId.get(order.id) ?? [];
                       return (
-                      <>
-                      <div key={order.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-gray-900">{order.orderNumber}</p>
-                          <p className="mt-0.5 text-xs text-gray-500">Criado em {new Date(order.createdAt).toLocaleDateString("pt-BR")} · R$ {Number(order.totalPrice).toFixed(2).replace(".", ",")}</p>
-                        </div>
-                        <div className="flex flex-wrap items-center justify-end gap-2">
-                          <Badge variant="secondary" className={ORDER_STATUS_COLORS[order.status] ?? "bg-gray-100 text-gray-700"}>{STATUS_LABELS[order.status] || order.status}</Badge>
-                          {order.status === "em_producao" && currentProductionStatus !== "acabamento_finalizado" && (
-                            <Button size="sm" variant="outline" disabled={updateProductionMutation.isPending} onClick={() => updateProductionMutation.mutate({ orderId: order.id, productionStatus: currentProductionStatus === "pendente" ? "impresso" : "acabamento_finalizado" })}>
-                              {currentProductionStatus === "pendente" ? "Marcar como Impresso" : "Finalizar Acabamento"}
-                            </Button>
-                          )}
-                          <Link href={`/admin/pedidos/${order.id}?view=production&from=dashboard-producao`}>
-                            <Button size="sm" variant="outline">Abrir pedido <ArrowRight className="ml-1 h-3.5 w-3.5" /></Button>
-                          </Link>
-                        </div>
-                      </div>
-                      {currentProductionStatus === "acabamento_finalizado" && (
-                        <div className="mt-1 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3">
-                          <span className="text-xs font-semibold text-gray-700">Produtos finalizados:</span>
-                          {itemsReadyForExpedition.length > 0 ? itemsReadyForExpedition.map((item: any) => (
-                            <div key={item.orderItemId} className="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-2 py-1.5">
-                              <Checkbox id={`production-label-${item.orderItemId}`} checked={selectedExpeditionItemIds.has(item.orderItemId)} onCheckedChange={(checked) => toggleExpeditionItem(item.orderItemId, Boolean(checked))} aria-label={`Selecionar etiqueta de ${item.productName || `item ${item.orderItemId}`}`} />
-                              <label htmlFor={`production-label-${item.orderItemId}`} className="max-w-[220px] cursor-pointer truncate text-xs font-medium text-gray-700">{item.productName || `Item #${item.orderItemId}`}</label>
-                              {item.etiquetaImpressa && <Badge variant="outline" className="text-[10px] text-gray-600">Impressa · {item.labelPrintCount ?? 0}x</Badge>}
-                              <ThermalLabelButton item={item} compact />
+                        <div key={order.id} className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
+                          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,380px)]">
+                            <div className="min-w-0">
+                              <p className="text-base font-semibold text-gray-900">{order.orderNumber}</p>
+                              <p className="mt-1 text-xs text-gray-500">
+                                Criado em {new Date(order.createdAt).toLocaleDateString("pt-BR")} · R$ {Number(order.totalPrice).toFixed(2).replace(".", ",")}
+                              </p>
+                              <div className="mt-3">
+                                <Link href={`/admin/pedidos/${order.id}?view=production&from=dashboard-producao`}>
+                                  <Button size="sm" variant="outline">Abrir pedido <ArrowRight className="ml-1 h-3.5 w-3.5" /></Button>
+                                </Link>
+                              </div>
+                              {itemsReadyForExpedition.length > 0 && (
+                                <div className="mt-4">
+                                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Produtos vinculados</p>
+                                  <div className="flex flex-wrap gap-2">
+                                    {itemsReadyForExpedition.map((item: any) => (
+                                      <span key={`product-${item.orderItemId}`} className="rounded-lg bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-700">
+                                        {item.productName || `Item #${item.orderItemId}`}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
                             </div>
-                          )) : <span className="text-xs text-gray-500">{isLoadingExpeditionItems ? "Preparando itens de expedição…" : "Nenhum item pronto para etiqueta."}</span>}
+                            <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-gray-100 bg-gray-50/70 p-3 lg:border-l lg:border-gray-200">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">Status e ações</span>
+                                <Badge variant="secondary" className={ORDER_STATUS_COLORS[order.status] ?? "bg-gray-100 text-gray-700"}>{STATUS_LABELS[order.status] || order.status}</Badge>
+                              </div>
+                              {order.status === "em_producao" && currentProductionStatus !== "acabamento_finalizado" && (
+                                <Button size="sm" variant="outline" className="w-full" disabled={updateProductionMutation.isPending} onClick={() => updateProductionMutation.mutate({ orderId: order.id, productionStatus: currentProductionStatus === "pendente" ? "impresso" : "acabamento_finalizado" })}>
+                                  {currentProductionStatus === "pendente" ? "Marcar como Impresso" : "Finalizar Acabamento"}
+                                </Button>
+                              )}
+                              {currentProductionStatus === "acabamento_finalizado" && (
+                                <div className="space-y-2">
+                                  <p className="text-xs font-semibold text-gray-700">Produtos finalizados e etiquetas</p>
+                                  {itemsReadyForExpedition.length > 0 ? itemsReadyForExpedition.map((item: any) => (
+                                    <div key={item.orderItemId} className="flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 bg-white px-2 py-1.5">
+                                      <Checkbox id={`production-label-${item.orderItemId}`} checked={selectedExpeditionItemIds.has(item.orderItemId)} onCheckedChange={(checked) => toggleExpeditionItem(item.orderItemId, Boolean(checked))} aria-label={`Selecionar etiqueta de ${item.productName || `item ${item.orderItemId}`}`} />
+                                      <label htmlFor={`production-label-${item.orderItemId}`} className="min-w-0 flex-1 cursor-pointer truncate text-xs font-medium text-gray-700">{item.productName || `Item #${item.orderItemId}`}</label>
+                                      {item.etiquetaImpressa && <Badge variant="outline" className="text-[10px] text-gray-600">Impressa · {item.labelPrintCount ?? 0}x</Badge>}
+                                      <ThermalLabelButton item={item} compact />
+                                    </div>
+                                  )) : <span className="text-xs text-gray-500">{isLoadingExpeditionItems ? "Preparando itens de expedição…" : "Nenhum item pronto para etiqueta."}</span>}
+                                </div>
+                              )}
+                            </div>
+                          </div>
                         </div>
-                      )}
-                      </>
                       );
                     })}
                   </div>
