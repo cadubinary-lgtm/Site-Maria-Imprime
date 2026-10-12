@@ -12,7 +12,11 @@ import { paginateProductionDashboardItems } from "@/lib/production-dashboard-pag
 import { getProductionDashboardDateRange, type ProductionDashboardPeriod } from "@/lib/production-dashboard-period";
 import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Loader2, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
 import { Link } from "wouter";
+import { toast } from "sonner";
 import { ORDER_STATUS_COLORS } from "@/lib/statusStyles";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ThermalLabelButton } from "@/components/expedition/ThermalLabelButton";
+import { BulkThermalLabelsButton } from "@/components/expedition/BulkThermalLabelsButton";
 
 const STATUS_LABELS: Record<string, string> = {
   analisando: "Analisando",
@@ -25,6 +29,8 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const PRIORITY_PAGE_SIZE = 8;
+const normalizeProductionStatus = (status?: string | null) => status === "pending" ? "pendente" : status || "pendente";
+
 const PRODUCTION_STATUS_STAGES = [
   { key: "pendente", label: "Pendente", description: "Aguardando início da impressão" },
   { key: "impresso", label: "Impresso", description: "Aguardando acabamento" },
@@ -50,6 +56,8 @@ export default function ProductionDashboard() {
   const [customTo, setCustomTo] = useState("");
   const [priorityPage, setPriorityPage] = useState(1);
   const [quickCardFilter, setQuickCardFilter] = useState<string | null>(null);
+  const [selectedExpeditionItemIds, setSelectedExpeditionItemIds] = useState<Set<number>>(() => new Set());
+  const [labelPrintFilter, setLabelPrintFilter] = useState<"pending" | "printed">("pending");
   const dateRange = useMemo(() => getProductionDashboardDateRange(period, new Date(), customFrom, customTo), [period, customFrom, customTo]);
   const baseFilteredOrders = useMemo(
     () => filterAndSortProductionOrders(orders, { query, status: statusFilter, sort, ...dateRange }),
@@ -73,6 +81,20 @@ export default function ProductionDashboard() {
     }
     return baseFilteredOrders;
   }, [baseFilteredOrders, quickCardFilter]);
+  const utils = trpc.useUtils();
+  const { data: expeditionItems = [], isLoading: isLoadingExpeditionItems } = trpc.expedition.listReadyItems.useQuery(undefined, {
+    staleTime: 5 * 1000,
+    refetchInterval: 10 * 1000,
+    refetchOnWindowFocus: true,
+  });
+  const updateProductionMutation = trpc.admin.updateProductionStatus.useMutation({
+    onSuccess: async (_data, variables) => {
+      toast.success(variables.productionStatus === "acabamento_finalizado" ? "Acabamento finalizado: itens disponíveis para etiqueta e expedição." : "Status de produção atualizado!");
+      await Promise.all([utils.admin.getAllOrders.invalidate(), utils.expedition.listReadyItems.invalidate()]);
+    },
+    onError: (error) => toast.error(error.message || "Erro ao atualizar o status de produção."),
+  });
+
   const overview = getProductionDashboardOverview(baseFilteredOrders);
   const productionStatusSummary = useMemo(() => {
     const counts = { pendente: 0, impresso: 0, acabamento_finalizado: 0 };
@@ -84,6 +106,41 @@ export default function ProductionDashboard() {
   }, [baseFilteredOrders]);
   const priorityOrders = filteredOrders.filter((order) => isProductionPriority(order.status));
   const paginatedPriorityOrders = paginateProductionDashboardItems(priorityOrders, priorityPage, PRIORITY_PAGE_SIZE);
+  const finishedOrderIds = useMemo(() => new Set(
+    orders.filter((order: any) => order.status === "em_producao" && (order.productionStatus === "acabamento_finalizado")).map((order: any) => order.id),
+  ), [orders]);
+  const finishedExpeditionItems = useMemo(
+    () => expeditionItems.filter((item: any) => finishedOrderIds.has(item.orderId)),
+    [expeditionItems, finishedOrderIds],
+  );
+  const pendingLabelCount = finishedExpeditionItems.filter((item: any) => !item.etiquetaImpressa).length;
+  const printedLabelCount = finishedExpeditionItems.filter((item: any) => Boolean(item.etiquetaImpressa)).length;
+  const visibleExpeditionItems = useMemo(
+    () => finishedExpeditionItems.filter((item: any) => labelPrintFilter === "pending" ? !item.etiquetaImpressa : Boolean(item.etiquetaImpressa)),
+    [finishedExpeditionItems, labelPrintFilter],
+  );
+  const expeditionItemsByOrderId = useMemo(() => {
+    const grouped = new Map<number, typeof visibleExpeditionItems>();
+    visibleExpeditionItems.forEach((item: any) => grouped.set(item.orderId, [...(grouped.get(item.orderId) ?? []), item]));
+    return grouped;
+  }, [visibleExpeditionItems]);
+  const selectedExpeditionItems = visibleExpeditionItems.filter((item: any) => selectedExpeditionItemIds.has(item.orderItemId));
+  const isAllExpeditionItemsSelected = visibleExpeditionItems.length > 0 && selectedExpeditionItems.length === visibleExpeditionItems.length;
+  const isSomeExpeditionItemsSelected = selectedExpeditionItems.length > 0 && !isAllExpeditionItemsSelected;
+  useEffect(() => {
+    const validIds = new Set(visibleExpeditionItems.map((item: any) => item.orderItemId));
+    setSelectedExpeditionItemIds((previous) => {
+      const next = new Set(Array.from(previous).filter((id) => validIds.has(id)));
+      return next.size === previous.size ? previous : next;
+    });
+  }, [visibleExpeditionItems]);
+  const toggleExpeditionItem = (itemId: number, checked: boolean) => setSelectedExpeditionItemIds((previous) => {
+    const next = new Set(previous);
+    checked ? next.add(itemId) : next.delete(itemId);
+    return next;
+  });
+  const toggleAllExpeditionItems = (checked: boolean) => setSelectedExpeditionItemIds(checked ? new Set(visibleExpeditionItems.map((item: any) => item.orderItemId)) : new Set());
+
   const hasActiveFilters = query.length > 0 || statusFilter !== "all" || sort !== "newest" || period !== "all" || Boolean(quickCardFilter);
 
   useEffect(() => {
@@ -200,6 +257,29 @@ export default function ProductionDashboard() {
                 </div>
               </section>
 
+              {(finishedExpeditionItems.length > 0 || quickCardFilter === "acabamento_finalizado") && (
+                <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm" aria-label="Controle de impressão de etiquetas">
+                  <div>
+                    <p className="text-sm font-semibold text-gray-900">Etiquetas de expedição</p>
+                    <p className="mt-0.5 text-xs text-gray-500">A fila padrão mostra os produtos que ainda precisam de etiqueta.</p>
+                  </div>
+                  <div className="flex items-center gap-2" role="group" aria-label="Estado de impressão das etiquetas">
+                    <Button type="button" size="sm" variant={labelPrintFilter === "pending" ? "default" : "outline"} className={labelPrintFilter === "pending" ? "bg-pink-600 hover:bg-pink-700" : ""} onClick={() => setLabelPrintFilter("pending")} aria-pressed={labelPrintFilter === "pending"}>Pendentes de Etiqueta ({pendingLabelCount})</Button>
+                    <Button type="button" size="sm" variant={labelPrintFilter === "printed" ? "default" : "outline"} className={labelPrintFilter === "printed" ? "bg-pink-600 hover:bg-pink-700" : ""} onClick={() => setLabelPrintFilter("printed")} aria-pressed={labelPrintFilter === "printed"}>Já Impressos ({printedLabelCount})</Button>
+                  </div>
+                </section>
+              )}
+              {visibleExpeditionItems.length > 0 && (
+                <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm" aria-label="Impressão em lote de etiquetas">
+                  <div className="flex items-center gap-2">
+                    <Checkbox id="select-all-production-labels" checked={isAllExpeditionItemsSelected ? true : isSomeExpeditionItemsSelected ? "indeterminate" : false} onCheckedChange={(checked) => toggleAllExpeditionItems(Boolean(checked))} aria-label="Selecionar todas as etiquetas visíveis" />
+                    <label htmlFor="select-all-production-labels" className="cursor-pointer text-sm font-medium text-gray-800">Selecionar todos os produtos finalizados</label>
+                    <span className="text-xs text-gray-500">{selectedExpeditionItems.length} de {visibleExpeditionItems.length} selecionado{visibleExpeditionItems.length !== 1 ? "s" : ""}</span>
+                  </div>
+                  <BulkThermalLabelsButton items={selectedExpeditionItems} />
+                </section>
+              )}
+
               <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
                 <div className="flex flex-col gap-2 border-b border-gray-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
@@ -213,20 +293,44 @@ export default function ProductionDashboard() {
                   <div className="px-4 py-8 text-center text-sm text-gray-500">Não há pedidos prioritários para os filtros selecionados.</div>
                 ) : (
                   <div className="divide-y divide-gray-100">
-                    {paginatedPriorityOrders.items.map((order) => (
+                    {paginatedPriorityOrders.items.map((order) => {
+                      const currentProductionStatus = normalizeProductionStatus((order as any).productionStatus);
+                      const itemsReadyForExpedition = expeditionItemsByOrderId.get(order.id) ?? [];
+                      return (
+                      <>
                       <div key={order.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold text-gray-900">{order.orderNumber}</p>
                           <p className="mt-0.5 text-xs text-gray-500">Criado em {new Date(order.createdAt).toLocaleDateString("pt-BR")} · R$ {Number(order.totalPrice).toFixed(2).replace(".", ",")}</p>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center justify-end gap-2">
                           <Badge variant="secondary" className={ORDER_STATUS_COLORS[order.status] ?? "bg-gray-100 text-gray-700"}>{STATUS_LABELS[order.status] || order.status}</Badge>
+                          {order.status === "em_producao" && currentProductionStatus !== "acabamento_finalizado" && (
+                            <Button size="sm" variant="outline" disabled={updateProductionMutation.isPending} onClick={() => updateProductionMutation.mutate({ orderId: order.id, productionStatus: currentProductionStatus === "pendente" ? "impresso" : "acabamento_finalizado" })}>
+                              {currentProductionStatus === "pendente" ? "Marcar como Impresso" : "Finalizar Acabamento"}
+                            </Button>
+                          )}
                           <Link href={`/admin/pedidos/${order.id}?view=production&from=dashboard-producao`}>
                             <Button size="sm" variant="outline">Abrir pedido <ArrowRight className="ml-1 h-3.5 w-3.5" /></Button>
                           </Link>
                         </div>
                       </div>
-                    ))}
+                      {currentProductionStatus === "acabamento_finalizado" && (
+                        <div className="mt-1 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3">
+                          <span className="text-xs font-semibold text-gray-700">Produtos finalizados:</span>
+                          {itemsReadyForExpedition.length > 0 ? itemsReadyForExpedition.map((item: any) => (
+                            <div key={item.orderItemId} className="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-2 py-1.5">
+                              <Checkbox id={`production-label-${item.orderItemId}`} checked={selectedExpeditionItemIds.has(item.orderItemId)} onCheckedChange={(checked) => toggleExpeditionItem(item.orderItemId, Boolean(checked))} aria-label={`Selecionar etiqueta de ${item.productName || `item ${item.orderItemId}`}`} />
+                              <label htmlFor={`production-label-${item.orderItemId}`} className="max-w-[220px] cursor-pointer truncate text-xs font-medium text-gray-700">{item.productName || `Item #${item.orderItemId}`}</label>
+                              {item.etiquetaImpressa && <Badge variant="outline" className="text-[10px] text-gray-600">Impressa · {item.labelPrintCount ?? 0}x</Badge>}
+                              <ThermalLabelButton item={item} compact />
+                            </div>
+                          )) : <span className="text-xs text-gray-500">{isLoadingExpeditionItems ? "Preparando itens de expedição…" : "Nenhum item pronto para etiqueta."}</span>}
+                        </div>
+                      )}
+                      </>
+                      );
+                    })}
                   </div>
                 )}
                 {priorityOrders.length > PRIORITY_PAGE_SIZE && (

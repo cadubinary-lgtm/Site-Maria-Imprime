@@ -79,12 +79,16 @@ describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
     expect(prepressSource).not.toContain('aria-label="Status de produção"');
   });
 
-  it("espelha o Dashboard e mantém somente a esteira de Status de Produção", () => {
-    const prepressBlock = /\n\s*<section className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4" aria-label="Pré-Impressão">.*?\n\s*<\/section>/s;
-    const expected = source.replace(prepressBlock, "");
-    expect(productionStatusSource).toBe(expected);
+  it("mantém a esteira de Status de Produção e suas ações operacionais", () => {
     expect(productionStatusSource).toContain('aria-label="Status de Produção"');
     expect(productionStatusSource).toContain("PRODUCTION_STATUS_STAGES");
     expect(productionStatusSource).not.toContain('aria-label="Pré-Impressão"');
+    expect(productionStatusSource).toContain("Marcar como Impresso");
+    expect(productionStatusSource).toContain("Finalizar Acabamento");
+    expect(productionStatusSource).toContain("Controle de impressão de etiquetas");
+    expect(productionStatusSource).toContain("Pendentes de Etiqueta");
+    expect(productionStatusSource).toContain("Já Impressos");
+    expect(productionStatusSource).toContain("ThermalLabelButton");
+    expect(productionStatusSource).toContain("BulkThermalLabelsButton");
   });
 });

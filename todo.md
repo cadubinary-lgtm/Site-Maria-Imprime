@@ -1,5 +1,6 @@
-# Continuidade — Limpeza visual do Kanban
+# Continuidade — Ações restauradas em Status de Produção
 
-- [x] Remover ícones dos botões Mostrar/ocultar, mantendo apenas a bolinha colorida, texto e contador
-- [x] Remover ícones dos títulos das colunas
-- [x] Validar TypeScript, 7 testes focados, diff limpo e build de produção
+- [x] Restaurar avanço rápido Pendente → Impresso → Acabamento Finalizado
+- [x] Restaurar impressão unitária de etiqueta térmica por produto
+- [x] Restaurar barra de etiquetas pendentes/já impressas e impressão em lote
+- [x] Validar TypeScript, 19 testes focados, diff e build de produção

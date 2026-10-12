@@ -60,8 +60,8 @@ describe("módulo de expedição por QR Code", () => {
     expect(routerSource).toContain('preProductionStatus: orderItems.preProductionStatus');
     expect(routerSource).toContain('item.preProductionStatus !== "acabamento_finalizado"');
     expect(productionScreenSource).toContain("itemsReadyForExpedition.length > 0");
-    expect(productionScreenSource).toContain("ordersWithItemStage");
-    expect(productionScreenSource).toContain("visibleProductionItems");
+    expect(productionScreenSource).toContain("expeditionItemsByOrderId");
+    expect(productionScreenSource).toContain("visibleExpeditionItems");
   });
 
   it("preserva Acabamento Finalizado até a confirmação da expedição", () => {
@@ -81,7 +81,7 @@ describe("módulo de expedição por QR Code", () => {
     expect(routerSource).toContain("orderItemIds: z.array");
     expect(labelSource).toContain("openConsolidatedThermalLabelsPdf");
     expect(labelSource).toContain('pdf.addPage([100, 50], "landscape")');
-    expect(productionScreenSource).toContain("select-all-expedition-labels");
+    expect(productionScreenSource).toContain("select-all-production-labels");
     expect(productionScreenSource).toContain("selectedExpeditionItemIds");
     expect(bulkButtonSource).toContain("Imprimir Etiquetas Selecionadas");
     expect(bulkButtonSource).toContain("markLabelsPrinted");
