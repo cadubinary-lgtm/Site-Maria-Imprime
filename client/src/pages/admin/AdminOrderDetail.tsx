@@ -100,7 +100,7 @@ function getAdminStatusSteps(order: any) {
 
 const STATUS_OPTIONS = Object.entries(ORDER_STATUS).filter(([value]) => value !== "aguardando_pagamento").map(([value, cfg]) => ({
   value,
-  label: `${cfg.icon} ${cfg.label}`,
+  label: cfg.label,
 }));
 
 const PRODUCTION_TAGS: Record<string, { label: string; className: string }> = {
