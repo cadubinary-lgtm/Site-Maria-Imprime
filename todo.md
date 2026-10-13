@@ -1,6 +1,6 @@
-# Continuidade — Busca e prazo urgente no Kanban
+# Continuidade — Gaveta do Kanban e especificações
 
-- [x] Remover os números dos botões Mostrar/ocultar
-- [x] Buscar por número do pedido e nome do cliente
-- [x] Adicionar ordenação por Prazo de Entrega (Mais Urgentes)
-- [x] Validar TypeScript, regressão com 7 testes, diff e build
+- [x] Tornar o botão Ver pedido um toggle abre/fecha
+- [x] Corrigir a rota de retorno para /admin/producao/kanban
+- [x] Normalizar Medidas, Entrega, Arte e Variações sem [object Object]
+- [x] Validar 10 regressões focadas, TypeScript, diff e build

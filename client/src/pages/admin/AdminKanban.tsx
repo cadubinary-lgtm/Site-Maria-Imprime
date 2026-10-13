@@ -463,7 +463,7 @@ export default function AdminKanban() {
                        isUpdating={updatingId === order.id}
                        onDragStart={handleDragStart}
                        onDragEnd={handleDragEnd}
-                       onSelect={setSelectedOrderId}
+                       onSelect={(orderId) => setSelectedOrderId((current) => current === orderId ? null : orderId)}
                        isSelected={selectedOrderId === order.id}
                      />
                     ))
@@ -503,7 +503,7 @@ export default function AdminKanban() {
        <div className="flex-1 overflow-y-auto">
           <OrderDetailContent
             orderId={selectedOrderId}
-            backRoute="/admin/pedidos/kanban"
+            backRoute="/admin/producao/kanban"
             backLabel="Voltar para Kanban"
             productionOnly
           />

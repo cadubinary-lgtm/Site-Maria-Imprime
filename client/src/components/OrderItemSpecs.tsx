@@ -25,21 +25,21 @@ import { formatProductionDeadlineSurcharge } from "@/lib/production-deadline-pri
 
 export interface OrderItemSpecsProps {
   /** Dimensões brutas: "1x1", "0.5x2" etc. */
-  customDimensions?: string | null;
+  customDimensions?: unknown;
   /** JSON string de variações: [{name, value}] */
-  variationSnapshot?: string | null;
+  variationSnapshot?: unknown;
   /** JSON string de atributos extras: {key: value} */
-  selectedAttributes?: string | null;
+  selectedAttributes?: unknown;
   /** URL ou nome do arquivo de arte */
-  artFileUrl?: string | null;
+  artFileUrl?: unknown;
   /** Observações do cliente */
-  notes?: string | null;
+  notes?: unknown;
   /** Nome do prazo (ex: "Mesmo Dia") */
-  prazoName?: string | null;
+  prazoName?: unknown;
   /** Label de previsão (ex: "Disponível para retirada: sáb., 25/07") */
-  forecastLabel?: string | null;
+  forecastLabel?: unknown;
   /** Label de entrega (ex: "Retirar na Loja") */
-  shippingLabel?: string | null;
+  shippingLabel?: unknown;
   /** Preço do frete (0 = Grátis) */
   shippingPrice?: number | string | null;
   /** Composição persistida da taxa de urgência escolhida. */
@@ -54,19 +54,58 @@ export interface OrderItemSpecsProps {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function parseVariations(raw?: string | null): { name: string; value: string }[] {
-  if (!raw) return [];
-  try { return JSON.parse(raw); } catch { return []; }
+function displayValue(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") return String(value);
+  if (Array.isArray(value)) return value.map(displayValue).filter(Boolean).join(", ");
+  if (typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    for (const key of ["label", "name", "value", "title", "url", "text"]) {
+      if (record[key] !== undefined && record[key] !== null) return displayValue(record[key]);
+    }
+    return Object.values(record).map(displayValue).filter(Boolean).join(" · ");
+  }
+  return "";
 }
 
-function parseAttrObj(raw?: string | null): Record<string, string> {
-  if (!raw) return {};
-  try { return JSON.parse(raw); } catch { return {}; }
+function parseJsonValue(raw: unknown): unknown {
+  if (typeof raw !== "string") return raw;
+  try { return JSON.parse(raw); } catch { return raw; }
 }
 
-function parseDimensions(dims?: string | null): { largura: string; altura: string } {
-  if (!dims) return { largura: "", altura: "" };
-  const parts = String(dims).split(/[xX×]/);
+function parseVariations(raw?: unknown): { name: string; value: string }[] {
+  const parsed = parseJsonValue(raw);
+  if (Array.isArray(parsed)) {
+    return parsed.flatMap((item) => {
+      if (!item || typeof item !== "object") return [];
+      const record = item as Record<string, unknown>;
+      const name = displayValue(record.name ?? record.label ?? record.title);
+      const value = displayValue(record.value ?? record.text ?? record.option);
+      return name || value ? [{ name: name || "Variação", value }] : [];
+    });
+  }
+  if (parsed && typeof parsed === "object") {
+    return Object.entries(parsed as Record<string, unknown>).map(([name, value]) => ({ name, value: displayValue(value) }));
+  }
+  return [];
+}
+
+function parseAttrObj(raw?: unknown): Record<string, unknown> {
+  const parsed = parseJsonValue(raw);
+  return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Record<string, unknown> : {};
+}
+
+function parseDimensions(dims?: unknown): { largura: string; altura: string } {
+  const parsed = parseJsonValue(dims);
+  if (!parsed) return { largura: "", altura: "" };
+  if (typeof parsed === "object" && !Array.isArray(parsed)) {
+    const record = parsed as Record<string, unknown>;
+    return {
+      largura: displayValue(record.largura ?? record.width ?? record.w ?? record.x),
+      altura: displayValue(record.altura ?? record.height ?? record.h ?? record.y),
+    };
+  }
+  const parts = displayValue(parsed).split(/[xX×]/);
   if (parts.length >= 2) return { largura: parts[0].trim(), altura: parts[1].trim() };
   return { largura: "", altura: "" };
 }
@@ -162,7 +201,7 @@ export function OrderItemSpecs({
   // Atributos extras (sem dimensionais, sem os já em variações)
   const extraAttrs = Object.entries(attrObj)
     .filter(([k]) => !isDimensional(k))
-    .map(([k, v]) => ({ label: normalizeLabel(k), value: String(v) }));
+    .map(([k, v]) => ({ label: normalizeLabel(k), value: displayValue(v) }));
 
   // Merge: variações + atributos extras, deduplicando por label
   const allSpecs: { label: string; value: string }[] = [];
@@ -174,7 +213,12 @@ export function OrderItemSpecs({
     }
   }
 
-  const hasContent = largura || altura || allSpecs.length > 0 || artFileUrl || notes || prazoName || forecastLabel || shippingLabel || urgencyBreakdown;
+  const resolvedArtFileUrl = displayValue(artFileUrl);
+  const resolvedNotes = displayValue(notes);
+  const resolvedPrazoName = displayValue(prazoName);
+  const resolvedForecastLabel = displayValue(forecastLabel);
+  const resolvedShippingLabel = displayValue(shippingLabel);
+  const hasContent = largura || altura || allSpecs.length > 0 || resolvedArtFileUrl || resolvedNotes || resolvedPrazoName || resolvedForecastLabel || resolvedShippingLabel || urgencyBreakdown;
   if (!hasContent) return null;
 
   // ── Bloco de especificação em layout vertical (rótulo acima do valor) ──────
@@ -203,24 +247,24 @@ export function OrderItemSpecs({
         {allSpecs.map((s, i) => (
           <SpecLine key={s.label} label={s.label} value={s.value} />
         ))}
-        {artFileUrl && (
-          artFileUrl.startsWith('http') && !artFileUrl.includes('manus-storage') ? (
+        {resolvedArtFileUrl && (
+          resolvedArtFileUrl.startsWith('http') && !resolvedArtFileUrl.includes('manus-storage') ? (
             <p className="text-xs text-gray-700" role="listitem">
               <span className="text-gray-400">Arte:</span>{" "}
-              <a href={artFileUrl} target="_blank" rel="noopener noreferrer" aria-label={`Abrir arte em nova aba: ${formatArtFileName(artFileUrl)}`} className="underline truncate text-pink-600 hover:text-pink-700">{formatArtFileName(artFileUrl)}</a>
+              <a href={resolvedArtFileUrl} target="_blank" rel="noopener noreferrer" aria-label={`Abrir arte em nova aba: ${formatArtFileName(resolvedArtFileUrl)}`} className="underline truncate text-pink-600 hover:text-pink-700">{formatArtFileName(resolvedArtFileUrl)}</a>
             </p>
           ) : (
-            <SpecLine label="Arte" value={formatArtFileName(artFileUrl)} />
+            <SpecLine label="Arte" value={formatArtFileName(resolvedArtFileUrl)} />
           )
         )}
-        {notes && <SpecLine label="Obs" value={notes} />}
-        {prazoName && <SpecLine label="Prazo" value={prazoName} />}
+        {resolvedNotes && <SpecLine label="Obs" value={resolvedNotes} />}
+        {resolvedPrazoName && <SpecLine label="Prazo" value={resolvedPrazoName} />}
         {urgencyBreakdown && <SpecLine label="Urgência" value={urgencyBreakdown} />}
-        {forecastLabel && (
-          <p className="text-xs text-gray-700 leading-relaxed">{forecastLabel}</p>
+        {resolvedForecastLabel && (
+          <p className="text-xs text-gray-700 leading-relaxed">{resolvedForecastLabel}</p>
         )}
-        {shippingLabel && (
-          <SpecLine label="Entrega" value={formatShipping(shippingLabel, shippingPrice)} />
+        {resolvedShippingLabel && (
+          <SpecLine label="Entrega" value={formatShipping(resolvedShippingLabel, shippingPrice)} />
         )}
       </div>
     );
@@ -240,43 +284,43 @@ export function OrderItemSpecs({
       ))}
 
       {/* Arte */}
-      {artFileUrl && (
-        artFileUrl.startsWith('http') && !artFileUrl.includes('manus-storage') ? (
+      {resolvedArtFileUrl && (
+        resolvedArtFileUrl.startsWith('http') && !resolvedArtFileUrl.includes('manus-storage') ? (
           <div className="flex flex-col gap-0.5">
             <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Arte</span>
-            <a href={artFileUrl} target="_blank" rel="noopener noreferrer" aria-label={`Abrir arte em nova aba: ${formatArtFileName(artFileUrl)}`} className="text-sm font-medium text-pink-600 underline break-all hover:text-pink-700">{formatArtFileName(artFileUrl)}</a>
+            <a href={resolvedArtFileUrl} target="_blank" rel="noopener noreferrer" aria-label={`Abrir arte em nova aba: ${formatArtFileName(resolvedArtFileUrl)}`} className="text-sm font-medium text-pink-600 underline break-all hover:text-pink-700">{formatArtFileName(resolvedArtFileUrl)}</a>
           </div>
         ) : (
-          <SpecBlock label="Arte" value={formatArtFileName(artFileUrl)} />
+          <SpecBlock label="Arte" value={formatArtFileName(resolvedArtFileUrl)} />
         )
       )}
 
       {/* Observação */}
-      {notes && (
+      {resolvedNotes && (
         <div className="flex flex-col gap-0.5">
           <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-1">
             <FileText className="w-3 h-3" /> Observações
           </span>
-          <span className="text-sm font-medium text-gray-900 italic leading-snug">{notes}</span>
+          <span className="text-sm font-medium text-gray-900 italic leading-snug">{resolvedNotes}</span>
         </div>
       )}
 
       {/* Prazo */}
-      {prazoName && <SpecBlock label="Prazo" value={prazoName} />}
+      {resolvedPrazoName && <SpecBlock label="Prazo" value={resolvedPrazoName} />}
 
       {urgencyBreakdown && <SpecBlock label="Urgência" value={urgencyBreakdown} />}
 
       {/* Previsão */}
-      {forecastLabel && (
+      {resolvedForecastLabel && (
         <div className="flex flex-col gap-0.5">
           <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Previsão</span>
-          <span className="text-sm font-medium text-gray-900 leading-snug">{forecastLabel}</span>
+          <span className="text-sm font-medium text-gray-900 leading-snug">{resolvedForecastLabel}</span>
         </div>
       )}
 
       {/* Entrega */}
-      {shippingLabel && (
-        <SpecBlock label="Entrega" value={formatShipping(shippingLabel, shippingPrice)} />
+      {resolvedShippingLabel && (
+        <SpecBlock label="Entrega" value={formatShipping(resolvedShippingLabel, shippingPrice)} />
       )}
     </div>
   );

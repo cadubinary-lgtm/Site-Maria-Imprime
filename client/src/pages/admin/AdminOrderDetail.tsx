@@ -1891,6 +1891,9 @@ export function OrderDetailContent({
                             customDimensions={item.customDimensions}
                             variationSnapshot={item.variationSnapshot}
                             selectedAttributes={item.selectedAttributes}
+                            artFileUrl={item.artFileUrl}
+                            shippingLabel={item.shippingLabel || item.delivery?.label || item.delivery?.name || item.shippingMethod}
+                            shippingPrice={item.shippingPrice}
                             notes={item.notes}
                             prazoName={item.prazoName}
                             urgencyRate={item.urgencyRate}
@@ -2365,8 +2368,12 @@ export default function AdminOrderDetail() {
   const [, params] = useRoute("/admin/pedidos/:id");
   const search = useSearch();
   const orderId = params?.id ? parseInt(params.id) : null;
-  const { path: backRoute, label: backLabel } = getAdminMenuParentTarget(`/admin/pedidos/${orderId ?? "0"}`);
-  const productionOnly = new URLSearchParams(search).get("view") === "production";
+  const searchParams = new URLSearchParams(search);
+  const fromKanban = searchParams.get("from") === "kanban";
+  const { path: menuBackRoute, label: menuBackLabel } = getAdminMenuParentTarget(`/admin/pedidos/${orderId ?? "0"}`);
+  const backRoute = fromKanban ? "/admin/producao/kanban" : menuBackRoute;
+  const backLabel = fromKanban ? "Voltar para Kanban" : menuBackLabel;
+  const productionOnly = searchParams.get("view") === "production";
   return (
     <AdminLayout>
       <OrderDetailContent orderId={orderId} backRoute={backRoute} backLabel={backLabel} productionOnly={productionOnly} />
