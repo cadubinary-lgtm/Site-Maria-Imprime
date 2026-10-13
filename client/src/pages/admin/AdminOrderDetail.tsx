@@ -866,10 +866,7 @@ function PreImpressaoColumn({
       <div className="flex items-center justify-between">
         <span className="text-[10px] text-gray-500">Status:</span>
         {current && (
-          <Badge className={`${current.color} text-[10px] py-0 px-1.5`}>
-            <current.icon className="w-2.5 h-2.5 mr-0.5" />
-            {current.label}
-          </Badge>
+          <Badge className={`${current.color} text-[10px] py-0 px-1.5`}>{current.label}</Badge>
         )}
       </div>
       {/* Banner de bloqueio comercial */}
@@ -1620,9 +1617,7 @@ export function OrderDetailContent({
                 <h1 className="text-3xl font-bold text-gray-900">{o.orderNumber}</h1>
                 <p className="text-gray-500 mt-1">Criado em {fmtDate(o.createdAt)}</p>
               </div>
-              <Badge className={`${sc.color} text-base px-4 py-2`}>
-                {sc.icon} {sc.label}
-              </Badge>
+              <Badge className={`${sc.color} text-base px-4 py-2`}>{sc.label}</Badge>
             </div>
           </div>}
 
@@ -1632,9 +1627,7 @@ export function OrderDetailContent({
                 <h1 className="text-2xl font-bold text-gray-900">{o.orderNumber}</h1>
                 <p className="mt-1 text-sm text-gray-500">Criado em {fmtDate(o.createdAt)}</p>
               </div>
-              <Badge className={`${sc.color} px-3 py-1.5 text-sm`}>
-                {sc.icon} {sc.label}
-              </Badge>
+              <Badge className={`${sc.color} px-3 py-1.5 text-sm`}>{sc.label}</Badge>
             </div>
           )}
 
@@ -1655,9 +1648,6 @@ export function OrderDetailContent({
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="flex items-center gap-3 p-3 bg-indigo-50 rounded-lg border border-indigo-200">
-                <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-white flex-shrink-0">
-                  <CheckCircle2 className="h-4 w-4" />
-                </div>
                 <div>
                   <p className="text-xs text-indigo-600 font-medium">Status atual</p>
                   <p className="font-bold text-indigo-900">{sc.label}</p>
@@ -1752,9 +1742,7 @@ export function OrderDetailContent({
                       return (
                         <div key={idx} className="flex gap-3 items-start">
                           <div className="flex flex-col items-center">
-                            <div className={`w-9 h-9 rounded-full flex items-center justify-center text-base ${cfg.color} flex-shrink-0`}>
-                              {cfg.icon}
-                            </div>
+                            <div className={`w-9 h-9 rounded-full flex items-center justify-center text-base ${cfg.color} flex-shrink-0`} aria-hidden="true" />
                             {idx < (history as any[]).length - 1 && <div className="w-0.5 h-4 bg-gray-200 my-1" />}
                           </div>
                           <div className="pt-1">

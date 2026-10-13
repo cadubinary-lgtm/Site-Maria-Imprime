@@ -177,7 +177,7 @@ export default function NewOrders() {
                         <div className="flex items-center gap-3 mb-2 flex-wrap">
                           <span className="font-bold text-gray-900 text-base">#{order.orderNumber}</span>
                           <Badge className={`text-xs border ${statusCfg.color}`}>
-                            {statusCfg.icon} {statusCfg.label}
+                            {statusCfg.label}
                           </Badge>
                           <Badge className={`text-xs border ${priceTierConfig.className}`}>
                             {priceTierConfig.label}
