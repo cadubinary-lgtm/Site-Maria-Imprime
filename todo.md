@@ -1,7 +1,6 @@
-# Continuidade — Refinamento visual do Kanban
+# Continuidade — Busca e prazo urgente no Kanban
 
-- [x] Transformar filtros Mostrar/ocultar em retângulos arredondados
-- [x] Remover bolinhas e parênteses dos filtros, destacando o contador em negrito
-- [x] Aplicar estado neutro cinza e estado ativo rosa aos filtros
-- [x] Transformar tags de produção dos cards em retângulos arredondados
-- [x] Validar TypeScript, regressão, diff e build
+- [x] Remover os números dos botões Mostrar/ocultar
+- [x] Buscar por número do pedido e nome do cliente
+- [x] Adicionar ordenação por Prazo de Entrega (Mais Urgentes)
+- [x] Validar TypeScript, regressão com 7 testes, diff e build

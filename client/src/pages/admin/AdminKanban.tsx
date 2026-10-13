@@ -179,7 +179,7 @@ export default function AdminKanban() {
   const [dragOverColId, setDragOverColId] = useState<string | null>(null);
   const [hiddenCols, setHiddenCols] = useState<Set<string>>(new Set(["entregue", "cancelado"]));
   const [searchQuery, setSearchQuery] = useState("");
-  const [sortBy, setSortBy] = useState<"date" | "priority">("date");
+  const [sortBy, setSortBy] = useState<"date" | "priority" | "deadline">("date");
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
 
   // Estado local para atualização otimista: sobrescreve o status localmente antes da API responder
@@ -270,9 +270,11 @@ export default function AdminKanban() {
     );
     if (!searchQuery.trim()) return operationalOrders;
     const query = searchQuery.toLowerCase();
-    return operationalOrders.filter(o =>
-      o.orderNumber.toLowerCase().includes(query)
-    );
+    return operationalOrders.filter(o => {
+      const orderNumber = o.orderNumber.toLowerCase();
+      const customerName = (o.deliveryFullName || o.guestName || "").toLowerCase();
+      return orderNumber.includes(query) || customerName.includes(query);
+    });
   }, [orders, searchQuery]);
 
   // Ordenar pedidos
@@ -285,6 +287,12 @@ export default function AdminKanban() {
       });
     } else if (sortBy === "priority") {
       sorted.sort((a, b) => parseFloat(b.totalPrice.toString()) - parseFloat(a.totalPrice.toString()));
+    } else if (sortBy === "deadline") {
+      sorted.sort((a, b) => {
+        const deadlineA = a.deliveryDeadline ?? Number.POSITIVE_INFINITY;
+        const deadlineB = b.deliveryDeadline ?? Number.POSITIVE_INFINITY;
+        return deadlineA - deadlineB || new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      });
     }
     return sorted;
   }, [filteredOrders, sortBy]);
@@ -329,7 +337,7 @@ export default function AdminKanban() {
         <input
           type="text"
           aria-label="Buscar por número do pedido"
-          placeholder="Buscar por número do pedido..."
+            placeholder="Buscar por número do pedido ou cliente..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="w-full bg-white text-sm rounded-lg pl-9 pr-9 py-2 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-pink-300 focus:border-pink-500 placeholder-gray-400"
@@ -358,11 +366,12 @@ export default function AdminKanban() {
           <select
             aria-label="Ordenar pedidos do Kanban"
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as "date" | "priority")}
+            onChange={(e) => setSortBy(e.target.value as "date" | "priority" | "deadline")}
             className="appearance-none bg-white text-sm rounded-lg px-3 py-2 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-pink-300 focus:border-pink-500 cursor-pointer pr-8 text-gray-700"
           >
             <option value="date">Data de entrada (mais antigos)</option>
             <option value="priority">Prioridade (maior valor)</option>
+            <option value="deadline">Prazo de Entrega (Mais Urgentes)</option>
           </select>
           <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
         </div>
@@ -385,7 +394,7 @@ export default function AdminKanban() {
             }`}
           >
             <span className="inline-flex items-center gap-1.5">
-              {col.label} <strong className="font-black">{byStatus[col.id].length}</strong>
+              {col.label}
             </span>
           </button>
         ))}

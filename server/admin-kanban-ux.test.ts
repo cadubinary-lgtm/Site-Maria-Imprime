@@ -13,6 +13,7 @@ describe("Kanban de produção administrativo", () => {
 
   it("rotula busca, filtros de coluna e painel de detalhes", () => {
     expect(source).toContain('aria-label="Buscar por número do pedido"');
+    expect(source).toContain('placeholder="Buscar por número do pedido ou cliente..."');
     expect(source).toContain('aria-label="Colunas visíveis do Kanban"');
     expect(source).toContain('aria-pressed={!hiddenCols.has(col.id)}');
     expect(source).toContain('aria-label="Detalhes do pedido selecionado"');
@@ -35,7 +36,7 @@ describe("Kanban de produção administrativo", () => {
     expect(source).toContain('Mostrar/ocultar:');
     expect(source).toContain('rounded-md border font-medium transition-colors');
     expect(source).toContain('bg-pink-600 text-white border-pink-600 hover:bg-pink-700');
-    expect(source).toContain('<strong className="font-black">{byStatus[col.id].length}</strong>');
+    expect(source).not.toContain('<strong className="font-black">{byStatus[col.id].length}</strong>');
     expect(source).not.toContain('({byStatus[col.id].length})');
     expect(source).not.toContain('inline-block h-2 w-2 rounded-full');
     expect(source).toContain('<span className="text-gray-700 text-xs font-semibold leading-tight">{col.label}</span>');
@@ -45,5 +46,12 @@ describe("Kanban de produção administrativo", () => {
 
   it("usa cantos reduzidos nas tags de produção dentro dos cards", () => {
     expect(source).toContain('inline-flex w-fit items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold');
+  });
+
+  it("permite ordenar pelos prazos de entrega mais urgentes", () => {
+    expect(source).toContain('"date" | "priority" | "deadline"');
+    expect(source).toContain('<option value="deadline">Prazo de Entrega (Mais Urgentes)</option>');
+    expect(source).toContain('const deadlineA = a.deliveryDeadline ?? Number.POSITIVE_INFINITY;');
+    expect(source).toContain('const customerName = (o.deliveryFullName || o.guestName || "").toLowerCase();');
   });
 });
