@@ -1,8 +1,7 @@
-# Continuidade — Padronização global dos status sem ícones
+# Continuidade — Refinamento visual do Kanban
 
-- [x] Remover ícones dos badges em Novos Pedidos
-- [x] Remover ícones das tags e filtros em Todos os Pedidos
-- [x] Remover ícones do topo, status atual e histórico no Detalhe
-- [x] Validar regressão específica, TypeScript, diff e build de produção
-
-Nota: duas regressões legadas de prévias existentes no teste amplo permanecem fora deste escopo; a regressão específica desta alteração passou integralmente.
+- [x] Transformar filtros Mostrar/ocultar em retângulos arredondados
+- [x] Remover bolinhas e parênteses dos filtros, destacando o contador em negrito
+- [x] Aplicar estado neutro cinza e estado ativo rosa aos filtros
+- [x] Transformar tags de produção dos cards em retângulos arredondados
+- [x] Validar TypeScript, regressão, diff e build

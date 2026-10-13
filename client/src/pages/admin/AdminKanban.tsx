@@ -141,7 +141,7 @@ function KanbanCard({ order, artState, onAdvance, isUpdating, onDragStart, onDra
 
       {order.status === "em_producao" && (() => {
         const productionTag = PRODUCTION_TAGS[order.productionStatus === "pending" ? "pendente" : order.productionStatus || "pendente"];
-        return productionTag ? <span className={`inline-flex w-fit items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${productionTag.className}`}>{productionTag.label}</span> : null;
+        return productionTag ? <span className={`inline-flex w-fit items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${productionTag.className}`}>{productionTag.label}</span> : null;
       })()}
 
       {/* Linha 4: Link Ver pedido + Drag Handle */}
@@ -378,15 +378,14 @@ export default function AdminKanban() {
             onClick={() => toggleCol(col.id)}
             aria-pressed={!hiddenCols.has(col.id)}
             aria-label={`${hiddenCols.has(col.id) ? "Mostrar" : "Ocultar"} coluna ${col.label}`}
-            className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${
+            className={`text-xs px-3 py-1.5 rounded-md border font-medium transition-colors ${
               hiddenCols.has(col.id)
                 ? "bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200"
-                : "bg-pink-50 text-pink-700 border-pink-200 hover:bg-pink-100"
+                : "bg-pink-600 text-white border-pink-600 hover:bg-pink-700"
             }`}
           >
             <span className="inline-flex items-center gap-1.5">
-              <span className={`inline-block h-2 w-2 rounded-full ${hiddenCols.has(col.id) ? "bg-gray-400" : "bg-pink-500"}`} aria-hidden="true" />
-              {col.label} ({byStatus[col.id].length})
+              {col.label} <strong className="font-black">{byStatus[col.id].length}</strong>
             </span>
           </button>
         ))}
@@ -430,7 +429,7 @@ export default function AdminKanban() {
                     <span className="text-gray-700 text-xs font-semibold leading-tight">{col.label}</span>
                   </div>
                   <span
-                    className={`text-xs font-semibold rounded-full px-2 py-0.5 ${
+                    className={`text-xs font-semibold rounded-md px-2 py-0.5 ${
                       isAwaitingAnalysis
                         ? "bg-pink-100 text-pink-700 border border-pink-200"
                         : "bg-gray-200 text-gray-700"

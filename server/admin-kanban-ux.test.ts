@@ -20,7 +20,7 @@ describe("Kanban de produção administrativo", () => {
 
   it("mantém os principais controles operacionais na identidade rosa", () => {
     expect(source).toContain("focus:ring-pink-300");
-    expect(source).toContain("bg-pink-50 text-pink-700 border-pink-200");
+    expect(source).toContain("bg-pink-600 text-white border-pink-600 hover:bg-pink-700");
     expect(source).toContain("text-pink-600 hover:text-pink-700 underline");
   });
 
@@ -31,11 +31,19 @@ describe("Kanban de produção administrativo", () => {
     expect(source).toContain('{ id: "com_problemas"');
   });
 
-  it("mantém somente a bolinha nos filtros e remove ícones dos títulos das colunas", () => {
+  it("usa filtros retangulares sem bolinhas e remove ícones dos títulos das colunas", () => {
     expect(source).toContain('Mostrar/ocultar:');
-    expect(source).toContain('inline-block h-2 w-2 rounded-full');
+    expect(source).toContain('rounded-md border font-medium transition-colors');
+    expect(source).toContain('bg-pink-600 text-white border-pink-600 hover:bg-pink-700');
+    expect(source).toContain('<strong className="font-black">{byStatus[col.id].length}</strong>');
+    expect(source).not.toContain('({byStatus[col.id].length})');
+    expect(source).not.toContain('inline-block h-2 w-2 rounded-full');
     expect(source).toContain('<span className="text-gray-700 text-xs font-semibold leading-tight">{col.label}</span>');
     expect(source).not.toContain('{col.icon} {col.label}');
     expect(source).not.toContain('<span className="text-base">{col.icon}</span>');
+  });
+
+  it("usa cantos reduzidos nas tags de produção dentro dos cards", () => {
+    expect(source).toContain('inline-flex w-fit items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold');
   });
 });
