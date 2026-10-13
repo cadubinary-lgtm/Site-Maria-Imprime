@@ -13,8 +13,10 @@ describe("Detalhe de pedido aberto pelo Kanban", () => {
   });
 
   it("mantém o retorno explícito para o Kanban", () => {
-    expect(kanban).toContain('backRoute="/admin/producao/kanban"');
-    expect(detail).toContain('fromKanban ? "/admin/producao/kanban" : menuBackRoute');
+    expect(kanban).toContain("const kanbanBackRoute = location === \"/admin/pedidos/kanban\"");
+    expect(kanban).toContain("kanbanRoute=${encodeURIComponent(kanbanBackRoute)}");
+    expect(detail).toContain('new Set(["/admin/kanban", "/admin/pedidos/kanban", "/admin/producao/kanban"])');
+    expect(detail).toContain("fromKanban ? kanbanBackRoute : menuBackRoute");
     expect(detail).toContain('fromKanban ? "Voltar para Kanban" : menuBackLabel');
   });
 

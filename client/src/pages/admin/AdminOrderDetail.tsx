@@ -2370,8 +2370,13 @@ export default function AdminOrderDetail() {
   const orderId = params?.id ? parseInt(params.id) : null;
   const searchParams = new URLSearchParams(search);
   const fromKanban = searchParams.get("from") === "kanban";
+  const requestedKanbanRoute = searchParams.get("kanbanRoute");
+  const kanbanRoutes = new Set(["/admin/kanban", "/admin/pedidos/kanban", "/admin/producao/kanban"]);
+  const kanbanBackRoute = requestedKanbanRoute && kanbanRoutes.has(requestedKanbanRoute)
+    ? requestedKanbanRoute
+    : "/admin/producao/kanban";
   const { path: menuBackRoute, label: menuBackLabel } = getAdminMenuParentTarget(`/admin/pedidos/${orderId ?? "0"}`);
-  const backRoute = fromKanban ? "/admin/producao/kanban" : menuBackRoute;
+  const backRoute = fromKanban ? kanbanBackRoute : menuBackRoute;
   const backLabel = fromKanban ? "Voltar para Kanban" : menuBackLabel;
   const productionOnly = searchParams.get("view") === "production";
   return (

@@ -1,6 +1,6 @@
-# Continuidade — Gaveta do Kanban e especificações
+# Continuidade — Retorno contextual do Kanban
 
-- [x] Tornar o botão Ver pedido um toggle abre/fecha
-- [x] Corrigir a rota de retorno para /admin/producao/kanban
-- [x] Normalizar Medidas, Entrega, Arte e Variações sem [object Object]
-- [x] Validar 10 regressões focadas, TypeScript, diff e build
+- [x] Identificar as rotas /admin/kanban, /admin/pedidos/kanban e /admin/producao/kanban
+- [x] Preservar a rota de origem ao abrir o detalhe
+- [x] Usar fallback seguro para Produção Kanban quando a origem não for informada
+- [x] Validar 10 testes focados, TypeScript, diff e build de produção

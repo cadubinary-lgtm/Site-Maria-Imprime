@@ -2,7 +2,7 @@ import AdminLayout from "@/components/AdminLayout";
 import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import { Loader2, Search, X, ChevronDown, GripVertical, ExternalLink, AlertTriangle } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { toast } from "sonner";
 import { OrderDetailContent } from "./AdminOrderDetail";
 import { PRODUCTION_STATUS_COLORS } from "@/lib/statusStyles";
@@ -172,6 +172,10 @@ function KanbanCard({ order, artState, onAdvance, isUpdating, onDragStart, onDra
 
 
 export default function AdminKanban() {
+  const [location] = useLocation();
+  const kanbanBackRoute = location === "/admin/pedidos/kanban"
+    ? "/admin/pedidos/kanban"
+    : "/admin/producao/kanban";
   const { data: allOrders, isLoading, refetch } = trpc.checkout.getAllOrders.useQuery();
   const updateStatusMutation = trpc.checkout.updateOrderStatus.useMutation();
   const [updatingId, setUpdatingId] = useState<number | null>(null);
@@ -484,7 +488,7 @@ export default function AdminKanban() {
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 bg-gray-50 flex-shrink-0">
           <span className="text-sm font-semibold text-gray-700">Detalhes do Pedido</span>
           <div className="flex items-center gap-2">
-            <Link href={`/admin/pedidos/${selectedOrderId}?view=production&from=kanban`} className="flex items-center gap-1 text-xs text-pink-600 transition-colors hover:text-pink-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300">
+            <Link href={`/admin/pedidos/${selectedOrderId}?view=production&from=kanban&kanbanRoute=${encodeURIComponent(kanbanBackRoute)}`} className="flex items-center gap-1 text-xs text-pink-600 transition-colors hover:text-pink-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300">
               <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
               Abrir detalhes operacionais
             </Link>
@@ -503,7 +507,7 @@ export default function AdminKanban() {
        <div className="flex-1 overflow-y-auto">
           <OrderDetailContent
             orderId={selectedOrderId}
-            backRoute="/admin/producao/kanban"
+            backRoute={kanbanBackRoute}
             backLabel="Voltar para Kanban"
             productionOnly
           />
