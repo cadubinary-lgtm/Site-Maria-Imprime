@@ -524,10 +524,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
               <input
-                type="text"
+                type="search"
+                name="admin-menu-search"
                 placeholder="Buscar menu..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                inputMode="search"
+                data-form-type="other"
                 className="w-full bg-gray-800 text-white text-sm rounded-lg pl-9 pr-3 py-2 focus:outline-none focus:ring-1 focus:ring-orange-500 placeholder-gray-500"
               />
             </div>

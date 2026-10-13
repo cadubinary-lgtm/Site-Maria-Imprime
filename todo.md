@@ -1,6 +1,5 @@
-# Continuidade — Retorno contextual do Kanban
+# Continuidade — Sidebar na configuração de Logística
 
-- [x] Identificar as rotas /admin/kanban, /admin/pedidos/kanban e /admin/producao/kanban
-- [x] Preservar a rota de origem ao abrir o detalhe
-- [x] Usar fallback seguro para Produção Kanban quando a origem não for informada
-- [x] Validar 10 testes focados, TypeScript, diff e build de produção
+- [x] Impedir autofill de e-mail no campo Buscar menu
+- [x] Manter a navegação e a posição da sidebar ao trocar de rota
+- [x] Validar 2 regressões, TypeScript, diff e build
