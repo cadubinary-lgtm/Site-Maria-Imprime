@@ -2224,9 +2224,27 @@ export const appRouter = router({
         conditions.push(eq(ordersTable.status, "em_producao"));
       }
       if (deletedRows.length) conditions.push(sql`${ordersTable.id} NOT IN (${sql.join(deletedRows.map((row) => sql`${row.orderId}`), sql`, `)})`);
-      return db.select().from(ordersTable)
+      const orderRows = await db.select().from(ordersTable)
         .where(conditions.length ? and(...conditions) : undefined)
         .orderBy(desc(ordersTable.createdAt));
+      if (!orderRows.length) return [];
+      const itemRows = await db.select({
+        orderId: orderItems.orderId,
+        id: orderItems.id,
+        productName: orderItems.productName,
+        preProductionStatus: orderItems.preProductionStatus,
+      }).from(orderItems)
+        .where(inArray(orderItems.orderId, orderRows.map((order) => order.id)));
+      const itemsByOrder = new Map<number, typeof itemRows>();
+      for (const item of itemRows) {
+        const items = itemsByOrder.get(item.orderId) ?? [];
+        items.push(item);
+        itemsByOrder.set(item.orderId, items);
+      }
+      return orderRows.map((order) => ({
+        ...order,
+        prepressItems: itemsByOrder.get(order.id) ?? [],
+      }));
     }),
     updateOrderStatus: adminAnyProcedure
       .input(z.object({

@@ -24,6 +24,28 @@ const STATUS_LABELS: Record<string, string> = {
   pagamento_retirada: "Pagamento na retirada",
 };
 
+const PREPRESS_ITEM_STATUS_LABELS: Record<string, string> = {
+  aguardando_liberacao_comercial: "Aguardando Liberação Comercial",
+  liberado_analise: "Liberado para análise",
+  ajustar_arte: "Ajuste Interno (Designer)",
+  aguardando_reenvio_arquivo: "Aguardando Reenvio do Cliente",
+  aguardando_aprovacao_cliente: "Aguardando Aprovação do Cliente",
+  nova_arte_reenviada: "Nova arte recebida",
+  arte_final_aprovada: "Arte Final Aprovada",
+  em_producao: "Em Produção",
+};
+
+function getPrepressSpecificationLabel(order: any): string | null {
+  const statuses = Array.from(new Set(
+    (order.prepressItems ?? [])
+      .map((item: any) => item.preProductionStatus)
+      .filter((status: unknown): status is string => Boolean(status)),
+  ));
+  const status = statuses[0] ?? order.preProductionStatus;
+  if (status === "com_problemas" || order.status === "com_problemas") return "Atenção necessária";
+  return status ? PREPRESS_ITEM_STATUS_LABELS[status] ?? status : null;
+}
+
 const PRIORITY_PAGE_SIZE = 8;
 const PREPRESS_ORDER_STATUSES = new Set([
   "pagamento_aprovado",
@@ -48,7 +70,7 @@ const PRODUCTION_STATUS_STAGES = [
 export default function ProductionDashboard() {
   const { data: orders = [], isLoading, isFetching, refetch } = trpc.admin.getAllOrders.useQuery({ workflow: "prepress" }, {
     staleTime: 5 * 1000,
-    refetchInterval: 10 * 1000,
+    refetchInterval: 3 * 1000,
     refetchOnWindowFocus: true,
   });
   const { data: prepressIndicators } = trpc.admin.getPrepressMenuIndicators.useQuery(undefined, {
@@ -252,6 +274,11 @@ export default function ProductionDashboard() {
                         </div>
                         <div className="flex items-center gap-2">
                           <Badge variant="secondary" className={ORDER_STATUS_COLORS[order.status] ?? "bg-gray-100 text-gray-700"}>{order.status === "analisando" ? "Liberado para análise" : STATUS_LABELS[order.status] || order.status}</Badge>
+                          {getPrepressSpecificationLabel(order) && (
+                            <Badge variant="secondary" className="rounded-md bg-gray-100 text-gray-700">
+                              {getPrepressSpecificationLabel(order)}
+                            </Badge>
+                          )}
                           <Link href={`/admin/pedidos/${order.id}?view=production&from=dashboard-producao`}>
                             <Button size="sm" variant="outline">Abrir pedido <ArrowRight className="ml-1 h-3.5 w-3.5" /></Button>
                           </Link>

@@ -739,6 +739,7 @@ function PreImpressaoColumn({
       await Promise.all([
         utils.checkout.getOrderById.invalidate({ id: orderId }),
         utils.admin.getPrepressMenuIndicators.invalidate(),
+        utils.admin.getAllOrders.invalidate(),
       ]);
     },
     onError: () => toast.error("Erro ao atualizar pré-impressão"),
