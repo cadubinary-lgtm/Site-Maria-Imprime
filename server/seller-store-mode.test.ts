@@ -58,4 +58,13 @@ describe("modo Vendas Loja", () => {
     expect(detail).toContain("Vendedor Responsável");
     expect(detail).toContain("o.sellerName || o.salesOwnerName || \"Venda Direta (Site)\"");
   });
+
+  it("encerra o modo Vendas Loja antes de sair e sempre retorna ao login do vendedor", () => {
+    const auth = source("client/src/hooks/useAdminAuth.ts");
+    const header = source("client/src/components/layout/Header.tsx");
+    expect(auth).toContain("clearBrowserSessionState();");
+    expect(auth).toContain('window.location.href = isSellerSession ? "/vendedor/login"');
+    expect(header).toContain('await adminLogout("/vendedor/login")');
+    expect(header).toContain("const sellerLogout = isSellerModeActive || adminUser?.role === \"seller\"");
+  });
 });

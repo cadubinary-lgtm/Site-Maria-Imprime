@@ -108,6 +108,15 @@ export default function Header() {
   };
 
   const handleAdminLogout = async () => {
+    const sellerLogout = isSellerModeActive || adminUser?.role === "seller";
+    if (sellerLogout) {
+      // Limpa a barra e o cliente associado imediatamente; o hook também
+      // invalida a sessão HTTP-only e força o destino exclusivo do vendedor.
+      clearBrowserSessionState();
+      await adminLogout("/vendedor/login");
+      setMobileMenuOpen(false);
+      return;
+    }
     if (isManus) {
       await manusLogout();
       clearBrowserSessionState();

@@ -46,16 +46,20 @@ export function useAdminAuth() {
   }, [loginMutation, refetch]);
 
   const logout = useCallback(async (redirectPath?: string) => {
+    const isSellerSession = adminUser?.role === "seller";
+    // Remove imediatamente os marcadores do modo Vendas Loja e qualquer
+    // estado de cliente associado, antes mesmo da resposta da mutação.
+    clearBrowserSessionState();
     if (!adminUser && manusAdminUser) {
       await manusAuth.logout();
-      clearBrowserSessionState();
       window.location.href = redirectPath ?? "/admin/login";
       return;
     }
     await logoutMutation.mutateAsync();
     await refetch();
-    clearBrowserSessionState();
-    window.location.href = redirectPath ?? (adminUser?.role === "seller" ? "/vendedor/login" : "/admin/login");
+    // O vendedor nunca deve cair no login público de clientes, mesmo que
+    // algum chamador legado ainda forneça "/" como destino.
+    window.location.href = isSellerSession ? "/vendedor/login" : (redirectPath ?? "/admin/login");
   }, [adminUser, logoutMutation, manusAdminUser, manusAuth, refetch]);
 
   return {
