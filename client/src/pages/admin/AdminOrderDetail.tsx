@@ -119,12 +119,12 @@ const PRODUCTION_TAGS: Record<string, { label: string; className: string }> = {
 
 const PRE_PRODUCTION_OPTIONS = [
   { value: "aguardando_liberacao_comercial", label: "Aguardando Liberação", icon: Clock, color: PRE_PRODUCTION_STATUS_COLORS.aguardando_liberacao_comercial },
-  { value: "liberado_analise",              label: "Analisando",                    icon: Clock, color: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
+  { value: "liberado_analise",              label: "Analisar",                      icon: Clock, color: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
   { value: "ajustar_arte",                  label: "Ajuste Interno (Designer)",      icon: AlertCircle, color: PRE_PRODUCTION_STATUS_COLORS.ajustar_arte },
   { value: "aguardando_reenvio_arquivo",    label: "Aguardando Reenvio do Cliente",  icon: Clock, color: PRE_PRODUCTION_STATUS_COLORS.aguardando_reenvio_arquivo },
   { value: "aguardando_aprovacao_cliente",  label: "Aguardando Aprovação do Cliente", icon: Clock, color: PRE_PRODUCTION_STATUS_COLORS.aguardando_aprovacao_cliente },
   { value: "nova_arte_reenviada",           label: "Nova Arte Recebida",             icon: AlertCircle, color: PRE_PRODUCTION_STATUS_COLORS.nova_arte_reenviada },
-  { value: "arte_final_aprovada",           label: "Arte Final Aprovada",             icon: CheckCircle, color: PRE_PRODUCTION_STATUS_COLORS.arte_final_aprovada },
+  { value: "arte_final_aprovada",           label: "Arte Final Aprovada pelo cliente", icon: CheckCircle, color: PRE_PRODUCTION_STATUS_COLORS.arte_final_aprovada },
   { value: "em_producao",                   label: "Em Produção",                      icon: CheckCircle, color: PRE_PRODUCTION_STATUS_COLORS.em_producao },
 ];
 
@@ -927,59 +927,6 @@ function PreImpressaoColumn({
           </label>
         </div>
 
-        <Button
-          size="sm"
-          className="w-full h-7 text-xs bg-blue-600 hover:bg-blue-700"
-          disabled={isSendingToClient || correctionMutation.isPending || (!requireResend && !sendProof)}
-          onClick={async () => {
-            setIsSendingToClient(true);
-            try {
-              // Se há prévia pendente para upload, faz o upload primeiro
-              let uploadedPreviewUrl: string | undefined;
-              let uploadedPreviewKey: string | undefined;
-              if (pendingPreviewFile && (sendProof || requireResend)) {
-                const formData = new FormData();
-                formData.append("file", pendingPreviewFile);
-                const res = await fetch("/api/upload-art-preview", { method: "POST", body: formData });
-                if (!res.ok) { const err = await res.json(); throw new Error(err.error || "Erro no upload da prévia"); }
-                const { url, key } = await res.json();
-                uploadedPreviewUrl = url;
-                uploadedPreviewKey = key;
-                // Salva a prévia no banco
-                await saveArtPreviewMutation.mutateAsync({
-                  orderId, orderItemId, imageUrl: url, imageKey: key,
-                  notes: pendingPreviewNotes || undefined,
-                  status: sendProof ? "aguardando_aprovacao_cliente" : requireResend ? "ajustes_solicitados" : "enviada",
-                });
-                onPreviewUploaded();
-              }
-              // Dispara a ação de correção
-              const fullMessage = whatsappMessage.trim();
-              const termStart = sendProof ? fullMessage.indexOf("Layout para aprovação!") : -1;
-              const messageForLog = termStart >= 0 ? fullMessage.slice(0, termStart).trim() : fullMessage;
-              const termForLog = termStart >= 0 ? fullMessage.slice(termStart).trim() : undefined;
-              await correctionMutation.mutateAsync({
-                orderItemId,
-                requireClientResend: requireResend,
-                sendProofForApproval: sendProof,
-                operatorNote: messageForLog || undefined,
-                termText: termForLog,
-              });
-              // Atualiza automaticamente o status de pré-impressão com base na ação selecionada
-              const autoStatus = requireResend ? "aguardando_reenvio_arquivo" : "aguardando_aprovacao_cliente";
-              await mutation.mutateAsync({ orderItemId, preProductionStatus: autoStatus as any });
-              // O mesmo envio também prepara o contato no WhatsApp e deixa a exigência registrada no histórico.
-              await handleWhatsAppContact();
-            } catch (err: any) {
-              toast.error(err?.message || "Erro ao enviar para o cliente");
-            } finally {
-              setIsSendingToClient(false);
-            }
-          }}
-        >
-          {(isSendingToClient || correctionMutation.isPending) ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : null}
-          Enviar para o Cliente
-        </Button>
       </div>}
 
       {/* Comunicação com o cliente: permanece após a ação de correção */}
@@ -1015,11 +962,60 @@ function PreImpressaoColumn({
               </div>
             ))}
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-red-600 border-red-200 hover:bg-red-50" disabled={activeTemplateIndexes.length === 0} onClick={() => setConfirmTemplateDeletion(true)} aria-label="Excluir modelos marcados">
               <Trash2 className="w-3 h-3" />
             </Button>
-            <Button type="button" size="sm" variant="outline" className="h-7 border-green-200 text-green-700" onClick={saveWhatsAppTemplate}>Salvar modelo</Button>
+            <Button type="button" size="sm" variant="outline" className="h-7 flex-1 min-w-0 px-2 text-[10px] border-green-200 text-green-700" onClick={saveWhatsAppTemplate}>Salvar modelo</Button>
+            <Button
+              size="sm"
+              className="h-7 flex-1 min-w-0 px-2 text-[10px] bg-blue-600 hover:bg-blue-700"
+              disabled={isSendingToClient || correctionMutation.isPending || (!requireResend && !sendProof)}
+              onClick={async () => {
+                setIsSendingToClient(true);
+                try {
+                  // Se há prévia pendente para upload, faz o upload primeiro
+                  let uploadedPreviewUrl: string | undefined;
+                  let uploadedPreviewKey: string | undefined;
+                  if (pendingPreviewFile && (sendProof || requireResend)) {
+                    const formData = new FormData();
+                    formData.append("file", pendingPreviewFile);
+                    const res = await fetch("/api/upload-art-preview", { method: "POST", body: formData });
+                    if (!res.ok) { const err = await res.json(); throw new Error(err.error || "Erro no upload da prévia"); }
+                    const { url, key } = await res.json();
+                    uploadedPreviewUrl = url;
+                    uploadedPreviewKey = key;
+                    await saveArtPreviewMutation.mutateAsync({
+                      orderId, orderItemId, imageUrl: url, imageKey: key,
+                      notes: pendingPreviewNotes || undefined,
+                      status: sendProof ? "aguardando_aprovacao_cliente" : requireResend ? "ajustes_solicitados" : "enviada",
+                    });
+                    onPreviewUploaded();
+                  }
+                  const fullMessage = whatsappMessage.trim();
+                  const termStart = sendProof ? fullMessage.indexOf("Layout para aprovação!") : -1;
+                  const messageForLog = termStart >= 0 ? fullMessage.slice(0, termStart).trim() : fullMessage;
+                  const termForLog = termStart >= 0 ? fullMessage.slice(termStart).trim() : undefined;
+                  await correctionMutation.mutateAsync({
+                    orderItemId,
+                    requireClientResend: requireResend,
+                    sendProofForApproval: sendProof,
+                    operatorNote: messageForLog || undefined,
+                    termText: termForLog,
+                  });
+                  const autoStatus = requireResend ? "aguardando_reenvio_arquivo" : "aguardando_aprovacao_cliente";
+                  await mutation.mutateAsync({ orderItemId, preProductionStatus: autoStatus as any });
+                  await handleWhatsAppContact();
+                } catch (err: any) {
+                  toast.error(err?.message || "Erro ao enviar para o cliente");
+                } finally {
+                  setIsSendingToClient(false);
+                }
+              }}
+            >
+              {(isSendingToClient || correctionMutation.isPending) ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : null}
+              Enviar para o Cliente
+            </Button>
           </div>
           {selectedPreviewUrl && (
             <div className="flex items-center gap-2 rounded border border-green-100 bg-green-50/30 p-2">

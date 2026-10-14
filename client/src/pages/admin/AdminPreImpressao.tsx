@@ -26,12 +26,12 @@ const STATUS_LABELS: Record<string, string> = {
 
 const PREPRESS_ITEM_STATUS_LABELS: Record<string, string> = {
   aguardando_liberacao_comercial: "Aguardando Liberação Comercial",
-  liberado_analise: "Liberado para análise",
+  liberado_analise: "Analisar",
   ajustar_arte: "Ajuste Interno (Designer)",
   aguardando_reenvio_arquivo: "Aguardando Reenvio do Cliente",
   aguardando_aprovacao_cliente: "Aguardando Aprovação do Cliente",
   nova_arte_reenviada: "Nova arte recebida",
-  arte_final_aprovada: "Arte Final Aprovada",
+  arte_final_aprovada: "Arte Final Aprovada pelo cliente",
   em_producao: "Em Produção",
 };
 

@@ -1,7 +1,6 @@
-# Segunda tag reativa — Fila de Pré-Impressão
+# Ajuste de Pré-Impressão — nomenclatura e ações
 
-- [x] Retornar os status internos dos itens junto com os pedidos da fila.
-- [x] Renderizar a tag secundária neutra ao lado da tag principal.
-- [x] Garantir atualização por refetch após alterações de status e reenvio de arte.
+- [x] Atualizar os rótulos Analisar e Arte Final Aprovada pelo cliente.
+- [x] Reposicionar Enviar para o Cliente ao lado de Salvar modelo.
 - [x] Validar teste focado, TypeScript, diff check e build.
 - [x] Salvar checkpoint.
