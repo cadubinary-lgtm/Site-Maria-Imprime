@@ -42,9 +42,8 @@ import {
   setProductVariationOptionLink,
   replaceProductVariationOptionLinks,
   copyProductVariationOptionLinks,
-  getGlobalVariationTypes,
+  getGlobalVariationTypesWithOptions,
   linkGlobalVariationToProduct,
-  getVariationOptionsByType,
   createVariationType,
   createVariationOption,
   deleteVariationType,
@@ -1075,14 +1074,7 @@ export const appRouter = router({
       }),
     getGlobal: publicProcedure
       .query(async () => {
-        const types = await getGlobalVariationTypes();
-        const typesWithOptions = await Promise.all(
-          types.map(async (type) => ({
-            ...type,
-            options: await getVariationOptionsByType(type.id),
-          }))
-        );
-        return typesWithOptions;
+        return await getGlobalVariationTypesWithOptions();
       }),
   }),
 
@@ -1199,6 +1191,15 @@ export const appRouter = router({
       .input(z.object({ productId: z.number() }))
       .query(async ({ input }) => {
         return await getProductVariationOptionIds(input.productId);
+      }),
+    getProductEditorData: adminProcedure
+      .input(z.object({ productId: z.number().int().positive() }))
+      .query(async ({ input }) => {
+        const [optionIds, configuration] = await Promise.all([
+          getProductVariationOptionIds(input.productId),
+          getProductVariationConfiguration(input.productId),
+        ]);
+        return { optionIds, configuration };
       }),
     removeProductOptionLink: adminProcedure
       .input(z.object({

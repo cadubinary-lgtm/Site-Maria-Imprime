@@ -953,6 +953,29 @@ export async function getGlobalVariationTypes() {
   return result;
 }
 
+/** Evita uma consulta separada para cada tipo ao abrir Gerenciar Variações. */
+export async function getGlobalVariationTypesWithOptions() {
+  const db = await getDb();
+  if (!db) return [];
+
+  const rows = await db.select({
+    type: getTableColumns(variationTypes),
+    option: getTableColumns(variationOptions),
+  })
+    .from(variationTypes)
+    .leftJoin(variationOptions, eq(variationOptions.variationTypeId, variationTypes.id))
+    .where(isNull(variationTypes.productId))
+    .orderBy(asc(variationTypes.order), asc(variationTypes.id), asc(variationOptions.order), asc(variationOptions.id));
+
+  const grouped = new Map<number, any>();
+  for (const row of rows) {
+    const current = grouped.get(row.type.id) ?? { ...row.type, options: [] };
+    if (row.option?.id != null) current.options.push(row.option);
+    grouped.set(row.type.id, current);
+  }
+  return Array.from(grouped.values());
+}
+
 export async function linkGlobalVariationToProduct(globalVariationId: number, productId: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");

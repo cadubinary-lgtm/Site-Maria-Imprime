@@ -83,15 +83,18 @@ export function ProductVariationManager() {
     { segmentId: selectedSegmentId ?? 0 },
     { enabled: selectedSegmentId !== null },
   );
-  const { data: globalVariationTypes = [], isLoading: globalsLoading } = trpc.variations.getGlobal.useQuery();
-  const { data: loadedOptionIds, isLoading: selectedOptionsLoading } = trpc.adminVariations.getProductOptionLinks.useQuery(
+  const { data: globalVariationTypes = [], isLoading: globalsLoading } = trpc.variations.getGlobal.useQuery(undefined, {
+    staleTime: 60_000,
+  });
+  const { data: selectedProductEditorData, isLoading: selectedOptionsLoading } = trpc.adminVariations.getProductEditorData.useQuery(
     { productId: selectedProductId ?? 0 },
-    { enabled: selectedProductId !== null },
+    {
+      enabled: selectedProductId !== null,
+      staleTime: 30_000,
+    },
   );
-  const { data: selectedProductConfiguration = [] } = trpc.variations.getByProduct.useQuery(
-    { productId: selectedProductId ?? 0 },
-    { enabled: selectedProductId !== null },
-  );
+  const loadedOptionIds = selectedProductEditorData?.optionIds;
+  const selectedProductConfiguration = selectedProductEditorData?.configuration ?? [];
   const savedOptionIds = loadedOptionIds ?? EMPTY_OPTION_IDS;
   const setProductOptionLink = trpc.adminVariations.setProductOptionLink.useMutation();
   const reorderProductGroups = trpc.adminVariations.reorderProductGroups.useMutation();
