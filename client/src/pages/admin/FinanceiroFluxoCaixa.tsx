@@ -11,7 +11,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from "@/components/ui/select";
 import {
-  DollarSign, TrendingUp, TrendingDown, Plus, Pencil, Trash2, RefreshCw, CalendarDays, Wallet, Download
+  DollarSign, TrendingUp, TrendingDown, Plus, Pencil, Trash2, RefreshCw, CalendarDays, Wallet, Download, Search
 } from "lucide-react";
 import { jsPDF } from "jspdf";
 import { toast } from "sonner";
@@ -85,6 +85,7 @@ export default function FinanceiroFluxoCaixa() {
   const [editId, setEditId] = useState<number | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
 
   const queryInput = useMemo(() => ({
     startDate: new Date(`${startDate}T00:00:00`).getTime(),
@@ -94,6 +95,24 @@ export default function FinanceiroFluxoCaixa() {
   const { data, isLoading, refetch } = trpc.financeiro.getFluxoCaixa.useQuery(queryInput, {
     enabled: queryInput.startDate <= queryInput.endDate,
   });
+
+  const filteredTimeline = useMemo(() => {
+    const normalized = searchTerm.trim().toLocaleLowerCase("pt-BR");
+    if (!data) return [];
+    if (!normalized) return data.timeline;
+    return data.timeline
+      .map((day: any) => ({
+        ...day,
+        entries: day.entries.filter((entry: any) => [
+          entry.descricao,
+          entry.categoria,
+          entry.orderNumber,
+          entry.cliente,
+          entry.orderId ? `pedido ${entry.orderId}` : "",
+        ].some((value) => String(value ?? "").toLocaleLowerCase("pt-BR").includes(normalized))),
+      }))
+      .filter((day: any) => day.entries.length > 0);
+  }, [data, searchTerm]);
 
   const applyPeriod = (days: 1 | 7 | 30 | 90) => {
     const end = new Date();
@@ -267,26 +286,32 @@ export default function FinanceiroFluxoCaixa() {
       </div>
 
       <Card className="border border-gray-200 shadow-sm">
-        <CardContent className="flex flex-wrap items-end gap-3 p-4">
-          <div className="flex flex-wrap gap-2">
-            {([[1, "Hoje"], [7, "7 dias"], [30, "30 dias"], [90, "90 dias"]] as const).map(([days, label]) => (
-              <Button key={days} type="button" variant={periodo === String(days) ? "default" : "outline"} size="sm"
-                onClick={() => applyPeriod(days)}
-                className={periodo === String(days) ? "bg-pink-600 text-white hover:bg-pink-700" : "border-pink-200 text-pink-700 hover:bg-pink-50"}
-                aria-pressed={periodo === String(days)}>
-                {label}
-              </Button>
-            ))}
+        <CardContent className="space-y-3 p-4">
+          <div className="text-center text-xs font-semibold uppercase tracking-wide text-gray-500">Período de movimentação</div>
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="flex flex-wrap gap-2">
+              {([[1, "Hoje"], [7, "7 dias"], [30, "30 dias"], [90, "90 dias"]] as const).map(([days, label]) => (
+                <Button key={days} type="button" variant={periodo === String(days) ? "default" : "outline"} size="sm"
+                  onClick={() => applyPeriod(days)}
+                  className={periodo === String(days) ? "bg-pink-600 text-white hover:bg-pink-700" : "border-pink-200 text-pink-700 hover:bg-pink-50"}
+                  aria-pressed={periodo === String(days)}>
+                  {label}
+                </Button>
+              ))}
+            </div>
+            <label className="grid gap-1 text-xs font-medium text-gray-600">
+              Data inicial
+              <Input id="cashflow-start-date" type="date" value={startDate} onChange={(event) => { setPeriodo("custom"); setStartDate(event.target.value); }} className="h-9" />
+            </label>
+            <label className="grid gap-1 text-xs font-medium text-gray-600">
+              Data final
+              <Input id="cashflow-end-date" type="date" value={endDate} onChange={(event) => { setPeriodo("custom"); setEndDate(event.target.value); }} className="h-9" />
+            </label>
           </div>
-          <label className="grid gap-1 text-xs font-medium text-gray-600">
-            Data inicial
-            <Input id="cashflow-start-date" type="date" value={startDate} onChange={(event) => { setPeriodo("custom"); setStartDate(event.target.value); }} className="h-9" />
-          </label>
-          <label className="grid gap-1 text-xs font-medium text-gray-600">
-            Data final
-            <Input id="cashflow-end-date" type="date" value={endDate} onChange={(event) => { setPeriodo("custom"); setEndDate(event.target.value); }} className="h-9" />
-          </label>
-          <div className="flex items-center gap-1 text-xs text-gray-500"><CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />Período de movimentação</div>
+          <div className="relative max-w-2xl">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+            <Input aria-label="Buscar movimentação" placeholder="Buscar por número do pedido, cliente ou descrição..." value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} className="pl-9" />
+          </div>
         </CardContent>
       </Card>
 
@@ -340,14 +365,14 @@ export default function FinanceiroFluxoCaixa() {
       {/* Timeline */}
       {isLoading ? (
         <div className="p-8 text-center text-gray-400">Carregando...</div>
-      ) : data?.timeline.length === 0 ? (
+      ) : filteredTimeline.length === 0 ? (
         <div className="p-8 text-center text-gray-400">
           <DollarSign className="h-12 w-12 mx-auto mb-2 opacity-30" />
-          <p>Nenhum movimento no período</p>
+          <p>{searchTerm ? "Nenhuma movimentação encontrada para a busca." : "Nenhum movimento no período"}</p>
         </div>
       ) : (
         <div className="space-y-3">
-          {data?.timeline.map((day, i) => (
+          {filteredTimeline.map((day: any, i: number) => (
             <Card key={i} className="border-0 shadow-sm">
               <CardHeader className="py-3 px-4 border-b bg-gray-50">
                 <div className="flex items-center justify-between">
@@ -369,7 +394,7 @@ export default function FinanceiroFluxoCaixa() {
                     <div className={`w-2 h-2 rounded-full flex-shrink-0 ${entry.tipo === "income" ? "bg-green-500" : "bg-red-500"}`} />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-gray-900 truncate">{entry.descricao || entry.categoria}</p>
-                      <p className="text-xs text-gray-500">{entry.categoria}</p>
+                      <p className="text-xs text-gray-500">{entry.categoria}{entry.orderNumber ? ` · Pedido #${entry.orderNumber}` : ""}{entry.cliente ? ` · ${entry.cliente}` : ""}</p>
                     </div>
                     <Badge variant="outline" className={`text-xs flex-shrink-0 ${entry.origem === "automatico" ? "bg-gray-50" : "bg-white"}`}>
                       {entry.origem === "automatico" ? "Auto" : "Manual"}

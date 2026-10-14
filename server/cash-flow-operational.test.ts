@@ -29,6 +29,9 @@ describe("Fluxo de Caixa operacional", () => {
     expect(source).toContain("Nova movimentação");
     expect(source).toContain("Saldo inicial");
     expect(source).toContain("Saldo acumulado:");
+    expect(source).toContain('aria-label="Buscar movimentação"');
+    expect(source).toContain("filteredTimeline");
+    expect(source).toContain("entry.orderNumber");
   });
 
   it("exporta o período filtrado em CSV e PDF", () => {

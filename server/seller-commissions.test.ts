@@ -63,6 +63,9 @@ describe("garantias de rastreabilidade comercial", () => {
     expect(sellerRouterSource).toContain('commission.status !== "a_pagar"');
     expect(sellerRouterSource).toContain("sellerCommissionPayments");
     expect(sellerRouterSource).toContain('action: "mark_seller_commission_paid"');
+    expect(sellerRouterSource).toContain('paymentMethod: z.enum(["pix", "dinheiro", "transferencia"])');
+    expect(sellerRouterSource).toContain("cashFlowEntries");
+    expect(sellerRouterSource).toContain("Pagamento de comissão realizado - Vendedor:");
   });
 
   it("libera a comissão quando o financeiro confirma o pagamento", () => {

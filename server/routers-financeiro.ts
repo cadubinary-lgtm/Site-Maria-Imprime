@@ -1642,6 +1642,18 @@ export const financeiroRouter = router({
         db.select({ orderId: deletedReceivedAccounts.orderId }).from(deletedReceivedAccounts),
       ]);
 
+      const referencedOrderIds = Array.from(new Set([
+        ...paidRecords.map((record) => record.pedidoId),
+        ...paidRecordsBeforeStart.map((record) => record.pedidoId),
+        ...paymentEntries.map((record) => record.orderId),
+        ...paymentEntriesBeforeStart.map((record) => record.orderId),
+        ...manualEntries.map((entry) => entry.referenceId),
+        ...manualEntriesBeforeStart.map((entry) => entry.referenceId),
+      ].filter((id): id is number => id !== null && Number.isInteger(id) && id > 0)));
+      const referencedOrders = referencedOrderIds.length
+        ? await db.select({ id: orders.id, orderNumber: orders.orderNumber, clientId: orders.clientId, guestName: orders.guestName, deliveryFullName: orders.deliveryFullName }).from(orders).where(inArray(orders.id, referencedOrderIds))
+        : [];
+      const referencedOrdersById = new Map(referencedOrders.map((order) => [order.id, order]));
       const trashedOrderIds = new Set(trashedReceivedAccounts.map((item) => item.orderId));
       const paymentEntryOrderIds = new Set([
         ...paymentEntries.map((record) => record.orderId),
@@ -1674,10 +1686,14 @@ export const financeiroRouter = router({
           id: `financeiro_${record.id}`,
           tipo: "income",
           categoria: "Vendas",
-          descricao: record.orderNumber ? `Pedido #${record.orderNumber}` : record.cliente || "Recebimento confirmado",
+          descricao: record.orderNumber ? `Pagamento recebido - Pedido #${record.orderNumber}` : record.cliente || "Recebimento confirmado",
+          cliente: record.cliente,
+          orderNumber: record.orderNumber,
+          orderId: record.pedidoId,
           valor: value,
           data: receivedAt,
           origem: "automatico",
+          formaPagamento: record.formaPagamento,
         });
       }
 
@@ -1692,7 +1708,9 @@ export const financeiroRouter = router({
           id: `financial_record_${record.id}`,
           tipo: "income",
           categoria: "Vendas",
-          descricao: record.description || "Recebimento confirmado",
+          descricao: record.description || (referencedOrdersById.get(record.orderId)?.orderNumber ? `Pagamento recebido - Pedido #${referencedOrdersById.get(record.orderId)?.orderNumber}` : "Recebimento confirmado"),
+          cliente: referencedOrdersById.get(record.orderId)?.guestName || referencedOrdersById.get(record.orderId)?.deliveryFullName,
+          orderNumber: referencedOrdersById.get(record.orderId)?.orderNumber,
           valor: value,
           data: receivedAt,
           origem: "automatico",
@@ -1707,14 +1725,19 @@ export const financeiroRouter = router({
         const value = parseFloat(entry.amount || "0");
         if (entry.entryType === "income") dateMap[date].income += value;
         else dateMap[date].expense += value;
+        const linkedOrder = entry.referenceId ? referencedOrdersById.get(entry.referenceId) : undefined;
         dateMap[date].entries.push({
           id: `manual_${entry.id}`,
           tipo: entry.entryType,
           categoria: entry.category || "Outros",
           descricao: entry.description || "",
+          cliente: linkedOrder?.guestName || linkedOrder?.deliveryFullName,
+          orderNumber: linkedOrder?.orderNumber,
           valor: value,
           data: new Date(entry.entryDate),
           origem: "manual",
+          formaPagamento: entry.paymentMethod,
+          orderId: entry.referenceId,
           entryId: entry.id,
         });
       }

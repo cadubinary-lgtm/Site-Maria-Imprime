@@ -14,6 +14,7 @@ import {
   quotations,
   sellerCommissionPayments,
   sellerCommissions,
+  cashFlowEntries,
   sellers,
 } from "../drizzle/schema";
 import { authenticateAdminRequest, hashPassword, logAudit } from "./admin-auth";
@@ -347,6 +348,7 @@ export const sellersRouter = router({
       .input(z.object({
         commissionId: z.number().int().positive(),
         paidAt: z.number().int().positive().optional(),
+        paymentMethod: z.enum(["pix", "dinheiro", "transferencia"]),
         note: z.string().trim().max(1500).optional(),
       }))
       .mutation(async ({ input, ctx }) => {
@@ -368,14 +370,26 @@ export const sellersRouter = router({
             sellerId: commission.sellerId,
             amount: commission.commissionAmount,
             paidAt,
+            paymentMethod: input.paymentMethod,
             note: input.note || null,
             paidByAdminId: adminUser.adminId,
             paidByAdminName: adminUser.name,
             createdAt: now,
           } as any);
-          return { amount: money(commission.commissionAmount), sellerId: commission.sellerId };
+          await tx.insert(cashFlowEntries).values({
+            entryType: "expense",
+            category: "Comissões",
+            description: `Pagamento de comissão realizado - Vendedor: ${commission.sellerNameSnapshot} - Referente ao Pedido #${commission.orderNumberSnapshot}`,
+            amount: commission.commissionAmount,
+            entryDate: paidAt,
+            referenceId: commission.orderId,
+            referenceType: "seller_commission",
+            paymentMethod: input.paymentMethod,
+            createdBy: adminUser.adminId,
+          } as any);
+          return { amount: money(commission.commissionAmount), sellerId: commission.sellerId, orderId: commission.orderId };
         });
-        await logAudit({ adminId: adminUser.adminId, adminName: adminUser.name, action: "mark_seller_commission_paid", entity: "sellerCommissions", entityId: String(input.commissionId), after: { paidAt, note: input.note } });
+        await logAudit({ adminId: adminUser.adminId, adminName: adminUser.name, action: "mark_seller_commission_paid", entity: "sellerCommissions", entityId: String(input.commissionId), after: { paidAt, paymentMethod: input.paymentMethod, note: input.note } });
         return { success: true, ...result };
       }),
 
