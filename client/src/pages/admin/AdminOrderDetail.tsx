@@ -98,10 +98,13 @@ function getAdminStatusSteps(order: any) {
     : [...base, { key: "pronto_entrega" }, { key: "saiu_entrega" }, { key: "em_transporte" }, { key: "entregue" }];
 }
 
-const STATUS_OPTIONS = Object.entries(ORDER_STATUS).filter(([value]) => value !== "aguardando_pagamento").map(([value, cfg]) => ({
-  value,
-  label: cfg.label,
-}));
+const STATUS_OPTIONS = [
+  ...Object.entries(ORDER_STATUS)
+    .filter(([value]) => value !== "aguardando_pagamento")
+    .map(([value, cfg]) => ({ value, label: cfg.label })),
+  // Opção operacional: o backend converte este gatilho em "analisando".
+  { value: "liberado_para_analise", label: "Liberado para análise" },
+];
 
 const PRODUCTION_TAGS: Record<string, { label: string; className: string }> = {
   pendente: { label: "Pendente", className: PRODUCTION_STATUS_COLORS.pendente },
@@ -1509,7 +1512,7 @@ export function OrderDetailContent({
     setIsUpdating(true);
     try {
       await updateMutation.mutateAsync({ orderId, newStatus: newStatus as any, notes: statusNotes || undefined });
-      toast.success(`Status atualizado para ${ORDER_STATUS[newStatus]?.label}`);
+      toast.success(`Status atualizado para ${STATUS_OPTIONS.find((option) => option.value === newStatus)?.label ?? newStatus}`);
       setNewStatus("");
       setStatusNotes("");
     } catch (err: any) {

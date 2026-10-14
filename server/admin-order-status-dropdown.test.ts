@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 const source = readFileSync(resolve(import.meta.dirname, "../client/src/pages/admin/AdminOrderDetail.tsx"), "utf8");
 const newOrdersSource = readFileSync(resolve(import.meta.dirname, "../client/src/pages/admin/NewOrders.tsx"), "utf8");
 const ordersSource = readFileSync(resolve(import.meta.dirname, "../client/src/pages/admin/AdminOrders.tsx"), "utf8");
+const dbSource = readFileSync(resolve(import.meta.dirname, "./db.ts"), "utf8");
+const routersSource = readFileSync(resolve(import.meta.dirname, "./routers.ts"), "utf8");
 
 describe("dropdown de status do detalhe do pedido", () => {
   it("renderiza as opções sem os ícones do catálogo de status", () => {
@@ -17,6 +19,18 @@ describe("dropdown de status do detalhe do pedido", () => {
   it("preserva os valores usados pela atualização do pedido", () => {
     expect(source).toContain("value,");
     expect(source).toContain("updateMutation.mutateAsync");
+  });
+
+  it("oferece o gatilho Liberado para análise sem poluir o dropdown", () => {
+    expect(source).toContain('{ value: "liberado_para_analise", label: "Liberado para análise" }');
+    expect(routersSource).toContain('"liberado_para_analise", "analisando"');
+  });
+
+  it("converte o gatilho para Analisando antes de persistir e registrar o histórico", () => {
+    expect(dbSource).toContain('const persistedStatus = status === "liberado_para_analise" ? "analisando" : status;');
+    expect(dbSource).toContain("status: persistedStatus as any");
+    expect(dbSource).toContain("newStatus: persistedStatus as any");
+    expect(dbSource).toContain("statusLabels[persistedStatus]");
   });
 
   it("mantém badges e tags operacionais em texto puro nas telas administrativas", () => {

@@ -429,19 +429,22 @@ export async function recordProductionStatusHistory(
 export async function updateOrderStatus(orderId: number, status: string, notes?: string, actor?: ProductionHistoryActor) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
+  // "Liberado para análise" é somente um gatilho de interface; o status
+  // persistido e todo o fluxo posterior devem usar o status canônico.
+  const persistedStatus = status === "liberado_para_analise" ? "analisando" : status;
   // Buscar status atual + dados do pedido para notificação
   const currentOrderRows = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
   const currentOrder = currentOrderRows[0] ?? null;
   const previousStatus = currentOrder?.status ?? null;
-  const enteredProduction = status === "em_producao" && previousStatus !== "em_producao";
-  const exitedProduction = Boolean(previousStatus === "em_producao" && PRODUCTION_TERMINAL_ORDER_STATUSES.has(status));
-  const isNewOrderStatus = status === "pagamento_aprovado" || status === "pagamento_retirada";
+  const enteredProduction = persistedStatus === "em_producao" && previousStatus !== "em_producao";
+  const exitedProduction = Boolean(previousStatus === "em_producao" && PRODUCTION_TERMINAL_ORDER_STATUSES.has(persistedStatus));
+  const isNewOrderStatus = persistedStatus === "pagamento_aprovado" || persistedStatus === "pagamento_retirada";
   // Atualizar status do pedido
   await db.update(orders)
     .set({
-      status: status as any,
+      status: persistedStatus as any,
       ...(isNewOrderStatus ? { preProductionStatus: "aguardando_liberacao_comercial" } : {}),
-      ...(status === "analisando" ? { preProductionStatus: "liberado_analise" } : {}),
+      ...(persistedStatus === "analisando" ? { preProductionStatus: "liberado_analise" } : {}),
       ...(enteredProduction ? { productionStatus: "pendente" } : {}),
       ...(exitedProduction ? { productionStatus: null } : {}),
       updatedAt: new Date(),
@@ -451,7 +454,7 @@ export async function updateOrderStatus(orderId: number, status: string, notes?:
     await db.update(orderItems)
       .set({ preProductionStatus: "aguardando_liberacao_comercial" } as any)
       .where(eq(orderItems.orderId, orderId));
-  } else if (status === "analisando" && previousStatus !== "analisando") {
+  } else if (persistedStatus === "analisando" && previousStatus !== "analisando") {
     // A Pré-Impressão só pode ser liberada quando o pedido está em Analisando.
     await db.update(orderItems)
       .set({ preProductionStatus: "liberado_analise" } as any)
@@ -461,10 +464,10 @@ export async function updateOrderStatus(orderId: number, status: string, notes?:
   await db.insert(orderStatusHistory).values({
     orderId,
     previousStatus: previousStatus as any,
-    newStatus: status as any,
-    notes: notes ?? `Status alterado para ${status}`,
+    newStatus: persistedStatus as any,
+    notes: notes ?? `Status alterado para ${persistedStatus}`,
   });
-  if (status === "cancelado") {
+  if (persistedStatus === "cancelado") {
     try {
       const { reconcileSellerCommissionForOrder } = await import("./sellerCommissionService");
       await reconcileSellerCommissionForOrder(orderId);
@@ -486,7 +489,7 @@ export async function updateOrderStatus(orderId: number, status: string, notes?:
       (currentOrder as any)?.productionStatus ?? "pendente",
       "encerrado",
       actor,
-      `Status de Produção removido ao mudar o pedido para ${status}.`,
+      `Status de Produção removido ao mudar o pedido para ${persistedStatus}.`,
     );
   }
   // Enviar notificação por e-mail ao cliente (não bloqueia o fluxo)
@@ -506,7 +509,7 @@ export async function updateOrderStatus(orderId: number, status: string, notes?:
         entregue: "Entregue com Sucesso 🎉",
         cancelado: "Pedido Cancelado ❌",
       };
-      const statusLabel = statusLabels[status] ?? status;
+      const statusLabel = statusLabels[persistedStatus] ?? persistedStatus;
       // Buscar e-mail do cliente
       let emailTo: string | null = (currentOrder as any).guestEmail ?? null;
       let firstName = ((currentOrder as any).guestName ?? "Cliente").split(" ")[0];
@@ -534,7 +537,7 @@ export async function updateOrderStatus(orderId: number, status: string, notes?:
       console.error("[STATUS] Erro ao enviar e-mail de status:", e);
     }
   }
-  return { success: true, orderId, newStatus: status };
+  return { success: true, orderId, newStatus: persistedStatus };
 }
 
 // Variation Types queries
