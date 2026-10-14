@@ -677,62 +677,61 @@ export const quotationsRouter = router({
       }
 
       const q = (quotation as any).quotations;
-      const c = (quotation as any).clients;
       if (seller && q.sellerId !== seller.id) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Você só pode converter seus próprios orçamentos." });
+      }
+      if (q.convertedOrderId) {
+        throw new TRPCError({ code: "CONFLICT", message: "Este orçamento já foi convertido em pedido." });
       }
 
       const orderNumber = `PD-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
       const operatorId = (ctx as any).user?.id ?? (ctx as any).adminUser?.adminId ?? (ctx as any).adminUser?.id ?? 1;
 
-      const [orderResult] = await db.insert(orders).values({
-        clientId: q.clientId,
-        userId: operatorId,
-        sellerId: q.sellerId,
-        orderNumber,
-        status: "analisando",
-        totalPrice: q.total,
-        paymentMethod: q.paymentMethod,
-        notes: `Convertido do orçamento ${q.quotationNumber}. ${q.commercialNotes ?? ""}`,
-        shippingMethod: q.shippingMethod,
-        shippingPrice: q.shippingPrice,
-        shippingLabel: q.shippingLabel,
-        shippingEstimatedDays: q.shippingEstimatedDays,
-        paymentStatus: "pendente",
-      } as any);
-
-      const orderId = (orderResult as any).insertId;
-
-      // Inserir itens do pedido a partir do snapshot
-      const items = await db.select().from(quotationItems).where(eq(quotationItems.quotationId, input.id));
-      for (const item of items) {
-        const specs = JSON.parse(item.specifications ?? "{}");
-        await db.insert(orderItems).values({
-          orderId,
-          productId: item.productId,
-          productName: item.productName,
-          quantity: item.quantity,
-          priceAtOrder: item.unitPrice ?? "0",
-          artFileUrl: item.artFileUrl,
-          customDimensions: (specs.width && specs.height) ? `${specs.width}x${specs.height}` : null,
-          selectedAttributes: item.specifications,
-          preProductionStatus: "liberado_analise",
+      const result = await db.transaction(async (tx) => {
+        const [orderResult] = await tx.insert(orders).values({
+          clientId: q.clientId,
+          userId: operatorId,
+          sellerId: q.sellerId,
+          quotationId: input.id,
+          orderNumber,
+          status: "analisando",
+          totalPrice: q.total,
+          paymentMethod: q.paymentMethod,
+          notes: `Convertido do orçamento ${q.quotationNumber}. ${q.commercialNotes ?? ""}`,
+          shippingMethod: q.shippingMethod,
+          shippingPrice: q.shippingPrice,
+          shippingLabel: q.shippingLabel,
+          shippingEstimatedDays: q.shippingEstimatedDays,
+          paymentStatus: "pendente",
         } as any);
-      }
-
-      // Vincular orçamento ao pedido
-      await db.update(quotations)
-        .set({ convertedOrderId: orderId } as any)
-        .where(eq(quotations.id, input.id));
-
-      if (q.sellerId) {
-        await ensureSellerCommissionForOrder(db as any, orderId, {
-          source: "quotation_conversion",
-          discountAmount: Number(q.discountAmount ?? 0),
-        });
-      }
-
-      return { success: true, orderId, orderNumber };
+        const orderId = (orderResult as any).insertId;
+        const items = await tx.select().from(quotationItems).where(eq(quotationItems.quotationId, input.id));
+        for (const item of items) {
+          const specs = JSON.parse(item.specifications ?? "{}");
+          await tx.insert(orderItems).values({
+            orderId,
+            productId: item.productId,
+            productName: item.productName,
+            quantity: item.quantity,
+            priceAtOrder: item.unitPrice ?? "0",
+            artFileUrl: item.artFileUrl,
+            customDimensions: (specs.width && specs.height) ? `${specs.width}x${specs.height}` : null,
+            selectedAttributes: item.specifications,
+            preProductionStatus: "liberado_analise",
+          } as any);
+        }
+        await tx.update(quotations)
+          .set({ convertedOrderId: orderId } as any)
+          .where(and(eq(quotations.id, input.id), sql`${quotations.convertedOrderId} IS NULL`));
+        if (q.sellerId) {
+          await ensureSellerCommissionForOrder(tx as any, orderId, {
+            source: "quotation_conversion",
+            discountAmount: Number(q.discountAmount ?? 0),
+          });
+        }
+        return { orderId, orderNumber };
+      });
+      return { success: true, ...result };
     }),
 
   // ── Excluir orçamento ──────────────────────────────────────────────────

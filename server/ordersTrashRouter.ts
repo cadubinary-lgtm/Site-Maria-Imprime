@@ -35,6 +35,7 @@ import {
   sellerCommissions,
   shipments,
   adminAccounts,
+  quotations,
 } from "../drizzle/schema";
 import { logAudit } from "./admin-auth";
 import { getDb } from "./db";
@@ -263,6 +264,19 @@ async function deleteFinancialDependenciesForOrder(db: NonNullable<Awaited<Retur
   await db.delete(deletedReceivedAccounts).where(eq(deletedReceivedAccounts.orderId, orderId));
 }
 
+async function unlinkQuotationForOrder(db: any, orderId: number) {
+  const [order] = await db.select({ quotationId: orders.quotationId })
+    .from(orders)
+    .where(eq(orders.id, orderId))
+    .limit(1);
+  const sourceQuotationCondition = order?.quotationId
+    ? or(eq(quotations.convertedOrderId, orderId), eq(quotations.id, order.quotationId))
+    : eq(quotations.convertedOrderId, orderId);
+  await db.update(quotations)
+    .set({ status: "aprovado", convertedOrderId: null } as any)
+    .where(sourceQuotationCondition);
+}
+
 /** Remove todas as dependências de um pedido; a auditoria é gravada antes desta função. */
 async function permanentlyDeleteOrder(db: any, orderId: number) {
   const itemRows = await db.select({ id: orderItems.id })
@@ -311,6 +325,7 @@ async function permanentlyDeleteOrder(db: any, orderId: number) {
   await db.delete(orderPayments).where(eq(orderPayments.orderId, orderId));
   await db.delete(emailHistory).where(eq(emailHistory.orderId, orderId));
   await db.delete(deletedReceipts).where(eq(deletedReceipts.orderId, orderId));
+  await unlinkQuotationForOrder(db, orderId);
   await db.delete(orderItems).where(eq(orderItems.orderId, orderId));
   await db.delete(orders).where(eq(orders.id, orderId));
   await db.delete(deletedOrders).where(eq(deletedOrders.orderId, orderId));

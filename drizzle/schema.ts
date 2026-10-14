@@ -289,6 +289,7 @@ export const orders = mysqlTable("orders", {
   sellerName: varchar("sellerName", { length: 255 }), // Nome comercial congelado no momento da venda
   salesOwnerType: varchar("salesOwnerType", { length: 20 }), // seller | admin; origem comercial congelada da venda
   salesOwnerName: varchar("salesOwnerName", { length: 255 }), // Responsável comercial congelado no momento da venda
+  quotationId: int("quotationId"), // Orçamento de origem quando o pedido foi convertido
   orderNumber: varchar("orderNumber", { length: 50 }).notNull().unique(),
   status: mysqlEnum("status", ["aguardando_pagamento", "pagamento_aprovado", "pagamento_retirada", "analisando", "com_problemas", "em_producao", "pronto_entrega", "pronto_retirada", "saiu_entrega", "em_transporte", "entregue", "finalizado", "cancelado"]).notNull(),
   totalPrice: decimal("totalPrice", { precision: 10, scale: 2 }).notNull(),
