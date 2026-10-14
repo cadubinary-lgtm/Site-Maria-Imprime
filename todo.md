@@ -1,6 +1,6 @@
-# Rodapé de Pré-Impressão — aprovação e produção
+# Refinamento visual da Pré-Impressão
 
-- [x] Remover checkbox e Produzir do topo.
-- [x] Renderizar ambos lado a lado logo abaixo das ações.
+- [x] Neutralizar os blocos azul, verde e modelos salvos.
+- [x] Alinhar o checkbox com o ícone de lixeira.
 - [x] Validar teste, TypeScript, diff check e build.
 - [x] Salvar checkpoint.

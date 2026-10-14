@@ -898,7 +898,7 @@ function PreImpressaoColumn({
       </div>
 
       {/* Ações de Correção — ocultas quando arte está aprovada ou pedido bloqueado comercialmente */}
-      {isCommercialLocked ? null : <div className="order-2 bg-blue-50 rounded-lg border border-blue-200 p-2.5 space-y-2 mt-2">
+      {isCommercialLocked ? null : <div className="order-2 rounded-lg border border-gray-100 bg-gray-50 p-2.5 space-y-2 mt-2">
         <p className="text-[10px] font-semibold text-blue-800 uppercase tracking-wide">Ajuste Interno (Designer)</p>
         <div className="space-y-1.5">
           <label className="flex items-start gap-2 cursor-pointer">
@@ -938,9 +938,9 @@ function PreImpressaoColumn({
             onChange={(event) => setWhatsappMessage(event.target.value)}
             rows={3}
             placeholder="Digite a mensagem para o cliente..."
-            className="w-full min-h-[72px] resize-none overflow-hidden rounded border border-green-200 bg-green-50/40 p-2 text-xs text-gray-700 focus:outline-none focus:ring-1 focus:ring-green-400"
+            className="w-full min-h-[72px] resize-none overflow-hidden rounded border border-gray-100 bg-gray-50 p-2 text-xs text-gray-700 focus:outline-none focus:ring-1 focus:ring-gray-300"
           />
-          <div className="space-y-1.5 rounded border border-green-200 bg-white p-1.5">
+          <div className="space-y-1.5 rounded border border-gray-100 bg-gray-50 p-1.5">
             <div className="flex items-center justify-between px-1">
               <span className="text-[10px] font-medium text-gray-500">Modelos salvos</span>
               <span className="text-[9px] text-gray-400">Marque para adicionar</span>
@@ -948,7 +948,7 @@ function PreImpressaoColumn({
             {whatsappTemplates.length === 0 ? (
               <p className="px-1 py-1 text-[10px] text-gray-400">Nenhum modelo salvo.</p>
             ) : whatsappTemplates.map((model, index) => (
-              <div key={`${model.name}-${index}`} className="flex items-center gap-1.5 rounded px-1 py-0.5 hover:bg-green-50">
+              <div key={`${model.name}-${index}`} className="flex items-center gap-1.5 rounded px-1 py-0.5 hover:bg-gray-100">
                 <input
                   type="checkbox"
                   checked={activeTemplateIndexes.includes(index)}
@@ -1019,7 +1019,7 @@ function PreImpressaoColumn({
           </div>
           {!isCommercialLocked && (
             <div className="flex items-center justify-between gap-3 border-t border-gray-100 pt-2">
-              <label className="flex min-w-0 items-center gap-2 cursor-pointer select-none">
+              <label className="ml-1 flex min-w-0 items-center gap-2 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={arteFinalAprovada}
