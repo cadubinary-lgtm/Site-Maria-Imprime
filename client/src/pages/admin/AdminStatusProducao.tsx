@@ -30,6 +30,7 @@ const STATUS_LABELS: Record<string, string> = {
 
 const PRIORITY_PAGE_SIZE = 8;
 const normalizeProductionStatus = (status?: string | null) => status === "pending" ? "pendente" : status || "pendente";
+const PRODUCTION_ORDER_STATUS = "em_producao";
 
 const PRODUCTION_STATUS_STAGES = [
   { key: "pendente", label: "Pendente", description: "Aguardando início da impressão" },
@@ -38,7 +39,7 @@ const PRODUCTION_STATUS_STAGES = [
 ] as const;
 
 export default function ProductionDashboard() {
-  const { data: orders = [], isLoading, isFetching, refetch } = trpc.admin.getAllOrders.useQuery(undefined, {
+  const { data: orders = [], isLoading, isFetching, refetch } = trpc.admin.getAllOrders.useQuery({ workflow: "production" }, {
     staleTime: 5 * 1000,
     refetchInterval: 10 * 1000,
     refetchOnWindowFocus: true,
@@ -59,9 +60,13 @@ export default function ProductionDashboard() {
   const [selectedExpeditionItemIds, setSelectedExpeditionItemIds] = useState<Set<number>>(() => new Set());
   const [labelPrintFilter, setLabelPrintFilter] = useState<"pending" | "printed">("pending");
   const dateRange = useMemo(() => getProductionDashboardDateRange(period, new Date(), customFrom, customTo), [period, customFrom, customTo]);
+  const productionOrders = useMemo(
+    () => orders.filter((order: any) => order.status === PRODUCTION_ORDER_STATUS),
+    [orders],
+  );
   const baseFilteredOrders = useMemo(
-    () => filterAndSortProductionOrders(orders, { query, status: statusFilter, sort, ...dateRange }),
-    [orders, query, statusFilter, sort, dateRange]
+    () => filterAndSortProductionOrders(productionOrders, { query, status: statusFilter, sort, ...dateRange }),
+    [productionOrders, query, statusFilter, sort, dateRange]
   );
   const filteredOrders = useMemo(() => {
     if (!quickCardFilter || quickCardFilter === "total") return baseFilteredOrders;

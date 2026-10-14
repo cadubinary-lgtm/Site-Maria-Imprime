@@ -16,3 +16,12 @@
 - [x] Criar /admin/login exclusivo e direcionar administradores para /admin/dashboard
 - [x] Isolar sessões no backend e limpar cookies, localStorage e sessionStorage no logout
 - [x] Validar 5 regressões, TypeScript, diff e build de produção
+
+# Correção — Isolamento de Pré-Impressão e Status de Produção
+
+- [x] Adicionar filtro de workflow na procedure `admin.getAllOrders`.
+- [x] Aplicar filtro estrito de pré-impressão na página `/admin/pre-impressao`.
+- [x] Aplicar filtro estrito de produção na página `/admin/status-producao`.
+- [x] Adicionar teste de regressão do isolamento entre setores.
+- [x] Executar TypeScript, testes, diff check e build de produção.
+- [ ] Salvar checkpoint publicável.

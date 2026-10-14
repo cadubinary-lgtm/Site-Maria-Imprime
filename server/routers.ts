@@ -506,9 +506,11 @@ export const appRouter = router({
 
         return { success: true, productIds: uniqueProductIds };
       }),
-    getAllOrders: adminAnyProcedure.query(({ ctx }) => {
+    getAllOrders: adminAnyProcedure
+      .input(z.object({ workflow: z.enum(["prepress", "production"]).optional() }).optional())
+      .query(({ ctx, input }) => {
       requireOrderOperationalAccess(ctx);
-      return getAllOrders();
+      return getAllOrders({ workflow: input?.workflow });
     }),
     getSalesDashboardSummary: adminAnyProcedure.query(async ({ ctx }) => {
       requireOrderOperationalAccess(ctx);
@@ -2195,7 +2197,7 @@ export const appRouter = router({
         .orderBy(asc(adminAccounts.name));
     }),
     getAllOrders: adminAnyProcedure
-      .input(z.object({ sellerId: z.number().int().positive().optional(), directSite: z.boolean().optional() }).optional())
+      .input(z.object({ sellerId: z.number().int().positive().optional(), directSite: z.boolean().optional(), workflow: z.enum(["prepress", "production"]).optional() }).optional())
       .query(async ({ ctx, input }) => {
       requireOrderOperationalAccess(ctx);
       const db = await getDb();
@@ -2206,6 +2208,21 @@ export const appRouter = router({
       const conditions = [] as any[];
       if (input?.directSite) conditions.push(and(isNull(ordersTable.sellerId), isNull(ordersTable.sellerName)));
       if (input?.sellerId) conditions.push(eq(ordersTable.sellerId, input.sellerId));
+      if (input?.workflow === "prepress") {
+        conditions.push(and(
+          sql`${ordersTable.status} NOT IN ('em_producao', 'pronto_entrega', 'pronto_retirada', 'saiu_entrega', 'em_transporte', 'entregue', 'cancelado')`,
+          or(
+            sql`${ordersTable.status} IN ('pagamento_aprovado', 'pagamento_retirada', 'analisando', 'com_problemas')`,
+            sql`EXISTS (
+              SELECT 1 FROM orderItems workflow_items
+              WHERE workflow_items.orderId = ${ordersTable.id}
+                AND workflow_items.preProductionStatus IN ('aguardando_liberacao_comercial', 'liberado_analise', 'nova_arte_reenviada', 'ajustar_arte', 'com_problemas', 'arte_final_aprovada')
+            )`,
+          ),
+        ));
+      } else if (input?.workflow === "production") {
+        conditions.push(eq(ordersTable.status, "em_producao"));
+      }
       if (deletedRows.length) conditions.push(sql`${ordersTable.id} NOT IN (${sql.join(deletedRows.map((row) => sql`${row.orderId}`), sql`, `)})`);
       return db.select().from(ordersTable)
         .where(conditions.length ? and(...conditions) : undefined)

@@ -330,9 +330,26 @@ export async function getOrderById(id: number) {
   return result[0];
 }
 
-export async function getAllOrders(options?: { sellerId?: number; directSite?: boolean }) {
+export type OrderWorkflow = "prepress" | "production";
+
+export async function getAllOrders(options?: { sellerId?: number; directSite?: boolean; workflow?: OrderWorkflow }) {
   const db = await getDb();
   if (!db) return [];
+  const workflowCondition = options?.workflow === "prepress"
+    ? and(
+        sql`${orders.status} NOT IN ('em_producao', 'pronto_entrega', 'pronto_retirada', 'saiu_entrega', 'em_transporte', 'entregue', 'cancelado')`,
+        or(
+          inArray(orders.status, ["pagamento_aprovado", "pagamento_retirada", "analisando", "com_problemas"]),
+          sql`EXISTS (
+            SELECT 1 FROM orderItems workflow_items
+            WHERE workflow_items.orderId = ${orders.id}
+              AND workflow_items.preProductionStatus IN ('aguardando_liberacao_comercial', 'liberado_analise', 'nova_arte_reenviada', 'ajustar_arte', 'com_problemas', 'arte_final_aprovada')
+          )`,
+        ),
+      )
+    : options?.workflow === "production"
+      ? eq(orders.status, "em_producao")
+      : undefined;
 
   const [result, workflowItems] = await Promise.all([
     db
@@ -342,11 +359,14 @@ export async function getAllOrders(options?: { sellerId?: number; directSite?: b
     })
     .from(orders)
     .leftJoin(customerAccounts, eq(orders.customerId, customerAccounts.id))
-    .where(options?.directSite
-      ? and(isNull(orders.sellerId), isNull(orders.sellerName))
-      : options?.sellerId !== undefined
-        ? eq(orders.sellerId, options.sellerId)
-        : undefined)
+    .where(and(
+      options?.directSite
+        ? and(isNull(orders.sellerId), isNull(orders.sellerName))
+        : options?.sellerId !== undefined
+          ? eq(orders.sellerId, options.sellerId)
+          : undefined,
+      workflowCondition,
+    ))
     .limit(1000),
     db
       .select({

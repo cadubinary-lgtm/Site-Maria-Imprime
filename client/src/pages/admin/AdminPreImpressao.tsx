@@ -25,6 +25,20 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const PRIORITY_PAGE_SIZE = 8;
+const PREPRESS_ORDER_STATUSES = new Set([
+  "pagamento_aprovado",
+  "pagamento_retirada",
+  "analisando",
+  "com_problemas",
+]);
+const PREPRESS_ITEM_STATUSES = new Set([
+  "aguardando_liberacao_comercial",
+  "liberado_analise",
+  "nova_arte_reenviada",
+  "ajustar_arte",
+  "com_problemas",
+  "arte_final_aprovada",
+]);
 const PRODUCTION_STATUS_STAGES = [
   { key: "pendente", label: "Pendente", description: "Aguardando início da impressão" },
   { key: "impresso", label: "Impresso", description: "Aguardando acabamento" },
@@ -32,7 +46,7 @@ const PRODUCTION_STATUS_STAGES = [
 ] as const;
 
 export default function ProductionDashboard() {
-  const { data: orders = [], isLoading, isFetching, refetch } = trpc.admin.getAllOrders.useQuery(undefined, {
+  const { data: orders = [], isLoading, isFetching, refetch } = trpc.admin.getAllOrders.useQuery({ workflow: "prepress" }, {
     staleTime: 5 * 1000,
     refetchInterval: 10 * 1000,
     refetchOnWindowFocus: true,
@@ -51,9 +65,13 @@ export default function ProductionDashboard() {
   const [priorityPage, setPriorityPage] = useState(1);
   const [quickCardFilter, setQuickCardFilter] = useState<string | null>(null);
   const dateRange = useMemo(() => getProductionDashboardDateRange(period, new Date(), customFrom, customTo), [period, customFrom, customTo]);
+  const prepressOrders = useMemo(
+    () => orders.filter((order: any) => PREPRESS_ORDER_STATUSES.has(order.status) || PREPRESS_ITEM_STATUSES.has(order.preProductionStatus)),
+    [orders],
+  );
   const baseFilteredOrders = useMemo(
-    () => filterAndSortProductionOrders(orders, { query, status: statusFilter, sort, ...dateRange }),
-    [orders, query, statusFilter, sort, dateRange]
+    () => filterAndSortProductionOrders(prepressOrders, { query, status: statusFilter, sort, ...dateRange }),
+    [prepressOrders, query, statusFilter, sort, dateRange]
   );
   const filteredOrders = useMemo(() => {
     if (!quickCardFilter || quickCardFilter === "total") return baseFilteredOrders;
