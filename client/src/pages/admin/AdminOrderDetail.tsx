@@ -379,7 +379,7 @@ function ItemFileColumn({
         <p className="text-xs text-gray-700 truncate flex-1 max-w-[90px]" title={name}>{name}</p>
       </div>
       {preflightQuery.data && (
-        <div className={`rounded-lg border px-2.5 py-2 text-[10px] ${preflightQuery.data.quality === "poor" ? "border-red-200 bg-red-50 text-red-700" : preflightQuery.data.quality === "medium" ? "border-amber-200 bg-amber-50 text-amber-700" : "border-blue-200 bg-blue-50 text-blue-700"}`}>
+        <div className="rounded-lg border border-gray-100 bg-gray-50 px-2.5 py-2 text-[10px] text-gray-700">
           <p className="font-bold uppercase tracking-wide">Preflight técnico</p>
           <p className="mt-0.5">{preflightQuery.data.dpi ? `${preflightQuery.data.dpi} DPI` : "Resolução não identificada"}{preflightQuery.data.widthPx ? ` · ${preflightQuery.data.widthPx} × ${preflightQuery.data.heightPx}px` : ""}</p>
           <p className="mt-0.5">Cor: {preflightQuery.data.colorMode}</p>
@@ -506,7 +506,7 @@ function ArtPreviewColumn({
       {/* Upload — seleção local ou Ctrl+V; envio acontece via "Enviar para o Cliente" */}
       <div
         ref={dropZoneRef}
-        className={`rounded-lg border p-2 transition-colors focus-within:ring-2 focus-within:ring-orange-400 focus-within:ring-offset-1 ${isDragging ? "border-pink-400 bg-pink-50" : "border-orange-200 bg-orange-50"}`}
+        className={`rounded-lg border p-2 transition-colors focus-within:ring-2 focus-within:ring-gray-300 focus-within:ring-offset-1 ${isDragging ? "border-gray-300 bg-gray-100" : "border-gray-100 bg-gray-50"}`}
         onPaste={handlePaste}
         onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
         onDragLeave={() => setIsDragging(false)}

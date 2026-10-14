@@ -1,6 +1,6 @@
-# Refinamento visual da Pré-Impressão
+# Neutralização visual de artes
 
-- [x] Neutralizar os blocos azul, verde e modelos salvos.
-- [x] Alinhar o checkbox com o ícone de lixeira.
+- [x] Neutralizar fundo e borda da área de upload da prévia.
+- [x] Neutralizar fundo e borda do Preflight técnico.
 - [x] Validar teste, TypeScript, diff check e build.
 - [x] Salvar checkpoint.
