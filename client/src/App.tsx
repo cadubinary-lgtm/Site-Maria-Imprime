@@ -143,6 +143,7 @@ import SellerOrderDetail from "./pages/seller/SellerOrderDetail";
 import SellerCommissions from "./pages/seller/SellerCommissions";
 import SellerNewSale from "./pages/seller/SellerNewSale";
 import SellerSales from "./pages/seller/SellerSales";
+import SellerLogin from "./pages/seller/SellerLogin";
 import SellerStoreBar, { SELLER_STORE_MODE_KEY } from "./components/seller/SellerStoreBar";
 
 /**
@@ -176,7 +177,10 @@ function AdminRoutes() {
 /** Painel comercial independente, visível apenas para a conta de vendedor. */
 function SellerRoutes() {
   const { adminUser, isLoading } = useAdminAuth();
-
+  const [location] = useLocation();
+  if (location.startsWith("/vendedor/login")) {
+    return <Route path="/vendedor/login" component={SellerLogin} />;
+  }
   if (isLoading) {
     return <div className="flex min-h-screen items-center justify-center bg-slate-950"><div className="h-10 w-10 animate-spin rounded-full border-2 border-pink-600 border-t-transparent" /></div>;
   }
@@ -245,6 +249,7 @@ return (
       <Route path="/admin/financeiro/recibos/:id/imprimir" component={FinanceiroReciboPrint} />
       <Route path="/admin/financeiro/recibos" component={FinanceiroRecibos} />
       {/* Rotas acessíveis para todos os roles admin */}
+      <Route path="/admin/dashboard" component={AdminDashboard} />
       <Route path="/admin" component={AdminDashboard} />
       <Route path="/admin/produtos/dashboard" component={AdminProductsDashboard} />
       <Route path="/admin/produtos/carrossel" component={AdminHomeCarousel} />
@@ -365,6 +370,7 @@ return (
       <Route path="/admin/financeiro/recibos/:id/imprimir" component={FinanceiroReciboPrint} />
       <Route path="/admin/financeiro/recibos" component={FinanceiroRecibos} />
       {/* Rotas acessíveis para todos os roles admin */}
+      <Route path="/admin/dashboard" component={AdminDashboard} />
       <Route path="/admin" component={AdminDashboard} />
       <Route path="/admin/produtos/dashboard" component={AdminProductsDashboard} />
       <Route path="/admin/produtos/carrossel" component={AdminHomeCarousel} />

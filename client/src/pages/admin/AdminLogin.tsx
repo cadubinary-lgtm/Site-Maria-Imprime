@@ -6,9 +6,7 @@
 
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
-import { trpc } from "@/lib/trpc";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
-import { getDefaultAdminRoute } from "@/lib/adminRouteUtils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,7 +16,7 @@ import { Eye, EyeOff, Lock, Mail, AlertCircle, Loader2 } from "lucide-react";
 
 export default function AdminLogin() {
   const [, navigate] = useLocation();
-  const { adminUser, isLoading, login, isLoggingIn, loginError } = useAdminAuth();
+  const { adminUser, isLoading, login, logout, isLoggingIn, loginError } = useAdminAuth();
   const requestedReturn = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("retorno") : null;
   const returnPath = requestedReturn?.startsWith("/expedicao/rastreio/") ? requestedReturn : null;
   const [email, setEmail] = useState("");
@@ -37,33 +35,9 @@ export default function AdminLogin() {
         navigate(returnPath);
         return;
       }
-      // Buscar permissões para redirecionar corretamente
-      // (superadmin → /admin, operador restrito → primeira rota permitida)
-      navigate("/admin"); // será substituído abaixo via myPermissions
+      navigate("/admin/dashboard");
     }
   }, [adminUser, isLoading, navigate, returnPath]);
-
-  // Buscar permissões do operador logado para redirecionamento inteligente
-  const { data: myPermissions } = trpc.adminAuth.myPermissions.useQuery(undefined, {
-    enabled: !!adminUser && !isLoading,
-    retry: false,
-  });
-
-  // Quando permissões carregarem, redirecionar para a rota correta
-  useEffect(() => {
-    if (!isLoading && adminUser && myPermissions !== undefined) {
-      if (adminUser.role === "seller") {
-        navigate("/vendedor");
-        return;
-      }
-      if (returnPath) {
-        navigate(returnPath);
-        return;
-      }
-      const route = getDefaultAdminRoute(adminUser.role, myPermissions);
-      navigate(route);
-    }
-  }, [adminUser, isLoading, myPermissions, navigate, returnPath]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,16 +55,14 @@ export default function AdminLogin() {
     try {
       const result = await login(email, password);
       if (result.admin.role === "seller") {
-        navigate("/vendedor");
+        await logout("/vendedor/login");
         return;
       }
       if (returnPath) {
         navigate(returnPath);
         return;
       }
-      // Redirecionar para /admin temporariamente; o useEffect acima vai corrigir
-      // assim que myPermissions carregar
-      navigate("/admin");
+      navigate("/admin/dashboard");
     } catch (err: any) {
       setLocalError(err?.message || "Falha no login. Verifique suas credenciais.");
     }

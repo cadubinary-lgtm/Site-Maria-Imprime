@@ -307,6 +307,7 @@ export const customerAuthRouter = router({
         ...getSessionCookieOptions(req),
         maxAge: SESSION_DURATION_MS / 1000,
       });
+      res.clearCookie("admin_session", { path: "/" });
 
       return {
         success: true,
@@ -338,6 +339,7 @@ export const customerAuthRouter = router({
     res.clearCookie("customer_session", {
       ...getSessionCookieOptions(req),
     });
+    res.clearCookie("admin_session", { path: "/" });
 
     return { success: true };
   }),

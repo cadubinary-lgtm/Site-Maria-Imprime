@@ -9,6 +9,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Eye, EyeOff, Loader2, LogIn, ArrowLeft, Mail } from "lucide-react";
 import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
 import { HOME_PRIMARY_ACTION_CLASS } from "@/lib/homeActionStyles";
+import { clearBrowserSessionState } from "@/lib/sessionCleanup";
+import { SELLER_STORE_MODE_KEY } from "@/components/seller/SellerStoreBar";
 
 const EMAIL_NOT_VERIFIED_MSG = "Confirme seu email antes de fazer login";
 
@@ -22,6 +24,9 @@ export default function CustomerLogin() {
 
   const login = trpc.customerAuth.login.useMutation({
     onSuccess: () => {
+      if (window.localStorage.getItem(SELLER_STORE_MODE_KEY) === "1") {
+        clearBrowserSessionState();
+      }
       refetch();
       navigate("/");
     },
@@ -35,26 +40,17 @@ export default function CustomerLogin() {
       }
     },
   });
-  const commercialLogin = trpc.adminAuth.loginSeller.useMutation();
-
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     setEmailNotVerified(false);
 
-    try {
-      await commercialLogin.mutateAsync(form);
-      window.location.assign("/");
-      return;
-    } catch {
-      // Credenciais que não pertencem ao backoffice seguem para a Área do Cliente.
-      login.mutate(form);
-    }
+    login.mutate(form);
   }
 
   return (
@@ -67,7 +63,7 @@ export default function CustomerLogin() {
             Voltar para o site
           </Link>
           <h1 className="text-3xl font-bold text-gray-900">Entrar</h1>
-          <p className="text-gray-500 mt-1">Acesse sua conta ou a sua área comercial</p>
+          <p className="text-gray-500 mt-1">Acesse sua conta de cliente</p>
         </div>
 
         <Card className="shadow-xl border-0">
@@ -157,9 +153,9 @@ export default function CustomerLogin() {
               <Button
                 type="submit"
                 className={`w-full ${HOME_PRIMARY_ACTION_CLASS}`}
-                disabled={login.isPending || commercialLogin.isPending}
+                disabled={login.isPending}
               >
-                {login.isPending || commercialLogin.isPending ? (
+                {login.isPending ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                     Entrando...
@@ -190,9 +186,6 @@ export default function CustomerLogin() {
                 <Link href="/reenviar-verificacao" className="text-pink-600 hover:underline">
                   Reenviar
                 </Link>
-              </p>
-              <p className="text-center text-xs text-gray-500 pt-1">
-                É vendedor? Use estas credenciais para navegar no site em modo de venda.
               </p>
             </form>
           </CardContent>

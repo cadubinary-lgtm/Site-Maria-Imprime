@@ -6,6 +6,7 @@
 import { trpc } from "@/lib/trpc";
 import { useAdminAuth as useManusAdminAuth } from "@/_core/hooks/useAdminAuth";
 import { useCallback } from "react";
+import { clearBrowserSessionState } from "@/lib/sessionCleanup";
 
 export type AdminUser = {
   id: number;
@@ -44,14 +45,17 @@ export function useAdminAuth() {
     return result;
   }, [loginMutation, refetch]);
 
-  const logout = useCallback(async () => {
+  const logout = useCallback(async (redirectPath?: string) => {
     if (!adminUser && manusAdminUser) {
       await manusAuth.logout();
+      clearBrowserSessionState();
+      window.location.href = redirectPath ?? "/admin/login";
       return;
     }
     await logoutMutation.mutateAsync();
     await refetch();
-    window.location.href = "/admin/login";
+    clearBrowserSessionState();
+    window.location.href = redirectPath ?? (adminUser?.role === "seller" ? "/vendedor/login" : "/admin/login");
   }, [adminUser, logoutMutation, manusAdminUser, manusAuth, refetch]);
 
   return {

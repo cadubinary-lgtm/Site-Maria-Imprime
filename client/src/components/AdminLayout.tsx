@@ -565,7 +565,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           {/* Footer */}
           <div className="px-3 py-3 border-t border-gray-800">
             <button
-              onClick={logout}
+              onClick={() => logout()}
               className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-gray-300 hover:bg-gray-800 hover:text-white transition-colors"
             >
               <LogOut className="w-4 h-4" />
@@ -626,7 +626,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 </span>
               </div>
               <button
-                onClick={logout}
+                onClick={() => logout()}
                 className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-100"
                 title="Sair do sistema"
               >

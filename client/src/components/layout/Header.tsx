@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { formatProductPrice } from "@/lib/productPrice";
 import { HOME_PRIMARY_ACTION_CLASS, HOME_SECONDARY_ACTION_CLASS } from "@/lib/homeActionStyles";
 import { SELLER_STORE_MODE_KEY } from "@/components/seller/SellerStoreBar";
+import { clearBrowserSessionState } from "@/lib/sessionCleanup";
 
 function CartIcon() {
   const { data: count } = trpc.cart.getCount.useQuery(undefined, {
@@ -72,6 +73,7 @@ export default function Header() {
   const customerLogout = trpc.customerAuth.logout.useMutation({
     onSuccess: () => {
       refetchCustomer();
+      clearBrowserSessionState();
       toast.success("Desconectado com sucesso");
       navigate("/");
       setMobileMenuOpen(false);
@@ -106,11 +108,12 @@ export default function Header() {
   };
 
   const handleAdminLogout = async () => {
-    if (typeof window !== "undefined") window.localStorage.removeItem(SELLER_STORE_MODE_KEY);
     if (isManus) {
       await manusLogout();
+      clearBrowserSessionState();
+      window.location.href = "/";
     } else {
-      await adminLogout();
+      await adminLogout("/");
     }
     toast.success("Desconectado com sucesso");
     navigate("/");

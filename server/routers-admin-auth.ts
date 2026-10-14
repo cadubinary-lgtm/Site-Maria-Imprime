@@ -109,6 +109,7 @@ export const adminAuthRouter = router({
           ipAddress,
           userAgent,
         });
+        ctx.res.clearCookie("customer_session", { path: "/" });
 
         // Setar cookie HTTP-only
         ctx.res.cookie(ADMIN_SESSION_COOKIE, token, {
@@ -163,6 +164,7 @@ export const adminAuthRouter = router({
           userAgent,
           sellerOnly: true,
         });
+        ctx.res.clearCookie("customer_session", { path: "/" });
         ctx.res.cookie(ADMIN_SESSION_COOKIE, token, {
           httpOnly: true,
           secure: process.env.NODE_ENV === "production",
@@ -225,6 +227,7 @@ export const adminAuthRouter = router({
       await logoutAdmin(token);
     }
     ctx.res.clearCookie(ADMIN_SESSION_COOKIE, { path: "/" });
+    ctx.res.clearCookie("customer_session", { path: "/" });
     return { success: true };
   }),
 
