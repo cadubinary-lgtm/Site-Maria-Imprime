@@ -1017,6 +1017,42 @@ function PreImpressaoColumn({
               Enviar para o Cliente
             </Button>
           </div>
+          {!isCommercialLocked && (
+            <div className="flex items-center justify-between gap-3 border-t border-gray-100 pt-2">
+              <label className="flex min-w-0 items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={arteFinalAprovada}
+                  onChange={(e) => {
+                    setArteFinalAprovada(e.target.checked);
+                    if (e.target.checked) {
+                      mutation.mutate({ orderItemId, preProductionStatus: "arte_final_aprovada" as any });
+                    }
+                  }}
+                  className="w-3.5 h-3.5 accent-green-600 flex-shrink-0"
+                />
+                <span className="text-xs font-medium text-gray-700">Arte Final Aprovada</span>
+              </label>
+              <Button
+                size="sm"
+                className={`h-7 shrink-0 px-2.5 text-xs transition-colors ${arteFinalAprovada ? 'bg-pink-600 hover:bg-pink-700 text-white' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
+                disabled={!arteFinalAprovada || productionMutation.isPending}
+                onClick={() => {
+                  // Multi-item: libera somente este item. O comando global do rodapé
+                  // continua reservado para concluir a liberação do pedido completo.
+                  if ((totalItems ?? 1) > 1) {
+                    productionMutation.mutate({ orderItemId, orderId });
+                    return;
+                  }
+                  setShowProductionConfirm(true);
+                }}
+              >
+                {productionMutation.isPending
+                  ? <Loader2 className="w-3 h-3 animate-spin mx-auto" />
+                  : (totalItems ?? 1) > 1 ? "▶ Produzir item" : "▶ Produzir"}
+              </Button>
+            </div>
+          )}
           {selectedPreviewUrl && (
             <div className="flex items-center gap-2 rounded border border-green-100 bg-green-50/30 p-2">
               <img src={selectedPreviewUrl} alt="Prévia selecionada" className="h-12 w-12 rounded object-cover border border-green-200" />
@@ -1026,46 +1062,6 @@ function PreImpressaoColumn({
         </div>
       )}
 
-      {/* ── Bloco fixo: Arte Final Aprovada + Produzir ── */}
-      {!isCommercialLocked && (
-        <div className="order-1 space-y-2 pt-2 border-t border-gray-100 mt-2">
-        <div className="flex items-center justify-between gap-2">
-          <label className="flex items-center gap-2 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={arteFinalAprovada}
-              onChange={(e) => {
-                setArteFinalAprovada(e.target.checked);
-                if (e.target.checked) {
-                  mutation.mutate({ orderItemId, preProductionStatus: "arte_final_aprovada" as any });
-                }
-              }}
-              className="w-3.5 h-3.5 accent-green-600 flex-shrink-0"
-            />
-            <span className="text-xs font-medium text-gray-700">Arte Final Aprovada</span>
-          </label>
-          <Button
-            size="sm"
-            className={`h-7 text-xs px-2.5 transition-colors ${arteFinalAprovada ? 'bg-green-600 hover:bg-green-700 text-white' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
-            disabled={!arteFinalAprovada || productionMutation.isPending}
-            onClick={() => {
-              // Multi-item: libera somente este item. O comando global do rodapé
-              // continua reservado para concluir a liberação do pedido completo.
-              if ((totalItems ?? 1) > 1) {
-                productionMutation.mutate({ orderItemId, orderId });
-                return;
-              }
-              // 1 item: abre modal de confirmação de produção normalmente
-              setShowProductionConfirm(true);
-            }}
-          >
-            {productionMutation.isPending
-              ? <Loader2 className="w-3 h-3 animate-spin" />
-              : (totalItems ?? 1) > 1 ? "▶ Produzir item" : "▶ Produzir"}
-          </Button>
-        </div>
-        </div>
-      )}
       <AlertDialog open={confirmTemplateDeletion} onOpenChange={setConfirmTemplateDeletion}>
         <AlertDialogContent>
           <AlertDialogHeader>
