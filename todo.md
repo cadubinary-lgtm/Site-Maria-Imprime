@@ -1,5 +1,5 @@
-# Continuidade — Sidebar na configuração de Logística
+# Continuidade — Ícones restantes em Novos Pedidos
 
-- [x] Impedir autofill de e-mail no campo Buscar menu
-- [x] Manter a navegação e a posição da sidebar ao trocar de rota
-- [x] Validar 2 regressões, TypeScript, diff e build
+- [x] Remover ícones/emoji dos badges de status em Novos Pedidos
+- [x] Atualizar regressão visual
+- [x] Validar TypeScript, testes, diff e build

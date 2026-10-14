@@ -22,6 +22,8 @@ describe("dropdown de status do detalhe do pedido", () => {
   it("mantém badges e tags operacionais em texto puro nas telas administrativas", () => {
     expect(newOrdersSource).toContain("{statusCfg.label}");
     expect(newOrdersSource).not.toContain("{statusCfg.icon} {statusCfg.label}");
+    expect(newOrdersSource).not.toContain("icon: \"");
+    expect(newOrdersSource).not.toContain("🏪 Retirada na Loja");
     expect(ordersSource).toContain("className={`mt-1 text-[10px] ${sc.color}`}>{sc.label}</Badge>");
     expect(ordersSource).toContain("className={`${sc.color} text-xs`}>{sc.label}</Badge>");
     expect(ordersSource).not.toContain("ORDER_STATUS[opt.id]?.icon");

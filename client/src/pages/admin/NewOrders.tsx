@@ -15,10 +15,10 @@ import AdminLayout from "@/components/AdminLayout";
 // Ao clicar em "Abrir", apenas navega para o pedido — NÃO muda o status automaticamente
 // O operador deve mudar o status manualmente para "Analisando" quando começar a trabalhar
 
-const STATUS_CONFIG: Record<string, { label: string; color: string; icon: string }> = {
-  pagamento_aprovado: { label: "Pagamento Aprovado", color: "bg-green-100 text-green-800 border-green-200",   icon: "💳" },
-  pagamento_retirada: { label: "Pagar na Retirada",  color: "bg-blue-100 text-blue-800 border-blue-200",     icon: "🏪" },
-  analisando:         { label: "Analisando",          color: "bg-orange-100 text-orange-800 border-orange-200", icon: "🔍" },
+const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
+  pagamento_aprovado: { label: "Pagamento Aprovado", color: "bg-green-100 text-green-800 border-green-200" },
+  pagamento_retirada: { label: "Pagar na Retirada",  color: "bg-blue-100 text-blue-800 border-blue-200" },
+  analisando:         { label: "Analisando",          color: "bg-orange-100 text-orange-800 border-orange-200" },
 };
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
@@ -184,7 +184,7 @@ export default function NewOrders() {
                           </Badge>
                           {isPickup && (
                             <Badge className="text-xs bg-cyan-100 text-cyan-800 border-cyan-200 border">
-                              🏪 Retirada na Loja
+                              Retirada na Loja
                             </Badge>
                           )}
                         </div>
