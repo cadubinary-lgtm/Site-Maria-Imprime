@@ -178,7 +178,7 @@ export default function CustomerRegister() {
           <p className="text-gray-500 mt-1">Cadastre-se para fazer pedidos e acompanhar suas impressões</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-6" autoComplete="off">
           {error && (
             <div ref={errorAlertRef}>
             <Alert variant="destructive">
@@ -200,28 +200,28 @@ export default function CustomerRegister() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
                   <Label htmlFor="firstName">Nome *</Label>
-                  <Input id="firstName" name="firstName" value={form.firstName} onChange={handleChange} placeholder="João" required autoComplete="given-name" />
+                  <Input id="firstName" name="firstName" value={form.firstName} onChange={handleChange} required autoComplete="off" />
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="lastName">Sobrenome *</Label>
-                  <Input id="lastName" name="lastName" value={form.lastName} onChange={handleChange} placeholder="Silva" required autoComplete="family-name" />
+                  <Input id="lastName" name="lastName" value={form.lastName} onChange={handleChange} required autoComplete="off" />
                 </div>
               </div>
 
               <div className="space-y-1">
                 <Label htmlFor="email">Email *</Label>
-                  <div className="relative"><Input id="email" name="email" type="email" value={form.email} onChange={handleChange} placeholder="joao@email.com" required autoComplete="email" className={emailDuplicate ? "border-red-500 bg-red-50 focus-visible:ring-red-500" : ""} />{emailCheck.isLoading ? <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-gray-400" /> : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email) && !emailDuplicate && <CheckCircle className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-green-600" />}</div>
+                  <div className="relative"><Input id="email" name="email" type="email" value={form.email} onChange={handleChange} required autoComplete="off" className={emailDuplicate ? "border-red-500 bg-red-50 focus-visible:ring-red-500" : ""} />{emailCheck.isLoading ? <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-gray-400" /> : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email) && !emailDuplicate && <CheckCircle className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-green-600" />}</div>
                   {emailDuplicate && <p className="text-xs font-medium text-red-600">Este e-mail já está cadastrado.</p>}
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
                   <Label htmlFor="phone">Telefone / WhatsApp</Label>
-                  <Input id="phone" name="phone" value={form.phone} onChange={handleChange} placeholder="(11) 99999-9999" autoComplete="tel" />
+                  <Input id="phone" name="phone" value={form.phone} onChange={handleChange} autoComplete="off" />
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="cpfCnpj">CPF / CNPJ</Label>
-                  <div className="relative"><Input id="cpfCnpj" name="cpfCnpj" value={form.cpfCnpj} onChange={handleChange} placeholder="000.000.000-00" className={cpfDuplicate ? "border-red-500 bg-red-50 focus-visible:ring-red-500" : ""} />{cpfCheck.isLoading ? <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-gray-400" /> : (cpfDigits.length === 11 || cpfDigits.length === 14) && !cpfDuplicate && <CheckCircle className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-green-600" />}</div>
+                  <div className="relative"><Input id="cpfCnpj" name="cpfCnpj" value={form.cpfCnpj} onChange={handleChange} autoComplete="off" className={cpfDuplicate ? "border-red-500 bg-red-50 focus-visible:ring-red-500" : ""} />{cpfCheck.isLoading ? <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-gray-400" /> : (cpfDigits.length === 11 || cpfDigits.length === 14) && !cpfDuplicate && <CheckCircle className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-green-600" />}</div>
                   {cpfDuplicate && <p className="text-xs font-medium text-red-600">Este CPF/CNPJ já está cadastrado.</p>}
                 </div>
               </div>
@@ -229,7 +229,7 @@ export default function CustomerRegister() {
               <div className="space-y-1">
                 <Label htmlFor="password">Senha *</Label>
                 <div className="relative">
-                  <Input id="password" name="password" type={showPassword ? "text" : "password"} value={form.password} onChange={handleChange} placeholder="Mínimo 8 caracteres" required autoComplete="new-password" className="pr-10" />
+                  <Input id="password" name="password" type={showPassword ? "text" : "password"} value={form.password} onChange={handleChange} required autoComplete="new-password" className="pr-10" />
                   <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 rounded text-gray-400 hover:text-pink-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500" aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"} aria-pressed={showPassword}>
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -240,7 +240,7 @@ export default function CustomerRegister() {
               <div className="space-y-1">
                 <Label htmlFor="confirmPassword">Confirmar Senha *</Label>
                 <div className="relative">
-                  <Input id="confirmPassword" name="confirmPassword" type={showConfirm ? "text" : "password"} value={form.confirmPassword} onChange={handleChange} placeholder="Repita a senha" required autoComplete="new-password" className="pr-10" />
+                  <Input id="confirmPassword" name="confirmPassword" type={showConfirm ? "text" : "password"} value={form.confirmPassword} onChange={handleChange} required autoComplete="new-password" className="pr-10" />
                   <button type="button" onClick={() => setShowConfirm(!showConfirm)} className="absolute right-3 top-1/2 -translate-y-1/2 rounded text-gray-400 hover:text-pink-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500" aria-label={showConfirm ? "Ocultar confirmação de senha" : "Mostrar confirmação de senha"} aria-pressed={showConfirm}>
                     {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>

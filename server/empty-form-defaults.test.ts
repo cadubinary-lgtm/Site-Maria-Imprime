@@ -13,6 +13,18 @@ describe("defaults dos formulários de cliente e Pré-Impressão", () => {
     expect(source).toContain('phone: ""');
     expect(source).toContain('cpfCnpj: ""');
     expect(source).not.toMatch(/defaultValue\s*=|initialValue\s*:/);
+    expect(source).not.toContain('placeholder="João"');
+    expect(source).not.toContain('placeholder="Silva"');
+    expect(source).not.toContain('placeholder="joao@email.com"');
+  });
+
+  it("não pré-preenche os acessos administrativo e comercial", () => {
+    const adminLogin = read("client/src/pages/admin/AdminLogin.tsx");
+    const sellerLogin = read("client/src/pages/seller/SellerLogin.tsx");
+    expect(adminLogin).not.toContain("admin@mariaimprime.com.br");
+    expect(adminLogin).toContain('autoComplete="off"');
+    expect(sellerLogin).toContain('autoComplete="off"');
+    expect(sellerLogin).toContain('<form onSubmit={handleSubmit} className="space-y-4" autoComplete="off">');
   });
 
   it("inicia comunicação, aprovação e upload pendente sem dados fictícios", () => {

@@ -119,11 +119,10 @@ export default function AdminLogin() {
                   <Input
                     id="email"
                     type="email"
-                    placeholder="admin@mariaimprime.com.br"
                     value={email}
                     onChange={e => setEmail(e.target.value)}
                     className="pl-10 bg-slate-800 border-slate-700 text-white placeholder:text-slate-500 focus:border-pink-500 focus:ring-pink-500/20"
-                    autoComplete="email"
+                    autoComplete="off"
                     disabled={isLoggingIn}
                   />
                 </div>
@@ -136,11 +135,10 @@ export default function AdminLogin() {
                   <Input
                     id="password"
                     type={showPassword ? "text" : "password"}
-                    placeholder="••••••••"
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     className="pl-10 pr-10 bg-slate-800 border-slate-700 text-white placeholder:text-slate-500 focus:border-pink-500 focus:ring-pink-500/20"
-                    autoComplete="current-password"
+                    autoComplete="off"
                     disabled={isLoggingIn}
                   />
                   <button
