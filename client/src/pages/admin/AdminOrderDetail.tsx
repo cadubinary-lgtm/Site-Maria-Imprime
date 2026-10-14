@@ -670,7 +670,7 @@ function PreImpressaoColumn({
   // Quando o pedido está bloqueado comercialmente, exibe sempre o status de espera
   const effectiveStatus = isCommercialLocked ? "aguardando_liberacao_comercial" : preProductionStatus;
   const [selected, setSelected] = useState(effectiveStatus);
-  const [whatsappMessage, setWhatsappMessage] = useState(`Olá! Estamos entrando em contato referente ao pedido #${orderId} da Maria Imprime.`);
+  const [whatsappMessage, setWhatsappMessage] = useState("");
   const whatsappMessageRef = useRef<HTMLTextAreaElement>(null);
   const [whatsappTemplates, setWhatsappTemplates] = useState<Array<{ name: string; message: string }>>(() => {
     return loadWhatsAppTemplates(window.localStorage);
@@ -692,11 +692,15 @@ function PreImpressaoColumn({
   const [sendProof, setSendProof] = useState(false);
   const [isSendingToClient, setIsSendingToClient] = useState(false);
   const [showProductionConfirm, setShowProductionConfirm] = useState(false);
-  const [arteFinalAprovada, setArteFinalAprovada] = useState(preProductionStatus === "arte_final_aprovada");
+  const [arteFinalAprovada, setArteFinalAprovada] = useState(false);
   const utils = trpc.useUtils();
   const { data: whatsappOrder } = trpc.checkout.getOrderById.useQuery({ id: orderId }, { enabled: Boolean(orderId) });
   const customerName = whatsappOrder?.deliveryFullName || whatsappOrder?.customerData?.name || "cliente";
   const [selectedPreviewUrl, setSelectedPreviewUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    setArteFinalAprovada(preProductionStatus === "arte_final_aprovada");
+  }, [preProductionStatus]);
 
   useEffect(() => {
     if (!pendingPreviewFile) {
@@ -711,6 +715,10 @@ function PreImpressaoColumn({
   useEffect(() => {
     const base = `Olá, ${customerName}! Estamos entrando em contato referente ao pedido #${orderId} da Maria Imprime.`;
     setActiveTemplateIndexes([]);
+    if (!requireResend && !sendProof && !arteFinalAprovada) {
+      setWhatsappMessage("");
+      return;
+    }
     if (requireResend) {
       setWhatsappMessage(`${base}\n\nIdentificamos que a arte precisa de ajuste. Por favor, envie novamente o arquivo corrigido para continuarmos a produção.`);
       return;
