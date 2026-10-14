@@ -1,4 +1,3 @@
-
 # Continuidade — Fluxo de Caixa e Comissões
 
 - [x] Exibir pedido, cliente e descrição nos lançamentos do Fluxo de Caixa
@@ -24,4 +23,4 @@
 - [x] Aplicar filtro estrito de produção na página `/admin/status-producao`.
 - [x] Adicionar teste de regressão do isolamento entre setores.
 - [x] Executar TypeScript, testes, diff check e build de produção.
-- [ ] Salvar checkpoint publicável.
+- [x] Salvar checkpoint publicável.
