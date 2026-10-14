@@ -24,6 +24,7 @@ describe("dropdown de status do detalhe do pedido", () => {
   it("oferece o gatilho Liberado para análise sem poluir o dropdown", () => {
     expect(source).toContain('{ value: "liberado_para_analise", label: "Liberado para análise" }');
     expect(routersSource).toContain('"liberado_para_analise", "analisando"');
+    expect(source.indexOf('value === "analisando"')).toBeLessThan(source.indexOf('value: "liberado_para_analise"'));
   });
 
   it("converte o gatilho para Analisando antes de persistir e registrar o histórico", () => {

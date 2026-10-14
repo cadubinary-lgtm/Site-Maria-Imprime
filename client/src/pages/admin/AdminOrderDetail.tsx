@@ -101,9 +101,13 @@ function getAdminStatusSteps(order: any) {
 const STATUS_OPTIONS = [
   ...Object.entries(ORDER_STATUS)
     .filter(([value]) => value !== "aguardando_pagamento")
-    .map(([value, cfg]) => ({ value, label: cfg.label })),
-  // Opção operacional: o backend converte este gatilho em "analisando".
-  { value: "liberado_para_analise", label: "Liberado para análise" },
+    .flatMap(([value, cfg]) => [
+      { value, label: cfg.label },
+      // O gatilho fica imediatamente acima do status canônico.
+      ...(value === "analisando"
+        ? [{ value: "liberado_para_analise", label: "Liberado para análise" }]
+        : []),
+    ]),
 ];
 
 const PRODUCTION_TAGS: Record<string, { label: string; className: string }> = {
