@@ -251,7 +251,7 @@ export default function ProductionDashboard() {
                           <p className="mt-0.5 text-xs text-gray-500">Criado em {new Date(order.createdAt).toLocaleDateString("pt-BR")} · R$ {Number(order.totalPrice).toFixed(2).replace(".", ",")}</p>
                         </div>
                         <div className="flex items-center gap-2">
-                          <Badge variant="secondary" className={ORDER_STATUS_COLORS[order.status] ?? "bg-gray-100 text-gray-700"}>{STATUS_LABELS[order.status] || order.status}</Badge>
+                          <Badge variant="secondary" className={ORDER_STATUS_COLORS[order.status] ?? "bg-gray-100 text-gray-700"}>{order.status === "analisando" ? "Liberado para análise" : STATUS_LABELS[order.status] || order.status}</Badge>
                           <Link href={`/admin/pedidos/${order.id}?view=production&from=dashboard-producao`}>
                             <Button size="sm" variant="outline">Abrir pedido <ArrowRight className="ml-1 h-3.5 w-3.5" /></Button>
                           </Link>
