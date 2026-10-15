@@ -34,6 +34,8 @@ describe("resumo financeiro administrativo", () => {
     expect(source).toContain('>Método:</p>');
     expect(source).toContain('o.paymentStatus === "pago" ? "text-emerald-700"');
     expect(source).toContain('grid grid-cols-1 gap-3 px-4 py-3 sm:grid-cols-2');
+    expect(source).toContain('text-pink-500" aria-hidden="true" />');
+    expect(source).toContain('inline-flex items-center leading-none text-sm font-semibold');
   });
 
   it("permite receber o pagamento no pedido e sincroniza o Gerenciador Financeiro", () => {

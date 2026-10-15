@@ -69,3 +69,10 @@
 - [x] Exibir “Pagamento: Pago” sem retângulo verde.
 - [x] Validar regressão, TypeScript, diff check e build.
 - [x] Salvar checkpoint.
+
+# Refinamento final — ícone e alinhamento do resumo financeiro
+
+- [x] Aplicar rosa ao ícone de Método.
+- [x] Nivelar verticalmente Pago com o rótulo Pagamento.
+- [x] Validar regressão, TypeScript, diff check e build.
+- [x] Salvar checkpoint.

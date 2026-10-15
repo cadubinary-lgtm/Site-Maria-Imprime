@@ -2208,7 +2208,7 @@ export function OrderDetailContent({
                 <div className="grid grid-cols-1 gap-3 px-4 py-3 sm:grid-cols-2" role="listitem">
                   {o.paymentMethod && (
                     <div className="flex items-center gap-2">
-                      <DollarSign className="h-3.5 w-3.5 flex-shrink-0 text-gray-400" aria-hidden="true" />
+                      <DollarSign className="h-3.5 w-3.5 flex-shrink-0 text-pink-500" aria-hidden="true" />
                       <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Método:</p>
                       <p className="text-sm font-semibold text-gray-800">{formatPaymentMethod(o.paymentMethod)}</p>
                     </div>
@@ -2217,7 +2217,7 @@ export function OrderDetailContent({
                     <CheckCircle2 className="h-3.5 w-3.5 flex-shrink-0 text-emerald-500" aria-hidden="true" />
                     <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Pagamento:</p>
                     <div className="min-w-0">
-                      <span className={`text-sm font-semibold ${
+                      <span className={`inline-flex items-center leading-none text-sm font-semibold ${
                         o.paymentStatus === "pago" ? "text-emerald-700"
                         : o.paymentStatus === "parcial" ? "text-amber-700"
                         : o.paymentStatus === "cancelado" ? "text-red-700"
