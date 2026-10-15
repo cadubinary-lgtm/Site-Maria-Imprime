@@ -279,6 +279,10 @@ export default function AdminKanban() {
     });
   };
 
+  const showAllColumns = () => {
+    setHiddenCols(new Set());
+  };
+
   const handleDragStart = (orderId: number) => {
     setDraggedOrderId(orderId);
   };
@@ -434,7 +438,19 @@ export default function AdminKanban() {
 
       {/* Filtro de colunas visíveis */}
       <div className="flex flex-wrap gap-2 p-3 bg-white rounded-lg border border-gray-200" role="group" aria-label="Colunas visíveis do Kanban">
-        <span className="text-xs text-gray-600 font-semibold self-center">Mostrar/ocultar:</span>
+        <button
+          type="button"
+          onClick={showAllColumns}
+          aria-pressed={hiddenCols.size === 0}
+          aria-label="Mostrar todas as colunas"
+          className={`text-xs px-3 py-1.5 rounded-md border font-medium transition-colors ${
+            hiddenCols.size === 0
+              ? "bg-pink-600 text-white border-pink-600 hover:bg-pink-700"
+              : "bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200"
+          }`}
+        >
+          Todos
+        </button>
         {kanbanColumns.map(col => (
           <button
             type="button"

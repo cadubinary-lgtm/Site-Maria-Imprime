@@ -21,3 +21,11 @@
 - [x] Persistir filtros com chaves localStorage exclusivas por rota.
 - [x] Adicionar regressão, validar TypeScript e executar build.
 - [x] Salvar checkpoint.
+
+# Botão Todos nos Kanbans
+
+- [x] Remover o texto “Mostrar/ocultar:”.
+- [x] Adicionar botão “Todos” antes de Analisando.
+- [x] Fazer o botão restaurar todas as colunas disponíveis e persistir a alteração na chave da rota.
+- [x] Adicionar regressão, validar TypeScript e executar build.
+- [x] Salvar checkpoint.

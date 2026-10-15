@@ -33,7 +33,8 @@ describe("Kanban de produção administrativo", () => {
   });
 
   it("usa filtros retangulares sem bolinhas e remove ícones dos títulos das colunas", () => {
-    expect(source).toContain('Mostrar/ocultar:');
+    expect(source).toContain('>\n          Todos\n        </button>');
+    expect(source).not.toContain('Mostrar/ocultar:');
     expect(source).toContain('rounded-md border font-medium transition-colors');
     expect(source).toContain('bg-pink-600 text-white border-pink-600 hover:bg-pink-700');
     expect(source).not.toContain('<strong className="font-black">{byStatus[col.id].length}</strong>');
