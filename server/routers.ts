@@ -2257,7 +2257,11 @@ export const appRouter = router({
       }))
       .mutation(async ({ ctx, input }) => {
         requireOrderOperationalAccess(ctx);
-        const result = await updateOrderStatus(input.orderId, input.newStatus, input.notes, undefined, input.deliveryProtocol);
+        const adminUser = (ctx as any).adminUser;
+        const result = await updateOrderStatus(input.orderId, input.newStatus, input.notes, {
+          id: adminUser?.adminId ?? adminUser?.id,
+          name: adminUser?.name,
+        }, input.deliveryProtocol);
         return result;
       }),
 

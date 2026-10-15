@@ -9,6 +9,7 @@ type DeliveryProtocol = {
   cpf: string;
   relationship?: string;
   deliveredAt: string;
+  deliveredBy?: string;
 };
 
 function formatCpf(value: string) {

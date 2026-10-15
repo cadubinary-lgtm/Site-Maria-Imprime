@@ -1919,14 +1919,15 @@ export const financeiroRouter = router({
       const search = input.search?.toLowerCase();
       return Array.from(latestByOrder.values()).flatMap(({ history, order }) => {
         if (!order.deliveryProtocol) return [];
-        let protocol: { pickupType?: string; responsibleName?: string; cpf?: string; relationship?: string; deliveredAt?: string };
+        let protocol: { pickupType?: string; responsibleName?: string; cpf?: string; relationship?: string; deliveredAt?: string; deliveredBy?: string };
         try {
           protocol = JSON.parse(order.deliveryProtocol);
         } catch {
           return [];
         }
         const responsibleName = protocol.responsibleName?.trim() || "—";
-        if (search && !responsibleName.toLowerCase().includes(search)) return [];
+        const deliveredBy = protocol.deliveredBy?.trim() || "Sistema";
+        if (search && !responsibleName.toLowerCase().includes(search) && !deliveredBy.toLowerCase().includes(search)) return [];
         return [{
           orderId: order.id,
           orderNumber: order.orderNumber,
@@ -1935,6 +1936,7 @@ export const financeiroRouter = router({
           cpf: protocol.cpf || "—",
           relationship: protocol.pickupType === "terceiros" ? (protocol.relationship?.trim() || "—") : "—",
           deliveredAt: protocol.deliveredAt || history.createdAt.toISOString(),
+          deliveredBy,
         }];
       });
     }),

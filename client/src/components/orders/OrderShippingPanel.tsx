@@ -15,7 +15,7 @@ interface OrderShippingPanelProps {
   deliveryCity?: string;
   deliveryState?: string;
   deliveryFullName?: string;
-  deliveryProtocol?: string | { pickupType: "cliente" | "terceiros"; responsibleName: string; cpf: string; relationship?: string; deliveredAt: string } | null;
+  deliveryProtocol?: string | { pickupType: "cliente" | "terceiros"; responsibleName: string; cpf: string; relationship?: string; deliveredAt: string; deliveredBy?: string } | null;
 }
 
 const SHIPPING_METHODS: Record<string, { label: string; icon: string; color: string }> = {
@@ -109,7 +109,14 @@ export function OrderShippingPanel({
 
           {!isPickup && !hasAddress && <div className="border-t border-gray-100 bg-white px-4 py-3 text-sm text-gray-600" role="listitem">O endereço de entrega ainda não foi informado no pedido.</div>}
 
-          {isPickup && <div className="flex items-start gap-2 border-t border-gray-100 bg-white px-4 py-3" role="listitem"><MapPin className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-emerald-500" aria-hidden="true" /><div><p className="text-xs font-medium uppercase tracking-wide text-gray-500">Local de retirada</p><p className="mt-0.5 text-sm font-semibold text-emerald-800">Retirada na loja</p>{protocol ? <ul className="mt-2 space-y-1 text-xs text-gray-700"><li>Tipo de Retirada: {protocol.pickupType === "terceiros" ? "Terceiros" : "Cliente"}</li><li>Responsável: {protocol.responsibleName}</li><li>CPF: {protocol.cpf}</li>{protocol.relationship && <li>Relação: {protocol.relationship}</li>}<li>Entregue em: {new Date(protocol.deliveredAt).toLocaleString("pt-BR")}</li></ul> : <p className="mt-0.5 text-xs text-emerald-700">O pedido será disponibilizado para retirada após a confirmação de produção.</p>}</div></div>}
+          {isPickup && <div className="flex items-start gap-2 border-t border-gray-100 bg-white px-4 py-3" role="listitem"><MapPin className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-emerald-500" aria-hidden="true" /><div><p className="text-xs font-medium uppercase tracking-wide text-gray-500">Local de retirada</p><p className="mt-0.5 text-sm font-semibold text-emerald-800">Retirada na loja</p>{protocol ? <ul className="mt-2 space-y-1.5 text-xs text-gray-700">
+                <li className="rounded-md bg-neutral-50 px-3 py-2"><span className="font-bold text-gray-800">Tipo de Retirada:</span> {protocol.pickupType === "terceiros" ? "Terceiros" : "Cliente"}</li>
+                <li className="rounded-md bg-neutral-50 px-3 py-2"><span className="font-bold text-gray-800">Retirado por:</span> {protocol.responsibleName}</li>
+                <li className="rounded-md bg-neutral-50 px-3 py-2"><span className="font-bold text-gray-800">CPF:</span> {protocol.cpf}</li>
+                {protocol.relationship && <li className="rounded-md bg-neutral-50 px-3 py-2"><span className="font-bold text-gray-800">Relação:</span> {protocol.relationship}</li>}
+                <li className="rounded-md bg-neutral-50 px-3 py-2"><span className="font-bold text-gray-800">Entregue por:</span> {protocol.deliveredBy || "Sistema"}</li>
+                <li className="rounded-md bg-neutral-50 px-3 py-2"><span className="font-bold text-gray-800">Entregue em:</span> {new Date(protocol.deliveredAt).toLocaleString("pt-BR")}</li>
+              </ul> : <p className="mt-0.5 text-xs text-emerald-700">O pedido será disponibilizado para retirada após a confirmação de produção.</p>}</div></div>}
         </div>
       </CardContent>
     </Card>

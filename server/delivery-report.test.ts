@@ -20,13 +20,14 @@ describe("relatório de entregas e protocolo", () => {
     expect(router).toContain("getRelatorioEntregas");
     expect(router).toContain('eq(orderStatusHistory.newStatus, "entregue")');
     expect(router).toContain("responsibleName.toLowerCase().includes(search)");
+    expect(router).toContain("deliveredBy.toLowerCase().includes(search)");
     expect(router).toContain("JSON.parse(order.deliveryProtocol)");
   });
 
   it("expõe os filtros e as seis colunas da auditoria", () => {
     expect(page).toContain("Intervalo Personalizado");
     expect(page).toContain("Buscar por nome do responsável / recebedor");
-    for (const label of ["Pedido", "Tipo", "Responsável", "Documento", "Relação", "Data/Hora"]) {
+    for (const label of ["Pedido", "Tipo", "Retirado por:", "Entregue por:", "Documento", "Relação", "Data/Hora"]) {
       expect(page).toContain(`>${label}</th>`);
     }
   });

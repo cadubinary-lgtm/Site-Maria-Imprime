@@ -178,7 +178,7 @@ export default function FinanceiroPagamentosRetirada() {
                               <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs border-gray-300 text-gray-700 hover:bg-gray-100"
                                 onClick={() => setProtocolOrder(item)}
                                 aria-label={`Ver protocolo do pedido ${item.orderNumber}`}>
-                                Ver Protocolo
+                                Ver Protocolo de Entrega
                               </Button>
                             )}
                             {nextStatuses.map(ns => (
@@ -227,7 +227,7 @@ export default function FinanceiroPagamentosRetirada() {
                             <Button type="button" size="sm" variant="outline" className="h-7 w-full text-xs border-gray-300 text-gray-700 hover:bg-gray-100"
                               onClick={() => setProtocolOrder(item)}
                               aria-label={`Ver protocolo do pedido ${item.orderNumber}`}>
-                              Ver Protocolo
+                              Ver Protocolo de Entrega
                             </Button>
                           )}
                           {nextStatuses.length > 0 && (
@@ -323,15 +323,16 @@ export default function FinanceiroPagamentosRetirada() {
             <DialogTitle>Protocolo de entrega</DialogTitle>
           </DialogHeader>
           {protocolOrder?.deliveryProtocol && (
-            <div className="space-y-3 rounded-lg bg-gray-50 p-4 text-sm">
-              <div className="flex justify-between gap-4"><span className="text-gray-500">Pedido</span><span className="font-mono font-semibold">#{protocolOrder.orderNumber}</span></div>
-              <div className="flex justify-between gap-4"><span className="text-gray-500">Tipo de retirada</span><span className="font-medium">{protocolOrder.deliveryProtocol.pickupType === "terceiros" ? "Terceiros" : "Cliente"}</span></div>
-              <div className="flex justify-between gap-4"><span className="text-gray-500">Responsável</span><span className="font-medium text-right">{protocolOrder.deliveryProtocol.responsibleName}</span></div>
-              <div className="flex justify-between gap-4"><span className="text-gray-500">CPF</span><span className="font-medium">{protocolOrder.deliveryProtocol.cpf}</span></div>
+            <div className="space-y-2.5 rounded-lg bg-white p-1 text-sm">
+              <div className="flex justify-between gap-4 rounded-md bg-neutral-50 px-3 py-2"><span className="font-bold text-gray-800">Pedido</span><span className="font-mono font-semibold">#{protocolOrder.orderNumber}</span></div>
+              <div className="flex justify-between gap-4 rounded-md bg-neutral-50 px-3 py-2"><span className="font-bold text-gray-800">Tipo de retirada</span><span className="font-medium">{protocolOrder.deliveryProtocol.pickupType === "terceiros" ? "Terceiros" : "Cliente"}</span></div>
+              <div className="flex justify-between gap-4 rounded-md bg-neutral-50 px-3 py-2"><span className="font-bold text-gray-800">Retirado por:</span><span className="font-medium text-right">{protocolOrder.deliveryProtocol.responsibleName}</span></div>
+              <div className="flex justify-between gap-4 rounded-md bg-neutral-50 px-3 py-2"><span className="font-bold text-gray-800">CPF</span><span className="font-medium">{protocolOrder.deliveryProtocol.cpf}</span></div>
               {protocolOrder.deliveryProtocol.pickupType === "terceiros" && protocolOrder.deliveryProtocol.relationship && (
-                <div className="flex justify-between gap-4"><span className="text-gray-500">Relação</span><span className="font-medium text-right">{protocolOrder.deliveryProtocol.relationship}</span></div>
+                <div className="flex justify-between gap-4 rounded-md bg-neutral-50 px-3 py-2"><span className="font-bold text-gray-800">Relação</span><span className="font-medium text-right">{protocolOrder.deliveryProtocol.relationship}</span></div>
               )}
-              <div className="flex justify-between gap-4"><span className="text-gray-500">Entregue em</span><span className="font-medium text-right">{new Date(protocolOrder.deliveryProtocol.deliveredAt).toLocaleString("pt-BR")}</span></div>
+              <div className="flex justify-between gap-4 rounded-md bg-neutral-50 px-3 py-2"><span className="font-bold text-gray-800">Entregue por:</span><span className="font-medium text-right">{protocolOrder.deliveryProtocol.deliveredBy || "Sistema"}</span></div>
+              <div className="flex justify-between gap-4 rounded-md bg-neutral-50 px-3 py-2"><span className="font-bold text-gray-800">Entregue em</span><span className="font-medium text-right">{new Date(protocolOrder.deliveryProtocol.deliveredAt).toLocaleString("pt-BR")}</span></div>
             </div>
           )}
           <DialogFooter>

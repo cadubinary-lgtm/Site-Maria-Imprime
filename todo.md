@@ -23,3 +23,10 @@
 - [x] Validar a suíte focada e o build de produção.
 - [x] Documentar falhas históricas não relacionadas sem mascará-las.
 - [x] Salvar checkpoint para nova tentativa de publicação.
+
+# Auditoria de entrega — operador
+
+- [x] Persistir o operador autenticado no protocolo de entrega.
+- [x] Atualizar rótulos e estilo do protocolo em card, modal, detalhe e relatório.
+- [x] Validar testes, TypeScript, diff check e build.
+- [x] Salvar checkpoint.

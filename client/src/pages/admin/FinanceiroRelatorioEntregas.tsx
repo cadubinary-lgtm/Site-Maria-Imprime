@@ -87,7 +87,8 @@ export default function FinanceiroRelatorioEntregas() {
                 <tr>
                   <th className="px-5 py-3 font-semibold">Pedido</th>
                   <th className="px-5 py-3 font-semibold">Tipo</th>
-                  <th className="px-5 py-3 font-semibold">Responsável</th>
+                  <th className="px-5 py-3 font-semibold">Retirado por:</th>
+                  <th className="px-5 py-3 font-semibold">Entregue por:</th>
                   <th className="px-5 py-3 font-semibold">Documento</th>
                   <th className="px-5 py-3 font-semibold">Relação</th>
                   <th className="px-5 py-3 font-semibold">Data/Hora</th>
@@ -95,14 +96,15 @@ export default function FinanceiroRelatorioEntregas() {
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {isLoading ? (
-                  <tr><td colSpan={6} className="px-5 py-10 text-center text-gray-500">Carregando entregas...</td></tr>
+                  <tr><td colSpan={7} className="px-5 py-10 text-center text-gray-500">Carregando entregas...</td></tr>
                 ) : deliveries.length === 0 ? (
-                  <tr><td colSpan={6} className="px-5 py-10 text-center text-gray-500">Nenhuma entrega confirmada no período.</td></tr>
+                  <tr><td colSpan={7} className="px-5 py-10 text-center text-gray-500">Nenhuma entrega confirmada no período.</td></tr>
                 ) : deliveries.map((delivery) => (
                   <tr key={`${delivery.orderId}-${delivery.deliveredAt}`} className="hover:bg-gray-50">
                     <td className="px-5 py-4 font-semibold text-pink-700">#{delivery.orderNumber}</td>
                     <td className="px-5 py-4 text-gray-700">{delivery.pickupType}</td>
                     <td className="px-5 py-4 font-medium text-gray-900">{delivery.responsibleName}</td>
+                    <td className="px-5 py-4 font-medium text-gray-900">{delivery.deliveredBy}</td>
                     <td className="px-5 py-4 text-gray-700">{formatCpf(delivery.cpf)}</td>
                     <td className="px-5 py-4 text-gray-700">{delivery.relationship}</td>
                     <td className="px-5 py-4 whitespace-nowrap text-gray-600">{formatDate(delivery.deliveredAt)}</td>

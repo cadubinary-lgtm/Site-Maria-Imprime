@@ -42,10 +42,12 @@ describe("central de pagamentos na retirada", () => {
   });
 
   it("permite abrir o protocolo pelo card Entregue e mostra o contador da coluna", () => {
-    expect(source).toContain('Ver Protocolo');
+    expect(source).toContain('Ver Protocolo de Entrega');
     expect(source).toContain('setProtocolOrder(item)');
     expect(source).toContain('items.length}</Badge>');
-    expect(source).toContain('protocolOrder.deliveryProtocol.responsibleName');
+    expect(source).toContain('Retirado por:');
+    expect(source).toContain('Entregue por:');
+    expect(source).toContain('protocolOrder.deliveryProtocol.deliveredBy');
     expect(source).toContain('toLocaleString("pt-BR")');
   });
 });

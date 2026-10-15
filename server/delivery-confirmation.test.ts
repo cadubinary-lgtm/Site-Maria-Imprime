@@ -18,7 +18,7 @@ describe("confirmação de entrega e protocolo", () => {
   it("exige o protocolo no helper de banco e grava o horário do servidor", () => {
     expect(dbSource).toContain('persistedStatus === "entregue"');
     expect(dbSource).toContain("A confirmação de entrega exige tipo de retirada");
-    expect(dbSource).toContain('deliveryProtocol: JSON.stringify({ ...deliveryProtocol, deliveredAt: new Date().toISOString() })');
+    expect(dbSource).toContain('deliveredBy: actor?.name?.trim() || "Sistema"');
     expect(schemaSource).toContain('deliveryProtocol: longtext("delivery_protocol")');
   });
 
@@ -46,5 +46,8 @@ describe("confirmação de entrega e protocolo", () => {
     expect(withdrawalSource).toContain('if (nextStatus === "entregue")');
     expect(withdrawalSource).toContain('"Receber"');
     expect(withdrawalSource).toContain('"Entregue"');
+    expect(withdrawalSource).toContain("Ver Protocolo de Entrega");
+    expect(withdrawalSource).toContain("Retirado por:");
+    expect(withdrawalSource).toContain("Entregue por:");
   });
 });

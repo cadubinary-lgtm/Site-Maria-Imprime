@@ -424,6 +424,7 @@ export type DeliveryProtocol = {
   cpf: string;
   relationship?: string;
   deliveredAt: string;
+  deliveredBy?: string;
 };
 
 export const PRODUCTION_TERMINAL_ORDER_STATUSES = new Set([
@@ -477,7 +478,7 @@ export async function updateOrderStatus(orderId: number, status: string, notes?:
       ...(persistedStatus === "analisando" ? { preProductionStatus: "liberado_analise" } : {}),
       ...(enteredProduction ? { productionStatus: "pendente" } : {}),
       ...(exitedProduction ? { productionStatus: null } : {}),
-      ...(persistedStatus === "entregue" ? { deliveryProtocol: JSON.stringify({ ...deliveryProtocol, deliveredAt: new Date().toISOString() }) } : {}),
+      ...(persistedStatus === "entregue" ? { deliveryProtocol: JSON.stringify({ ...deliveryProtocol, deliveredAt: new Date().toISOString(), deliveredBy: actor?.name?.trim() || "Sistema" }) } : {}),
       updatedAt: new Date(),
     } as any)
     .where(eq(orders.id, orderId));
