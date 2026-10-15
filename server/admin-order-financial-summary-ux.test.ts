@@ -29,9 +29,10 @@ describe("resumo financeiro administrativo", () => {
 
   it("alinha o status ao lado de Pagamento e mantém Método no segundo bloco", () => {
     expect(source).toContain('className="flex items-center gap-2"');
-    expect(source).toContain('>Pagamento</p>');
+    expect(source).toContain('>Pagamento:</p>');
     expect(source).toContain("formatPaymentMethod(o.paymentMethod)");
-    expect(source).toContain('>Método</p>');
+    expect(source).toContain('>Método:</p>');
+    expect(source).toContain('o.paymentStatus === "pago" ? "text-emerald-700"');
     expect(source).toContain('grid grid-cols-1 gap-3 px-4 py-3 sm:grid-cols-2');
   });
 

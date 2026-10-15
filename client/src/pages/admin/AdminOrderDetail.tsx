@@ -2206,30 +2206,28 @@ export function OrderDetailContent({
                   <p className="text-base font-bold text-pink-700">{fmt(parseFloat(o.totalPrice))}</p>
                 </div>
                 <div className="grid grid-cols-1 gap-3 px-4 py-3 sm:grid-cols-2" role="listitem">
+                  {o.paymentMethod && (
+                    <div className="flex items-center gap-2">
+                      <DollarSign className="h-3.5 w-3.5 flex-shrink-0 text-gray-400" aria-hidden="true" />
+                      <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Método:</p>
+                      <p className="text-sm font-semibold text-gray-800">{formatPaymentMethod(o.paymentMethod)}</p>
+                    </div>
+                  )}
                   <div className="flex items-center gap-2">
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-emerald-500" aria-hidden="true" />
-                    <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Pagamento</p>
+                    <CheckCircle2 className="h-3.5 w-3.5 flex-shrink-0 text-emerald-500" aria-hidden="true" />
+                    <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Pagamento:</p>
                     <div className="min-w-0">
-                      <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${
-                        o.paymentStatus === "pago" ? "bg-emerald-100 text-emerald-800"
-                        : o.paymentStatus === "parcial" ? "bg-amber-100 text-amber-800"
-                        : o.paymentStatus === "cancelado" ? "bg-red-100 text-red-800"
-                        : "bg-yellow-100 text-yellow-800"
+                      <span className={`text-sm font-semibold ${
+                        o.paymentStatus === "pago" ? "text-emerald-700"
+                        : o.paymentStatus === "parcial" ? "text-amber-700"
+                        : o.paymentStatus === "cancelado" ? "text-red-700"
+                        : "text-yellow-700"
                       }`}>
                         {o.paymentStatus === "pago" ? "Pago" : o.paymentStatus === "parcial" ? "Sinal Pago (Parcial)" : o.paymentStatus === "cancelado" ? "Cancelado" : o.paymentStatus === "reembolsado" ? "Reembolsado" : "Pendente"}
                       </span>
                       {o.paymentStatus === "parcial" && <p className="mt-1 text-xs text-amber-800">Recebido: {fmt(Number(o.amountPaid ?? 0))} · Saldo: {fmt(Number(o.amountDue ?? 0))}</p>}
                     </div>
                   </div>
-                  {o.paymentMethod && (
-                    <div className="flex items-center gap-2">
-                      <DollarSign className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-gray-400" aria-hidden="true" />
-                      <div>
-                        <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Método</p>
-                        <p className="text-sm font-semibold text-gray-800">{formatPaymentMethod(o.paymentMethod)}</p>
-                      </div>
-                    </div>
-                  )}
                 </div>
                 {!sellerMode && o.paymentStatus !== "pago" && o.paymentStatus !== "cancelado" && (
                   <div className="border-t border-gray-100 bg-white px-4 py-3">

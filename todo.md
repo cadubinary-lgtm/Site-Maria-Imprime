@@ -61,3 +61,11 @@
 - [x] Exibir “Pagamento na retirada” ao lado do rótulo Método.
 - [x] Validar regressão, TypeScript, diff check e build.
 - [x] Salvar checkpoint.
+
+# Correção exata — ordem do Resumo financeiro
+
+- [x] Colocar Método à esquerda e Pagamento à direita.
+- [x] Exibir “Método: Pagamento na retirada”.
+- [x] Exibir “Pagamento: Pago” sem retângulo verde.
+- [x] Validar regressão, TypeScript, diff check e build.
+- [x] Salvar checkpoint.
