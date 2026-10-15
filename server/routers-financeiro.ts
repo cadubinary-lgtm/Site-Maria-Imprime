@@ -58,7 +58,9 @@ function mapOrderToFinanceiro(order: any) {
     order.status === "pagamento_retirada";
 
   let status: string;
-  if (order.paymentStatus === "pago" || order.status === "entregue") {
+  if (order.status === "entregue") {
+    status = "entregue";
+  } else if (order.paymentStatus === "pago") {
     status = "pago";
   } else if (isPickup && isPayOnPickup) {
     if (order.status === "pronto_retirada" || order.status === "pronto_entrega") {
@@ -713,6 +715,7 @@ export const financeiroRouter = router({
       const allOrders = await db.select().from(orders)
         .where(or(
           eq(orders.status, "pagamento_retirada"),
+          eq(orders.status, "entregue"),
           and(
             eq(orders.paymentMethod, "pagar_na_retirada"),
           ),
@@ -725,6 +728,7 @@ export const financeiroRouter = router({
         o.shippingMethod === "retirada" ||
         o.shippingMethod === "pagamento_retirada" ||
         o.status === "pagamento_retirada" ||
+        o.status === "entregue" ||
         o.paymentMethod === "pagar_na_retirada"
       );
 
@@ -1509,7 +1513,7 @@ export const financeiroRouter = router({
   atualizarStatusRetirada: adminOrManusAuthProcedure
     .input(z.object({
       orderId: z.number(),
-      status: z.enum(["aguardando_producao", "pronto_retirada", "pago", "retirado_cliente", "retirado_terceiros"]),
+      status: z.enum(["aguardando_producao", "pronto_retirada", "pago", "entregue", "retirado_cliente", "retirado_terceiros"]),
       observacoes: z.string().optional(),
       deliveryProtocol: z.object({ pickupType: z.enum(["cliente", "terceiros"]), responsibleName: z.string().min(1), cpf: z.string().min(1), relationship: z.string().optional(), deliveredAt: z.string() }).optional(),
     }))
@@ -1517,13 +1521,15 @@ export const financeiroRouter = router({
       const db = await getDb();
       if (!db) throw new Error("Database not available");
       const paidAt = Date.now();
-      const confirmsPayment = input.status === "pago" || input.status === "retirado_cliente" || input.status === "retirado_terceiros";
+      const confirmsPayment = input.status === "pago" || input.status === "entregue" || input.status === "retirado_cliente" || input.status === "retirado_terceiros";
+      const financialStatus = input.status === "entregue" ? "pago" : input.status;
 
       // Mapeia status do financeiro para status do pedido
       const orderStatusMap: Record<string, any> = {
         aguardando_producao: "em_producao",
         pronto_retirada: "pronto_retirada",
         pago: "pagamento_retirada",
+        entregue: "entregue",
         retirado_cliente: "entregue",
         retirado_terceiros: "entregue",
       };
@@ -1552,7 +1558,7 @@ export const financeiroRouter = router({
         .where(eq(financeiro.pedidoId, input.orderId)).limit(1);
 
       const finData: any = {
-        status: input.status,
+        status: financialStatus,
         observacoes: input.observacoes,
         atualizadoEm: new Date(),
       };
@@ -1575,7 +1581,7 @@ export const financeiroRouter = router({
             valor: o.totalPrice,
             formaPagamento: "pagar_na_retirada",
             formaEntrega: "retirada_loja",
-            status: input.status,
+            status: financialStatus,
             observacoes: input.observacoes,
             criadoPor: ctx.adminUser.adminId,
           });

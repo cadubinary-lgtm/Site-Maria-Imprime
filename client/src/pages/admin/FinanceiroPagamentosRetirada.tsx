@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter
 } from "@/components/ui/dialog";
-import { Package, RefreshCw, CheckCircle, Clock, Truck, User, Users } from "lucide-react";
+import { Package, RefreshCw, CheckCircle, Clock, Truck } from "lucide-react";
 import { toast } from "sonner";
 import AdminLayout from "@/components/AdminLayout";
 import { DeliveryConfirmationDialog, type DeliveryProtocol } from "@/components/orders/DeliveryConfirmationDialog";
@@ -19,23 +19,21 @@ function formatDate(ts: any) {
   return new Date(ts).toLocaleDateString("pt-BR");
 }
 
-type StatusRetirada = "aguardando_producao" | "pronto_retirada" | "pago" | "retirado_cliente" | "retirado_terceiros";
+type StatusRetirada = "aguardando_producao" | "pronto_retirada" | "pago" | "entregue";
 type ActionStatus = StatusRetirada | "receber" | "entregue";
 
 const STATUS_CONFIG: Record<StatusRetirada, { label: string; color: string; icon: any }> = {
   aguardando_producao: { label: "Em Produção", color: "bg-blue-100 text-blue-700", icon: Clock },
   pronto_retirada: { label: "Pronto p/ Retirada", color: "bg-yellow-100 text-yellow-700", icon: Package },
-  pago: { label: "A Receber", color: "bg-green-100 text-green-700", icon: CheckCircle },
-  retirado_cliente: { label: "Retirado (Cliente)", color: "bg-emerald-100 text-emerald-700", icon: User },
-  retirado_terceiros: { label: "Retirado (Terceiros)", color: "bg-teal-100 text-teal-700", icon: Users },
+  pago: { label: "A Receber", color: "bg-gray-100 text-gray-700", icon: CheckCircle },
+  entregue: { label: "Entregue", color: "bg-gray-100 text-gray-700", icon: CheckCircle },
 };
 
 const NEXT_STATUS: Record<string, ActionStatus[]> = {
   aguardando_producao: ["pronto_retirada"],
   pronto_retirada: ["receber", "entregue"],
   pago: ["receber", "entregue"],
-  retirado_cliente: [],
-  retirado_terceiros: [],
+  entregue: [],
 };
 
 const PICKUP_FILTER_STORAGE_KEY = "admin-financeiro-pagamentos-retirada-filter";
@@ -84,7 +82,7 @@ export default function FinanceiroPagamentosRetirada() {
     if (!deliveryOrder) return;
     atualizarStatus.mutate({
       orderId: deliveryOrder.pedidoId,
-      status: protocol.pickupType === "terceiros" ? "retirado_terceiros" : "retirado_cliente",
+      status: "entregue",
       deliveryProtocol: protocol,
     });
   };
@@ -194,7 +192,7 @@ export default function FinanceiroPagamentosRetirada() {
         </Card>
       ) : (
         // Vista Kanban quando sem filtro
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {(Object.keys(STATUS_CONFIG) as StatusRetirada[]).map((status) => {
             const cfg = STATUS_CONFIG[status];
             const items = byStatus[status] || [];
