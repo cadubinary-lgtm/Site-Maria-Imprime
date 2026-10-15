@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -36,9 +36,14 @@ const NEXT_STATUS: Record<string, StatusRetirada[]> = {
   retirado_terceiros: [],
 };
 
+const PICKUP_FILTER_STORAGE_KEY = "admin-financeiro-pagamentos-retirada-filter";
+
 export default function FinanceiroPagamentosRetirada() {
   const [page, setPage] = useState(1);
-  const [filterStatus, setFilterStatus] = useState<string>("");
+  const [filterStatus, setFilterStatus] = useState<string>(() => {
+    if (typeof window === "undefined") return "";
+    return window.localStorage.getItem(PICKUP_FILTER_STORAGE_KEY) ?? "";
+  });
   const [actionDialog, setActionDialog] = useState<{ open: boolean; order: any; nextStatus: StatusRetirada | null }>({
     open: false, order: null, nextStatus: null,
   });
@@ -57,6 +62,10 @@ export default function FinanceiroPagamentosRetirada() {
   });
 
   const allOrders = data?.data ?? [];
+
+  useEffect(() => {
+    window.localStorage.setItem(PICKUP_FILTER_STORAGE_KEY, filterStatus);
+  }, [filterStatus]);
 
   // Agrupar por status para visão kanban
   const byStatus: Record<string, any[]> = {};
@@ -80,23 +89,23 @@ export default function FinanceiroPagamentosRetirada() {
       </div>
 
       {/* Filtros de status */}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 rounded-lg border border-gray-200 bg-white p-3" role="group" aria-label="Filtros de Pagamentos na Retirada">
         <Button
-          variant={filterStatus === "" ? "default" : "outline"}
+          variant="outline"
           size="sm"
           type="button"
           onClick={() => { setFilterStatus(""); setPage(1); }}
-          className={filterStatus === "" ? "bg-pink-600 hover:bg-pink-700 text-white" : "border-pink-200 text-pink-700 hover:bg-pink-50"}
+          className={`rounded-md border text-xs font-medium transition-colors ${filterStatus === "" ? "border-pink-600 bg-pink-600 text-white hover:bg-pink-700" : "border-gray-200 bg-gray-100 text-gray-600 hover:bg-gray-200"}`}
           aria-pressed={filterStatus === ""}
         >
-          Todos ({data?.total ?? 0})
+          Todos
         </Button>
         {Object.entries(STATUS_CONFIG).map(([k, cfg]) => (
-          <Button key={k} type="button" variant={filterStatus === k ? "default" : "outline"} size="sm"
+          <Button key={k} type="button" variant="outline" size="sm"
             onClick={() => { setFilterStatus(k); setPage(1); }}
-            className={filterStatus === k ? "bg-pink-600 hover:bg-pink-700 text-white" : "border-pink-200 text-pink-700 hover:bg-pink-50"}
+            className={`rounded-md border text-xs font-medium transition-colors ${filterStatus === k ? "border-pink-600 bg-pink-600 text-white hover:bg-pink-700" : "border-gray-200 bg-gray-100 text-gray-600 hover:bg-gray-200"}`}
             aria-pressed={filterStatus === k}>
-            {cfg.label} ({byStatus[k]?.length ?? 0})
+            {cfg.label}
           </Button>
         ))}
       </div>
