@@ -1,5 +1,4 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Truck, MapPin, DollarSign } from "lucide-react";
 
 interface OrderShippingPanelProps {
@@ -25,12 +24,12 @@ interface OrderShippingPanelProps {
   } | null;
 }
 
-const SHIPPING_METHODS: Record<string, { label: string; icon: string; color: string }> = {
-  pickup: { label: "Retirada na loja", icon: "🏪", color: "bg-green-100 text-green-800" },
-  moto_express: { label: "Moto express", icon: "🛵", color: "bg-orange-100 text-orange-800" },
-  carrier_1: { label: "Transportadora 1", icon: "🚛", color: "bg-blue-100 text-blue-800" },
-  carrier_2: { label: "Transportadora 2", icon: "🚛", color: "bg-blue-100 text-blue-800" },
-  carrier_3: { label: "Transportadora 3", icon: "🚛", color: "bg-blue-100 text-blue-800" },
+const SHIPPING_METHODS: Record<string, { label: string }> = {
+  pickup: { label: "Retirada na loja" },
+  moto_express: { label: "Moto express" },
+  carrier_1: { label: "Transportadora 1" },
+  carrier_2: { label: "Transportadora 2" },
+  carrier_3: { label: "Transportadora 3" },
 };
 
 export function OrderShippingPanel({
@@ -49,13 +48,9 @@ export function OrderShippingPanel({
   deliveryProtocol,
 }: OrderShippingPanelProps) {
   const configuredMethod = SHIPPING_METHODS[shippingMethod || ""];
-  const methodInfo = {
-    label: shippingMethod === "pickup" || /pickup|retirada/i.test(String(shippingMethod || shippingLabel || ""))
-      ? "Retirar na Loja"
-      : shippingLabel?.trim() || configuredMethod?.label || shippingMethod || "Não informado",
-    icon: configuredMethod?.icon || "📦",
-    color: configuredMethod?.color || "bg-gray-100 text-gray-800",
-  };
+  const methodLabel = shippingMethod === "pickup" || /pickup|retirada/i.test(String(shippingMethod || shippingLabel || ""))
+    ? "Retirar na Loja"
+    : shippingLabel?.trim() || configuredMethod?.label || shippingMethod || "Não informado";
   const shippingAmount = Number(shippingPrice ?? 0);
   const formattedPrice = Number.isFinite(shippingAmount) && shippingAmount > 0
     ? new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(shippingAmount)
@@ -88,28 +83,27 @@ export function OrderShippingPanel({
       <CardContent>
         <div className="overflow-hidden rounded-xl border border-gray-200 bg-gray-50" role="list" aria-label="Informações de logística e entrega">
           <div className="grid grid-cols-1 sm:grid-cols-2">
-            <div className="flex items-start gap-2 border-b border-gray-100 bg-white px-4 py-3 sm:border-b-0 sm:border-r" role="listitem">
-              <Truck className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-pink-500" aria-hidden="true" />
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Método de entrega</p>
-                <Badge className={`mt-1 ${methodInfo.color}`} aria-label={`Método de entrega: ${methodInfo.label}`}>
-                  <span className="mr-1.5" aria-hidden="true">{methodInfo.icon}</span>
-                  {methodInfo.label}
-                </Badge>
-              </div>
+            <div className="flex items-center gap-2 border-b border-gray-100 bg-white px-4 py-3 sm:border-b-0 sm:border-r" role="listitem">
+              <Truck className="h-3.5 w-3.5 flex-shrink-0 text-pink-500" aria-hidden="true" />
+              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Método de entrega:</p>
+              <span className="text-sm font-semibold text-gray-800">{methodLabel}</span>
             </div>
-            <div className="flex items-start gap-2 bg-white px-4 py-3" role="listitem">
-              <DollarSign className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-pink-500" aria-hidden="true" />
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Frete</p>
-                <p className={`mt-0.5 text-sm font-semibold ${shippingAmount > 0 ? "text-gray-800" : "text-green-700"}`}>{formattedPrice}</p>
-                {shippingEstimatedDays && shippingEstimatedDays > 0 && <p className="mt-0.5 text-xs text-gray-500">Previsão: até {shippingEstimatedDays} dia{shippingEstimatedDays !== 1 ? "s úteis" : " útil"}</p>}
-              </div>
+            <div className="flex items-center gap-2 bg-white px-4 py-3" role="listitem">
+              <DollarSign className="h-3.5 w-3.5 flex-shrink-0 text-emerald-500" aria-hidden="true" />
+              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Frete:</p>
+              <span className={`text-sm font-semibold ${shippingAmount > 0 ? "text-gray-800" : "text-emerald-700"}`}>{formattedPrice}</span>
+              {!isPickup && shippingEstimatedDays && shippingEstimatedDays > 0 && (
+                <span className="text-xs text-gray-500">(previsão: até {shippingEstimatedDays} dia{shippingEstimatedDays !== 1 ? "s úteis" : " útil"})</span>
+              )}
             </div>
           </div>
+
           {!isPickup && hasAddress && (
             <div className="border-t border-gray-100 bg-white px-4 py-3" role="listitem">
-              <div className="mb-3 flex items-center gap-2"><MapPin className="h-3.5 w-3.5 text-pink-500" aria-hidden="true" /><p className="text-xs font-medium uppercase tracking-wide text-gray-500">Endereço de entrega</p></div>
+              <div className="mb-3 flex items-center gap-2">
+                <MapPin className="h-3.5 w-3.5 text-pink-500" aria-hidden="true" />
+                <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Endereço de entrega</p>
+              </div>
               <div className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2" role="list" aria-label="Endereço de entrega">
                 {deliveryFullName && <div role="listitem"><p className="text-xs text-gray-500">Destinatário</p><p className="mt-0.5 font-medium text-gray-900">{deliveryFullName}</p></div>}
                 {deliveryZipCode && <div role="listitem"><p className="text-xs text-gray-500">CEP</p><p className="mt-0.5 font-mono font-semibold text-gray-900">{deliveryZipCode}</p></div>}
@@ -120,22 +114,24 @@ export function OrderShippingPanel({
             </div>
           )}
           {!isPickup && !hasAddress && <div className="border-t border-gray-100 bg-white px-4 py-3 text-sm text-gray-600" role="listitem">O endereço de entrega ainda não foi informado no pedido.</div>}
+
           {isPickup && (
-            <div className="flex items-start gap-2 border-t border-gray-100 bg-white px-4 py-3" role="listitem">
-              <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-gray-500"><MapPin className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />Local de retirada</p>
-                <p className="mt-0.5 text-sm font-semibold text-emerald-800">Retirada na loja</p>
-                {protocol ? (
-                  <ul className="mt-2 space-y-1 text-xs text-gray-700" role="list" aria-label="Protocolo de entrega">
-                    <li>Tipo de Retirada: {protocol.pickupType === "terceiros" ? "Terceiros" : "Cliente"}</li>
-                    <li>Retirado por: {protocol.responsibleName || "—"}</li>
-                    <li>CPF: {protocol.cpf || "—"}</li>
-                    {protocol.relationship && <li>Relação: {protocol.relationship}</li>}
-                    <li>Entregue por: {protocol.deliveredBy || "Sistema"}</li>
-                    <li>Entregue em: {protocol.deliveredAt ? new Date(protocol.deliveredAt).toLocaleString("pt-BR") : "—"}</li>
-                  </ul>
-                ) : <p className="mt-0.5 text-xs text-emerald-700">O pedido será disponibilizado para retirada após a confirmação de produção.</p>}
+            <div className="border-t border-gray-100 bg-white px-4 py-3" role="listitem">
+              <div className="flex items-center gap-2">
+                <MapPin className="h-3.5 w-3.5 flex-shrink-0 text-emerald-500" aria-hidden="true" />
+                <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Local de retirada:</p>
+                <span className="text-sm font-semibold text-emerald-800">Retirada na loja</span>
               </div>
+              {protocol && (
+                <ul className="mt-3 space-y-2 text-xs text-gray-700" role="list" aria-label="Protocolo de entrega">
+                  <li className="rounded-md bg-neutral-50 px-3 py-1.5"><strong>Tipo de Retirada:</strong> {protocol.pickupType === "terceiros" ? "Terceiros" : "Cliente"}</li>
+                  <li className="rounded-md bg-neutral-50 px-3 py-1.5"><strong>Retirado por:</strong> {protocol.responsibleName || "—"}</li>
+                  <li className="rounded-md bg-neutral-50 px-3 py-1.5"><strong>CPF:</strong> {protocol.cpf || "—"}</li>
+                  {protocol.relationship && <li className="rounded-md bg-neutral-50 px-3 py-1.5"><strong>Relação:</strong> {protocol.relationship}</li>}
+                  <li className="rounded-md bg-neutral-50 px-3 py-1.5"><strong>Entregue por:</strong> {protocol.deliveredBy || "Sistema"}</li>
+                  <li className="rounded-md bg-neutral-50 px-3 py-1.5"><strong>Entregue em:</strong> {protocol.deliveredAt ? new Date(protocol.deliveredAt).toLocaleString("pt-BR") : "—"}</li>
+                </ul>
+              )}
             </div>
           )}
         </div>

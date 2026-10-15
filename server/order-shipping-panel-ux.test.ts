@@ -9,7 +9,7 @@ describe("painel de logística e entrega", () => {
   it("interpreta frete zero como grátis e preserva a estimativa quando disponível", () => {
     expect(panelSource).toContain("const shippingAmount = Number(shippingPrice ?? 0)");
     expect(panelSource).toContain('shippingAmount > 0');
-    expect(panelSource).toContain("Previsão: até {shippingEstimatedDays}");
+    expect(panelSource).toContain("shippingEstimatedDays !== 1");
     expect(panelSource).toContain("Grátis (R$ 0,00)");
   });
 
@@ -26,13 +26,13 @@ describe("painel de logística e entrega", () => {
   it("restaura ícones do grid original e mantém o protocolo em faixas neutras", () => {
     expect(panelSource).toContain("<Truck");
     expect(panelSource).toContain("<DollarSign");
-    expect(panelSource).toContain('<MapPin className="h-3.5 w-3.5 text-emerald-500"');
+    expect(panelSource).toContain('<MapPin className="h-3.5 w-3.5 flex-shrink-0 text-emerald-500"');
     expect(panelSource).toContain("bg-gray-50");
     expect(panelSource).toContain("font-semibold text-gray-900");
     expect(panelSource).toContain("Retirado por:");
     expect(panelSource).toContain("Entregue por:");
     expect(panelSource).toContain("Entregue em:");
-    expect(panelSource).toContain("space-y-1");
+    expect(panelSource).toContain("space-y-2");
   });
 
   it("recebe os dados logísticos disponíveis nos detalhes administrativos", () => {

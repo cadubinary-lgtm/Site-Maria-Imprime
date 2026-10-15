@@ -15,3 +15,13 @@
 - [x] Aplicar máscaras brasileiras em cadastro, CRM, checkout, orçamentos, fiscal, empresa, Correios e expedição.
 - [x] Adicionar regressões, validar TypeScript, testes, diff check e build.
 - [x] Salvar checkpoint.
+
+# Ajuste horizontal final — Logística e entrega
+
+- [x] Manter ícone rosa do método e resposta “Retirar na Loja” na mesma linha.
+- [x] Manter ícone verde do frete e resposta “Grátis (R$ 0,00)” na mesma linha.
+- [x] Remover o “0” solto e qualquer badge/caixa duplicada da retirada.
+- [x] Manter ícone verde do local e resposta “Retirada na loja” na mesma linha.
+- [x] Preservar protocolo abaixo apenas quando existir, em faixas neutras.
+- [x] Validar TypeScript, 6 testes focados, diff check e build de produção.
+- [x] Salvar checkpoint.
