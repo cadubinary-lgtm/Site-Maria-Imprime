@@ -7,8 +7,8 @@ const source = readFileSync(resolve(process.cwd(), "client/src/pages/admin/Finan
 describe("rótulo de pagamento na retirada", () => {
   it("mostra A Receber para o estágio pago sem alterar o valor técnico ou suas transições", () => {
     expect(source).toContain('pago: { label: "A Receber"');
-    expect(source).toContain('pronto_retirada: ["pago", "retirado_cliente", "retirado_terceiros"]');
-    expect(source).toContain('pago: ["retirado_cliente", "retirado_terceiros"]');
+    expect(source).toContain('pronto_retirada: ["receber", "entregue"]');
+    expect(source).toContain('pago: ["receber", "entregue"]');
     expect(source).toContain('status: actionDialog.nextStatus');
   });
 });

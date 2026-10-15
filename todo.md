@@ -16,3 +16,10 @@
 - [x] Manter o contador da coluna Entregue no cabeçalho.
 - [x] Validar TypeScript, 10 testes focados, diff check e build de produção.
 - [x] Salvar checkpoint.
+
+# Desbloqueio de publicação — regressões do fluxo de retirada
+
+- [x] Atualizar somente as expectativas legadas diretamente afetadas pela troca para a coluna Entregue.
+- [x] Validar a suíte focada e o build de produção.
+- [x] Documentar falhas históricas não relacionadas sem mascará-las.
+- [x] Salvar checkpoint para nova tentativa de publicação.
