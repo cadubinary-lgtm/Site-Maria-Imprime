@@ -33,6 +33,9 @@ describe("painel de logística e entrega", () => {
     expect(panelSource).toContain("Entregue por:");
     expect(panelSource).toContain("Entregue em:");
     expect(panelSource).toContain("PROTOCOLO DE ENTREGA");
+    expect(panelSource).toContain("ClipboardCheck");
+    expect(panelSource).toContain("border-t border-gray-200");
+    expect(panelSource).not.toContain("bg-neutral-50");
     expect(panelSource).toContain("space-y-2");
   });
 

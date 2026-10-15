@@ -31,3 +31,11 @@
 - [x] Inserir “PROTOCOLO DE ENTREGA” acima das faixas cinzas.
 - [x] Validar a regressão visual, TypeScript, diff check e build.
 - [x] Salvar checkpoint.
+
+# Refinamento visual do protocolo de entrega
+
+- [x] Adicionar linha fina acima do título do protocolo.
+- [x] Adicionar ícone ao lado de “PROTOCOLO DE ENTREGA”.
+- [x] Remover as faixas cinzas das informações do recibo.
+- [x] Validar regressão, TypeScript, diff check e build.
+- [x] Salvar checkpoint.

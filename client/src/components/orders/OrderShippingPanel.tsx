@@ -1,5 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Truck, MapPin, DollarSign } from "lucide-react";
+import { Truck, MapPin, DollarSign, ClipboardCheck } from "lucide-react";
 
 interface OrderShippingPanelProps {
   shippingMethod?: string;
@@ -124,14 +124,19 @@ export function OrderShippingPanel({
               </div>
               {protocol && (
                 <>
-                  <p className="mt-4 px-3 text-xs font-semibold uppercase tracking-wide text-gray-600">PROTOCOLO DE ENTREGA</p>
+                  <div className="mt-4 border-t border-gray-200 px-3 pt-3">
+                    <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-gray-600">
+                      <ClipboardCheck className="h-3.5 w-3.5 text-pink-600" aria-hidden="true" />
+                      PROTOCOLO DE ENTREGA
+                    </p>
+                  </div>
                   <ul className="mt-2 space-y-2 text-xs text-gray-700" role="list" aria-label="Protocolo de entrega">
-                  <li className="rounded-md bg-neutral-50 px-3 py-1.5"><strong>Tipo de Retirada:</strong> {protocol.pickupType === "terceiros" ? "Terceiros" : "Cliente"}</li>
-                  <li className="rounded-md bg-neutral-50 px-3 py-1.5"><strong>Retirado por:</strong> {protocol.responsibleName || "—"}</li>
-                  <li className="rounded-md bg-neutral-50 px-3 py-1.5"><strong>CPF:</strong> {protocol.cpf || "—"}</li>
-                  {protocol.relationship && <li className="rounded-md bg-neutral-50 px-3 py-1.5"><strong>Relação:</strong> {protocol.relationship}</li>}
-                  <li className="rounded-md bg-neutral-50 px-3 py-1.5"><strong>Entregue por:</strong> {protocol.deliveredBy || "Sistema"}</li>
-                  <li className="rounded-md bg-neutral-50 px-3 py-1.5"><strong>Entregue em:</strong> {protocol.deliveredAt ? new Date(protocol.deliveredAt).toLocaleString("pt-BR") : "—"}</li>
+                  <li className="px-3 py-1"><strong>Tipo de Retirada:</strong> {protocol.pickupType === "terceiros" ? "Terceiros" : "Cliente"}</li>
+                  <li className="px-3 py-1"><strong>Retirado por:</strong> {protocol.responsibleName || "—"}</li>
+                  <li className="px-3 py-1"><strong>CPF:</strong> {protocol.cpf || "—"}</li>
+                  {protocol.relationship && <li className="px-3 py-1"><strong>Relação:</strong> {protocol.relationship}</li>}
+                  <li className="px-3 py-1"><strong>Entregue por:</strong> {protocol.deliveredBy || "Sistema"}</li>
+                  <li className="px-3 py-1"><strong>Entregue em:</strong> {protocol.deliveredAt ? new Date(protocol.deliveredAt).toLocaleString("pt-BR") : "—"}</li>
                   </ul>
                 </>
               )}
