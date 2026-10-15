@@ -104,6 +104,7 @@ import FinanceiroContasRecebidas from "./pages/admin/FinanceiroContasRecebidas";
 import FinanceiroPagamentosRetirada from "./pages/admin/FinanceiroPagamentosRetirada";
 import FinanceiroFluxoCaixa from "./pages/admin/FinanceiroFluxoCaixa";
 import FinanceiroRelatorios from "./pages/admin/FinanceiroRelatorios";
+import FinanceiroRelatorioEntregas from "./pages/admin/FinanceiroRelatorioEntregas";
 import FinanceiroRecibos from "./pages/admin/FinanceiroRecibos";
 import FinanceiroReciboPrint from "./pages/admin/FinanceiroReciboPrint";
 import FinanceiroReciboAvulso from "./pages/admin/FinanceiroReciboAvulso";
@@ -308,6 +309,7 @@ return (
       <Route path="/admin/financeiro/retirada" component={FinanceiroPagamentosRetirada} />
       <Route path="/admin/financeiro/fluxo" component={FinanceiroFluxoCaixa} />
       <Route path="/admin/financeiro/relatorios" component={FinanceiroRelatorios} />
+      <Route path="/admin/financeiro/relatorio-entregas" component={FinanceiroRelatorioEntregas} />
       {/* Gestão Fiscal */}
       <Route path="/admin/fiscal" component={GestaoFiscalDashboard} />
       <Route path="/admin/fiscal/notas" component={NotasFiscais} />
@@ -429,6 +431,7 @@ return (
       <Route path="/admin/financeiro/retirada" component={FinanceiroPagamentosRetirada} />
       <Route path="/admin/financeiro/fluxo" component={FinanceiroFluxoCaixa} />
       <Route path="/admin/financeiro/relatorios" component={FinanceiroRelatorios} />
+      <Route path="/admin/financeiro/relatorio-entregas" component={FinanceiroRelatorioEntregas} />
       {/* Gestão Fiscal */}
       <Route path="/admin/fiscal" component={GestaoFiscalDashboard} />
       <Route path="/admin/fiscal/notas" component={NotasFiscais} />

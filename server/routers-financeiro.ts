@@ -1856,6 +1856,71 @@ export const financeiroRouter = router({
     }),
 
   // ── Relatórios ──────────────────────────────────────────────────────────────
+  getRelatorioEntregas: adminOrManusAuthProcedure
+    .input(z.object({
+      period: z.enum(["today", "7days", "month", "custom"]).default("today"),
+      startDate: z.number().optional(),
+      endDate: z.number().optional(),
+      search: z.string().trim().optional(),
+    }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new Error("Database not available");
+
+      const now = new Date();
+      let start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      let end = now;
+      if (input.period === "7days") {
+        start = new Date(start);
+        start.setDate(start.getDate() - 6);
+      } else if (input.period === "month") {
+        start = new Date(now.getFullYear(), now.getMonth(), 1);
+      } else if (input.period === "custom") {
+        start = input.startDate ? new Date(input.startDate) : start;
+        end = input.endDate ? new Date(input.endDate) : end;
+      }
+      start.setHours(0, 0, 0, 0);
+      end.setHours(23, 59, 59, 999);
+
+      const historyRows = await db.select({
+        history: orderStatusHistory,
+        order: orders,
+      }).from(orderStatusHistory)
+        .innerJoin(orders, eq(orderStatusHistory.orderId, orders.id))
+        .where(and(
+          eq(orderStatusHistory.newStatus, "entregue"),
+          gte(orderStatusHistory.createdAt, start),
+          lte(orderStatusHistory.createdAt, end),
+        ))
+        .orderBy(desc(orderStatusHistory.createdAt));
+
+      const latestByOrder = new Map<number, { history: typeof historyRows[number]["history"]; order: typeof historyRows[number]["order"] }>();
+      for (const row of historyRows) {
+        if (!latestByOrder.has(row.order.id)) latestByOrder.set(row.order.id, row);
+      }
+
+      const search = input.search?.toLowerCase();
+      return Array.from(latestByOrder.values()).flatMap(({ history, order }) => {
+        if (!order.deliveryProtocol) return [];
+        let protocol: { pickupType?: string; responsibleName?: string; cpf?: string; relationship?: string; deliveredAt?: string };
+        try {
+          protocol = JSON.parse(order.deliveryProtocol);
+        } catch {
+          return [];
+        }
+        const responsibleName = protocol.responsibleName?.trim() || "—";
+        if (search && !responsibleName.toLowerCase().includes(search)) return [];
+        return [{
+          orderId: order.id,
+          orderNumber: order.orderNumber,
+          pickupType: protocol.pickupType === "terceiros" ? "Terceiros" : "Cliente",
+          responsibleName,
+          cpf: protocol.cpf || "—",
+          relationship: protocol.pickupType === "terceiros" ? (protocol.relationship?.trim() || "—") : "—",
+          deliveredAt: protocol.deliveredAt || history.createdAt.toISOString(),
+        }];
+      });
+    }),
   getRelatorio: adminOrManusAuthProcedure
     .input(z.object({
       tipo: z.enum(["diario", "semanal", "mensal", "anual"]),

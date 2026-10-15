@@ -11,6 +11,14 @@ type DeliveryProtocol = {
   deliveredAt: string;
 };
 
+function formatCpf(value: string) {
+  const digits = value.replace(/\D/g, "").slice(0, 11);
+  if (digits.length <= 3) return digits;
+  if (digits.length <= 6) return `${digits.slice(0, 3)}.${digits.slice(3)}`;
+  if (digits.length <= 9) return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6)}`;
+  return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9)}`;
+}
+
 interface DeliveryConfirmationDialogProps {
   open: boolean;
   orderLabel?: string;
@@ -68,7 +76,7 @@ export function DeliveryConfirmationDialog({ open, orderLabel, pending, onOpenCh
             <Input value={responsibleName} onChange={(event) => setResponsibleName(event.target.value)} placeholder="Nome completo" autoComplete="off" />
           </label>
           <label className="block space-y-1.5 text-sm font-medium text-gray-700">CPF de quem retirou
-            <Input value={cpf} onChange={(event) => setCpf(event.target.value.replace(/[^0-9.-]/g, ""))} placeholder="000.000.000-00" inputMode="numeric" autoComplete="off" />
+            <Input value={cpf} onChange={(event) => setCpf(formatCpf(event.target.value))} placeholder="000.000.000-00" inputMode="numeric" autoComplete="off" />
           </label>
           {pickupType === "terceiros" && <label className="block space-y-1.5 text-sm font-medium text-gray-700">Relação / Grau de parentesco
             <Input value={relationship} onChange={(event) => setRelationship(event.target.value)} placeholder="Motoboy, irmão, amigo..." autoComplete="off" />

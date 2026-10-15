@@ -457,6 +457,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           { label: "Dashboards", href: "/admin/relatorios" },
           { label: "ERP", href: "/admin/erp" },
           { label: "Automação", href: "/admin/automacao" },
+          { label: "Relatório de Entregas", href: "/admin/financeiro/relatorio-entregas" },
         ],
       },
     },
