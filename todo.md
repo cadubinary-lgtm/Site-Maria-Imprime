@@ -84,3 +84,11 @@
 - [x] Preservar o restante dos dados do cliente.
 - [x] Validar regressão, TypeScript, diff check e build.
 - [x] Salvar checkpoint.
+
+# Contêiner visual — Itens do Pedido
+
+- [x] Envolver o título e a lista de itens em um card padrão.
+- [x] Manter conteúdo interno e ações sem alterar regras funcionais.
+- [x] Preservar ocultação de preços para Linha de Produção.
+- [x] Adicionar regressão, validar TypeScript, diff check e build.
+- [x] Salvar checkpoint.

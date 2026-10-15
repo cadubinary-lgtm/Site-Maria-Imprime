@@ -1794,14 +1794,18 @@ export function OrderDetailContent({
             </CardContent>
           </Card>}
 
-          {/* ── ITENS DO PEDIDO — card por produto ── */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <Package className="w-5 h-5 text-gray-700" />
-              <h2 className="text-lg font-bold text-gray-900">Itens do Pedido</h2>
-              <span className="font-mono text-sm font-semibold text-gray-500">#{o.orderNumber}</span>
-              {o.items && <Badge variant="secondary">{o.items.length} {o.items.length === 1 ? "item" : "itens"}</Badge>}
-            </div>
+          {/* ── ITENS DO PEDIDO — campo padrão com cards por produto ── */}
+          <Card id="order-items-section" className="border-gray-200 shadow-sm">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2">
+                <Package className="w-5 h-5 text-gray-700" />
+                <span>Itens do Pedido</span>
+                <span className="font-mono text-sm font-semibold text-gray-500">#{o.orderNumber}</span>
+                {o.items && <Badge variant="secondary">{o.items.length} {o.items.length === 1 ? "item" : "itens"}</Badge>}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-0">
+              <div className="space-y-4">
 
             {o.items && o.items.length > 0 ? (
               o.items.map((item: any, i: number) => {
@@ -1983,7 +1987,9 @@ export function OrderDetailContent({
                 </CardContent>
               </Card>
             )}
-          </div>
+              </div>
+            </CardContent>
+          </Card>
 
          {/* ── Botão Enviar para Produção — rodapé da seção de itens ── */}
           {!sellerMode && (o.status === "com_problemas" || o.status === "analisando") && (() => {
