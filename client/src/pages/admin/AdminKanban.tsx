@@ -5,6 +5,7 @@ import { Loader2, Search, X, ChevronDown, GripVertical, ExternalLink, AlertTrian
 import { Link, useLocation } from "wouter";
 import { toast } from "sonner";
 import { OrderDetailContent } from "./AdminOrderDetail";
+import { DeliveryConfirmationDialog, type DeliveryProtocol } from "@/components/orders/DeliveryConfirmationDialog";
 import { PRODUCTION_STATUS_COLORS } from "@/lib/statusStyles";
 import { ORDER_STATUS_COLORS } from "@/lib/statusStyles";
 
@@ -217,6 +218,7 @@ export default function AdminKanban() {
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<"date" | "priority" | "deadline">("date");
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
+  const [deliveryOrder, setDeliveryOrder] = useState<Order | null>(null);
 
   // Estado local para atualização otimista: sobrescreve o status localmente antes da API responder
   const [optimisticOverrides, setOptimisticOverrides] = useState<Record<number, string>>({});
@@ -258,6 +260,10 @@ export default function AdminKanban() {
   );
 
   const handleAdvance = async (orderId: number, nextStatus: string) => {
+    if (nextStatus === "entregue") {
+      setDeliveryOrder(orders.find((order) => order.id === orderId) ?? null);
+      return;
+    }
     setUpdatingId(orderId);
     try {
       await updateStatusMutation.mutateAsync({ orderId, newStatus: nextStatus as any });
@@ -265,6 +271,21 @@ export default function AdminKanban() {
       refetch();
     } catch {
       toast.error("Erro ao atualizar status");
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const confirmDelivery = async (protocol: DeliveryProtocol) => {
+    if (!deliveryOrder) return;
+    setUpdatingId(deliveryOrder.id);
+    try {
+      await updateStatusMutation.mutateAsync({ orderId: deliveryOrder.id, newStatus: "entregue", deliveryProtocol: protocol });
+      setDeliveryOrder(null);
+      toast.success("Entrega confirmada e protocolo registrado.");
+      refetch();
+    } catch (error: any) {
+      toast.error(error?.message || "Erro ao confirmar entrega");
     } finally {
       setUpdatingId(null);
     }
@@ -298,6 +319,11 @@ export default function AdminKanban() {
     if (draggedOrderId === null) return;
     const order = orders.find(o => o.id === draggedOrderId);
     if (!order || order.status === colId) return;
+    if (colId === "entregue") {
+      setDeliveryOrder(order);
+      setDraggedOrderId(null);
+      return;
+    }
     // Atualização otimista: muda o status localmente de imediato
     const previousStatus = order.status;
     setOptimisticOverrides(prev => ({ ...prev, [draggedOrderId]: colId }));
@@ -582,6 +608,13 @@ export default function AdminKanban() {
       </aside>
     )}
     </div>
+    <DeliveryConfirmationDialog
+      open={Boolean(deliveryOrder)}
+      orderLabel={deliveryOrder?.orderNumber}
+      pending={updateStatusMutation.isPending}
+      onOpenChange={(open) => { if (!open) setDeliveryOrder(null); }}
+      onConfirm={confirmDelivery}
+    />
     </AdminLayout>
   );
 }

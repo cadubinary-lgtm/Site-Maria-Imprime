@@ -326,6 +326,7 @@ export const orders = mysqlTable("orders", {
   shippingEstimatedDays: int("shippingEstimatedDays").default(0), // Dias estimados
   shippingZipCode: varchar("shippingZipCode", { length: 20 }), // CEP de entrega
   shippingCarrierId: int("shippingCarrierId"), // ID da transportadora (se aplicável)
+  deliveryProtocol: longtext("delivery_protocol"), // JSON com conferência de entrega/retirada
   // Prazo de entrega (timestamp ms UTC)
   deliveryDeadline: bigint("deliveryDeadline", { mode: "number" }),
   // Status de Pré-Impressão

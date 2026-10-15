@@ -7,7 +7,7 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { router } from "./_core/trpc";
 import { adminOrManusAuthProcedure } from "./routers-admin-auth";
-import { getDb } from "./db";
+import { getDb, updateOrderStatus } from "./db";
 import { logAudit } from "./admin-auth";
 import {
   orders,
@@ -1511,6 +1511,7 @@ export const financeiroRouter = router({
       orderId: z.number(),
       status: z.enum(["aguardando_producao", "pronto_retirada", "pago", "retirado_cliente", "retirado_terceiros"]),
       observacoes: z.string().optional(),
+      deliveryProtocol: z.object({ pickupType: z.enum(["cliente", "terceiros"]), responsibleName: z.string().min(1), cpf: z.string().min(1), relationship: z.string().optional(), deliveredAt: z.string() }).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
@@ -1528,7 +1529,15 @@ export const financeiroRouter = router({
       };
 
       const newOrderStatus = orderStatusMap[input.status];
-      if (newOrderStatus) {
+      if (newOrderStatus === "entregue") {
+        await updateOrderStatus(input.orderId, newOrderStatus, input.observacoes, {
+          id: ctx.adminUser?.adminId,
+          name: ctx.adminUser?.name,
+        }, input.deliveryProtocol);
+        await db.update(orders)
+          .set({ paymentStatus: confirmsPayment ? "pago" : "pendente", updatedAt: new Date() })
+          .where(eq(orders.id, input.orderId));
+      } else if (newOrderStatus) {
         await db.update(orders)
           .set({
             status: newOrderStatus,

@@ -9,6 +9,7 @@ import {
 import { Package, RefreshCw, CheckCircle, Clock, Truck, User, Users } from "lucide-react";
 import { toast } from "sonner";
 import AdminLayout from "@/components/AdminLayout";
+import { DeliveryConfirmationDialog, type DeliveryProtocol } from "@/components/orders/DeliveryConfirmationDialog";
 
 function formatCurrency(v: number | string) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(v));
@@ -19,6 +20,7 @@ function formatDate(ts: any) {
 }
 
 type StatusRetirada = "aguardando_producao" | "pronto_retirada" | "pago" | "retirado_cliente" | "retirado_terceiros";
+type ActionStatus = StatusRetirada | "receber" | "entregue";
 
 const STATUS_CONFIG: Record<StatusRetirada, { label: string; color: string; icon: any }> = {
   aguardando_producao: { label: "Em Produção", color: "bg-blue-100 text-blue-700", icon: Clock },
@@ -28,15 +30,21 @@ const STATUS_CONFIG: Record<StatusRetirada, { label: string; color: string; icon
   retirado_terceiros: { label: "Retirado (Terceiros)", color: "bg-teal-100 text-teal-700", icon: Users },
 };
 
-const NEXT_STATUS: Record<string, StatusRetirada[]> = {
+const NEXT_STATUS: Record<string, ActionStatus[]> = {
   aguardando_producao: ["pronto_retirada"],
-  pronto_retirada: ["pago", "retirado_cliente", "retirado_terceiros"],
-  pago: ["retirado_cliente", "retirado_terceiros"],
+  pronto_retirada: ["receber", "entregue"],
+  pago: ["receber", "entregue"],
   retirado_cliente: [],
   retirado_terceiros: [],
 };
 
 const PICKUP_FILTER_STORAGE_KEY = "admin-financeiro-pagamentos-retirada-filter";
+
+function actionLabel(status: ActionStatus) {
+  if (status === "entregue") return "Entregue";
+  if (status === "receber") return "Receber";
+  return STATUS_CONFIG[status].label;
+}
 
 export default function FinanceiroPagamentosRetirada() {
   const [page, setPage] = useState(1);
@@ -47,6 +55,7 @@ export default function FinanceiroPagamentosRetirada() {
   const [actionDialog, setActionDialog] = useState<{ open: boolean; order: any; nextStatus: StatusRetirada | null }>({
     open: false, order: null, nextStatus: null,
   });
+  const [deliveryOrder, setDeliveryOrder] = useState<any>(null);
 
   const { data, isLoading, refetch } = trpc.financeiro.getPagamentosRetirada.useQuery({
     page, limit: 30, status: filterStatus || undefined,
@@ -56,12 +65,29 @@ export default function FinanceiroPagamentosRetirada() {
     onSuccess: () => {
       toast.success("Status atualizado com sucesso!");
       setActionDialog({ open: false, order: null, nextStatus: null });
+      setDeliveryOrder(null);
       refetch();
     },
     onError: (e) => toast.error("Erro: " + e.message),
   });
 
   const allOrders = data?.data ?? [];
+  const openAction = (order: any, nextStatus: ActionStatus) => {
+    if (nextStatus === "entregue") {
+      setDeliveryOrder(order);
+      return;
+    }
+    const resolvedStatus: StatusRetirada = nextStatus === "receber" ? "pago" : nextStatus as StatusRetirada;
+    setActionDialog({ open: true, order, nextStatus: resolvedStatus });
+  };
+  const confirmDelivery = (protocol: DeliveryProtocol) => {
+    if (!deliveryOrder) return;
+    atualizarStatus.mutate({
+      orderId: deliveryOrder.pedidoId,
+      status: protocol.pickupType === "terceiros" ? "retirado_terceiros" : "retirado_cliente",
+      deliveryProtocol: protocol,
+    });
+  };
 
   useEffect(() => {
     window.localStorage.setItem(PICKUP_FILTER_STORAGE_KEY, filterStatus);
@@ -151,9 +177,9 @@ export default function FinanceiroPagamentosRetirada() {
                           <div className="flex gap-1 justify-center">
                             {nextStatuses.map(ns => (
                               <Button key={ns} type="button" size="sm" variant="outline" className="h-7 px-2 text-xs border-pink-200 text-pink-700 hover:bg-pink-50"
-                                onClick={() => setActionDialog({ open: true, order: item, nextStatus: ns })}
-                                aria-label={`Alterar pedido ${item.orderNumber} para ${STATUS_CONFIG[ns].label}`}>
-                                {STATUS_CONFIG[ns].label}
+                                onClick={() => openAction(item, ns)}
+                                aria-label={`Alterar pedido ${item.orderNumber} para ${actionLabel(ns)}`}>
+                                {actionLabel(ns)}
                               </Button>
                             ))}
                           </div>
@@ -195,9 +221,9 @@ export default function FinanceiroPagamentosRetirada() {
                             <div className="flex flex-col gap-1 pt-1">
                               {nextStatuses.map(ns => (
                                 <Button key={ns} type="button" size="sm" variant="outline" className="h-6 text-xs w-full border-pink-200 text-pink-700 hover:bg-pink-50"
-                                  onClick={() => setActionDialog({ open: true, order: item, nextStatus: ns })}
-                                  aria-label={`Alterar pedido ${item.orderNumber} para ${STATUS_CONFIG[ns].label}`}>
-                                  → {STATUS_CONFIG[ns].label}
+                                  onClick={() => openAction(item, ns)}
+                                  aria-label={`Alterar pedido ${item.orderNumber} para ${actionLabel(ns)}`}>
+                                  → {actionLabel(ns)}
                                 </Button>
                               ))}
                             </div>
@@ -271,6 +297,13 @@ export default function FinanceiroPagamentosRetirada() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <DeliveryConfirmationDialog
+        open={Boolean(deliveryOrder)}
+        orderLabel={deliveryOrder?.orderNumber}
+        pending={atualizarStatus.isPending}
+        onOpenChange={(open) => { if (!open) setDeliveryOrder(null); }}
+        onConfirm={confirmDelivery}
+      />
     </div>
     </AdminLayout>
   );

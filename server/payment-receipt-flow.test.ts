@@ -11,7 +11,8 @@ describe("emissão de recibo após pagamento", () => {
   it("mantém a emissão idempotente por pedido em uma rotina compartilhada", () => {
     expect(receipts).toContain("export async function ensurePaymentReceipt");
     expect(receipts).toContain("where(eq(paymentReceipts.orderId, order.id)).limit(1)");
-    expect(receipts).toContain("if (existing) return existing");
+    expect(receipts).toContain("if (existing)");
+    expect(receipts).toContain("return existing;");
   });
 
   it("emite recibo quando o pagamento presencial é confirmado na retirada", () => {

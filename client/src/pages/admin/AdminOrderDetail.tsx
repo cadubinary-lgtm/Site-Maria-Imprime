@@ -26,6 +26,7 @@ import { toast } from "sonner";
 import { ORDER_STATUS } from "./AdminOrders";
 import { OrderItemSpecs } from "@/components/OrderItemSpecs";
 import { OrderShippingPanel } from "@/components/orders/OrderShippingPanel";
+import { DeliveryConfirmationDialog, type DeliveryProtocol } from "@/components/orders/DeliveryConfirmationDialog";
 import { ShippingLabelViewer } from "@/components/orders/ShippingLabelViewer";
 import AdminLayout from "@/components/AdminLayout";
 import { getAdminMenuParentTarget } from "@/lib/adminNavigation";
@@ -1387,6 +1388,7 @@ export function OrderDetailContent({
   const orderId = externalOrderId;
 
   const [newStatus, setNewStatus] = useState<string>("");
+  const [deliveryDialogOpen, setDeliveryDialogOpen] = useState(false);
   const [statusNotes, setStatusNotes] = useState("");
   const [isUpdating, setIsUpdating] = useState(false);
   const [isReceiveDialogOpen, setIsReceiveDialogOpen] = useState(false);
@@ -1514,6 +1516,10 @@ export function OrderDetailContent({
 
   const handleUpdate = async () => {
     if (!newStatus || !orderId) return;
+    if (newStatus === "entregue") {
+      setDeliveryDialogOpen(true);
+      return;
+    }
     setIsUpdating(true);
     try {
       await updateMutation.mutateAsync({ orderId, newStatus: newStatus as any, notes: statusNotes || undefined });
@@ -1522,6 +1528,22 @@ export function OrderDetailContent({
       setStatusNotes("");
     } catch (err: any) {
       toast.error(err?.message || "Erro ao atualizar status");
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const confirmDelivery = async (deliveryProtocol: DeliveryProtocol) => {
+    if (!orderId) return;
+    setIsUpdating(true);
+    try {
+      await updateMutation.mutateAsync({ orderId, newStatus: "entregue", notes: statusNotes || undefined, deliveryProtocol });
+      setDeliveryDialogOpen(false);
+      setNewStatus("");
+      setStatusNotes("");
+      toast.success("Entrega confirmada e protocolo registrado.");
+    } catch (err: any) {
+      toast.error(err?.message || "Erro ao confirmar entrega");
     } finally {
       setIsUpdating(false);
     }
@@ -2328,6 +2350,7 @@ export function OrderDetailContent({
             deliveryCity={o.deliveryCity}
             deliveryState={o.deliveryState}
             deliveryFullName={o.deliveryFullName}
+            deliveryProtocol={o.deliveryProtocol}
           />}
 
           {!isProductionRole && !sellerMode && <ShippingLabelViewer orderId={o.id} />}
@@ -2348,6 +2371,13 @@ export function OrderDetailContent({
         </div>
       </div>
 
+      <DeliveryConfirmationDialog
+        open={deliveryDialogOpen}
+        orderLabel={o.orderNumber}
+        pending={isUpdating}
+        onOpenChange={setDeliveryDialogOpen}
+        onConfirm={confirmDelivery}
+      />
       {/* Lightbox */}
       <Dialog open={!!lightboxUrl} onOpenChange={() => setLightboxUrl(null)}>
         <DialogContent className="max-w-4xl p-2 bg-black/95" aria-describedby={undefined}>

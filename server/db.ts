@@ -418,6 +418,13 @@ export async function createOrder(order: InsertOrder) {
 }
 
 type ProductionHistoryActor = { id?: number | null; name?: string | null };
+export type DeliveryProtocol = {
+  pickupType: "cliente" | "terceiros";
+  responsibleName: string;
+  cpf: string;
+  relationship?: string;
+  deliveredAt: string;
+};
 
 export const PRODUCTION_TERMINAL_ORDER_STATUSES = new Set([
   "pronto_entrega",
@@ -446,12 +453,15 @@ export async function recordProductionStatusHistory(
   } as any);
 }
 
-export async function updateOrderStatus(orderId: number, status: string, notes?: string, actor?: ProductionHistoryActor) {
+export async function updateOrderStatus(orderId: number, status: string, notes?: string, actor?: ProductionHistoryActor, deliveryProtocol?: DeliveryProtocol) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   // "Liberado para análise" é somente um gatilho de interface; o status
   // persistido e todo o fluxo posterior devem usar o status canônico.
   const persistedStatus = status === "liberado_para_analise" ? "analisando" : status;
+  if (persistedStatus === "entregue" && (!deliveryProtocol || !deliveryProtocol.responsibleName?.trim() || !deliveryProtocol.cpf?.trim() || (deliveryProtocol.pickupType === "terceiros" && !deliveryProtocol.relationship?.trim()))) {
+    throw new Error("A confirmação de entrega exige tipo de retirada, nome, CPF e relação quando for retirada por terceiros.");
+  }
   // Buscar status atual + dados do pedido para notificação
   const currentOrderRows = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
   const currentOrder = currentOrderRows[0] ?? null;
@@ -467,6 +477,7 @@ export async function updateOrderStatus(orderId: number, status: string, notes?:
       ...(persistedStatus === "analisando" ? { preProductionStatus: "liberado_analise" } : {}),
       ...(enteredProduction ? { productionStatus: "pendente" } : {}),
       ...(exitedProduction ? { productionStatus: null } : {}),
+      ...(persistedStatus === "entregue" ? { deliveryProtocol: JSON.stringify({ ...deliveryProtocol, deliveredAt: new Date().toISOString() }) } : {}),
       updatedAt: new Date(),
     } as any)
     .where(eq(orders.id, orderId));

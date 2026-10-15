@@ -710,6 +710,7 @@ export const appRouter = router({
         orderId: z.number(),
         newStatus: z.enum(["pagamento_aprovado", "pagamento_retirada", "liberado_para_analise", "analisando", "com_problemas", "em_producao", "pronto_entrega", "pronto_retirada", "saiu_entrega", "em_transporte", "entregue", "cancelado"]),
         notes: z.string().optional(),
+        deliveryProtocol: z.object({ pickupType: z.enum(["cliente", "terceiros"]), responsibleName: z.string().min(1), cpf: z.string().min(1), relationship: z.string().optional(), deliveredAt: z.string() }).optional(),
       }))
       .mutation(async ({ input, ctx }) => {
         requireOrderOperationalAccess(ctx);
@@ -717,7 +718,7 @@ export const appRouter = router({
         return await updateOrderStatus(input.orderId, input.newStatus, input.notes, {
           id: adminUser?.adminId ?? adminUser?.id,
           name: adminUser?.name,
-        });
+        }, input.deliveryProtocol);
       }),
     updatePreProductionStatus: adminAnyProcedure
       .input(z.object({
@@ -2252,10 +2253,11 @@ export const appRouter = router({
         orderId: z.number(),
         newStatus: z.enum(["pagamento_aprovado", "pagamento_retirada", "liberado_para_analise", "analisando", "com_problemas", "em_producao", "pronto_entrega", "pronto_retirada", "saiu_entrega", "em_transporte", "entregue", "cancelado"]),
         notes: z.string().optional(),
+        deliveryProtocol: z.object({ pickupType: z.enum(["cliente", "terceiros"]), responsibleName: z.string().min(1), cpf: z.string().min(1), relationship: z.string().optional(), deliveredAt: z.string() }).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
         requireOrderOperationalAccess(ctx);
-        const result = await updateOrderStatus(input.orderId, input.newStatus, input.notes);
+        const result = await updateOrderStatus(input.orderId, input.newStatus, input.notes, undefined, input.deliveryProtocol);
         return result;
       }),
 
