@@ -334,7 +334,7 @@ function ItemFileColumn({
         >
           <img
             src={artFileUrl} alt={name}
-            className="w-full h-full object-cover transition-transform group-hover:scale-105"
+            className="w-full h-full object-contain transition-transform group-hover:scale-105"
             onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
           />
           <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
@@ -583,7 +583,7 @@ function ArtPreviewColumn({
                   <img
                     src={p.imageUrl}
                     alt={`Prévia da arte — versão ${index + 1}`}
-                    className="w-full h-full object-cover transition-transform group-hover:scale-105"
+                    className="w-full h-full object-contain transition-transform group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
                     <Eye className="w-5 h-5 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow" />
@@ -1797,8 +1797,8 @@ export function OrderDetailContent({
           {/* ── ITENS DO PEDIDO — campo padrão com cards por produto ── */}
           <Card id="order-items-section" className="border-gray-200 shadow-sm">
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2">
-                <Package className="w-5 h-5 text-gray-700" />
+              <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                <Package className="w-5 h-5 text-pink-600" />
                 <span>Itens do Pedido</span>
                 <span className="font-mono text-sm font-semibold text-gray-500">#{o.orderNumber}</span>
                 {o.items && <Badge variant="secondary">{o.items.length} {o.items.length === 1 ? "item" : "itens"}</Badge>}
@@ -2106,8 +2106,8 @@ export function OrderDetailContent({
             return (
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <User className="w-5 h-5" /> Dados do Cliente
+                  <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                    <User className="w-5 h-5 text-pink-600" /> Dados do Cliente
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -2143,7 +2143,7 @@ export function OrderDetailContent({
           {/* ── Resumo Financeiro ── */}
           {!isProductionRole && <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2">
+              <CardTitle className="flex items-center gap-2 text-base font-semibold">
                 <DollarSign className="w-5 h-5 text-pink-600" aria-hidden="true" /> Resumo financeiro
               </CardTitle>
             </CardHeader>

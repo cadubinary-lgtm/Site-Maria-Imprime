@@ -76,7 +76,7 @@ export function OrderShippingPanel({
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-lg">
+        <CardTitle className="flex items-center gap-2 text-base font-semibold">
           <Truck className="w-5 h-5 text-pink-600" aria-hidden="true" />
           Logística e entrega
         </CardTitle>
