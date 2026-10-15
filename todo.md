@@ -13,3 +13,11 @@
 - [x] Preservar seleção individual por ID e feedback de carregamento.
 - [x] Adicionar regressão, validar TypeScript e executar build.
 - [x] Salvar checkpoint.
+
+# Kanbans independentes — Produção e Pedidos
+
+- [x] Ocultar Pagamento Aprovado e Pagamento na Retirada somente no Kanban de Produção.
+- [x] Manter o fluxo comercial completo no Kanban de Pedidos.
+- [x] Persistir filtros com chaves localStorage exclusivas por rota.
+- [x] Adicionar regressão, validar TypeScript e executar build.
+- [x] Salvar checkpoint.

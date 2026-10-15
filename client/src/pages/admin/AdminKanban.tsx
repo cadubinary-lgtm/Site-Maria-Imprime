@@ -1,5 +1,5 @@
 import AdminLayout from "@/components/AdminLayout";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { Loader2, Search, X, ChevronDown, GripVertical, ExternalLink, AlertTriangle } from "lucide-react";
 import { Link, useLocation } from "wouter";
@@ -20,6 +20,29 @@ const KANBAN_COLUMNS = [
   { id: "entregue",            label: "Entregue",               icon: "✔️", bg: "bg-gray-50", border: "border-t-4 border-emerald-500", badge: ORDER_STATUS_COLORS.entregue, header: "bg-white" },
   { id: "cancelado",           label: "Cancelado",              icon: "❌", bg: "bg-gray-50", border: "border-t-4 border-gray-400", badge: ORDER_STATUS_COLORS.cancelado, header: "bg-white" },
 ];
+
+const PRODUCTION_KANBAN_COLUMNS = KANBAN_COLUMNS.filter(
+  (column) => column.id !== "pagamento_aprovado" && column.id !== "pagamento_retirada",
+);
+
+const KANBAN_FILTER_STORAGE_KEYS = {
+  production: "admin-kanban-production-hidden-columns",
+  commercial: "admin-kanban-orders-hidden-columns",
+} as const;
+
+function readHiddenColumns(storageKey: string, fallback: string[]) {
+  if (typeof window === "undefined") return new Set(fallback);
+  try {
+    const saved = window.localStorage.getItem(storageKey);
+    if (!saved) return new Set(fallback);
+    const parsed = JSON.parse(saved);
+    return Array.isArray(parsed) && parsed.every((value) => typeof value === "string")
+      ? new Set(parsed)
+      : new Set(fallback);
+  } catch {
+    return new Set(fallback);
+  }
+}
 
 // Status seguintes para avançar o pedido (com_problemas não avança via botão genérico)
 const NEXT_STATUS: Record<string, string> = {
@@ -173,6 +196,11 @@ function KanbanCard({ order, artState, onAdvance, isUpdating, onDragStart, onDra
 
 export default function AdminKanban() {
   const [location] = useLocation();
+  const isProductionKanban = location === "/admin/producao/kanban";
+  const kanbanColumns = isProductionKanban ? PRODUCTION_KANBAN_COLUMNS : KANBAN_COLUMNS;
+  const filterStorageKey = isProductionKanban
+    ? KANBAN_FILTER_STORAGE_KEYS.production
+    : KANBAN_FILTER_STORAGE_KEYS.commercial;
   const kanbanBackRoute = location === "/admin/pedidos/kanban"
     ? "/admin/pedidos/kanban"
     : "/admin/producao/kanban";
@@ -181,13 +209,36 @@ export default function AdminKanban() {
   const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [draggedOrderId, setDraggedOrderId] = useState<number | null>(null);
   const [dragOverColId, setDragOverColId] = useState<string | null>(null);
-  const [hiddenCols, setHiddenCols] = useState<Set<string>>(new Set(["entregue", "cancelado"]));
+  const filterRouteRef = useRef(filterStorageKey);
+  const restoringFiltersRef = useRef(false);
+  const [hiddenCols, setHiddenCols] = useState<Set<string>>(() =>
+    readHiddenColumns(filterStorageKey, ["entregue", "cancelado"]),
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<"date" | "priority" | "deadline">("date");
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
 
   // Estado local para atualização otimista: sobrescreve o status localmente antes da API responder
   const [optimisticOverrides, setOptimisticOverrides] = useState<Record<number, string>>({});
+
+  useEffect(() => {
+    if (filterRouteRef.current === filterStorageKey) return;
+    restoringFiltersRef.current = true;
+    filterRouteRef.current = filterStorageKey;
+    setHiddenCols(readHiddenColumns(filterStorageKey, ["entregue", "cancelado"]));
+  }, [filterStorageKey]);
+
+  useEffect(() => {
+    if (restoringFiltersRef.current) {
+      restoringFiltersRef.current = false;
+      return;
+    }
+    try {
+      window.localStorage.setItem(filterStorageKey, JSON.stringify(Array.from(hiddenCols)));
+    } catch {
+      // A memória local indisponível não deve impedir a operação do Kanban.
+    }
+  }, [filterStorageKey, hiddenCols]);
 
   const orders: Order[] = useMemo(() => {
     const base = (allOrders ?? []) as Order[];
@@ -270,7 +321,7 @@ export default function AdminKanban() {
     // confirmação financeira. Assim, pedidos de retirada que já chegaram em
     // Analisando ou Com Problemas não somem da fila de trabalho.
     const operationalOrders = orders.filter((order) =>
-      KANBAN_COLUMNS.some((column) => column.id === order.status)
+      kanbanColumns.some((column) => column.id === order.status)
     );
     if (!searchQuery.trim()) return operationalOrders;
     const query = searchQuery.toLowerCase();
@@ -279,7 +330,7 @@ export default function AdminKanban() {
       const customerName = (o.deliveryFullName || o.guestName || "").toLowerCase();
       return orderNumber.includes(query) || customerName.includes(query);
     });
-  }, [orders, searchQuery]);
+  }, [orders, searchQuery, kanbanColumns]);
 
   // Ordenar pedidos
   const sortedOrders = useMemo(() => {
@@ -311,11 +362,11 @@ export default function AdminKanban() {
 
   // Agrupar pedidos por status
   const byStatus: Record<string, Order[]> = {};
-  for (const col of KANBAN_COLUMNS) {
+  for (const col of kanbanColumns) {
     byStatus[col.id] = sortedOrders.filter(o => o.status === col.id);
   }
 
-  const visibleCols = KANBAN_COLUMNS.filter(c => !hiddenCols.has(c.id));
+  const visibleCols = kanbanColumns.filter(c => !hiddenCols.has(c.id));
   const totalFiltered = filteredOrders.length;
   const isSearching = searchQuery.trim().length > 0;
 
@@ -327,7 +378,7 @@ export default function AdminKanban() {
       {/* Cabeçalho */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Kanban de Produção</h1>
+        <h1 className="text-2xl font-bold text-gray-900">{isProductionKanban ? "Kanban de Produção" : "Pedidos Kanban"}</h1>
           <p className="text-sm text-gray-500 mt-1">
             {orders.length} pedido{orders.length !== 1 ? "s" : ""} no total
           </p>
@@ -384,7 +435,7 @@ export default function AdminKanban() {
       {/* Filtro de colunas visíveis */}
       <div className="flex flex-wrap gap-2 p-3 bg-white rounded-lg border border-gray-200" role="group" aria-label="Colunas visíveis do Kanban">
         <span className="text-xs text-gray-600 font-semibold self-center">Mostrar/ocultar:</span>
-        {KANBAN_COLUMNS.map(col => (
+        {kanbanColumns.map(col => (
           <button
             type="button"
             key={col.id}

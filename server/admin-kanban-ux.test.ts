@@ -26,7 +26,7 @@ describe("Kanban de produção administrativo", () => {
   });
 
   it("exibe toda etapa operacional no Kanban sem depender da quitação financeira", () => {
-    expect(source).toContain("KANBAN_COLUMNS.some((column) => column.id === order.status)");
+    expect(source).toContain("kanbanColumns.some((column) => column.id === order.status)");
     expect(source).not.toContain('const operationalOrders = orders.filter((order) => order.paymentStatus === "pago")');
     expect(source).toContain('{ id: "analisando"');
     expect(source).toContain('{ id: "com_problemas"');
