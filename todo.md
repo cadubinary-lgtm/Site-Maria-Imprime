@@ -25,3 +25,9 @@
 - [x] Preservar protocolo abaixo apenas quando existir, em faixas neutras.
 - [x] Validar TypeScript, 6 testes focados, diff check e build de produção.
 - [x] Salvar checkpoint.
+
+# Título do protocolo de entrega
+
+- [x] Inserir “PROTOCOLO DE ENTREGA” acima das faixas cinzas.
+- [x] Validar a regressão visual, TypeScript, diff check e build.
+- [x] Salvar checkpoint.

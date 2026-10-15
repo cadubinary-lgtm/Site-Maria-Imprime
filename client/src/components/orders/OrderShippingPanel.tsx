@@ -123,14 +123,17 @@ export function OrderShippingPanel({
                 <span className="text-sm font-semibold text-emerald-800">Retirada na loja</span>
               </div>
               {protocol && (
-                <ul className="mt-3 space-y-2 text-xs text-gray-700" role="list" aria-label="Protocolo de entrega">
+                <>
+                  <p className="mt-4 px-3 text-xs font-semibold uppercase tracking-wide text-gray-600">PROTOCOLO DE ENTREGA</p>
+                  <ul className="mt-2 space-y-2 text-xs text-gray-700" role="list" aria-label="Protocolo de entrega">
                   <li className="rounded-md bg-neutral-50 px-3 py-1.5"><strong>Tipo de Retirada:</strong> {protocol.pickupType === "terceiros" ? "Terceiros" : "Cliente"}</li>
                   <li className="rounded-md bg-neutral-50 px-3 py-1.5"><strong>Retirado por:</strong> {protocol.responsibleName || "—"}</li>
                   <li className="rounded-md bg-neutral-50 px-3 py-1.5"><strong>CPF:</strong> {protocol.cpf || "—"}</li>
                   {protocol.relationship && <li className="rounded-md bg-neutral-50 px-3 py-1.5"><strong>Relação:</strong> {protocol.relationship}</li>}
                   <li className="rounded-md bg-neutral-50 px-3 py-1.5"><strong>Entregue por:</strong> {protocol.deliveredBy || "Sistema"}</li>
                   <li className="rounded-md bg-neutral-50 px-3 py-1.5"><strong>Entregue em:</strong> {protocol.deliveredAt ? new Date(protocol.deliveredAt).toLocaleString("pt-BR") : "—"}</li>
-                </ul>
+                  </ul>
+                </>
               )}
             </div>
           )}
