@@ -87,6 +87,17 @@ function mapOrderToFinanceiro(order: any) {
     status,
     paymentStatus: order.paymentStatus,
     isPickupPayment: isPickup && isPayOnPickup,
+    deliveryProtocol: order.deliveryProtocol
+      ? (() => {
+          try {
+            return typeof order.deliveryProtocol === "string"
+              ? JSON.parse(order.deliveryProtocol)
+              : order.deliveryProtocol;
+          } catch {
+            return null;
+          }
+        })()
+      : null,
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
   };

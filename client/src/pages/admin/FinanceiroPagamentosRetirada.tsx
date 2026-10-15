@@ -54,6 +54,7 @@ export default function FinanceiroPagamentosRetirada() {
     open: false, order: null, nextStatus: null,
   });
   const [deliveryOrder, setDeliveryOrder] = useState<any>(null);
+  const [protocolOrder, setProtocolOrder] = useState<any>(null);
 
   const { data, isLoading, refetch } = trpc.financeiro.getPagamentosRetirada.useQuery({
     page, limit: 30, status: filterStatus || undefined,
@@ -173,6 +174,13 @@ export default function FinanceiroPagamentosRetirada() {
                         </td>
                         <td className="p-3">
                           <div className="flex gap-1 justify-center">
+                            {item.status === "entregue" && item.deliveryProtocol && (
+                              <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs border-gray-300 text-gray-700 hover:bg-gray-100"
+                                onClick={() => setProtocolOrder(item)}
+                                aria-label={`Ver protocolo do pedido ${item.orderNumber}`}>
+                                Ver Protocolo
+                              </Button>
+                            )}
                             {nextStatuses.map(ns => (
                               <Button key={ns} type="button" size="sm" variant="outline" className="h-7 px-2 text-xs border-pink-200 text-pink-700 hover:bg-pink-50"
                                 onClick={() => openAction(item, ns)}
@@ -215,6 +223,13 @@ export default function FinanceiroPagamentosRetirada() {
                           </div>
                           <p className="text-xs font-medium text-gray-700 truncate">{item.cliente || "—"}</p>
                           <p className="text-xs text-gray-400">{formatDate(item.createdAt)}</p>
+                          {item.status === "entregue" && item.deliveryProtocol && (
+                            <Button type="button" size="sm" variant="outline" className="h-7 w-full text-xs border-gray-300 text-gray-700 hover:bg-gray-100"
+                              onClick={() => setProtocolOrder(item)}
+                              aria-label={`Ver protocolo do pedido ${item.orderNumber}`}>
+                              Ver Protocolo
+                            </Button>
+                          )}
                           {nextStatuses.length > 0 && (
                             <div className="flex flex-col gap-1 pt-1">
                               {nextStatuses.map(ns => (
@@ -302,6 +317,28 @@ export default function FinanceiroPagamentosRetirada() {
         onOpenChange={(open) => { if (!open) setDeliveryOrder(null); }}
         onConfirm={confirmDelivery}
       />
+      <Dialog open={Boolean(protocolOrder)} onOpenChange={(open) => { if (!open) setProtocolOrder(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Protocolo de entrega</DialogTitle>
+          </DialogHeader>
+          {protocolOrder?.deliveryProtocol && (
+            <div className="space-y-3 rounded-lg bg-gray-50 p-4 text-sm">
+              <div className="flex justify-between gap-4"><span className="text-gray-500">Pedido</span><span className="font-mono font-semibold">#{protocolOrder.orderNumber}</span></div>
+              <div className="flex justify-between gap-4"><span className="text-gray-500">Tipo de retirada</span><span className="font-medium">{protocolOrder.deliveryProtocol.pickupType === "terceiros" ? "Terceiros" : "Cliente"}</span></div>
+              <div className="flex justify-between gap-4"><span className="text-gray-500">Responsável</span><span className="font-medium text-right">{protocolOrder.deliveryProtocol.responsibleName}</span></div>
+              <div className="flex justify-between gap-4"><span className="text-gray-500">CPF</span><span className="font-medium">{protocolOrder.deliveryProtocol.cpf}</span></div>
+              {protocolOrder.deliveryProtocol.pickupType === "terceiros" && protocolOrder.deliveryProtocol.relationship && (
+                <div className="flex justify-between gap-4"><span className="text-gray-500">Relação</span><span className="font-medium text-right">{protocolOrder.deliveryProtocol.relationship}</span></div>
+              )}
+              <div className="flex justify-between gap-4"><span className="text-gray-500">Entregue em</span><span className="font-medium text-right">{new Date(protocolOrder.deliveryProtocol.deliveredAt).toLocaleString("pt-BR")}</span></div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setProtocolOrder(null)}>Fechar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
     </AdminLayout>
   );

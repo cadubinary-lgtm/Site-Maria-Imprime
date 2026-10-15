@@ -38,5 +38,14 @@ describe("central de pagamentos na retirada", () => {
     expect(routerSource).toContain('eq(orders.status, "entregue")');
     expect(routerSource).toContain('entregue: "entregue"');
     expect(routerSource).toContain('status: z.enum(["aguardando_producao", "pronto_retirada", "pago", "entregue"');
+    expect(routerSource).toContain("deliveryProtocol: order.deliveryProtocol");
+  });
+
+  it("permite abrir o protocolo pelo card Entregue e mostra o contador da coluna", () => {
+    expect(source).toContain('Ver Protocolo');
+    expect(source).toContain('setProtocolOrder(item)');
+    expect(source).toContain('items.length}</Badge>');
+    expect(source).toContain('protocolOrder.deliveryProtocol.responsibleName');
+    expect(source).toContain('toLocaleString("pt-BR")');
   });
 });
