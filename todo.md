@@ -7,3 +7,10 @@
 - [x] Remover contadores dos botões de filtro para manter o padrão do Kanban.
 - [x] Adicionar regressão, validar TypeScript e executar build.
 - [x] Salvar checkpoint.
+
+# Cabeçalhos cinza — Pagamentos na Retirada
+
+- [x] Trocar fundos coloridos dos cabeçalhos por retângulos cinza uniformes.
+- [x] Preservar ícones, textos, contadores e ações.
+- [x] Atualizar regressão, validar TypeScript e executar build.
+- [x] Salvar checkpoint.

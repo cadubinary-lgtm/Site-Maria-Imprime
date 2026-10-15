@@ -22,6 +22,7 @@ describe("central de pagamentos na retirada", () => {
   it("mantém os status de pagamento e retirada com suas cores semânticas", () => {
     expect(source).toContain('pago: { label: "A Receber", color: "bg-green-100 text-green-700"');
     expect(source).toContain('retirado_cliente: { label: "Retirado (Cliente)", color: "bg-emerald-100 text-emerald-700"');
+    expect(source).toContain('border-gray-200 bg-gray-100 p-2 text-gray-700');
   });
 
   it("identifica filtros e ações de alteração de status por pedido", () => {

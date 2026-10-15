@@ -174,7 +174,7 @@ export default function FinanceiroPagamentosRetirada() {
             const items = byStatus[status] || [];
             return (
               <div key={status} className="space-y-2">
-                <div className={`flex items-center gap-2 p-2 rounded-lg ${cfg.color}`}>
+                <div className="flex items-center gap-2 rounded-md border border-gray-200 bg-gray-100 p-2 text-gray-700">
                   <cfg.icon className="h-4 w-4" aria-hidden="true" />
                   <span className="text-xs font-semibold">{cfg.label}</span>
                   <Badge variant="secondary" className="ml-auto text-xs">{items.length}</Badge>
