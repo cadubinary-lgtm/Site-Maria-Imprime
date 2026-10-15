@@ -23,7 +23,7 @@ describe("painel de logística e entrega", () => {
     expect(panelSource).toContain("O endereço de entrega ainda não foi informado no pedido.");
   });
 
-  it("restaura ícones do grid original e mantém o protocolo em faixas neutras", () => {
+  it("mantém o grid original e separa o protocolo abaixo do local", () => {
     expect(panelSource).toContain("<Truck");
     expect(panelSource).toContain("<DollarSign");
     expect(panelSource).toContain('<MapPin className="h-3.5 w-3.5 flex-shrink-0 text-emerald-500"');
@@ -34,7 +34,7 @@ describe("painel de logística e entrega", () => {
     expect(panelSource).toContain("Entregue em:");
     expect(panelSource).toContain("PROTOCOLO DE ENTREGA");
     expect(panelSource).toContain("ClipboardCheck");
-    expect(panelSource).toContain("border-t border-gray-200");
+    expect(panelSource).toContain("border-t border-gray-100");
     expect(panelSource).not.toContain("bg-neutral-50");
     expect(panelSource).toContain("space-y-2");
   });

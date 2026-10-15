@@ -39,3 +39,10 @@
 - [x] Remover as faixas cinzas das informações do recibo.
 - [x] Validar regressão, TypeScript, diff check e build.
 - [x] Salvar checkpoint.
+
+# Alinhamento do painel de logística conforme referência
+
+- [x] Separar método/frete, local e protocolo em níveis visuais distintos.
+- [x] Manter protocolo abaixo do divisor, com título e informações alinhadas.
+- [x] Atualizar regressão e validar TypeScript, diff check e build.
+- [x] Salvar checkpoint.

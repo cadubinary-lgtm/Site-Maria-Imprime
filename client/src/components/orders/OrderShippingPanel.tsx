@@ -122,24 +122,22 @@ export function OrderShippingPanel({
                 <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Local de retirada:</p>
                 <span className="text-sm font-semibold text-emerald-800">Retirada na loja</span>
               </div>
-              {protocol && (
-                <>
-                  <div className="mt-4 border-t border-gray-200 px-3 pt-3">
-                    <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-gray-600">
-                      <ClipboardCheck className="h-3.5 w-3.5 text-pink-600" aria-hidden="true" />
-                      PROTOCOLO DE ENTREGA
-                    </p>
-                  </div>
-                  <ul className="mt-2 space-y-2 text-xs text-gray-700" role="list" aria-label="Protocolo de entrega">
-                  <li className="px-3 py-1"><strong>Tipo de Retirada:</strong> {protocol.pickupType === "terceiros" ? "Terceiros" : "Cliente"}</li>
-                  <li className="px-3 py-1"><strong>Retirado por:</strong> {protocol.responsibleName || "—"}</li>
-                  <li className="px-3 py-1"><strong>CPF:</strong> {protocol.cpf || "—"}</li>
-                  {protocol.relationship && <li className="px-3 py-1"><strong>Relação:</strong> {protocol.relationship}</li>}
-                  <li className="px-3 py-1"><strong>Entregue por:</strong> {protocol.deliveredBy || "Sistema"}</li>
-                  <li className="px-3 py-1"><strong>Entregue em:</strong> {protocol.deliveredAt ? new Date(protocol.deliveredAt).toLocaleString("pt-BR") : "—"}</li>
-                  </ul>
-                </>
-              )}
+            </div>
+          )}
+          {isPickup && protocol && (
+            <div className="border-t border-gray-100 bg-white px-4 py-3" role="listitem">
+              <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-gray-600">
+                <ClipboardCheck className="h-3.5 w-3.5 text-pink-600" aria-hidden="true" />
+                PROTOCOLO DE ENTREGA
+              </p>
+              <ul className="mt-2 space-y-2 pl-4 text-xs text-gray-700" role="list" aria-label="Protocolo de entrega">
+                <li className="py-1"><strong>Tipo de Retirada:</strong> {protocol.pickupType === "terceiros" ? "Terceiros" : "Cliente"}</li>
+                <li className="py-1"><strong>Retirado por:</strong> {protocol.responsibleName || "—"}</li>
+                <li className="py-1"><strong>CPF:</strong> {protocol.cpf || "—"}</li>
+                {protocol.relationship && <li className="py-1"><strong>Relação:</strong> {protocol.relationship}</li>}
+                <li className="py-1"><strong>Entregue por:</strong> {protocol.deliveredBy || "Sistema"}</li>
+                <li className="py-1"><strong>Entregue em:</strong> {protocol.deliveredAt ? new Date(protocol.deliveredAt).toLocaleString("pt-BR") : "—"}</li>
+              </ul>
             </div>
           )}
         </div>
