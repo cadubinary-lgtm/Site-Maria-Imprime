@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { formatCnpj, formatCep, formatPhone } from "@/lib/inputMasks";
 import { parseWhatsAppBusinessDays } from "@/hooks/useCompanySettings";
 import AdminLayout from "@/components/AdminLayout";
 import { Button } from "@/components/ui/button";
@@ -255,7 +256,7 @@ export default function AdminCompanySettings() {
                 </div>
                 <div>
                   <Label htmlFor="cnpj">CNPJ</Label>
-                  <Input id="cnpj" value={form.cnpj} onChange={(event) => setField("cnpj", event.target.value)} className="mt-1" placeholder="00.000.000/0000-00" />
+                  <Input id="cnpj" value={form.cnpj} onChange={(event) => setField("cnpj", formatCnpj(event.target.value))} className="mt-1" placeholder="00.000.000/0000-00" />
                 </div>
                 <div>
                   <Label htmlFor="stateRegistration">Inscrição Estadual</Label>
@@ -272,7 +273,7 @@ export default function AdminCompanySettings() {
               <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="commercialPhone">Telefone Comercial</Label>
-                  <Input id="commercialPhone" value={form.commercialPhone} onChange={(event) => setField("commercialPhone", event.target.value)} className="mt-1" />
+                  <Input id="commercialPhone" value={form.commercialPhone} onChange={(event) => setField("commercialPhone", formatPhone(event.target.value))} className="mt-1" />
                 </div>
                 <div>
                   <Label htmlFor="whatsappNumber">WhatsApp</Label>
@@ -333,7 +334,7 @@ export default function AdminCompanySettings() {
                 <div className="md:col-span-2 flex items-center gap-2 pt-1 text-sm font-semibold text-gray-800"><MapPin className="w-4 h-4 text-pink-600" /> Endereço</div>
                 <div>
                   <Label htmlFor="zipCode">CEP</Label>
-                  <Input id="zipCode" value={form.zipCode} onChange={(event) => setField("zipCode", event.target.value)} className="mt-1" placeholder="00000-000" />
+                  <Input id="zipCode" value={form.zipCode} onChange={(event) => setField("zipCode", formatCep(event.target.value))} className="mt-1" placeholder="00000-000" />
                 </div>
                 <div>
                   <Label htmlFor="street">Logradouro</Label>

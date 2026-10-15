@@ -22,6 +22,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { WhatsAppContact } from "@/components/WhatsAppContact";
+import { formatCpfCnpj, formatCep, formatPhone } from "@/lib/inputMasks";
 
 const TYPE_LABELS: Record<string, string> = {
   balcao: "Balcão", site: "Site", revendedor: "Revendedor",
@@ -208,7 +209,7 @@ function BalcaoEditDialog({ client, open, onClose, onSaved }: { client: any | nu
   const field = (key: keyof typeof form, label: string, placeholder: string, className = "", type = "text") => (
     <label className={`grid gap-1.5 text-sm font-medium text-gray-700 ${className}`}>
       <span>{label}</span>
-      <Input type={type} placeholder={placeholder} value={form[key] as string} onChange={(event) => setForm({ ...form, [key]: event.target.value })} />
+      <Input type={type} placeholder={placeholder} value={form[key] as string} onChange={(event) => { const value = key === "phone" || key === "whatsapp" ? formatPhone(event.target.value) : key === "cpfCnpj" ? formatCpfCnpj(event.target.value) : key === "addressZipCode" ? formatCep(event.target.value) : event.target.value; setForm({ ...form, [key]: value }); }} />
     </label>
   );
 

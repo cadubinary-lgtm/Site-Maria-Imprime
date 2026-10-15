@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { CheckCircle, Eye, EyeOff, Loader2, UserPlus, ArrowLeft, MapPin, Search } from "lucide-react";
 import { HOME_PRIMARY_ACTION_CLASS } from "@/lib/homeActionStyles";
+import { formatCpfCnpj, formatPhone } from "@/lib/inputMasks";
 
 export default function CustomerRegister() {
   const [, navigate] = useLocation();
@@ -72,7 +73,8 @@ export default function CustomerRegister() {
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const { name, value, type, checked } = e.target;
-    setForm((prev) => ({ ...prev, [name]: type === "checkbox" ? checked : value }));
+    const maskedValue = name === "phone" ? formatPhone(value) : name === "cpfCnpj" ? formatCpfCnpj(value) : value;
+    setForm((prev) => ({ ...prev, [name]: type === "checkbox" ? checked : maskedValue }));
   }
 
   async function handleCepBlur() {

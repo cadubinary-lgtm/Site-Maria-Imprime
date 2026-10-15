@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useChunkedUpload } from "@/hooks/useChunkedUpload";
 import { useLocation, useParams } from "wouter";
 import { trpc } from "@/lib/trpc";
+import { formatCpfCnpj, formatCep, formatPhone } from "@/lib/inputMasks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -1106,9 +1107,9 @@ export default function AdminQuotationForm() {
                   </div>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <Input value={clientName} onChange={(e) => { setClientName(e.target.value); setNewClientName(e.target.value); }} placeholder="Nome / Razão social" className="h-8 bg-white text-sm" />
-                      <Input value={newClientCpfCnpj} onChange={(e) => setNewClientCpfCnpj(e.target.value)} placeholder="CPF / CNPJ" className="h-8 bg-white text-sm" />
+                      <Input value={newClientCpfCnpj} onChange={(e) => setNewClientCpfCnpj(formatCpfCnpj(e.target.value))} placeholder="CPF / CNPJ" className="h-8 bg-white text-sm" />
                       <Input value={newClientEmail} onChange={(e) => setNewClientEmail(e.target.value)} placeholder="E-mail" className="h-8 bg-white text-sm" />
-                      <Input value={newClientWhatsapp || newClientPhone} onChange={(e) => setNewClientWhatsapp(e.target.value)} placeholder="Telefone / WhatsApp" className="h-8 bg-white text-sm" />
+                      <Input value={newClientWhatsapp || newClientPhone} onChange={(e) => setNewClientWhatsapp(formatPhone(e.target.value))} placeholder="Telefone / WhatsApp" className="h-8 bg-white text-sm" />
                       <Input value={newClientStreet} onChange={(e) => setNewClientStreet(e.target.value)} placeholder="Endereço" className="h-8 bg-white text-sm sm:col-span-2" />
                       <Input value={newClientCity} onChange={(e) => setNewClientCity(e.target.value)} placeholder="Cidade" className="h-8 bg-white text-sm" />
                       <Input value={newClientState} onChange={(e) => setNewClientState(e.target.value)} placeholder="UF" className="h-8 bg-white text-sm" />
@@ -1173,11 +1174,11 @@ export default function AdminQuotationForm() {
                   </div>
                   <div>
                     <label className="text-xs text-gray-500 font-medium">Telefone</label>
-                    <Input className="h-8 mt-0.5 text-sm" value={newClientPhone} onChange={(e) => setNewClientPhone(e.target.value)} placeholder="(00) 00000-0000" />
+                    <Input className="h-8 mt-0.5 text-sm" value={newClientPhone} onChange={(e) => setNewClientPhone(formatPhone(e.target.value))} placeholder="(00) 00000-0000" />
                   </div>
                   <div>
                     <label className="text-xs text-gray-500 font-medium">WhatsApp</label>
-                    <Input className="h-8 mt-0.5 text-sm" value={newClientWhatsapp} onChange={(e) => setNewClientWhatsapp(e.target.value)} placeholder="(00) 00000-0000" />
+                    <Input className="h-8 mt-0.5 text-sm" value={newClientWhatsapp} onChange={(e) => setNewClientWhatsapp(formatPhone(e.target.value))} placeholder="(00) 00000-0000" />
                   </div>
                   <div>
                     <label className="text-xs text-gray-500 font-medium">CPF / CNPJ</label>
@@ -1219,7 +1220,7 @@ export default function AdminQuotationForm() {
                             onChange={(e) => {
                               const v = e.target.value.replace(/\D/g, "").slice(0, 8);
                               const masked = v.length > 5 ? v.slice(0,5) + "-" + v.slice(5) : v;
-                              setNewClientZipCode(masked);
+                              setNewClientZipCode(formatCep(masked));
                               if (v.length === 8) {
                                 setCepLoading(true);
                                 fetch(`https://viacep.com.br/ws/${v}/json/`)
@@ -1289,7 +1290,7 @@ export default function AdminQuotationForm() {
                       </div>
                       <div>
                         <label className="text-xs text-gray-500 font-medium">CEP</label>
-                        <Input className="h-8 mt-0.5 text-sm" value={newClientZipCode} onChange={(e) => setNewClientZipCode(e.target.value)} placeholder="00000-000" />
+                        <Input className="h-8 mt-0.5 text-sm" value={newClientZipCode} onChange={(e) => setNewClientZipCode(formatCep(e.target.value))} placeholder="00000-000" />
                       </div>
                       <div>
                         <label className="text-xs text-gray-500 font-medium">Estado (UF)</label>

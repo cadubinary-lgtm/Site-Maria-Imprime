@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { trpc } from '@/lib/trpc';
+import { formatCpfCnpj, formatCep, formatPhone } from '@/lib/inputMasks';
 import AdminLayout from '@/components/AdminLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -60,8 +61,10 @@ export function ShipmentsManager() {
 
   const { data: settings } = trpc.logistics.settings.get.useQuery();
 
-  const setField = (field: keyof typeof addForm) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setAddForm(prev => ({ ...prev, [field]: e.target.value }));
+  const setField = (field: keyof typeof addForm) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = field === 'recipientDocument' ? formatCpfCnpj(e.target.value) : field === 'recipientPhone' ? formatPhone(e.target.value) : field === 'recipientCep' ? formatCep(e.target.value) : e.target.value;
+    setAddForm(prev => ({ ...prev, [field]: value }));
+  };
 
   // Pré-preenche o formulário com dados do pedido selecionado
   const handleSelectOrder = (order: any) => {

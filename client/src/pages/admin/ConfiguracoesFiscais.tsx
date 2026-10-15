@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import AdminLayout from "@/components/AdminLayout";
 import { trpc } from "@/lib/trpc";
+import { formatCnpj, formatCep, formatPhone } from "@/lib/inputMasks";
 import { ChevronLeft, Save, Settings, Building, FileText, Info } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -132,7 +133,7 @@ export default function ConfiguracoesFiscais() {
                     id="fiscal-cnpj"
                     placeholder="00.000.000/0000-00"
                     value={cnpj}
-                    onChange={(e) => setCnpj(e.target.value)}
+                    onChange={(e) => setCnpj(formatCnpj(e.target.value))}
                     className="mt-1"
                   />
                 </div>
@@ -184,7 +185,7 @@ export default function ConfiguracoesFiscais() {
                     id="fiscal-phone"
                     placeholder="(00) 00000-0000"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => setPhone(formatPhone(e.target.value))}
                     className="mt-1"
                   />
                 </div>
@@ -250,7 +251,7 @@ export default function ConfiguracoesFiscais() {
                     id="fiscal-zip-code"
                     placeholder="00000-000"
                     value={zipCode}
-                    onChange={(e) => setZipCode(e.target.value)}
+                    onChange={(e) => setZipCode(formatCep(e.target.value))}
                     className="mt-1"
                   />
                 </div>

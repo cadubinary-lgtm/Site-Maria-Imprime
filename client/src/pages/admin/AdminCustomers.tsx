@@ -22,6 +22,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { ORDER_STATUS_COLORS } from "@/lib/statusStyles";
+import { formatCpfCnpj, formatCep, formatPhone } from "@/lib/inputMasks";
 import { WhatsAppContact } from "@/components/WhatsAppContact";
 
 const STATUS_LABELS: Record<string, string> = {
@@ -388,7 +389,7 @@ export function CustomerEditDialog({ customer, open, onClose, onSaved }: { custo
   const field = (key: keyof typeof form, label: string, placeholder: string, className = "", type = "text") => (
     <label className={`grid gap-1.5 text-sm font-medium text-gray-700 ${className}`}>
       <span>{label}</span>
-      <Input type={type} placeholder={placeholder} value={form[key] as string} onChange={(event) => setForm({ ...form, [key]: event.target.value })} />
+      <Input type={type} placeholder={placeholder} value={form[key] as string} onChange={(event) => { const value = key === "phone" ? formatPhone(event.target.value) : key === "cpfCnpj" ? formatCpfCnpj(event.target.value) : key === "addressZipCode" ? formatCep(event.target.value) : event.target.value; setForm({ ...form, [key]: value }); }} />
     </label>
   );
 
@@ -578,10 +579,10 @@ export default function AdminCustomers() {
               <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Nome</span><Input className="uppercase" value={partnerForm.firstName} onChange={(e) => setPartnerForm({ ...partnerForm, firstName: e.target.value })} /></label>
               <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Sobrenome</span><Input className="uppercase" value={partnerForm.lastName} onChange={(e) => setPartnerForm({ ...partnerForm, lastName: e.target.value })} /></label>
               <label className="grid gap-1.5 text-sm font-medium text-gray-700 md:col-span-2"><span>E-mail</span><Input type="email" value={partnerForm.email} onChange={(e) => setPartnerForm({ ...partnerForm, email: e.target.value })} /></label>
-              <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Telefone</span><Input value={partnerForm.phone} onChange={(e) => setPartnerForm({ ...partnerForm, phone: e.target.value })} /></label>
-              <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>CPF/CNPJ</span><Input value={partnerForm.cpfCnpj} onChange={(e) => setPartnerForm({ ...partnerForm, cpfCnpj: e.target.value })} /></label>
+              <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Telefone</span><Input value={partnerForm.phone} onChange={(e) => setPartnerForm({ ...partnerForm, phone: formatPhone(e.target.value) })} /></label>
+              <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>CPF/CNPJ</span><Input value={partnerForm.cpfCnpj} onChange={(e) => setPartnerForm({ ...partnerForm, cpfCnpj: formatCpfCnpj(e.target.value) })} /></label>
               {!isBalcaoCreation && <><label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Senha temporária</span><Input type="password" value={partnerForm.password} onChange={(e) => setPartnerForm({ ...partnerForm, password: e.target.value })} /></label><label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Confirmar senha</span><Input type="password" value={partnerForm.confirmPassword} onChange={(e) => setPartnerForm({ ...partnerForm, confirmPassword: e.target.value })} /></label></>}
-              <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>CEP</span><Input value={partnerForm.addressZipCode} onChange={(e) => setPartnerForm({ ...partnerForm, addressZipCode: e.target.value })} /></label>
+              <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>CEP</span><Input value={partnerForm.addressZipCode} onChange={(e) => setPartnerForm({ ...partnerForm, addressZipCode: formatCep(e.target.value) })} /></label>
               <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Rua / Avenida</span><Input className="uppercase" value={partnerForm.addressStreet} onChange={(e) => setPartnerForm({ ...partnerForm, addressStreet: e.target.value })} /></label>
               <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Número</span><Input value={partnerForm.addressNumber} onChange={(e) => setPartnerForm({ ...partnerForm, addressNumber: e.target.value })} /></label>
               <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Complemento</span><Input className="uppercase" value={partnerForm.addressComplement} onChange={(e) => setPartnerForm({ ...partnerForm, addressComplement: e.target.value })} /></label>

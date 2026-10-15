@@ -12,6 +12,7 @@ import { ShippingMethodSelector } from "@/components/checkout/ShippingMethodSele
 import { OrderItemSpecs } from "@/components/OrderItemSpecs";
 import { MapView } from "@/components/Map";
 import { HOME_PRIMARY_ACTION_CLASS } from "@/lib/homeActionStyles";
+import { formatCpf, formatCep, formatPhone } from "@/lib/inputMasks";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { SELLER_ASSOCIATED_CLIENT_KEY, SELLER_STORE_MODE_KEY, type AssociatedSellerClient } from "@/components/seller/SellerStoreBar";
 import {
@@ -918,7 +919,7 @@ export default function CheckoutPage() {
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="phone">Telefone / WhatsApp *</Label>
-                      <Input id="phone" placeholder="(11) 99999-9999" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                      <Input id="phone" placeholder="(11) 99999-9999" value={phone} onChange={(e) => setPhone(formatPhone(e.target.value))} />
                     </div>
 
                     {/* E-mail para convidados ou cliente atendido por vendedor */}
@@ -1022,7 +1023,7 @@ export default function CheckoutPage() {
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="zipCode">CEP *</Label>
-                      <Input id="zipCode" placeholder="00000-000" value={zipCode} onChange={(e) => setZipCode(e.target.value)} onBlur={handleCepBlur} maxLength={9} />
+                      <Input id="zipCode" placeholder="00000-000" value={zipCode} onChange={(e) => setZipCode(formatCep(e.target.value))} onBlur={handleCepBlur} maxLength={9} />
                       <p className="text-xs text-gray-500">Digite o CEP para preencher o endereço automaticamente</p>
                     </div>
                     <div className="grid grid-cols-3 gap-3">
@@ -1156,8 +1157,7 @@ export default function CheckoutPage() {
                           placeholder="000.000.000-00"
                           value={payerCpf}
                           onChange={(e) => {
-                            const d = e.target.value.replace(/\D/g, "").slice(0, 11);
-                            setPayerCpf(d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4").replace(/(\d{3})(\d{3})(\d{3})/, "$1.$2.$3").replace(/(\d{3})(\d{3})/, "$1.$2"));
+                            setPayerCpf(formatCpf(e.target.value));
                           }}
                           maxLength={14}
                         />

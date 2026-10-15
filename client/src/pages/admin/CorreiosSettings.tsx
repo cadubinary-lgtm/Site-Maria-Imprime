@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { trpc } from '@/lib/trpc';
+import { formatCpfCnpj, formatCep, formatPhone } from '@/lib/inputMasks';
 import AdminLayout from '@/components/AdminLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -282,7 +283,7 @@ export default function CorreiosSettings() {
                 value={form.originCep}
                 onChange={(e) => {
                   const v = e.target.value.replace(/\D/g, '').slice(0, 8);
-                  setForm(prev => ({ ...prev, originCep: v }));
+                  setForm(prev => ({ ...prev, originCep: formatCep(v) }));
                 }}
                 maxLength={9}
               />
@@ -310,11 +311,11 @@ export default function CorreiosSettings() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="sender-phone">Telefone</Label>
-                <Input id="sender-phone" placeholder="(11) 99999-9999" value={form.senderPhone} onChange={set('senderPhone')} />
+                <Input id="sender-phone" placeholder="(11) 99999-9999" value={form.senderPhone} onChange={(e) => setForm(prev => ({ ...prev, senderPhone: formatPhone(e.target.value) }))} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="sender-document">CPF / CNPJ</Label>
-                <Input id="sender-document" placeholder="00.000.000/0001-00" value={form.senderDocument} onChange={set('senderDocument')} />
+                <Input id="sender-document" placeholder="00.000.000/0001-00" value={form.senderDocument} onChange={(e) => setForm(prev => ({ ...prev, senderDocument: formatCpfCnpj(e.target.value) }))} />
               </div>
             </div>
             <Separator />
