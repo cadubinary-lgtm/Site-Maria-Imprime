@@ -1,5 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Truck, MapPin, DollarSign, ClipboardCheck } from "lucide-react";
+import { formatCpf } from "@/lib/inputMasks";
 
 interface OrderShippingPanelProps {
   shippingMethod?: string;
@@ -133,7 +134,7 @@ export function OrderShippingPanel({
               <ul className="mt-2 space-y-2 pl-4 text-xs text-gray-700" role="list" aria-label="Protocolo de entrega">
                 <li className="py-1"><strong>Tipo de Retirada:</strong> {protocol.pickupType === "terceiros" ? "Terceiros" : "Cliente"}</li>
                 <li className="py-1"><strong>Retirado por:</strong> {protocol.responsibleName || "—"}</li>
-                <li className="py-1"><strong>CPF:</strong> {protocol.cpf || "—"}</li>
+                <li className="py-1"><strong>CPF:</strong> {protocol.cpf ? formatCpf(protocol.cpf) : "—"}</li>
                 {protocol.relationship && <li className="py-1"><strong>Relação:</strong> {protocol.relationship}</li>}
                 <li className="py-1"><strong>Entregue por:</strong> {protocol.deliveredBy || "Sistema"}</li>
                 <li className="py-1"><strong>Entregue em:</strong> {protocol.deliveredAt ? new Date(protocol.deliveredAt).toLocaleString("pt-BR") : "—"}</li>

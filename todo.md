@@ -46,3 +46,10 @@
 - [x] Manter protocolo abaixo do divisor, com título e informações alinhadas.
 - [x] Atualizar regressão e validar TypeScript, diff check e build.
 - [x] Salvar checkpoint.
+
+# Máscara de CPF no painel Logística e entrega
+
+- [x] Aplicar o helper formatCpf ao CPF exibido no protocolo.
+- [x] Garantir que entradas não numéricas sejam removidas e o formato fique 000.000.000-00.
+- [x] Validar regressão, TypeScript, diff check e build.
+- [x] Salvar checkpoint.

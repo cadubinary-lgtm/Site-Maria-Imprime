@@ -32,6 +32,8 @@ describe("painel de logística e entrega", () => {
     expect(panelSource).toContain("Retirado por:");
     expect(panelSource).toContain("Entregue por:");
     expect(panelSource).toContain("Entregue em:");
+    expect(panelSource).toContain('import { formatCpf } from "@/lib/inputMasks"');
+    expect(panelSource).toContain("formatCpf(protocol.cpf)");
     expect(panelSource).toContain("PROTOCOLO DE ENTREGA");
     expect(panelSource).toContain("ClipboardCheck");
     expect(panelSource).toContain("border-t border-gray-100");
