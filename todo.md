@@ -53,3 +53,11 @@
 - [x] Garantir que entradas não numéricas sejam removidas e o formato fique 000.000.000-00.
 - [x] Validar regressão, TypeScript, diff check e build.
 - [x] Salvar checkpoint.
+
+# Ajuste visual — Resumo financeiro
+
+- [x] Exibir Pago ao lado do rótulo Pagamento.
+- [x] Mover Método para o lado direito, alinhado ao Pagamento.
+- [x] Exibir “Pagamento na retirada” ao lado do rótulo Método.
+- [x] Validar regressão, TypeScript, diff check e build.
+- [x] Salvar checkpoint.

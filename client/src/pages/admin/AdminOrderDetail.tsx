@@ -2206,11 +2206,11 @@ export function OrderDetailContent({
                   <p className="text-base font-bold text-pink-700">{fmt(parseFloat(o.totalPrice))}</p>
                 </div>
                 <div className="grid grid-cols-1 gap-3 px-4 py-3 sm:grid-cols-2" role="listitem">
-                  <div className="flex items-start gap-2">
+                  <div className="flex items-center gap-2">
                     <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-emerald-500" aria-hidden="true" />
-                    <div>
-                      <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Pagamento</p>
-                      <span className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${
+                    <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Pagamento</p>
+                    <div className="min-w-0">
+                      <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${
                         o.paymentStatus === "pago" ? "bg-emerald-100 text-emerald-800"
                         : o.paymentStatus === "parcial" ? "bg-amber-100 text-amber-800"
                         : o.paymentStatus === "cancelado" ? "bg-red-100 text-red-800"
@@ -2222,7 +2222,7 @@ export function OrderDetailContent({
                     </div>
                   </div>
                   {o.paymentMethod && (
-                    <div className="flex items-start gap-2">
+                    <div className="flex items-center gap-2">
                       <DollarSign className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-gray-400" aria-hidden="true" />
                       <div>
                         <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Método</p>

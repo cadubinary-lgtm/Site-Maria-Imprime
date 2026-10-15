@@ -12,6 +12,7 @@ const schemaSource = readFileSync(resolve(import.meta.dirname, "../drizzle/schem
 describe("resumo financeiro administrativo", () => {
   it("formata métodos de pagamento sem expor identificadores técnicos", () => {
     expect(source).toContain('credit_card: "Cartão de débito/crédito"');
+    expect(source).toContain('pagar_na_retirada: "Pagamento na retirada"');
     expect(source).toContain("formatPaymentMethod(o.paymentMethod)");
   });
 
@@ -24,6 +25,14 @@ describe("resumo financeiro administrativo", () => {
   it("agrupa a composição financeira em uma estrutura anunciada", () => {
     expect(source).toContain('role="list" aria-label="Composição financeira do pedido"');
     expect(source).toContain('role="listitem"');
+  });
+
+  it("alinha o status ao lado de Pagamento e mantém Método no segundo bloco", () => {
+    expect(source).toContain('className="flex items-center gap-2"');
+    expect(source).toContain('>Pagamento</p>');
+    expect(source).toContain("formatPaymentMethod(o.paymentMethod)");
+    expect(source).toContain('>Método</p>');
+    expect(source).toContain('grid grid-cols-1 gap-3 px-4 py-3 sm:grid-cols-2');
   });
 
   it("permite receber o pagamento no pedido e sincroniza o Gerenciador Financeiro", () => {
