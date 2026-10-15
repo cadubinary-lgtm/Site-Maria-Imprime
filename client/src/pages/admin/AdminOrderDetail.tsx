@@ -68,22 +68,6 @@ function formatCpfCnpj(doc?: string | null): string {
   return doc;
 }
 
-/** Formata endereço completo */
-function formatAddress(order: any): string {
-  const parts = [];
-  if (order.deliveryStreet) parts.push(order.deliveryStreet);
-  if (order.deliveryNumber) parts.push(order.deliveryNumber);
-  if (order.deliveryComplement) parts.push(order.deliveryComplement);
-  if (order.deliveryNeighborhood) parts.push(order.deliveryNeighborhood);
-  if (order.deliveryCity || order.deliveryState) {
-    const city = order.deliveryCity || "";
-    const state = order.deliveryState || "";
-    parts.push(`${city}${city && state ? "/" : ""}${state}`);
-  }
-  if (order.deliveryZipCode) parts.push(`CEP ${order.deliveryZipCode}`);
-  return parts.length > 0 ? parts.join(" - ") : "Endereço não informado";
-}
-
 function getAdminStatusSteps(order: any) {
   const isPickup = order.shippingMethod === "retirada" || order.shippingMethod === "pickup" || !order.deliveryStreet;
   const isInProduction = ["em_producao", "pronto_entrega", "pronto_retirada", "saiu_entrega", "em_transporte", "entregue"].includes(order.status);
@@ -2113,17 +2097,6 @@ export function OrderDetailContent({
             const phone = cd?.phone || o.deliveryPhone || null;
             const email = cd?.email || o.guestEmail || null;
             const cpfCnpj = cd?.cpfCnpj || o.cpfCnpj || null;
-            // Endereço: customerData já vem com COALESCE (addr > ca.address*)
-            // formatAddress espera campos com prefixo "delivery" — mapeamos aqui
-            const addrObj = {
-              deliveryStreet: cd?.street || o.deliveryStreet || null,
-              deliveryNumber: cd?.number || o.deliveryNumber || null,
-              deliveryComplement: cd?.complement || o.deliveryComplement || null,
-              deliveryNeighborhood: cd?.neighborhood || o.deliveryNeighborhood || null,
-              deliveryCity: cd?.city || o.deliveryCity || null,
-              deliveryState: cd?.state || o.deliveryState || null,
-              deliveryZipCode: cd?.zipCode || o.deliveryZipCode || null,
-            };
             return (
               <Card>
                 <CardHeader>
@@ -2141,10 +2114,6 @@ export function OrderDetailContent({
                       <p className="text-xs text-gray-500 font-medium uppercase tracking-wide">Telefone</p>
                       <p className="font-semibold text-gray-900">{formatPhone(phone)}</p>
                     </div>
-                    <div>
-                      <p className="text-xs text-gray-500 font-medium uppercase tracking-wide">Vendedor Responsável</p>
-                      <p className="font-semibold text-gray-900">{o.sellerName || o.salesOwnerName || "Venda Direta (Site)"}</p>
-                    </div>
                     {email && (
                       <div>
                         <p className="text-xs text-gray-500 font-medium uppercase tracking-wide">E-mail</p>
@@ -2155,9 +2124,9 @@ export function OrderDetailContent({
                       <p className="text-xs text-gray-500 font-medium uppercase tracking-wide">CPF/CNPJ</p>
                       <p className="font-semibold text-gray-900">{formatCpfCnpj(cpfCnpj)}</p>
                     </div>
-                    <div className="md:col-span-2">
-                      <p className="text-xs text-gray-500 font-medium uppercase tracking-wide">Endereço de Entrega</p>
-                      <p className="font-semibold text-gray-900">{formatAddress(addrObj)}</p>
+                    <div className="md:col-span-2 mt-1 border-t border-pink-100 pt-4">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-pink-600">Vendedor Responsável</p>
+                      <p className="font-semibold text-pink-700">{o.sellerName || o.salesOwnerName || "Venda Direta (Site)"}</p>
                     </div>
                   </div>
                 </CardContent>

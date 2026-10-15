@@ -76,3 +76,11 @@
 - [x] Nivelar verticalmente Pago com o rótulo Pagamento.
 - [x] Validar regressão, TypeScript, diff check e build.
 - [x] Salvar checkpoint.
+
+# Ajuste visual — Dados do Cliente
+
+- [x] Substituir Endereço de Entrega por Vendedor Responsável.
+- [x] Aplicar cor rosa ao vendedor e divisor fino acima.
+- [x] Preservar o restante dos dados do cliente.
+- [x] Validar regressão, TypeScript, diff check e build.
+- [x] Salvar checkpoint.
