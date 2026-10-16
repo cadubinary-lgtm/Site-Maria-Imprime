@@ -23,3 +23,10 @@
 - [x] Remover duplicação de Retirar na Loja.
 - [x] Validar TypeScript, teste, diff check e build.
 - [x] Salvar checkpoint.
+
+# Ativação de conta por e-mail
+
+- [x] Codificar o token no link do e-mail.
+- [x] Normalizar o token recebido na rota de confirmação.
+- [x] Ativar a conta e criar sessão após confirmação.
+- [x] Validar TypeScript, regressão, diff check e build.

@@ -6,8 +6,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { CheckCircle, XCircle, Loader2, Mail } from "lucide-react";
 
 export default function VerifyEmail() {
-  const [location] = useLocation();
-  const token = new URLSearchParams(window.location.search).get("token") || "";
+  const [, navigate] = useLocation();
+  const token = (new URLSearchParams(window.location.search).get("token") || "").replace(/\s/g, "");
   const [status, setStatus] = useState<"loading" | "success" | "error" | "no-token">(
     token ? "loading" : "no-token"
   );
@@ -17,6 +17,7 @@ export default function VerifyEmail() {
     onSuccess: (data) => {
       setStatus("success");
       setMessage(data.message);
+      window.setTimeout(() => navigate(data.redirectTo || "/"), 900);
     },
     onError: (err) => {
       setStatus("error");

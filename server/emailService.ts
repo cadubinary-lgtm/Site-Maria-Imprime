@@ -237,12 +237,12 @@ async function send(to: string, subject: string, html: string): Promise<SendResu
 }
 
 export async function sendWelcomeEmail(to: string, firstName: string, verifyToken: string): Promise<SendResult> {
-  const verifyUrl = `${SITE_URL}/verificar-email?token=${verifyToken}`;
+  const verifyUrl = `${SITE_URL}/verificar-email?token=${encodeURIComponent(verifyToken.trim())}`;
   return send(to, "Bem-vindo à Maria Imprime — Confirme seu e-mail", templateWelcome(firstName, verifyUrl));
 }
 
 export async function sendVerificationEmail(to: string, firstName: string, verifyToken: string): Promise<SendResult> {
-  const verifyUrl = `${SITE_URL}/verificar-email?token=${verifyToken}`;
+  const verifyUrl = `${SITE_URL}/verificar-email?token=${encodeURIComponent(verifyToken.trim())}`;
   return send(to, "Confirme seu e-mail — Maria Imprime", templateVerifyEmail(firstName, verifyUrl));
 }
 

@@ -56,6 +56,16 @@ function getCustomerSessionToken(req: Request): string | undefined {
   return parsed["customer_session"] || undefined;
 }
 
+function normalizeVerificationToken(token: string): string {
+  let normalized = token.trim().replace(/\s/g, "");
+  try {
+    normalized = decodeURIComponent(normalized);
+  } catch {
+    // O token já pode estar decodificado.
+  }
+  return normalized.trim().replace(/\s/g, "");
+}
+
 async function requireDb() {
   const db = await getDb();
   if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível." });
@@ -392,14 +402,15 @@ export const customerAuthRouter = router({
    */
   verifyEmail: publicProcedure
     .input(z.object({ token: z.string() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await requireDb();
       const now = Date.now();
+      const verificationToken = normalizeVerificationToken(input.token);
 
       const [customer] = await db
         .select()
         .from(customerAccounts)
-        .where(eq(customerAccounts.emailVerificationToken, input.token))
+        .where(eq(customerAccounts.emailVerificationToken, verificationToken))
         .limit(1);
 
       if (!customer) {
@@ -427,9 +438,28 @@ export const customerAuthRouter = router({
         })
         .where(eq(customerAccounts.id, customer.id));
 
+      // A confirmação também autentica o cliente, evitando exigir um segundo login.
+      const req = ctx.req as Request;
+      const res = ctx.res as Response;
+      const sessionToken = nanoid(64);
+      await db.insert(customerSessions).values({
+        customerId: customer.id,
+        token: sessionToken,
+        expiresAt: now + SESSION_DURATION_MS,
+        createdAt: now,
+        ipAddress: getClientIp(req as unknown as Record<string, unknown>),
+        userAgent: req.headers["user-agent"] || null,
+      });
+      res.cookie("customer_session", sessionToken, {
+        ...getSessionCookieOptions(req),
+        maxAge: SESSION_DURATION_MS / 1000,
+      });
+      res.clearCookie("admin_session", { path: "/" });
+
       return {
         success: true,
-        message: "Email confirmado com sucesso! Você já pode fazer login.",
+        message: "Email confirmado com sucesso! Você já está conectado.",
+        redirectTo: "/",
       };
     }),
 
