@@ -27,4 +27,8 @@ describe("cards de indicadores de Comissões", () => {
     expect(source).toContain("cursor-pointer");
     expect(source).toContain("hover:shadow-md");
   });
+
+  it("mantém os quatro indicadores lado a lado em telas médias e grandes", () => {
+    expect(source).toContain('className="grid gap-4 md:grid-cols-4"');
+  });
 });

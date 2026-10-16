@@ -114,3 +114,8 @@
 
 - [x] Adicionar o card Todas as situações com total consolidado e reset do filtro.
 - [x] Salvar checkpoint após regressão, TypeScript, testes, diff check e build concluídos.
+
+# Alinhamento dos cards de Comissões
+
+- [x] Usar quatro colunas na mesma fileira em telas médias e grandes, preservando empilhamento mobile.
+- [ ] Salvar checkpoint após regressão, TypeScript, testes, diff check e build concluídos.
