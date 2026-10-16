@@ -84,10 +84,11 @@ import {
   getEmailHistoryByOrderItem,
   addEmailToHistory,
   deriveCustomerOrderStatus,
+  getAbandonedCartSummaries,
 } from "./db";
 import { asc, desc, inArray, and, or, eq, isNull } from "drizzle-orm";
 import { nanoid } from "nanoid";
-import { products, orders, orderItems, orderProductionStatusHistory, segments, sellers, adminAccounts, clients } from "../drizzle/schema";
+import { products, orders, orderItems, orderProductionStatusHistory, segments, sellers, adminAccounts, clients, quotations, sellerCommissions } from "../drizzle/schema";
 
 const productPriceTiersSchema = z.array(z.object({
   minQuantity: z.number().int().positive(),
@@ -514,8 +515,39 @@ export const appRouter = router({
     getSalesDashboardSummary: adminAnyProcedure.query(async ({ ctx }) => {
       requireOrderOperationalAccess(ctx);
       const orders = await getAllOrders();
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Database not available" });
       const today = new Date().toISOString().slice(0, 10);
+      const now = Date.now();
+      const thirtyDaysAgo = now - 30 * 24 * 60 * 60 * 1000;
+      const twoDaysFromNow = now + 2 * 24 * 60 * 60 * 1000;
+      const terminalStatuses = new Set(["entregue", "finalizado", "cancelado"]);
       const todayOrders = orders.filter((order: any) => order.createdAt && new Date(order.createdAt).toISOString().slice(0, 10) === today);
+      const paidOrders = orders.filter((order: any) => order.paymentStatus === "pago" && order.status !== "cancelado");
+      const paidRevenue = paidOrders.reduce((total: number, order: any) => total + Number(order.totalPrice || 0), 0);
+      const overdueOrders = orders.filter((order: any) => {
+        const deadline = Number(order.deliveryDeadline || 0);
+        return deadline > 0 && deadline < now && !terminalStatuses.has(order.status);
+      });
+      const dueSoonOrders = orders.filter((order: any) => {
+        const deadline = Number(order.deliveryDeadline || 0);
+        return deadline >= now && deadline <= twoDaysFromNow && !terminalStatuses.has(order.status);
+      });
+      const [clientRows, quotationRows] = await Promise.all([
+        db.select({ id: clients.id, createdAt: clients.createdAt, totalOrders: clients.totalOrders }).from(clients),
+        db.select({ convertedOrderId: quotations.convertedOrderId, status: quotations.status }).from(quotations),
+      ]);
+      const [commissionRows, abandonedCarts] = await Promise.all([
+        db.select({ amount: sellerCommissions.commissionAmount }).from(sellerCommissions).where(eq(sellerCommissions.status, "a_pagar")),
+        getAbandonedCartSummaries(),
+      ]);
+      const newClientRows = clientRows.filter((client) => client.createdAt && new Date(client.createdAt).getTime() >= thirtyDaysAgo);
+      const recurringClientRows = clientRows.filter((client) => Number(client.totalOrders || 0) > 1);
+      const eligibleQuotations = quotationRows.filter((quotation) => !["rascunho", "cancelado"].includes(quotation.status));
+      const convertedQuotations = eligibleQuotations.filter((quotation) => quotation.convertedOrderId != null).length;
+      const newOrderRows = orders.filter((order: any) => ["pagamento_aprovado", "pagamento_retirada"].includes(order.status));
+      const openQuotations = quotationRows.filter((quotation) => !quotation.convertedOrderId && !["cancelado", "expirado"].includes(quotation.status)).length;
+      const commissionPayable = commissionRows.reduce((total, row) => total + Number(row.amount || 0), 0);
       return {
         todayOrders: todayOrders.length,
         withProblems: orders.filter((order: any) => order.status === "com_problemas" || (order.prepressItems ?? []).some((item: any) => item.preProductionStatus === "nova_arte_reenviada")).length,
@@ -524,6 +556,20 @@ export const appRouter = router({
         todayRevenue: todayOrders
           .filter((order: any) => order.paymentStatus === "pago")
           .reduce((total: number, order: any) => total + Number(order.totalPrice || 0), 0),
+        averageTicket: paidOrders.length ? paidRevenue / paidOrders.length : 0,
+        quotationConversionRate: eligibleQuotations.length ? (convertedQuotations / eligibleQuotations.length) * 100 : 0,
+        newClientsLast30Days: newClientRows.length,
+        newClientIds: newClientRows.map((client) => client.id),
+        recurringClients: recurringClientRows.length,
+        recurringClientIds: recurringClientRows.map((client) => client.id),
+        overdueOrders: overdueOrders.length,
+        overdueOrderIds: overdueOrders.map((order: any) => order.id),
+        dueSoonOrders: dueSoonOrders.length,
+        dueSoonOrderIds: dueSoonOrders.map((order: any) => order.id),
+        newOrders: newOrderRows.length,
+        openQuotations,
+        commissionPayable,
+        abandonedCarts: abandonedCarts.length,
       };
     }),
     getPrepressMenuIndicators: adminAnyProcedure.query(async ({ ctx }) => {

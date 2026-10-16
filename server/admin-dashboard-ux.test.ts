@@ -36,6 +36,28 @@ describe("dashboard administrativo", () => {
     expect(source).toContain('selectedOrderFilter === "revenue"');
   });
 
+  it("exibe indicadores estratégicos com valor no topo e filtros operacionais", () => {
+    ["Ticket Médio", "Conversão de Orçamentos", "Novos Clientes", "Clientes Recorrentes", "Pedidos Atrasados", "Prazo Crítico"].forEach((label) => {
+      expect(source).toContain(`title="${label}"`);
+    });
+    expect(source).toContain('aria-label="Indicadores estratégicos de vendas"');
+    expect(source).toContain("averageTicket");
+    expect(source).toContain("quotationConversionRate");
+    expect(source).toContain('selectedOrderFilter === "overdue"');
+    expect(source).toContain('selectedOrderFilter === "due_soon"');
+  });
+
+  it("resume as subpastas comerciais com acesso direto aos fluxos", () => {
+    ["Novos Pedidos", "Orçamentos em aberto", "Comissões a pagar", "Carrinhos abandonados"].forEach((label) => {
+      expect(source).toContain(`title="${label}"`);
+    });
+    expect(source).toContain('href="/admin/pedidos/novos"');
+    expect(source).toContain('href="/admin/orcamentos"');
+    expect(source).toContain('href="/admin/comissoes"');
+    expect(source).toContain('href="/admin/pedidos?view=carrinho-abandonado"');
+    expect(source).toContain("function ModuleKpiCard");
+  });
+
   it("posiciona o valor acima do título nos cards e nos status do Kanban", () => {
     const kpiStart = source.indexOf("function KpiCard");
     const kpiBlock = source.slice(kpiStart, source.indexOf("function AlertItem", kpiStart));

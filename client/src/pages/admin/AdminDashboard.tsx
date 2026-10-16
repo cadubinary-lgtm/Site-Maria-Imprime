@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import {
   ShoppingCart, DollarSign, Printer, Package, AlertTriangle,
   ChevronRight, FileText, Users, BarChart3,
-  Clock, CheckCircle, AlertCircle, Info, Loader2
+  Clock, CheckCircle, AlertCircle, Info, Loader2, Target, UserPlus, Repeat2, Timer
 } from "lucide-react";
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -86,6 +86,25 @@ function KpiCard({ icon, iconBg, title, value, sub, subColor, active, onClick }:
   );
 }
 
+function ModuleKpiCard({ href, icon, iconBg, title, value, detail }: {
+  href: string; icon: React.ReactNode; iconBg: string; title: string; value: string | number; detail: string;
+}) {
+  return (
+    <Link href={href} className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300">
+      <div className="h-full rounded-xl border border-gray-100 bg-white p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-pink-200 hover:shadow-md">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-2xl font-bold leading-tight text-gray-900">{value}</p>
+            <p className="mt-1 text-xs font-medium text-gray-500">{title}</p>
+            <p className="mt-1 text-xs text-gray-500">{detail}</p>
+          </div>
+          <div className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl ${iconBg}`}>{icon}</div>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
 function AlertItem({ type, title, desc, time }: { type: "error"|"warn"|"info"|"ok"; title: string; desc: string; time: string }) {
   const cfg = {
     error: { icon: <AlertCircle className="w-4 h-4 text-red-500" />,    bg: "bg-red-50" },
@@ -131,7 +150,7 @@ export default function AdminDashboard() {
   const { data: dashboardSummary } = trpc.admin.getSalesDashboardSummary.useQuery(undefined, { refetchInterval: 30_000 });
   const { data: products } = trpc.products.getAll.useQuery();
   const allOrders = (orders ?? []) as any[];
-  const [selectedOrderFilter, setSelectedOrderFilter] = useState<"all" | "today" | "problems" | "production" | "ready" | "revenue" | "kanban_analisando" | "kanban_pagamento_aprovado" | "kanban_em_producao" | "kanban_pronto_entrega" | "kanban_entregue" | "kanban_com_problemas">(() => readDashboardFilter(["all", "today", "problems", "production", "ready", "revenue", "kanban_analisando", "kanban_pagamento_aprovado", "kanban_em_producao", "kanban_pronto_entrega", "kanban_entregue", "kanban_com_problemas"] as const, "all"));
+  const [selectedOrderFilter, setSelectedOrderFilter] = useState<"all" | "today" | "problems" | "production" | "ready" | "revenue" | "ticket" | "conversion" | "new_clients" | "recurring" | "overdue" | "due_soon" | "kanban_analisando" | "kanban_pagamento_aprovado" | "kanban_em_producao" | "kanban_pronto_entrega" | "kanban_entregue" | "kanban_com_problemas">(() => readDashboardFilter(["all", "today", "problems", "production", "ready", "revenue", "ticket", "conversion", "new_clients", "recurring", "overdue", "due_soon", "kanban_analisando", "kanban_pagamento_aprovado", "kanban_em_producao", "kanban_pronto_entrega", "kanban_entregue", "kanban_com_problemas"] as const, "all"));
 
   const today = new Date().toISOString().slice(0, 10);
   const todayOrders = allOrders.filter((o) => o.createdAt && new Date(o.createdAt).toISOString().slice(0, 10) === today);
@@ -140,6 +159,16 @@ export default function AdminDashboard() {
   const readyToShip = dashboardSummary?.readyToShip ?? 0;
   const withProblems = dashboardSummary?.withProblems ?? 0;
   const todayOrdersCount = dashboardSummary?.todayOrders ?? todayOrders.length;
+  const averageTicket = dashboardSummary?.averageTicket ?? 0;
+  const quotationConversionRate = dashboardSummary?.quotationConversionRate ?? 0;
+  const newClientsLast30Days = dashboardSummary?.newClientsLast30Days ?? 0;
+  const recurringClients = dashboardSummary?.recurringClients ?? 0;
+  const overdueOrders = dashboardSummary?.overdueOrders ?? 0;
+  const dueSoonOrders = dashboardSummary?.dueSoonOrders ?? 0;
+  const newOrders = dashboardSummary?.newOrders ?? 0;
+  const openQuotations = dashboardSummary?.openQuotations ?? 0;
+  const commissionPayable = dashboardSummary?.commissionPayable ?? 0;
+  const abandonedCarts = dashboardSummary?.abandonedCarts ?? 0;
 
   const chartData = useMemo(() => buildChartData(allOrders), [allOrders]);
   const pieData = useMemo(() => buildPieData(allOrders), [allOrders]);
@@ -149,6 +178,12 @@ export default function AdminDashboard() {
     production: (order: any) => order.status === "em_producao" || (order.prepressItems ?? []).some((item: any) => ["em_producao", "impresso"].includes(item.preProductionStatus)),
     ready: (order: any) => ["pronto_entrega", "pronto_retirada"].includes(order.status) || (order.prepressItems ?? []).some((item: any) => item.preProductionStatus === "acabamento_finalizado"),
     revenue: (order: any) => order.paymentStatus === "pago" && order.createdAt && new Date(order.createdAt).toISOString().slice(0, 10) === today,
+    ticket: (order: any) => order.paymentStatus === "pago" && order.status !== "cancelado",
+    conversion: (order: any) => Boolean(order.quotationId),
+    new_clients: (order: any) => (dashboardSummary?.newClientIds ?? []).includes(order.clientId),
+    recurring: (order: any) => (dashboardSummary?.recurringClientIds ?? []).includes(order.clientId),
+    overdue: (order: any) => (dashboardSummary?.overdueOrderIds ?? []).includes(order.id),
+    due_soon: (order: any) => (dashboardSummary?.dueSoonOrderIds ?? []).includes(order.id),
     kanban_analisando: (order: any) => order.status === "analisando",
     kanban_pagamento_aprovado: (order: any) => order.status === "pagamento_aprovado",
     kanban_em_producao: (order: any) => order.status === "em_producao",
@@ -171,6 +206,12 @@ export default function AdminDashboard() {
     production: "Pedidos em Produção",
     ready: "Pedidos Prontos p/ Envio",
     revenue: "Pedidos pagos hoje",
+    ticket: "Pedidos pagos — base do ticket médio",
+    conversion: "Pedidos originados de orçamentos",
+    new_clients: "Pedidos de clientes novos (30 dias)",
+    recurring: "Pedidos de clientes recorrentes",
+    overdue: "Pedidos atrasados",
+    due_soon: "Pedidos próximos do prazo",
     kanban_analisando: "Pedidos em análise",
     kanban_pagamento_aprovado: "Pedidos aprovados",
     kanban_em_producao: "Pedidos em produção",
@@ -234,6 +275,36 @@ export default function AdminDashboard() {
           <KpiCard icon={<Package className="w-5 h-5 text-teal-600" />} iconBg="bg-teal-100" title="Prontos p/ Envio" value={readyToShip} active={selectedOrderFilter === "ready"} onClick={() => toggleDashboardFilter("ready")} />
           <KpiCard icon={<DollarSign className="w-5 h-5 text-green-600" />} iconBg="bg-green-100" title="Faturamento Hoje" value={fmt(todayRevenue)} subColor="text-green-600" active={selectedOrderFilter === "revenue"} onClick={() => toggleDashboardFilter("revenue")} />
         </div>
+
+        <section aria-labelledby="strategic-sales-indicators">
+          <div className="mb-3 flex items-center gap-2">
+            <BarChart3 className="h-4 w-4 text-pink-600" aria-hidden="true" />
+            <h2 id="strategic-sales-indicators" className="text-sm font-semibold text-gray-900">Inteligência comercial</h2>
+            <span className="text-xs text-gray-500">Indicadores para decisão rápida</span>
+          </div>
+          <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6" aria-label="Indicadores estratégicos de vendas" aria-live="polite">
+            <KpiCard icon={<Target className="w-5 h-5 text-pink-600" />} iconBg="bg-pink-100" title="Ticket Médio" value={fmt(averageTicket)} sub="Vendas pagas" subColor="text-pink-600" active={selectedOrderFilter === "ticket"} onClick={() => toggleDashboardFilter("ticket")} />
+            <KpiCard icon={<BarChart3 className="w-5 h-5 text-indigo-600" />} iconBg="bg-indigo-100" title="Conversão de Orçamentos" value={`${quotationConversionRate.toFixed(1)}%`} sub="Orçamentos convertidos" subColor="text-indigo-600" active={selectedOrderFilter === "conversion"} onClick={() => toggleDashboardFilter("conversion")} />
+            <KpiCard icon={<UserPlus className="w-5 h-5 text-emerald-600" />} iconBg="bg-emerald-100" title="Novos Clientes" value={newClientsLast30Days} sub="Últimos 30 dias" subColor="text-emerald-600" active={selectedOrderFilter === "new_clients"} onClick={() => toggleDashboardFilter("new_clients")} />
+            <KpiCard icon={<Repeat2 className="w-5 h-5 text-violet-600" />} iconBg="bg-violet-100" title="Clientes Recorrentes" value={recurringClients} sub="Mais de uma compra" subColor="text-violet-600" active={selectedOrderFilter === "recurring"} onClick={() => toggleDashboardFilter("recurring")} />
+            <KpiCard icon={<AlertTriangle className="w-5 h-5 text-red-600" />} iconBg="bg-red-100" title="Pedidos Atrasados" value={overdueOrders} sub="Prazo já vencido" subColor={overdueOrders ? "text-red-600" : "text-emerald-600"} active={selectedOrderFilter === "overdue"} onClick={() => toggleDashboardFilter("overdue")} />
+            <KpiCard icon={<Timer className="w-5 h-5 text-amber-600" />} iconBg="bg-amber-100" title="Prazo Crítico" value={dueSoonOrders} sub="Até 2 dias" subColor={dueSoonOrders ? "text-amber-600" : "text-emerald-600"} active={selectedOrderFilter === "due_soon"} onClick={() => toggleDashboardFilter("due_soon")} />
+          </div>
+        </section>
+
+        <section aria-labelledby="commercial-module-indicators">
+          <div className="mb-3 flex items-center gap-2">
+            <ShoppingCart className="h-4 w-4 text-pink-600" aria-hidden="true" />
+            <h2 id="commercial-module-indicators" className="text-sm font-semibold text-gray-900">Visão das áreas comerciais</h2>
+            <span className="text-xs text-gray-500">Pendências que merecem atenção</span>
+          </div>
+          <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Indicadores das áreas comerciais">
+            <ModuleKpiCard href="/admin/pedidos/novos" icon={<ShoppingCart className="h-5 w-5 text-blue-600" />} iconBg="bg-blue-100" title="Novos Pedidos" value={newOrders} detail="Aguardando primeira triagem" />
+            <ModuleKpiCard href="/admin/orcamentos" icon={<FileText className="h-5 w-5 text-indigo-600" />} iconBg="bg-indigo-100" title="Orçamentos em aberto" value={openQuotations} detail="Sem conversão em pedido" />
+            <ModuleKpiCard href="/admin/comissoes" icon={<DollarSign className="h-5 w-5 text-amber-600" />} iconBg="bg-amber-100" title="Comissões a pagar" value={fmt(commissionPayable)} detail="Saldo pendente aos vendedores" />
+            <ModuleKpiCard href="/admin/pedidos?view=carrinho-abandonado" icon={<Package className="h-5 w-5 text-rose-600" />} iconBg="bg-rose-100" title="Carrinhos abandonados" value={abandonedCarts} detail="Oportunidades de recuperação" />
+          </div>
+        </section>
 
         {/* Gráficos + Lateral */}
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
