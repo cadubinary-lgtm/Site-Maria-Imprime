@@ -123,4 +123,4 @@
 # Modal de edição em Todos os Clientes
 
 - [x] Reutilizar o modal padrão de edição das categorias na listagem geral, mantendo a tabela com todos os clientes.
-- [ ] Salvar checkpoint após regressão, TypeScript, testes, diff check e build concluídos.
+- [x] Salvar checkpoint após regressão, TypeScript, testes, diff check e build concluídos.
