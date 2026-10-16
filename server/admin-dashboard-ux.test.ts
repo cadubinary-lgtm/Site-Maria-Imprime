@@ -58,6 +58,13 @@ describe("dashboard administrativo", () => {
     expect(source).toContain("function ModuleKpiCard");
   });
 
+  it("mantém cards indicadores neutros e ícones padronizados em rosa", () => {
+    expect(source).toContain("border-gray-100 bg-white");
+    expect(source).toContain("bg-neutral-50 [&_svg]:text-pink-600");
+    expect(source).toContain("border-gray-300 bg-white ring-1 ring-gray-200");
+    expect(source).not.toContain('active ? "border-pink-300 bg-pink-50');
+  });
+
   it("posiciona o valor acima do título nos cards e nos status do Kanban", () => {
     const kpiStart = source.indexOf("function KpiCard");
     const kpiBlock = source.slice(kpiStart, source.indexOf("function AlertItem", kpiStart));

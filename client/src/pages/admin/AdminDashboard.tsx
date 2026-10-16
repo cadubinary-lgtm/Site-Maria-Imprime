@@ -71,7 +71,7 @@ function KpiCard({ icon, iconBg, title, value, sub, subColor, active, onClick }:
       onClick={onClick}
       aria-pressed={active}
       aria-label={`Filtrar tabela de pedidos por ${title}`}
-      className={`w-full rounded-xl border p-4 text-left shadow-sm transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${active ? "border-pink-300 bg-pink-50 ring-1 ring-pink-200" : "border-gray-100 bg-white hover:-translate-y-0.5 hover:border-pink-200 hover:shadow-md"}`}
+      className={`w-full rounded-xl border border-gray-100 bg-white p-4 text-left shadow-sm transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${active ? "border-gray-300 bg-white ring-1 ring-gray-200" : "hover:-translate-y-0.5 hover:border-gray-200 hover:shadow-md"}`}
     >
       <span className="flex items-start justify-between gap-3">
       <div className="flex-1 min-w-0">
@@ -80,7 +80,7 @@ function KpiCard({ icon, iconBg, title, value, sub, subColor, active, onClick }:
         {sub && <p className={`mt-1 text-xs ${subColor ?? "text-gray-500"}`}>{sub}</p>}
         <span className="mt-1 inline-block text-xs text-pink-600">{active ? "Filtro aplicado — clique para limpar" : "Filtrar pedidos →"}</span>
       </div>
-      <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${iconBg}`}>{icon}</div>
+      <div className="w-11 h-11 rounded-xl bg-neutral-50 flex items-center justify-center flex-shrink-0 [&_svg]:text-pink-600">{icon}</div>
       </span>
     </button>
   );
@@ -98,7 +98,7 @@ function ModuleKpiCard({ href, icon, iconBg, title, value, detail }: {
             <p className="mt-1 text-xs font-medium text-gray-500">{title}</p>
             <p className="mt-1 text-xs text-gray-500">{detail}</p>
           </div>
-          <div className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl ${iconBg}`}>{icon}</div>
+          <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-neutral-50 [&_svg]:text-pink-600">{icon}</div>
         </div>
       </div>
     </Link>

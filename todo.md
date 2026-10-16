@@ -131,3 +131,9 @@
 - [x] Incluir Novos Pedidos, Orçamentos, Comissões e Carrinhos Abandonados com acesso direto.
 - [x] Validar TypeScript, regressões, diff check e build de produção.
 - [x] Salvar checkpoint.
+
+# Padronização visual dos cards do Dashboard de Vendas
+
+- [x] Remover fundos coloridos dos cards e usar fundo branco/cinza neutro.
+- [x] Padronizar todos os ícones dos cards em rosa e manter apenas bordas/sombras sutis.
+- [ ] Salvar checkpoint após regressão visual, TypeScript, testes, diff check e build concluídos.
