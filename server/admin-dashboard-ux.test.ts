@@ -47,6 +47,16 @@ describe("dashboard administrativo", () => {
     expect(kanbanBlock.indexOf("{count}")).toBeLessThan(kanbanBlock.indexOf("{col.label}"));
   });
 
+  it("prioriza pedidos filtrados antes do gráfico de faturamento", () => {
+    const donutIndex = source.indexOf("Pedidos por Status");
+    const ordersIndex = source.indexOf("{selectedFilterLabel}");
+    const revenueIndex = source.indexOf("Faturamento (últimos 7 dias)");
+
+    expect(donutIndex).toBeGreaterThan(-1);
+    expect(ordersIndex).toBeGreaterThan(donutIndex);
+    expect(revenueIndex).toBeGreaterThan(ordersIndex);
+  });
+
   it("nomeia as ações de detalhe e usa a marca correta no rodapé", () => {
     expect(source).toContain('aria-label={`Ver detalhes do pedido ${order.orderNumber}`}');
     expect(source).toContain("Maria Imprime. Todos os direitos reservados.");

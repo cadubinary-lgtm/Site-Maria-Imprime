@@ -79,3 +79,8 @@
 - [x] Persistir o filtro selecionado na URL nas cinco dashboards.
 - [x] Adicionar botão Limpar filtro e contador “Mostrando X de Y” nas listas/tabelas.
 - [x] Atualizar regressões, validar TypeScript, testes, diff check e build; salvar checkpoint.
+
+# Ordem dos blocos da Dashboard de Relatórios
+
+- [x] Colocar Pedidos por Status e Últimos Pedidos antes do gráfico de faturamento.
+- [x] Atualizar regressão visual, validar TypeScript, testes, diff check e build; salvar checkpoint.

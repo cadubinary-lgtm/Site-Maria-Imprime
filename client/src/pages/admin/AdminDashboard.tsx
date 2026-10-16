@@ -239,31 +239,6 @@ export default function AdminDashboard() {
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
           {/* Coluna principal */}
           <div className="xl:col-span-2 space-y-5">
-            {/* Gráfico de faturamento */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="font-semibold text-gray-900">Faturamento (últimos 7 dias)</h2>
-                <span className="text-xs text-gray-400 bg-gray-100 px-2 py-1 rounded">Últimos 7 dias</span>
-              </div>
-              <div role="img" aria-label="Gráfico de faturamento dos últimos sete dias">
-              <ResponsiveContainer width="100%" height={200}>
-                <AreaChart data={chartData} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#E6005C" stopOpacity={0.15} />
-                      <stop offset="95%" stopColor="#E6005C" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-                  <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#9ca3af" }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 11, fill: "#9ca3af" }} axisLine={false} tickLine={false} tickFormatter={(v) => `R$${(v/1000).toFixed(0)}k`} />
-                  <Tooltip formatter={(v: any) => [fmt(v), "Faturamento"]} contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid #e5e7eb" }} />
-                  <Area type="monotone" dataKey="value" stroke="#E6005C" strokeWidth={2.5} fill="url(#colorRevenue)" dot={{ fill: "#E6005C", r: 4 }} activeDot={{ r: 6 }} />
-                </AreaChart>
-              </ResponsiveContainer>
-              </div>
-            </div>
-
             {/* Pedidos por Status (donut) */}
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
               <div className="flex items-center justify-between mb-4">
@@ -346,6 +321,31 @@ export default function AdminDashboard() {
                     )}
                   </tbody>
                 </table>
+              </div>
+            </div>
+
+            {/* Gráfico de faturamento — mantido abaixo dos pedidos para priorizar a operação filtrada */}
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="font-semibold text-gray-900">Faturamento (últimos 7 dias)</h2>
+                <span className="text-xs text-gray-400 bg-gray-100 px-2 py-1 rounded">Últimos 7 dias</span>
+              </div>
+              <div role="img" aria-label="Gráfico de faturamento dos últimos sete dias">
+              <ResponsiveContainer width="100%" height={200}>
+                <AreaChart data={chartData} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#E6005C" stopOpacity={0.15} />
+                      <stop offset="95%" stopColor="#E6005C" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
+                  <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#9ca3af" }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: "#9ca3af" }} axisLine={false} tickLine={false} tickFormatter={(v) => `R$${(v/1000).toFixed(0)}k`} />
+                  <Tooltip formatter={(v: any) => [fmt(v), "Faturamento"]} contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid #e5e7eb" }} />
+                  <Area type="monotone" dataKey="value" stroke="#E6005C" strokeWidth={2.5} fill="url(#colorRevenue)" dot={{ fill: "#E6005C", r: 4 }} activeDot={{ r: 6 }} />
+                </AreaChart>
+              </ResponsiveContainer>
               </div>
             </div>
           </div>
