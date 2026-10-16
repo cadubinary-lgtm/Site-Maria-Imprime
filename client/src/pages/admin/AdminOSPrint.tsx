@@ -449,10 +449,11 @@ export default function AdminOSPrint() {
                   <div style={{
                     border: `2px solid ${orange}`, borderRadius: "5px",
                     padding: "3px 12px", display: "inline-flex", alignItems: "center",
+                    borderBottom: "1px solid #e5e7eb", marginBottom: "2px",
                   }}>
                     <span style={{ fontSize: "11px", fontWeight: 700, color: orange }}>{o.orderNumber}</span>
                   </div>
-                  <div style={{ fontSize: "8px", color: "#374151", whiteSpace: "nowrap" }}>
+                  <div style={{ fontSize: "9px", fontWeight: 600, color: "#374151", whiteSpace: "nowrap" }}>
                     <strong style={{ color: "#6b7280", letterSpacing: "0.35px" }}>Vendedor:</strong> {sellerDisplayName}
                   </div>
                 </div>
@@ -759,7 +760,7 @@ export default function AdminOSPrint() {
                 {isStorePickup && (
                   <div style={{ display: "flex", alignItems: "center", gap: "4px", color: "#6b7280" }}>
                     <svg style={{ width: "9px", height: "9px", flexShrink: 0 }} viewBox="0 0 24 24" fill="none" stroke={orange} strokeWidth="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
-                    <span><strong>Retirar na Loja</strong><br />{getCompanyAddressLine(company)}<br />{getCompanyLocationLine(company)}</span>
+                    <span>{getCompanyAddressLine(company)}<br />{getCompanyLocationLine(company)}</span>
                   </div>
                 )}
 

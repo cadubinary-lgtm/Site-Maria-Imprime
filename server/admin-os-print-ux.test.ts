@@ -36,4 +36,11 @@ describe("impressão de ordem de serviço", () => {
     expect(source).toContain("trpc.sellers.seller.orderDetail.useQuery");
     expect(source).toContain('isSellerPrintRoute ? `/vendedor/pedidos/${orderId}`');
   });
+
+  it("destaca o vendedor, separa o cabeçalho e evita duplicar a retirada", () => {
+    expect(source).toContain('borderBottom: "1px solid #e5e7eb"');
+    expect(source).toContain('fontSize: "9px", fontWeight: 600');
+    expect(source).toContain('<span>{getCompanyAddressLine(company)}<br />{getCompanyLocationLine(company)}</span>');
+    expect(source).not.toContain('<strong>Retirar na Loja</strong><br />');
+  });
 });
