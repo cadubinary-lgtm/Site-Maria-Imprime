@@ -20,4 +20,16 @@ describe("painel de indicadores de produtos", () => {
     expect(dashboard).toContain('aria-live="polite"');
     expect(dashboard).toContain('<ul className="space-y-2" aria-label="Produtos recentes">');
   });
+
+  it("posiciona os valores dos indicadores acima dos títulos", () => {
+    const cardsStart = dashboard.indexOf('aria-label="Indicadores de qualidade do catálogo"');
+    const cardsBlock = dashboard.slice(cardsStart, dashboard.indexOf("\n        <div className=", cardsStart));
+    const valuePosition = cardsBlock.indexOf("text-2xl font-bold leading-none");
+    const titlePosition = cardsBlock.indexOf("{card.label}</p>");
+    const detailPosition = cardsBlock.indexOf("{card.detail}</p>");
+
+    expect(valuePosition).toBeGreaterThan(-1);
+    expect(titlePosition).toBeGreaterThan(valuePosition);
+    expect(detailPosition).toBeGreaterThan(titlePosition);
+  });
 });

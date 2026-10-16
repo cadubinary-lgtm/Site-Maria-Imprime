@@ -49,3 +49,9 @@
 - [x] Posicionar números e valor estimado acima das descrições, seguindo Orçamentos e Pré-impressão.
 - [x] Atualizar regressão visual e validar TypeScript, testes, diff check e build.
 - [x] Salvar checkpoint.
+
+# Cards do Dashboard de Produtos
+
+- [x] Posicionar todos os números dos indicadores acima dos títulos, seguindo o padrão consolidado.
+- [x] Atualizar regressão visual e validar TypeScript, testes, diff check e build.
+- [x] Salvar checkpoint.

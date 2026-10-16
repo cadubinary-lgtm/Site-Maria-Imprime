@@ -29,7 +29,7 @@ export default function AdminProductsDashboard() {
         </div>
 
         <section aria-label="Indicadores de qualidade do catálogo" aria-busy={isLoading} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          {cards.map((card) => { const Icon = card.icon; return <Card key={card.label}><CardContent className="p-4"><div className="flex items-center gap-2"><Icon className={`h-4 w-4 ${card.tone}`} aria-hidden="true" /><p className="text-xs font-medium text-gray-500">{card.label}</p></div><p className={`mt-2 text-2xl font-bold ${card.tone}`} aria-live="polite">{isLoading ? "—" : card.value}</p><p className="mt-1 text-xs text-gray-400">{card.detail}</p></CardContent></Card>; })}
+          {cards.map((card) => { const Icon = card.icon; return <Card key={card.label}><CardContent className="p-4"><p className={`text-2xl font-bold leading-none ${card.tone}`} aria-live="polite">{isLoading ? "—" : card.value}</p><div className="mt-2 flex items-center gap-2"><Icon className={`h-4 w-4 ${card.tone}`} aria-hidden="true" /><p className="text-xs font-medium text-gray-500">{card.label}</p></div><p className="mt-1 text-xs text-gray-400">{card.detail}</p></CardContent></Card>; })}
         </section>
 
         <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
