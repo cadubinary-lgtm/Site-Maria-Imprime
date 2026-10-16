@@ -318,9 +318,11 @@ export const sellersRouter = router({
       const rows = await db.select({ status: sellerCommissions.status, amount: sellerCommissions.commissionAmount })
         .from(sellerCommissions).where(conditions.length ? and(...conditions) : undefined);
       return rows.reduce((summary: Record<string, number>, row: any) => {
-        summary[row.status] = (summary[row.status] ?? 0) + money(row.amount);
+        const amount = money(row.amount);
+        summary[row.status] = (summary[row.status] ?? 0) + amount;
+        summary.total = (summary.total ?? 0) + amount;
         return summary;
-      }, { prevista: 0, a_pagar: 0, paga: 0, cancelada: 0 });
+      }, { prevista: 0, a_pagar: 0, paga: 0, cancelada: 0, total: 0 });
     }),
 
     assignOrder: salesAdminProcedure
