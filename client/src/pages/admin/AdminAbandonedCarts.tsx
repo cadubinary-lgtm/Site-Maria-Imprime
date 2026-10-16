@@ -26,6 +26,7 @@ export default function AdminAbandonedCarts() {
   const [search, setSearch] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [selectedCard, setSelectedCard] = useState<"all" | "items" | "value">("all");
   const [selectedCart, setSelectedCart] = useState<{ cartKey: string; userId: number | null; sessionId: string | null } | null>(null);
   const [cartToDelete, setCartToDelete] = useState<{ cartKey: string; userId: number | null; sessionId: string | null } | null>(null);
   const [cartToRemind, setCartToRemind] = useState<{ cartKey: string; userId: number | null; sessionId: string | null; clientName: string | null; clientEmail: string | null } | null>(null);
@@ -104,9 +105,10 @@ export default function AdminAbandonedCarts() {
       const activity = new Date(cart.lastActivityAt).getTime();
       const matchesStart = start === null || activity >= start;
       const matchesEnd = end === null || activity <= end;
-      return matchesText && matchesStart && matchesEnd;
+      const matchesCard = selectedCard === "all" || (selectedCard === "items" && Number(cart.itemCount) > 0) || (selectedCard === "value" && Number(cart.totalValue) > 0);
+      return matchesText && matchesStart && matchesEnd && matchesCard;
     });
-  }, [carts, search, startDate, endDate]);
+  }, [carts, search, startDate, endDate, selectedCard]);
 
   const totalValue = carts.reduce((sum, cart) => sum + Number(cart.totalValue), 0);
   const openWhatsAppReminder = (cart: typeof carts[number]) => {
@@ -148,9 +150,9 @@ export default function AdminAbandonedCarts() {
         </div>
 
         <div className="mb-6 grid gap-4 md:grid-cols-3" aria-label="Indicadores de carrinhos abandonados" aria-live="polite">
-          <Card><CardContent className="p-5"><p className="text-2xl font-bold leading-none text-gray-900">{carts.length}</p><p className="mt-2 text-sm text-gray-500">Carrinhos em aberto</p></CardContent></Card>
-          <Card><CardContent className="p-5"><p className="text-2xl font-bold leading-none text-gray-900">{carts.reduce((sum, cart) => sum + Number(cart.itemCount), 0)}</p><p className="mt-2 text-sm text-gray-500">Itens aguardando conversão</p></CardContent></Card>
-          <Card><CardContent className="p-5"><p className="text-2xl font-bold leading-none text-pink-600">{currency.format(totalValue)}</p><p className="mt-2 text-sm text-gray-500">Valor estimado em carrinhos</p></CardContent></Card>
+          <button type="button" onClick={() => setSelectedCard(selectedCard === "all" ? "all" : "all")} aria-pressed={selectedCard === "all"} className={`w-full cursor-pointer rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300`}><Card className={selectedCard === "all" ? "border-pink-300 bg-pink-50 ring-1 ring-pink-200" : "transition-all hover:-translate-y-0.5 hover:shadow-md"}><CardContent className="p-5"><p className="text-2xl font-bold leading-none text-gray-900">{carts.length}</p><p className="mt-2 text-sm text-gray-500">Carrinhos em aberto</p></CardContent></Card></button>
+          <button type="button" onClick={() => setSelectedCard(selectedCard === "items" ? "all" : "items")} aria-pressed={selectedCard === "items"} className="w-full cursor-pointer rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300"><Card className={selectedCard === "items" ? "border-pink-300 bg-pink-50 ring-1 ring-pink-200" : "transition-all hover:-translate-y-0.5 hover:shadow-md"}><CardContent className="p-5"><p className="text-2xl font-bold leading-none text-gray-900">{carts.reduce((sum, cart) => sum + Number(cart.itemCount), 0)}</p><p className="mt-2 text-sm text-gray-500">Itens aguardando conversão</p></CardContent></Card></button>
+          <button type="button" onClick={() => setSelectedCard(selectedCard === "value" ? "all" : "value")} aria-pressed={selectedCard === "value"} className="w-full cursor-pointer rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300"><Card className={selectedCard === "value" ? "border-pink-300 bg-pink-50 ring-1 ring-pink-200" : "transition-all hover:-translate-y-0.5 hover:shadow-md"}><CardContent className="p-5"><p className="text-2xl font-bold leading-none text-pink-600">{currency.format(totalValue)}</p><p className="mt-2 text-sm text-gray-500">Valor estimado em carrinhos</p></CardContent></Card></button>
         </div>
 
         <Card>

@@ -10,6 +10,7 @@ export type QuotationDashboardKpis = {
 };
 
 export type OperationalQuotationCard = {
+  key: "drafts" | "pending" | "ready" | "converted";
   label: string;
   value: number;
   detail: string;
@@ -19,10 +20,10 @@ export type OperationalQuotationCard = {
 
 export function getOperationalQuotationCards(kpis: QuotationDashboardKpis): OperationalQuotationCard[] {
   return [
-    { label: "Para enviar", value: kpis.rascunhos, detail: "Rascunhos aguardando revisão", icon: FileText, tone: "gray" },
-    { label: "Aguardando retorno", value: kpis.enviados + kpis.emNegociacao, detail: "Enviados ou em negociação", icon: Send, tone: "blue" },
-    { label: "Prontos para converter", value: kpis.aprovados, detail: "Aprovados pelo cliente", icon: CheckCircle, tone: "green" },
-    { label: "Convertidos em pedido", value: kpis.convertidos, detail: "Já iniciaram o fluxo de produção", icon: ArrowRight, tone: "amber" },
+    { key: "drafts", label: "Para enviar", value: kpis.rascunhos, detail: "Rascunhos aguardando revisão", icon: FileText, tone: "gray" },
+    { key: "pending", label: "Aguardando retorno", value: kpis.enviados + kpis.emNegociacao, detail: "Enviados ou em negociação", icon: Send, tone: "blue" },
+    { key: "ready", label: "Prontos para converter", value: kpis.aprovados, detail: "Aprovados pelo cliente", icon: CheckCircle, tone: "green" },
+    { key: "converted", label: "Convertidos em pedido", value: kpis.convertidos, detail: "Já iniciaram o fluxo de produção", icon: ArrowRight, tone: "amber" },
   ];
 }
 

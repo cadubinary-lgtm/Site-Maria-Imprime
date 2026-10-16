@@ -97,6 +97,7 @@ export default function AdminQuotations() {
   const utils = trpc.useUtils();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [selectedCardFilter, setSelectedCardFilter] = useState<"all" | "drafts" | "pending" | "ready" | "converted">("all");
   const [period, setPeriod] = useState<"all" | "this_month" | "last_month" | "custom">("all");
   const [customStartDate, setCustomStartDate] = useState("");
   const [customEndDate, setCustomEndDate] = useState("");
@@ -172,6 +173,13 @@ export default function AdminQuotations() {
   const kpis = data?.kpis;
   const rows = data?.rows ?? [];
   const operationalCards = kpis ? getOperationalQuotationCards(kpis) : [];
+  const visibleRows = rows.filter((row: any) => {
+    if (selectedCardFilter === "all") return true;
+    if (selectedCardFilter === "drafts") return row.status === "rascunho";
+    if (selectedCardFilter === "pending") return ["enviado", "em_negociacao"].includes(row.status);
+    if (selectedCardFilter === "ready") return row.status === "aprovado";
+    return Boolean(row.convertedOrderId);
+  });
 
   return (
     <AdminLayout>
@@ -202,14 +210,15 @@ export default function AdminQuotations() {
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Indicadores operacionais de orçamentos" aria-live="polite">
             {operationalCards.map((card) => {
               const Icon = card.icon;
-              return <div key={card.label} className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+              const active = selectedCardFilter === card.key;
+              return <button key={card.label} type="button" onClick={() => setSelectedCardFilter(active ? "all" : card.key)} aria-pressed={active} className={`w-full cursor-pointer rounded-lg border bg-white p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${active ? "border-pink-300 bg-pink-50 ring-1 ring-pink-200" : "border-gray-200"}`}>
                 <p className={`text-2xl font-bold leading-none ${OPERATIONAL_CARD_TONES[card.tone]}`}>{card.value}</p>
                 <div className="mt-2 flex items-center gap-2">
                   <Icon className={`h-4 w-4 ${OPERATIONAL_CARD_TONES[card.tone]}`} aria-hidden="true" />
                   <p className="text-xs font-medium text-gray-500">{card.label}</p>
                 </div>
                 <p className="mt-1 text-xs text-gray-400">{card.detail}</p>
-              </div>;
+              </button>;
             })}
           </div>
         </div>
@@ -259,7 +268,7 @@ export default function AdminQuotations() {
       <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
         {isLoading ? (
           <div className="p-8 text-center text-gray-400" role="status">Carregando orçamentos...</div>
-        ) : rows.length === 0 ? (
+        ) : visibleRows.length === 0 ? (
           <div className="p-12 text-center">
             <FileText className="w-12 h-12 text-gray-300 mx-auto mb-3" aria-hidden="true" />
             <p className="text-gray-500 font-medium">Nenhum orçamento encontrado</p>
@@ -276,7 +285,7 @@ export default function AdminQuotations() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
-                {rows.map((row) => {
+                {visibleRows.map((row) => {
                   const sc = STATUS_CONFIG[row.status] ?? STATUS_CONFIG.rascunho;
                   const isApproved = row.status === "aprovado";
                   const isDraft = row.status === "rascunho";

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "wouter";
 import { CircleAlert, ImageIcon, Package, Plus, Tag, Wallet } from "lucide-react";
 import AdminLayout from "@/components/AdminLayout";
@@ -10,15 +11,25 @@ export default function AdminProductsDashboard() {
   const { data: products = [], isLoading } = trpc.products.getAll.useQuery();
   const { data: segments = [] } = trpc.segments.getAll.useQuery();
   const metrics = getProductDashboardMetrics(products as any[]);
-  const recentProducts = [...products].slice(0, 5) as any[];
+  const [selectedCard, setSelectedCard] = useState<"all" | "withImage" | "withoutImage" | "payment" | "review">("all");
 
   const cards = [
-    { label: "Produtos cadastrados", value: metrics.total, detail: "Itens disponíveis no catálogo", icon: Package, tone: "text-pink-600" },
-    { label: "Com imagem", value: metrics.withImage, detail: "Capa ou galeria configurada", icon: ImageIcon, tone: "text-blue-600" },
-    { label: "Sem imagem", value: metrics.withoutImage, detail: "Precisam de atenção visual", icon: ImageIcon, tone: "text-amber-600" },
-    { label: "Pix e cartão configurados", value: metrics.withPaymentPrices, detail: "Preços prontos para o checkout", icon: Wallet, tone: "text-emerald-600" },
-    { label: "Revisar cadastro", value: metrics.needsReview, detail: "Falta imagem ou preço de pagamento", icon: CircleAlert, tone: "text-rose-600" },
+    { key: "all" as const, label: "Produtos cadastrados", value: metrics.total, detail: "Itens disponíveis no catálogo", icon: Package, tone: "text-pink-600" },
+    { key: "withImage" as const, label: "Com imagem", value: metrics.withImage, detail: "Capa ou galeria configurada", icon: ImageIcon, tone: "text-blue-600" },
+    { key: "withoutImage" as const, label: "Sem imagem", value: metrics.withoutImage, detail: "Precisam de atenção visual", icon: ImageIcon, tone: "text-amber-600" },
+    { key: "payment" as const, label: "Pix e cartão configurados", value: metrics.withPaymentPrices, detail: "Preços prontos para o checkout", icon: Wallet, tone: "text-emerald-600" },
+    { key: "review" as const, label: "Revisar cadastro", value: metrics.needsReview, detail: "Falta imagem ou preço de pagamento", icon: CircleAlert, tone: "text-rose-600" },
   ];
+  const filteredProducts = (products as any[]).filter((product) => {
+    const hasImage = Boolean(product.imageUrl) || (product.galleryUrls?.length ?? 0) > 0;
+    const hasPayment = Number(product.pixPrice ?? product.pixPricePerM2 ?? product.price ?? product.pricePerM2 ?? 0) > 0 && Number(product.cardPrice ?? product.cardPricePerM2 ?? product.price ?? product.pricePerM2 ?? 0) > 0;
+    if (selectedCard === "withImage") return hasImage;
+    if (selectedCard === "withoutImage") return !hasImage;
+    if (selectedCard === "payment") return hasPayment;
+    if (selectedCard === "review") return !hasImage || !hasPayment;
+    return true;
+  });
+  const recentProducts = filteredProducts.slice(0, 5);
 
   return (
     <AdminLayout>
@@ -29,7 +40,7 @@ export default function AdminProductsDashboard() {
         </div>
 
         <section aria-label="Indicadores de qualidade do catálogo" aria-busy={isLoading} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          {cards.map((card) => { const Icon = card.icon; return <Card key={card.label}><CardContent className="p-4"><p className={`text-2xl font-bold leading-none ${card.tone}`} aria-live="polite">{isLoading ? "—" : card.value}</p><div className="mt-2 flex items-center gap-2"><Icon className={`h-4 w-4 ${card.tone}`} aria-hidden="true" /><p className="text-xs font-medium text-gray-500">{card.label}</p></div><p className="mt-1 text-xs text-gray-400">{card.detail}</p></CardContent></Card>; })}
+          {cards.map((card) => { const Icon = card.icon; const active = selectedCard === card.key; return <button key={card.label} type="button" onClick={() => setSelectedCard(active && card.key !== "all" ? "all" : card.key)} aria-pressed={active} className="w-full cursor-pointer rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300"><Card className={`transition-all hover:-translate-y-0.5 hover:shadow-md ${active ? "border-pink-300 bg-pink-50 ring-1 ring-pink-200" : ""}`}><CardContent className="p-4"><p className={`text-2xl font-bold leading-none ${card.tone}`} aria-live="polite">{isLoading ? "—" : card.value}</p><div className="mt-2 flex items-center gap-2"><Icon className={`h-4 w-4 ${card.tone}`} aria-hidden="true" /><p className="text-xs font-medium text-gray-500">{card.label}</p></div><p className="mt-1 text-xs text-gray-400">{card.detail}</p></CardContent></Card></button>; })}
         </section>
 
         <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">

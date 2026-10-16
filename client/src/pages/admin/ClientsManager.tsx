@@ -170,6 +170,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
   const [filterType, setFilterType] = useState<string>(defaultType ?? "");
   const [activityFilter, setActivityFilter] = useState("todos");
   const [quickStatusFilter, setQuickStatusFilter] = useState<"todos" | "ativos" | "nao_verificados" | "bloqueados">("todos");
+  const [dashboardCardFilter, setDashboardCardFilter] = useState<"all" | "active" | "reactivation" | "attention" | "withoutPurchases" | "volume">("all");
   const [pendingDeleteClient, setPendingDeleteClient] = useState<any | null>(null);
   const [selectedClient, setSelectedClient] = useState<any | null>(null);
   const [editingStoreCustomer, setEditingStoreCustomer] = useState<any | null>(null);
@@ -194,6 +195,16 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
     { limit: 30 },
     { enabled: isDashboardView },
   );
+  const filteredTopCustomers = useMemo(() => (topCustomersData?.customers ?? []).filter((customer: any) => {
+    if (isDashboardView && filterType && filterType !== "todos" && customer.clientType !== filterType) return false;
+    if (dashboardCardFilter === "all" || dashboardCardFilter === "volume") return dashboardCardFilter === "all" || Number(customer.totalVolume) > 0;
+    if (dashboardCardFilter === "withoutPurchases") return Number(customer.totalOrders) === 0;
+    if (!customer.lastPurchase) return dashboardCardFilter === "attention";
+    const daysSincePurchase = Math.floor((Date.now() - new Date(customer.lastPurchase).getTime()) / 86_400_000);
+    if (dashboardCardFilter === "active") return daysSincePurchase <= 30;
+    if (dashboardCardFilter === "reactivation") return daysSincePurchase > 30 && daysSincePurchase <= 90;
+    return daysSincePurchase > 90;
+  }), [dashboardCardFilter, filterType, isDashboardView, topCustomersData?.customers]);
 
   // Mutations
   const createClientMutation = trpc.crm.createClient.useMutation({
@@ -424,11 +435,13 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
 
         {isDashboardView && (
           <div className="grid grid-cols-2 gap-3 mb-6 lg:grid-cols-5">
-            <Card className="border-gray-200 shadow-sm"><CardContent className="p-4"><p className="text-2xl font-bold leading-none text-gray-900">{metrics?.activeClients ?? 0}</p><div className="mt-2 flex items-center justify-between"><span className="text-xs font-medium text-gray-500">Clientes ativos</span><UserRoundCheck className="h-4 w-4 text-pink-600" /></div><p className="mt-1 text-xs text-gray-500">Compra nos últimos 30 dias</p></CardContent></Card>
-            <Card className="border-gray-200 shadow-sm"><CardContent className="p-4"><p className="text-2xl font-bold leading-none text-gray-900">{metrics?.reactivationQueue ?? 0}</p><div className="mt-2 flex items-center justify-between"><span className="text-xs font-medium text-gray-500">Reativar</span><RotateCcw className="h-4 w-4 text-amber-600" /></div><p className="mt-1 text-xs text-gray-500">31 a 90 dias sem comprar</p></CardContent></Card>
-            <Card className="border-gray-200 shadow-sm"><CardContent className="p-4"><p className="text-2xl font-bold leading-none text-gray-900">{metrics?.attentionQueue ?? 0}</p><div className="mt-2 flex items-center justify-between"><span className="text-xs font-medium text-gray-500">Atenção</span><AlertTriangle className="h-4 w-4 text-rose-600" /></div><p className="mt-1 text-xs text-gray-500">Mais de 90 dias sem comprar</p></CardContent></Card>
-            <Card className="border-gray-200 shadow-sm"><CardContent className="p-4"><p className="text-2xl font-bold leading-none text-gray-900">{metrics?.clientsWithoutPurchases ?? 0}</p><div className="mt-2 flex items-center justify-between"><span className="text-xs font-medium text-gray-500">Sem compras</span><Clock3 className="h-4 w-4 text-gray-500" /></div><p className="mt-1 text-xs text-gray-500">Clientes a ativar</p></CardContent></Card>
-            <Card className="col-span-2 border-gray-200 shadow-sm lg:col-span-1"><CardContent className="p-4"><p className="text-xl font-bold leading-none text-gray-900">{formatCurrency(metrics?.totalVolume)}</p><div className="mt-2 flex items-center justify-between"><span className="text-xs font-medium text-gray-500">Volume comprado</span><WalletCards className="h-4 w-4 text-pink-600" /></div><p className="mt-1 text-xs text-gray-500">Pedidos não cancelados</p></CardContent></Card>
+            {[
+              { key: "active" as const, value: metrics?.activeClients ?? 0, label: "Clientes ativos", detail: "Compra nos últimos 30 dias", icon: UserRoundCheck, tone: "text-pink-600" },
+              { key: "reactivation" as const, value: metrics?.reactivationQueue ?? 0, label: "Reativar", detail: "31 a 90 dias sem comprar", icon: RotateCcw, tone: "text-amber-600" },
+              { key: "attention" as const, value: metrics?.attentionQueue ?? 0, label: "Atenção", detail: "Mais de 90 dias sem comprar", icon: AlertTriangle, tone: "text-rose-600" },
+              { key: "withoutPurchases" as const, value: metrics?.clientsWithoutPurchases ?? 0, label: "Sem compras", detail: "Clientes a ativar", icon: Clock3, tone: "text-gray-500" },
+              { key: "volume" as const, value: formatCurrency(metrics?.totalVolume), label: "Volume comprado", detail: "Pedidos não cancelados", icon: WalletCards, tone: "text-pink-600" },
+            ].map((card) => { const Icon = card.icon; const active = dashboardCardFilter === card.key; return <button key={card.key} type="button" onClick={() => setDashboardCardFilter(active ? "all" : card.key)} aria-pressed={active} className="w-full cursor-pointer rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300"><Card className={`transition-all hover:-translate-y-0.5 hover:shadow-md ${active ? "border-pink-300 bg-pink-50 ring-1 ring-pink-200" : "border-gray-200 shadow-sm"}`}><CardContent className="p-4"><p className="text-2xl font-bold leading-none text-gray-900">{card.value}</p><div className="mt-2 flex items-center justify-between"><span className="text-xs font-medium text-gray-500">{card.label}</span><Icon className={`h-4 w-4 ${card.tone}`} /></div><p className="mt-1 text-xs text-gray-500">{card.detail}</p></CardContent></Card></button>; })}
           </div>
         )}
 
@@ -444,12 +457,15 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
                 { key: "balcao", label: "Clientes balcão", className: "border-blue-200 bg-blue-50 text-blue-800" },
                 { key: "revendedor", label: "Revendedores", className: "border-purple-200 bg-purple-50 text-purple-800" },
                 { key: "agencia", label: "Agências", className: "border-pink-200 bg-pink-50 text-pink-800" },
-              ] as const).map((item) => (
-                <div key={item.key} className={`rounded-lg border p-3 ${item.className}`}>
+              ] as const).map((item) => {
+                const active = filterType === item.key;
+                return <button key={item.key} type="button" onClick={() => setFilterType(active ? "" : item.key)} aria-pressed={active} className="w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300">
+                <div className={`rounded-lg border p-3 transition-all hover:-translate-y-0.5 hover:shadow-md ${item.className} ${active ? "ring-2 ring-pink-300" : ""}`}>
                   <p className="text-2xl font-bold leading-none" aria-label={`${item.label}: ${metrics?.clientsByType?.[item.key] ?? 0}`}>{metrics?.clientsByType?.[item.key] ?? 0}</p>
                   <p className="mt-2 text-xs font-medium">{item.label}</p>
                 </div>
-              ))}
+                </button>;
+              })}
             </CardContent>
           </Card>
         )}
@@ -463,7 +479,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
             <CardContent className="p-0">
               {isLoadingTopCustomers ? (
                 <div className="py-8 text-center text-sm text-gray-500">Carregando ranking comercial...</div>
-              ) : topCustomersData?.customers?.length ? (
+              ) : filteredTopCustomers.length ? (
                 <div className="overflow-visible">
                   <table className="customer-list-standard w-full text-sm">
                     <thead>
@@ -477,7 +493,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
                       </tr>
                     </thead>
                     <tbody className="divide-y">
-                      {topCustomersData.customers.map((customer, index) => (
+                       {filteredTopCustomers.map((customer, index) => (
                         <tr key={customer.key} className="hover:bg-gray-50">
                           <td className="font-semibold text-gray-500">{index + 1}</td>
                           <td><p className="font-medium text-gray-900">{customer.name}</p><p className="text-xs text-gray-500">{customer.email || customer.phone || "Sem contato informado"}</p></td>

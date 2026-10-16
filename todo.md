@@ -67,3 +67,9 @@
 - [x] Posicionar números e valores acima dos títulos nos cards principais e nos status do bloco Produção-Kanban.
 - [x] Preservar o bloco Produtos, atualizar regressão visual e validar TypeScript, testes, diff check e build.
 - [x] Salvar checkpoint.
+
+# Filtros interativos nos cards das dashboards
+
+- [x] Tornar clicáveis e filtráveis os cards de Orçamentos, Produtos, Carrinhos Abandonados, Clientes e Relatórios.
+- [x] Adicionar estado visual, cursor pointer e regressões; validar TypeScript, testes, diff check e build.
+- [x] Salvar checkpoint.

@@ -129,7 +129,7 @@ export default function AdminDashboard() {
   const { data: dashboardSummary } = trpc.admin.getSalesDashboardSummary.useQuery(undefined, { refetchInterval: 30_000 });
   const { data: products } = trpc.products.getAll.useQuery();
   const allOrders = (orders ?? []) as any[];
-  const [selectedOrderFilter, setSelectedOrderFilter] = useState<"all" | "today" | "problems" | "production" | "ready" | "revenue">("all");
+  const [selectedOrderFilter, setSelectedOrderFilter] = useState<"all" | "today" | "problems" | "production" | "ready" | "revenue" | "kanban_analisando" | "kanban_pagamento_aprovado" | "kanban_em_producao" | "kanban_pronto_entrega" | "kanban_entregue" | "kanban_com_problemas">("all");
 
   const today = new Date().toISOString().slice(0, 10);
   const todayOrders = allOrders.filter((o) => o.createdAt && new Date(o.createdAt).toISOString().slice(0, 10) === today);
@@ -147,6 +147,12 @@ export default function AdminDashboard() {
     production: (order: any) => order.status === "em_producao" || (order.prepressItems ?? []).some((item: any) => ["em_producao", "impresso"].includes(item.preProductionStatus)),
     ready: (order: any) => ["pronto_entrega", "pronto_retirada"].includes(order.status) || (order.prepressItems ?? []).some((item: any) => item.preProductionStatus === "acabamento_finalizado"),
     revenue: (order: any) => order.paymentStatus === "pago" && order.createdAt && new Date(order.createdAt).toISOString().slice(0, 10) === today,
+    kanban_analisando: (order: any) => order.status === "analisando",
+    kanban_pagamento_aprovado: (order: any) => order.status === "pagamento_aprovado",
+    kanban_em_producao: (order: any) => order.status === "em_producao",
+    kanban_pronto_entrega: (order: any) => order.status === "pronto_entrega",
+    kanban_entregue: (order: any) => order.status === "entregue",
+    kanban_com_problemas: (order: any) => order.status === "com_problemas",
   } as const;
   const filteredDashboardOrders = useMemo(() => selectedOrderFilter === "all"
     ? allOrders
@@ -163,6 +169,12 @@ export default function AdminDashboard() {
     production: "Pedidos em Produção",
     ready: "Pedidos Prontos p/ Envio",
     revenue: "Pedidos pagos hoje",
+    kanban_analisando: "Pedidos em análise",
+    kanban_pagamento_aprovado: "Pedidos aprovados",
+    kanban_em_producao: "Pedidos em produção",
+    kanban_pronto_entrega: "Pedidos prontos para entrega",
+    kanban_entregue: "Pedidos entregues",
+    kanban_com_problemas: "Pedidos com problemas",
   }[selectedOrderFilter];
   const toggleDashboardFilter = (filter: Exclude<typeof selectedOrderFilter, "all">) => {
     setSelectedOrderFilter((current) => current === filter ? "all" : filter);
@@ -359,10 +371,10 @@ export default function AdminDashboard() {
                 {kanbanCols.map((col) => {
                   const count = allOrders.filter((o) => o.status === col.key).length;
                   return (
-                    <div key={col.key} className={`rounded-lg p-2.5 text-center ${col.color}`}>
+                    <button key={col.key} type="button" onClick={() => toggleDashboardFilter(`kanban_${col.key}` as Exclude<typeof selectedOrderFilter, "all">)} aria-pressed={selectedOrderFilter === `kanban_${col.key}`} className={`w-full cursor-pointer rounded-lg p-2.5 text-center transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${col.color} ${selectedOrderFilter === `kanban_${col.key}` ? "ring-2 ring-pink-300" : ""}`}>
                       <p className="text-xl font-bold leading-tight">{count}</p>
                       <p className="mt-1 text-xs font-semibold">{col.label}</p>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
