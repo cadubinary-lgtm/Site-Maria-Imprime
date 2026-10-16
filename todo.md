@@ -89,3 +89,8 @@
 
 - [x] Mover Pedidos por Status para imediatamente abaixo do gráfico de faturamento.
 - [x] Atualizar regressão visual, validar TypeScript, testes, diff check e build; salvar checkpoint.
+
+# Ordem dos campos do Novo Orçamento
+
+- [x] Mover Responsável pela emissão para acima da busca de cliente.
+- [x] Atualizar regressão visual, validar TypeScript, testes, diff check e build; salvar checkpoint.

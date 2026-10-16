@@ -13,10 +13,20 @@ describe("rolagem dos formulários administrativos longos", () => {
   });
 
   it("fornece rolagem própria ao Novo Orçamento fora do layout administrativo", () => {
-    expect(quotationFormSource).toContain('admin-visual-system h-screen overflow-y-scroll overscroll-contain');
+    expect(quotationFormSource).toContain('admin-visual-system ${isSellerMode ?');
+    expect(quotationFormSource).toContain('h-screen overflow-y-scroll overscroll-contain');
   });
 
   it("mantém Novo Produto com altura mínima compatível com o contêiner rolável do painel", () => {
     expect(newProductSource).toContain('admin-visual-system min-h-full space-y-4 xl:space-y-5');
+  });
+
+  it("posiciona o responsável pela emissão antes da busca de cliente", () => {
+    const responsibleIndex = quotationFormSource.indexOf("Responsável pela emissão — definido antes da seleção do cliente");
+    const clientSearchIndex = quotationFormSource.indexOf("Buscar cliente por nome, e-mail ou telefone...");
+
+    expect(responsibleIndex).toBeGreaterThan(-1);
+    expect(clientSearchIndex).toBeGreaterThan(-1);
+    expect(responsibleIndex).toBeLessThan(clientSearchIndex);
   });
 });
