@@ -759,7 +759,7 @@ export default function AdminOSPrint() {
                 {/* Retirada na loja — endereço da unidade */}
                 {isStorePickup && (
                   <div style={{ display: "flex", alignItems: "center", gap: "4px", color: "#6b7280" }}>
-                    <svg style={{ width: "9px", height: "9px", flexShrink: 0 }} viewBox="0 0 24 24" fill="none" stroke={orange} strokeWidth="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
+                    <svg style={{ width: "9px", height: "9px", flexShrink: 0, marginTop: "-17px" }} viewBox="0 0 24 24" fill="none" stroke={orange} strokeWidth="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
                     <span>{getCompanyAddressLine(company)}<br />{getCompanyLocationLine(company)}</span>
                   </div>
                 )}
