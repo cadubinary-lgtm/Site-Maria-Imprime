@@ -11,6 +11,8 @@ import { CheckCircle, Eye, EyeOff, Loader2, UserPlus, ArrowLeft, MapPin, Search 
 import { HOME_PRIMARY_ACTION_CLASS } from "@/lib/homeActionStyles";
 import { formatCpfCnpj, formatPhone } from "@/lib/inputMasks";
 
+const digitsOnly = (value: string) => value.replace(/\D/g, "");
+
 export default function CustomerRegister() {
   const [, navigate] = useLocation();
   const [showPassword, setShowPassword] = useState(false);
@@ -78,11 +80,11 @@ export default function CustomerRegister() {
   }
 
   async function handleCepBlur() {
-    const cep = form.addressZipCode.replace(/\D/g, "");
+    const cep = digitsOnly(form.addressZipCode);
     if (cep.length !== 8) return;
     setCepLoading(true);
     try {
-      const res = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+      const res = await fetch(`https://viacep.com.br/ws/${digitsOnly(cep)}/json/`);
       const data = await res.json();
       if (!data.erro) {
         setForm((prev) => ({
@@ -98,7 +100,7 @@ export default function CustomerRegister() {
   }
 
   function formatCep(val: string) {
-    const digits = val.replace(/\D/g, "").slice(0, 8);
+    const digits = digitsOnly(val).slice(0, 8);
     if (digits.length > 5) return `${digits.slice(0, 5)}-${digits.slice(5)}`;
     return digits;
   }

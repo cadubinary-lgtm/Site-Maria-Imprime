@@ -430,7 +430,6 @@ export default function AdminOSPrint() {
             <div style={{
               flex: 1,
               padding: "12px 18px",
-              borderRight: `1px solid ${border}`,
               display: "flex", flexDirection: "column", justifyContent: "center", gap: "8px",
             }}>
               <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>

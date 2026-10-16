@@ -24,4 +24,12 @@ describe("cadastro do cliente", () => {
     expect(source).toContain("aria-pressed={showConfirm}");
     expect(source).toContain('aria-label="Consultando CEP"');
   });
+
+  it("envia somente dígitos na consulta de CEP mascarado", () => {
+    const source = readFileSync(resolve(root, "client/src/pages/ecommerce/CustomerRegister.tsx"), "utf8");
+
+    expect(source).toContain("const digitsOnly = (value: string) => value.replace(/\\D/g, \"\");");
+    expect(source).toContain("const cep = digitsOnly(form.addressZipCode);");
+    expect(source).toContain("viacep.com.br/ws/${digitsOnly(cep)}/json/");
+  });
 });
