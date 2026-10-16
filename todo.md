@@ -108,4 +108,4 @@
 # Filtros clicáveis na página de Comissões
 
 - [x] Tornar os cards Previstas, A pagar e Pagas filtros da tabela, com toggle e cursor pointer.
-- [ ] Salvar checkpoint após regressão visual, TypeScript, testes, diff check e build concluídos.
+- [x] Salvar checkpoint após regressão visual, TypeScript, testes, diff check e build concluídos.
