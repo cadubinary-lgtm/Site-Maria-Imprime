@@ -20,6 +20,16 @@ describe("ativação da conta por e-mail", () => {
     expect(pageSource).toContain(".replace(/\\s/g, \"\")");
   });
 
+  it("não confirma o reenvio quando o provedor falha", () => {
+    const resendStart = routerSource.indexOf("resendVerification: publicProcedure");
+    const resendEnd = routerSource.indexOf("adminListCustomers:", resendStart);
+    const resendProcedure = routerSource.slice(resendStart, resendEnd);
+    expect(resendProcedure).toContain("const emailResult");
+    expect(resendProcedure).toContain('code: "BAD_GATEWAY"');
+    expect(resendProcedure).toContain("Só substitui o token depois que o provedor aceitou o e-mail.");
+    expect(resendProcedure.indexOf("await sendVerificationEmail")).toBeLessThan(resendProcedure.indexOf(".update(customerAccounts)"));
+  });
+
   it("ativa a conta e cria sessão do cliente após confirmação", () => {
     expect(routerSource).toContain('emailVerified: true');
     expect(routerSource).toContain('status: "active"');

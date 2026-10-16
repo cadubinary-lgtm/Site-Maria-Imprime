@@ -216,22 +216,35 @@ export function templateQuotationEmail(data: QuotationEmailData): string {
 type SendResult = { success: boolean; error?: string };
 
 async function send(to: string, subject: string, html: string): Promise<SendResult> {
+  if (!process.env.RESEND_API_KEY?.trim()) {
+    const error = "RESEND_API_KEY não configurada no servidor.";
+    console.error("[EMAIL] Configuração ausente:", { to, subject, error });
+    return { success: false, error };
+  }
+
   try {
     const { error } = await resend.emails.send({
       from: `${FROM_NAME} <${FROM_EMAIL}>`,
-      to,
+      to: to.trim(),
       subject,
       html,
     });
     if (error) {
-      console.error("[EMAIL] Resend error:", error);
+      console.error("[EMAIL] Resend error:", {
+        to: to.trim(),
+        subject,
+        from: FROM_EMAIL,
+        name: error.name,
+        message: error.message,
+        statusCode: error.statusCode,
+      });
       return { success: false, error: error.message };
     }
-    console.log(`[EMAIL] Sent "${subject}" to ${to}`);
+    console.log(`[EMAIL] Sent "${subject}" to ${to.trim()}`);
     return { success: true };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
-    console.error("[EMAIL] Exception:", msg);
+    console.error("[EMAIL] Exception:", { to: to.trim(), subject, from: FROM_EMAIL, message: msg });
     return { success: false, error: msg };
   }
 }

@@ -568,11 +568,12 @@ export const customerAuthRouter = router({
     .mutation(async ({ input }) => {
       const db = await requireDb();
       const now = Date.now();
+      const email = input.email.trim().toLowerCase();
 
       const [customer] = await db
         .select()
         .from(customerAccounts)
-        .where(eq(customerAccounts.email, input.email.toLowerCase()))
+        .where(eq(customerAccounts.email, email))
         .limit(1);
 
       if (!customer || customer.emailVerified) {
@@ -582,16 +583,27 @@ export const customerAuthRouter = router({
       const emailVerificationToken = nanoid(64);
       const emailVerificationExpires = now + VERIFICATION_EXPIRES_MS;
 
+      const emailResult = customer.email && customer.firstName
+        ? await sendVerificationEmail(customer.email, customer.firstName, emailVerificationToken)
+        : { success: false, error: "A conta não possui e-mail ou nome para envio." };
+
+      if (!emailResult.success) {
+        console.error("[EMAIL] Falha no reenvio de confirmação:", {
+          customerId: customer.id,
+          email,
+          error: emailResult.error,
+        });
+        throw new TRPCError({
+          code: "BAD_GATEWAY",
+          message: emailResult.error || "Não foi possível enviar o e-mail de confirmação.",
+        });
+      }
+
+      // Só substitui o token depois que o provedor aceitou o e-mail.
       await db
         .update(customerAccounts)
-        .set({
-          emailVerificationToken,
-          emailVerificationExpires,
-          updatedAt: now,
-        })
+        .set({ emailVerificationToken, emailVerificationExpires, updatedAt: now })
         .where(eq(customerAccounts.id, customer.id));
-
-      if (customer.email && customer.firstName) await sendVerificationEmail(customer.email, customer.firstName, emailVerificationToken);
 
       return { success: true, message: "Novo link de verificação enviado para seu email." };
     }),

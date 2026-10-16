@@ -30,3 +30,10 @@
 - [x] Normalizar o token recebido na rota de confirmação.
 - [x] Ativar a conta e criar sessão após confirmação.
 - [x] Validar TypeScript, regressão, diff check e build.
+
+# Reenvio do e-mail de confirmação
+
+- [x] Validar a conexão do provedor Resend sem disparar mensagem de teste.
+- [x] Exibir falha real do provedor em vez de sucesso silencioso.
+- [x] Persistir o novo token somente após o aceite do envio.
+- [x] Validar TypeScript, regressões, diff check e build.
