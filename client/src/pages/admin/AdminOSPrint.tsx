@@ -444,20 +444,15 @@ export default function AdminOSPrint() {
                   ORDEM DE SERVIÇO
                 </h1>
               </div>
-              <div style={{ display: "flex", alignItems: "flex-start", gap: "16px" }}>
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "3px" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
+                <div style={{ display: "flex", alignItems: "flex-start", gap: "16px" }}>
                   <div style={{
                     border: `2px solid ${orange}`, borderRadius: "5px",
                     padding: "3px 12px", display: "inline-flex", alignItems: "center",
-                    borderBottom: "1px solid #e5e7eb", marginBottom: "2px",
                   }}>
                     <span style={{ fontSize: "11px", fontWeight: 700, color: orange }}>{o.orderNumber}</span>
                   </div>
-                  <div style={{ fontSize: "9px", fontWeight: 600, color: "#374151", whiteSpace: "nowrap" }}>
-                    <strong style={{ color: "#6b7280", letterSpacing: "0.35px" }}>Vendedor:</strong> {sellerDisplayName}
-                  </div>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
                 <div style={{
                   width: "20px", height: "20px", border: `1.5px solid ${border}`,
                   borderRadius: "4px", display: "flex", alignItems: "center", justifyContent: "center",
@@ -469,6 +464,10 @@ export default function AdminOSPrint() {
                     <div style={{ fontSize: "7px", fontWeight: 700, color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.5px" }}>EMISSÃO</div>
                     <div style={{ fontSize: "9.5px", fontWeight: 700, color: "#374151" }}>{fmtDate(o.createdAt)}</div>
                   </div>
+                </div>
+                </div>
+                <div style={{ borderTop: `1px solid ${border}`, paddingTop: "5px", width: "100%", fontSize: "10px", fontWeight: 700, color: "#374151", whiteSpace: "nowrap" }}>
+                  <strong style={{ color: "#6b7280", letterSpacing: "0.35px" }}>Vendedor:</strong> {sellerDisplayName}
                 </div>
               </div>
             </div>

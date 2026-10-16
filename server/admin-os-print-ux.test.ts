@@ -38,8 +38,8 @@ describe("impressão de ordem de serviço", () => {
   });
 
   it("destaca o vendedor, separa o cabeçalho e evita duplicar a retirada", () => {
-    expect(source).toContain('borderBottom: "1px solid #e5e7eb"');
-    expect(source).toContain('fontSize: "9px", fontWeight: 600');
+    expect(source).toContain('borderTop: `1px solid ${border}`');
+    expect(source).toContain('paddingTop: "5px", width: "100%", fontSize: "10px", fontWeight: 700');
     expect(source).toContain('<span>{getCompanyAddressLine(company)}<br />{getCompanyLocationLine(company)}</span>');
     expect(source).not.toContain('<strong>Retirar na Loja</strong><br />');
   });

@@ -13,3 +13,13 @@
 - [x] Remover a linha duplicada Retirar na Loja.
 - [x] Atualizar regressão, validar TypeScript, diff check e build.
 - [x] Salvar checkpoint.
+
+# Cabeçalho da OS — divisor horizontal
+
+- [x] Preservar o retângulo rosa do número do pedido.
+- [x] Remover a divisória inadequada do bloco do número.
+- [x] Inserir linha horizontal abaixo do pedido e da emissão.
+- [x] Posicionar e destacar o vendedor abaixo da linha.
+- [x] Remover duplicação de Retirar na Loja.
+- [x] Validar TypeScript, teste, diff check e build.
+- [x] Salvar checkpoint.
