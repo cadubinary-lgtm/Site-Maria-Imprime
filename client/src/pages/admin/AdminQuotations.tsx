@@ -202,7 +202,14 @@ export default function AdminQuotations() {
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Indicadores operacionais de orçamentos" aria-live="polite">
             {operationalCards.map((card) => {
               const Icon = card.icon;
-              return <div key={card.label} className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm"><div className="flex items-center gap-2"><Icon className={`h-4 w-4 ${OPERATIONAL_CARD_TONES[card.tone]}`} aria-hidden="true" /><p className="text-xs font-medium text-gray-500">{card.label}</p></div><p className={`mt-2 text-2xl font-bold ${OPERATIONAL_CARD_TONES[card.tone]}`}>{card.value}</p><p className="mt-1 text-xs text-gray-400">{card.detail}</p></div>;
+              return <div key={card.label} className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+                <p className={`text-2xl font-bold leading-none ${OPERATIONAL_CARD_TONES[card.tone]}`}>{card.value}</p>
+                <div className="mt-2 flex items-center gap-2">
+                  <Icon className={`h-4 w-4 ${OPERATIONAL_CARD_TONES[card.tone]}`} aria-hidden="true" />
+                  <p className="text-xs font-medium text-gray-500">{card.label}</p>
+                </div>
+                <p className="mt-1 text-xs text-gray-400">{card.detail}</p>
+              </div>;
             })}
           </div>
         </div>
