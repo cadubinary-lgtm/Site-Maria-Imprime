@@ -466,7 +466,7 @@ export default function AdminOSPrint() {
                   </div>
                 </div>
                 </div>
-                <div style={{ borderTop: `1px solid ${border}`, paddingTop: "5px", width: "100%", fontSize: "10px", fontWeight: 700, color: "#374151", whiteSpace: "nowrap" }}>
+                <div style={{ borderTop: `1px solid ${border}`, paddingTop: "5px", width: "100%", fontSize: "10px", fontWeight: 700, color: "#374151", whiteSpace: "nowrap", marginTop: "9px", marginBottom: "-8px" }}>
                   <strong style={{ color: "#6b7280", letterSpacing: "0.35px" }}>Vendedor:</strong> {sellerDisplayName}
                 </div>
               </div>
