@@ -239,46 +239,6 @@ export default function AdminDashboard() {
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
           {/* Coluna principal */}
           <div className="xl:col-span-2 space-y-5">
-            {/* Pedidos por Status (donut) */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="font-semibold text-gray-900">Pedidos por Status</h2>
-                <span className="text-xs text-gray-400 bg-gray-100 px-2 py-1 rounded">Total</span>
-              </div>
-              {pieData.length > 0 ? (
-                <div className="flex items-center gap-4">
-                  <div className="flex-shrink-0">
-                    <div role="img" aria-label="Gráfico de distribuição de pedidos por status">
-                    <ResponsiveContainer width={180} height={180}>
-                      <PieChart>
-                        <Pie data={pieData} cx="50%" cy="50%" innerRadius={55} outerRadius={80} dataKey="count" paddingAngle={2}>
-                          {pieData.map((entry) => <Cell key={entry.status} fill={entry.color} />)}
-                        </Pie>
-                        <Tooltip formatter={(v: any, _: any, props: any) => [v, props.payload.label]} contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid #e5e7eb" }} />
-                      </PieChart>
-                    </ResponsiveContainer>
-                    </div>
-                  </div>
-                  <div className="flex-1 space-y-1.5">
-                    {pieData.map((entry) => (
-                      <div key={entry.status} className="flex items-center justify-between text-xs">
-                        <div className="flex items-center gap-1.5">
-                          <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: entry.color }} />
-                          <span className="text-gray-700">{entry.label}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-gray-900">{entry.count}</span>
-                          <span className="text-gray-400">({allOrders.length > 0 ? Math.round((entry.count / allOrders.length) * 100) : 0}%)</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <div className="flex items-center justify-center h-32 text-gray-400 text-sm">Nenhum pedido ainda</div>
-              )}
-            </div>
-
             {/* Últimos Pedidos */}
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
               <div className="flex items-center justify-between mb-4">
@@ -347,6 +307,46 @@ export default function AdminDashboard() {
                 </AreaChart>
               </ResponsiveContainer>
               </div>
+            </div>
+
+            {/* Pedidos por Status — agrupado com os gráficos na parte inferior */}
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="font-semibold text-gray-900">Pedidos por Status</h2>
+                <span className="text-xs text-gray-400 bg-gray-100 px-2 py-1 rounded">Total</span>
+              </div>
+              {pieData.length > 0 ? (
+                <div className="flex items-center gap-4">
+                  <div className="flex-shrink-0">
+                    <div role="img" aria-label="Gráfico de distribuição de pedidos por status">
+                    <ResponsiveContainer width={180} height={180}>
+                      <PieChart>
+                        <Pie data={pieData} cx="50%" cy="50%" innerRadius={55} outerRadius={80} dataKey="count" paddingAngle={2}>
+                          {pieData.map((entry) => <Cell key={entry.status} fill={entry.color} />)}
+                        </Pie>
+                        <Tooltip formatter={(v: any, _: any, props: any) => [v, props.payload.label]} contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid #e5e7eb" }} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                    </div>
+                  </div>
+                  <div className="flex-1 space-y-1.5">
+                    {pieData.map((entry) => (
+                      <div key={entry.status} className="flex items-center justify-between text-xs">
+                        <div className="flex items-center gap-1.5">
+                          <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: entry.color }} />
+                          <span className="text-gray-700">{entry.label}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-gray-900">{entry.count}</span>
+                          <span className="text-gray-400">({allOrders.length > 0 ? Math.round((entry.count / allOrders.length) * 100) : 0}%)</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center justify-center h-32 text-gray-400 text-sm">Nenhum pedido ainda</div>
+              )}
             </div>
           </div>
 

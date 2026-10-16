@@ -47,14 +47,15 @@ describe("dashboard administrativo", () => {
     expect(kanbanBlock.indexOf("{count}")).toBeLessThan(kanbanBlock.indexOf("{col.label}"));
   });
 
-  it("prioriza pedidos filtrados antes do gráfico de faturamento", () => {
+  it("prioriza pedidos filtrados e agrupa os gráficos na parte inferior", () => {
     const donutIndex = source.indexOf("Pedidos por Status");
     const ordersIndex = source.indexOf("{selectedFilterLabel}");
     const revenueIndex = source.indexOf("Faturamento (últimos 7 dias)");
 
     expect(donutIndex).toBeGreaterThan(-1);
-    expect(ordersIndex).toBeGreaterThan(donutIndex);
+    expect(ordersIndex).toBeGreaterThan(-1);
     expect(revenueIndex).toBeGreaterThan(ordersIndex);
+    expect(donutIndex).toBeGreaterThan(revenueIndex);
   });
 
   it("nomeia as ações de detalhe e usa a marca correta no rodapé", () => {

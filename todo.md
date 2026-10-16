@@ -84,3 +84,8 @@
 
 - [x] Colocar Pedidos por Status e Últimos Pedidos antes do gráfico de faturamento.
 - [x] Atualizar regressão visual, validar TypeScript, testes, diff check e build; salvar checkpoint.
+
+# Ordem final dos gráficos da Dashboard de Relatórios
+
+- [x] Mover Pedidos por Status para imediatamente abaixo do gráfico de faturamento.
+- [x] Atualizar regressão visual, validar TypeScript, testes, diff check e build; salvar checkpoint.
