@@ -29,4 +29,14 @@ describe("rolagem dos formulários administrativos longos", () => {
     expect(clientSearchIndex).toBeGreaterThan(-1);
     expect(responsibleIndex).toBeLessThan(clientSearchIndex);
   });
+
+  it("posiciona as condições antes do total e das ações financeiras", () => {
+    const conditionsIndex = quotationFormSource.indexOf("Resumo das condições — antes do fechamento financeiro");
+    const totalIndex = quotationFormSource.indexOf("{hasManualTotal ? \"TOTAL AJUSTADO\" : \"TOTAL\"}");
+    const actionsIndex = quotationFormSource.indexOf("Salvar e Enviar");
+
+    expect(conditionsIndex).toBeGreaterThan(-1);
+    expect(totalIndex).toBeGreaterThan(conditionsIndex);
+    expect(actionsIndex).toBeGreaterThan(totalIndex);
+  });
 });

@@ -35,7 +35,7 @@ describe("total manual de orçamento", () => {
   it("formata o valor como moeda, destaca o ajuste e avança o foco após a digitação", () => {
     expect(formSource).toContain("return fmt(Number.parseInt(digits, 10) / 100);");
     expect(formSource).toContain("acertoTotalInputRef.current?.blur()");
-    expect(formSource).toContain("}, 1100);");
+    expect(formSource).toContain("}, QUOTATION_AUTO_ADVANCE_MS);");
     expect(formSource).toContain('hasManualTotal ? "bg-amber-500" : "bg-pink-600"');
     expect(formSource).toContain('hasManualTotal ? "TOTAL AJUSTADO" : "TOTAL"');
   });

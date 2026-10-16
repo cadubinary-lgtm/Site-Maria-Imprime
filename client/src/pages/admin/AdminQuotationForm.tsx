@@ -2067,6 +2067,30 @@ export default function AdminQuotationForm() {
                 )}
               </div>
 
+              {/* Resumo das condições — antes do fechamento financeiro */}
+              {(productionDeadline > 0 || quotationValidity > 0) && (
+                <div className="border-t border-gray-100 pt-3 space-y-1.5 text-xs text-gray-500">
+                  {productionDeadline > 0 && (
+                    <div className="flex justify-between">
+                      <span>Prazo de produção</span>
+                      <span className="font-medium text-gray-700">{productionDeadline} dias</span>
+                    </div>
+                  )}
+                  {quotationValidity > 0 && (
+                    <div className="flex justify-between">
+                      <span>Validade do orçamento</span>
+                      <span className="font-medium text-gray-700">{quotationValidity} dias</span>
+                    </div>
+                  )}
+                  {paymentMethod && (
+                    <div className="flex justify-between">
+                      <span>Pagamento</span>
+                      <span className="font-medium text-gray-700 capitalize">{paymentMethod.replace(/_/g, " ")}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div className="border-t border-gray-100 pt-3">
                 <div className={`flex justify-between items-center rounded-lg px-4 py-3 text-white transition-colors ${hasManualTotal ? "bg-amber-500" : "bg-pink-600"}`} aria-live="polite">
                   <div className="flex items-center gap-2">
@@ -2101,29 +2125,6 @@ export default function AdminQuotationForm() {
               </Button>
             </div>
 
-            {/* Resumo das condições */}
-            {(productionDeadline > 0 || quotationValidity > 0) && (
-              <div className="mt-4 pt-4 border-t border-gray-100 space-y-1.5 text-xs text-gray-500">
-                {productionDeadline > 0 && (
-                  <div className="flex justify-between">
-                    <span>Prazo de produção</span>
-                    <span className="font-medium text-gray-700">{productionDeadline} dias</span>
-                  </div>
-                )}
-                {quotationValidity > 0 && (
-                  <div className="flex justify-between">
-                    <span>Validade do orçamento</span>
-                    <span className="font-medium text-gray-700">{quotationValidity} dias</span>
-                  </div>
-                )}
-                {paymentMethod && (
-                  <div className="flex justify-between">
-                    <span>Pagamento</span>
-                    <span className="font-medium text-gray-700 capitalize">{paymentMethod.replace(/_/g, " ")}</span>
-                  </div>
-                )}
-              </div>
-            )}
           </div>
         </div>
       </div>

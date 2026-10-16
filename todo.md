@@ -94,3 +94,8 @@
 
 - [x] Mover Responsável pela emissão para acima da busca de cliente.
 - [x] Atualizar regressão visual, validar TypeScript, testes, diff check e build; salvar checkpoint.
+
+# Ordem do Resumo Financeiro do Novo Orçamento
+
+- [x] Mover prazo, validade e pagamento para antes do total e das ações.
+- [ ] Salvar checkpoint após TypeScript, testes, diff check e build concluídos.
