@@ -17,6 +17,7 @@ describe("painel de logística e entrega", () => {
     expect(panelSource).toContain("Método de entrega");
     expect(panelSource).toContain("Frete");
     expect(panelSource).toContain("Local de retirada");
+    expect(panelSource).toContain("Avenida Antonio Ferreira dos Santos, 651 — Braga - Cabo Frio - RJ");
     expect(panelSource).toContain("Grátis (R$ 0,00)");
     expect(panelSource).toContain('aria-label="Endereço de entrega"');
     expect(panelSource).toContain("deliveryFullName");

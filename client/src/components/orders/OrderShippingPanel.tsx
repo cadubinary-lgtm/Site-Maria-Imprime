@@ -121,7 +121,7 @@ export function OrderShippingPanel({
               <div className="flex items-center gap-2">
                 <MapPin className="h-3.5 w-3.5 flex-shrink-0 text-emerald-500" aria-hidden="true" />
                 <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Local de retirada:</p>
-                <span className="text-sm font-semibold text-emerald-800">Retirada na loja</span>
+                <span className="text-sm font-semibold text-emerald-800">Avenida Antonio Ferreira dos Santos, 651 — Braga - Cabo Frio - RJ</span>
               </div>
             </div>
           )}
