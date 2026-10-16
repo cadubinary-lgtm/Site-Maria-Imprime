@@ -113,4 +113,4 @@
 # Indicador geral de Comissões
 
 - [x] Adicionar o card Todas as situações com total consolidado e reset do filtro.
-- [ ] Salvar checkpoint após regressão, TypeScript, testes, diff check e build concluídos.
+- [x] Salvar checkpoint após regressão, TypeScript, testes, diff check e build concluídos.
