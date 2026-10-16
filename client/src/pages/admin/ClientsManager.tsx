@@ -23,6 +23,7 @@ import { Separator } from "@/components/ui/separator";
 import { ADMIN_VISUAL_SYSTEM } from "@/lib/admin-visual-system";
 import { WhatsAppContact } from "@/components/WhatsAppContact";
 import { CustomerEditDialog } from "./AdminCustomers";
+import { BalcaoEditDialog } from "./ClientesBalcao";
 
 const TYPE_LABELS: Record<string, { label: string; color: string }> = {
   balcao:      { label: "Cliente Balcão", color: "bg-blue-100 text-blue-800" },
@@ -175,6 +176,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
   const [pendingDeleteClient, setPendingDeleteClient] = useState<any | null>(null);
   const [selectedClient, setSelectedClient] = useState<any | null>(null);
   const [editingStoreCustomer, setEditingStoreCustomer] = useState<any | null>(null);
+  const [editingLegacyCustomer, setEditingLegacyCustomer] = useState<any | null>(null);
   // Todas as ações começam abertas. A seta registra apenas as linhas que o
   // operador optou por recolher para ganhar espaço na tabela.
   const [collapsedActionClientIds, setCollapsedActionClientIds] = useState<Set<string>>(() => new Set());
@@ -286,15 +288,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
   };
 
   const handleEdit = (client: any) => {
-    setFormData({
-      name: client.name,
-      email: client.email || "",
-      phone: client.phone || "",
-      whatsapp: client.whatsapp || "",
-      clientType: client.clientType,
-    });
-    setEditingId(client.id);
-    setShowForm(true);
+    setEditingLegacyCustomer(client);
   };
   const handleEditFromAllClients = (client: any) => {
     if (client.source !== "site") {
@@ -817,6 +811,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
 
         <CustomerDetailsDialog selectedClient={selectedClient} open={selectedClient !== null} onClose={() => setSelectedClient(null)} onRefetch={refetch} />
         <CustomerEditDialog customer={editingStoreCustomer} open={editingStoreCustomer !== null} onClose={() => setEditingStoreCustomer(null)} onSaved={refetch} />
+        <BalcaoEditDialog client={editingLegacyCustomer} open={editingLegacyCustomer !== null} onClose={() => setEditingLegacyCustomer(null)} onSaved={refetch} />
 
         <AlertDialog open={pendingDeleteClient !== null} onOpenChange={(open) => !open && setPendingDeleteClient(null)}>
           <AlertDialogContent>

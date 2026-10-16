@@ -119,3 +119,8 @@
 
 - [x] Usar quatro colunas na mesma fileira em telas médias e grandes, preservando empilhamento mobile.
 - [x] Salvar checkpoint após regressão, TypeScript, testes, diff check e build concluídos.
+
+# Modal de edição em Todos os Clientes
+
+- [x] Reutilizar o modal padrão de edição das categorias na listagem geral, mantendo a tabela com todos os clientes.
+- [ ] Salvar checkpoint após regressão, TypeScript, testes, diff check e build concluídos.

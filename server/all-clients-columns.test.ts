@@ -33,6 +33,15 @@ describe("lista Todos os Clientes", () => {
     expect(page).toContain("Excluir");
   });
 
+  it("reutiliza modais flutuantes para editar clientes site e clientes legados", () => {
+    const page = readFileSync("client/src/pages/admin/ClientsManager.tsx", "utf8");
+    expect(page).toContain('import { BalcaoEditDialog } from "./ClientesBalcao";');
+    expect(page).toContain("setEditingLegacyCustomer(client)");
+    expect(page).toContain("<BalcaoEditDialog client={editingLegacyCustomer}");
+    expect(page).toContain("<CustomerEditDialog customer={editingStoreCustomer}");
+    expect(page).not.toContain('setShowForm(true);');
+  });
+
   it("exibe indicadores operacionais somente no Dashboard de Clientes", () => {
     const page = readFileSync("client/src/pages/admin/ClientsManager.tsx", "utf8");
     expect(page).toContain("{isDashboardView && (");

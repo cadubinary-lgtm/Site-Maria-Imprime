@@ -191,7 +191,7 @@ function ClientDetailModal({ clientId, open, onClose }: { clientId: number | nul
   );
 }
 
-function BalcaoEditDialog({ client, open, onClose, onSaved }: { client: any | null; open: boolean; onClose: () => void; onSaved: () => void }) {
+export function BalcaoEditDialog({ client, open, onClose, onSaved }: { client: any | null; open: boolean; onClose: () => void; onSaved: () => void }) {
   const [form, setForm] = useState({ name: "", email: "", phone: "", whatsapp: "", cpfCnpj: "", priceTier: "final" as "final" | "reseller", clientType: "balcao" as "balcao" | "revendedor" | "agencia" | "corporativo", addressZipCode: "", addressStreet: "", addressNumber: "", addressComplement: "", addressNeighborhood: "", addressCity: "", addressState: "" });
   const updateClient = trpc.crm.adminUpdateBalcaoClient.useMutation({
     onSuccess: () => { toast.success("Cliente atualizado com sucesso!"); onSaved(); onClose(); },
