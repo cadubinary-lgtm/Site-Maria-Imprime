@@ -2139,7 +2139,7 @@ export default function AdminQuotationForm() {
           setSelectedProductSegmentId(null);
         }
       }}>
-        <DialogContent className="flex h-[min(90vh,58rem)] !w-[96vw] !max-w-[96vw] flex-col overflow-hidden p-0 sm:!max-w-[96vw] sm:rounded-xl">
+        <DialogContent className="flex h-[min(86vh,52rem)] w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)] flex-col overflow-hidden p-0 sm:max-w-[50vw] sm:rounded-xl">
           <DialogHeader className="border-b border-gray-100 px-5 py-4 sm:px-6">
             <DialogTitle>{showCustomItemNameStep ? "Nome do item personalizado" : "Adicionar Produto ao Orçamento"}</DialogTitle>
           </DialogHeader>

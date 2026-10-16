@@ -39,4 +39,11 @@ describe("rolagem dos formulários administrativos longos", () => {
     expect(totalIndex).toBeGreaterThan(conditionsIndex);
     expect(actionsIndex).toBeGreaterThan(totalIndex);
   });
+
+  it("mantém o modal de produtos compacto e responsivo", () => {
+    expect(quotationFormSource).toContain('w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)]');
+    expect(quotationFormSource).toContain('sm:max-w-[50vw]');
+    expect(quotationFormSource).toContain('aria-label="Filtrar produtos por segmento"');
+    expect(quotationFormSource).toContain('id="quotation-product-search"');
+  });
 });

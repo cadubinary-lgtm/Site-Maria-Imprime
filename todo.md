@@ -99,3 +99,8 @@
 
 - [x] Mover prazo, validade e pagamento para antes do total e das ações.
 - [x] Salvar checkpoint após TypeScript, testes, diff check e build concluídos.
+
+# Modal compacto de produtos do Novo Orçamento
+
+- [x] Reduzir a largura do modal para aproximadamente 50vw, mantendo layout interno responsivo.
+- [ ] Salvar checkpoint após regressão visual, TypeScript, testes, diff check e build concluídos.
