@@ -118,4 +118,4 @@
 # Alinhamento dos cards de Comissões
 
 - [x] Usar quatro colunas na mesma fileira em telas médias e grandes, preservando empilhamento mobile.
-- [ ] Salvar checkpoint após regressão, TypeScript, testes, diff check e build concluídos.
+- [x] Salvar checkpoint após regressão, TypeScript, testes, diff check e build concluídos.
