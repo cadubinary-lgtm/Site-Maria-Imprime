@@ -17,7 +17,7 @@ describe("resumo financeiro administrativo", () => {
   });
 
   it("comunica frete gratuito e total na identidade rosa", () => {
-    expect(source).toContain('shippingAmount <= 0 ? "Grátis"');
+    expect(source).toContain('isPickupShipping || (Number.isFinite(shippingAmount) && shippingAmount > 0) ? fmt(shippingAmount) : "Grátis"');
     expect(source).toContain('text-pink-700');
     expect(source).toContain('text-pink-600');
   });

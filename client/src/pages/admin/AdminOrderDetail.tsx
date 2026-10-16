@@ -1572,6 +1572,7 @@ export function OrderDetailContent({
 
   const o = order as any;
   const shippingAmount = Number(o.shippingPrice ?? 0);
+  const isPickupShipping = [o.shippingMethod, o.shippingLabel].filter(Boolean).some((method: unknown) => /pickup|retirada/i.test(String(method)));
   const hasShipping = Boolean(o.shippingMethod || o.shippingLabel || o.shippingPrice !== null && o.shippingPrice !== undefined);
   const sc = ORDER_STATUS[o.status] ?? ORDER_STATUS.analisando;
   const STATUS_STEPS = getAdminStatusSteps(o);
@@ -2169,7 +2170,7 @@ export function OrderDetailContent({
                       <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Frete</p>
                     </div>
                     <p className={`text-sm font-semibold ${Number.isFinite(shippingAmount) && shippingAmount <= 0 ? "text-green-700" : "text-gray-800"}`}>
-                      {Number.isFinite(shippingAmount) && shippingAmount <= 0 ? "Grátis" : fmt(shippingAmount)}
+                      {isPickupShipping || (Number.isFinite(shippingAmount) && shippingAmount > 0) ? fmt(shippingAmount) : "Grátis"}
                     </p>
                   </div>
                 )}

@@ -52,11 +52,13 @@ export function OrderShippingPanel({
   const methodLabel = shippingMethod === "pickup" || /pickup|retirada/i.test(String(shippingMethod || shippingLabel || ""))
     ? "Retirar na Loja"
     : shippingLabel?.trim() || configuredMethod?.label || shippingMethod || "Não informado";
-  const shippingAmount = Number(shippingPrice ?? 0);
-  const formattedPrice = Number.isFinite(shippingAmount) && shippingAmount > 0
-    ? new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(shippingAmount)
-    : "Grátis (R$ 0,00)";
   const isPickup = [shippingMethod, shippingLabel].filter(Boolean).some((method) => /pickup|retirada/i.test(String(method)));
+  const shippingAmount = Number(shippingPrice ?? 0);
+  const formattedPrice = isPickup
+    ? new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(shippingAmount)
+    : Number.isFinite(shippingAmount) && shippingAmount > 0
+      ? new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(shippingAmount)
+      : "Grátis (R$ 0,00)";
   const hasAddress = Boolean(deliveryStreet || deliveryZipCode || deliveryCity);
   const cityState = [deliveryCity, deliveryState].filter(Boolean).join(", ");
   let protocol: {
