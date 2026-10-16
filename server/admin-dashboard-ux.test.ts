@@ -36,6 +36,17 @@ describe("dashboard administrativo", () => {
     expect(source).toContain('selectedOrderFilter === "revenue"');
   });
 
+  it("posiciona o valor acima do título nos cards e nos status do Kanban", () => {
+    const kpiStart = source.indexOf("function KpiCard");
+    const kpiBlock = source.slice(kpiStart, source.indexOf("function AlertItem", kpiStart));
+    expect(kpiBlock.indexOf("{value}</p>")).toBeLessThan(kpiBlock.indexOf("{title}</p>"));
+    expect(kpiBlock.indexOf("Filtrar pedidos →")).toBeGreaterThan(kpiBlock.indexOf("{title}</p>"));
+
+    const kanbanStart = source.indexOf("kanbanCols.map");
+    const kanbanBlock = source.slice(kanbanStart, source.indexOf("</div>", kanbanStart));
+    expect(kanbanBlock.indexOf("{count}")).toBeLessThan(kanbanBlock.indexOf("{col.label}"));
+  });
+
   it("nomeia as ações de detalhe e usa a marca correta no rodapé", () => {
     expect(source).toContain('aria-label={`Ver detalhes do pedido ${order.orderNumber}`}');
     expect(source).toContain("Maria Imprime. Todos os direitos reservados.");

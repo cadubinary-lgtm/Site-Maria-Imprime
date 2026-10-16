@@ -61,3 +61,9 @@
 - [x] Posicionar números e valores acima dos títulos nos cards principais e nos blocos por tipo.
 - [x] Atualizar regressão visual e validar TypeScript, testes, diff check e build.
 - [x] Salvar checkpoint.
+
+# Cards da Dashboard de Relatórios
+
+- [x] Posicionar números e valores acima dos títulos nos cards principais e nos status do bloco Produção-Kanban.
+- [x] Preservar o bloco Produtos, atualizar regressão visual e validar TypeScript, testes, diff check e build.
+- [x] Salvar checkpoint.

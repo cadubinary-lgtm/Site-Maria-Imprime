@@ -71,14 +71,14 @@ function KpiCard({ icon, iconBg, title, value, sub, subColor, active, onClick }:
       aria-label={`Filtrar tabela de pedidos por ${title}`}
       className={`w-full rounded-xl border p-4 text-left shadow-sm transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${active ? "border-pink-300 bg-pink-50 ring-1 ring-pink-200" : "border-gray-100 bg-white hover:-translate-y-0.5 hover:border-pink-200 hover:shadow-md"}`}
     >
-      <span className="flex items-start gap-3">
-      <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${iconBg}`}>{icon}</div>
+      <span className="flex items-start justify-between gap-3">
       <div className="flex-1 min-w-0">
-        <p className="text-xs text-gray-500 font-medium">{title}</p>
-        <p className="text-2xl font-bold text-gray-900 leading-tight mt-0.5">{value}</p>
-        {sub && <p className={`text-xs mt-1 ${subColor ?? "text-gray-500"}`}>{sub}</p>}
+        <p className="text-2xl font-bold leading-tight text-gray-900">{value}</p>
+        <p className="mt-1 text-xs font-medium text-gray-500">{title}</p>
+        {sub && <p className={`mt-1 text-xs ${subColor ?? "text-gray-500"}`}>{sub}</p>}
         <span className="mt-1 inline-block text-xs text-pink-600">{active ? "Filtro aplicado — clique para limpar" : "Filtrar pedidos →"}</span>
       </div>
+      <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${iconBg}`}>{icon}</div>
       </span>
     </button>
   );
@@ -360,8 +360,8 @@ export default function AdminDashboard() {
                   const count = allOrders.filter((o) => o.status === col.key).length;
                   return (
                     <div key={col.key} className={`rounded-lg p-2.5 text-center ${col.color}`}>
-                      <p className="text-xs font-semibold leading-tight">{col.label}</p>
-                      <p className="text-xl font-bold mt-1">{count}</p>
+                      <p className="text-xl font-bold leading-tight">{count}</p>
+                      <p className="mt-1 text-xs font-semibold">{col.label}</p>
                     </div>
                   );
                 })}
