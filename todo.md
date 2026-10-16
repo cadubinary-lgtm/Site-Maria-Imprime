@@ -42,4 +42,4 @@
 
 - [x] Posicionar o número dos indicadores acima da descrição, seguindo o padrão da Pré-impressão.
 - [x] Atualizar regressão visual e validar TypeScript, testes, diff check e build.
-- [ ] Salvar checkpoint.
+- [x] Salvar checkpoint.
