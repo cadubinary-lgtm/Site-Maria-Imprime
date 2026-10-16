@@ -12,6 +12,16 @@ describe("recuperação de carrinhos abandonados", () => {
     expect(source).toContain('aria-label="Indicadores de carrinhos abandonados"');
   });
 
+  it("posiciona os valores dos indicadores acima dos respectivos títulos", () => {
+    const cardsStart = source.indexOf('aria-label="Indicadores de carrinhos abandonados"');
+    const cardsBlock = source.slice(cardsStart, source.indexOf("\n        <Card>", cardsStart));
+    const firstValue = cardsBlock.indexOf("text-2xl font-bold leading-none");
+    const firstTitle = cardsBlock.indexOf("Carrinhos em aberto");
+    expect(firstValue).toBeGreaterThan(-1);
+    expect(firstTitle).toBeGreaterThan(firstValue);
+    expect(cardsBlock).toContain("currency.format(totalValue)");
+  });
+
   it("estrutura tabelas e ações de recuperação de forma acessível", () => {
     expect(source).toContain('scope="col"');
     expect(source).toContain('aria-label={`Ver detalhes do carrinho de ${cart.clientName || "cliente"}`}');

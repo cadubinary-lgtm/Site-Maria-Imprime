@@ -148,9 +148,9 @@ export default function AdminAbandonedCarts() {
         </div>
 
         <div className="mb-6 grid gap-4 md:grid-cols-3" aria-label="Indicadores de carrinhos abandonados" aria-live="polite">
-          <Card><CardContent className="p-5"><p className="text-sm text-gray-500">Carrinhos em aberto</p><p className="mt-1 text-2xl font-bold text-gray-900">{carts.length}</p></CardContent></Card>
-          <Card><CardContent className="p-5"><p className="text-sm text-gray-500">Itens aguardando conversão</p><p className="mt-1 text-2xl font-bold text-gray-900">{carts.reduce((sum, cart) => sum + Number(cart.itemCount), 0)}</p></CardContent></Card>
-          <Card><CardContent className="p-5"><p className="text-sm text-gray-500">Valor estimado em carrinhos</p><p className="mt-1 text-2xl font-bold text-pink-600">{currency.format(totalValue)}</p></CardContent></Card>
+          <Card><CardContent className="p-5"><p className="text-2xl font-bold leading-none text-gray-900">{carts.length}</p><p className="mt-2 text-sm text-gray-500">Carrinhos em aberto</p></CardContent></Card>
+          <Card><CardContent className="p-5"><p className="text-2xl font-bold leading-none text-gray-900">{carts.reduce((sum, cart) => sum + Number(cart.itemCount), 0)}</p><p className="mt-2 text-sm text-gray-500">Itens aguardando conversão</p></CardContent></Card>
+          <Card><CardContent className="p-5"><p className="text-2xl font-bold leading-none text-pink-600">{currency.format(totalValue)}</p><p className="mt-2 text-sm text-gray-500">Valor estimado em carrinhos</p></CardContent></Card>
         </div>
 
         <Card>
