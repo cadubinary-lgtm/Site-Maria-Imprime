@@ -1,6 +1,7 @@
 import AdminLayout from "@/components/AdminLayout";
 import { useMemo, useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { readDashboardFilter, writeDashboardFilter } from "@/lib/dashboard-filter-url";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -167,10 +168,10 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [search, setSearch] = useState("");
-  const [filterType, setFilterType] = useState<string>(defaultType ?? "");
+  const [filterType, setFilterType] = useState<string>(() => defaultType ?? readDashboardFilter(["site", "balcao", "revendedor", "agencia"] as const, "", "type"));
   const [activityFilter, setActivityFilter] = useState("todos");
   const [quickStatusFilter, setQuickStatusFilter] = useState<"todos" | "ativos" | "nao_verificados" | "bloqueados">("todos");
-  const [dashboardCardFilter, setDashboardCardFilter] = useState<"all" | "active" | "reactivation" | "attention" | "withoutPurchases" | "volume">("all");
+  const [dashboardCardFilter, setDashboardCardFilter] = useState<"all" | "active" | "reactivation" | "attention" | "withoutPurchases" | "volume">(() => readDashboardFilter(["all", "active", "reactivation", "attention", "withoutPurchases", "volume"] as const, "all"));
   const [pendingDeleteClient, setPendingDeleteClient] = useState<any | null>(null);
   const [selectedClient, setSelectedClient] = useState<any | null>(null);
   const [editingStoreCustomer, setEditingStoreCustomer] = useState<any | null>(null);
@@ -369,11 +370,15 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
     const q = search.toLowerCase();
     return c.name?.toLowerCase().includes(q) || c.email?.toLowerCase().includes(q) || c.phone?.includes(q) || c.whatsapp?.includes(q);
   }), [activityFilter, clients, quickStatusFilter, search]);
-  const hasActiveFilters = Boolean(search) || activityFilter !== "todos" || quickStatusFilter !== "todos";
+  const hasActiveFilters = Boolean(search) || Boolean(filterType) || activityFilter !== "todos" || quickStatusFilter !== "todos" || (isDashboardView && dashboardCardFilter !== "all");
   const clearClientFilters = () => {
     setSearch("");
     setActivityFilter("todos");
     setQuickStatusFilter("todos");
+    setDashboardCardFilter("all");
+    setFilterType(defaultType ?? "");
+    writeDashboardFilter(null);
+    writeDashboardFilter(null, "type");
   };
   const applyQuickStatusFilter = (filter: typeof quickStatusFilter) => {
     setQuickStatusFilter(filter);
@@ -441,7 +446,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
               { key: "attention" as const, value: metrics?.attentionQueue ?? 0, label: "Atenção", detail: "Mais de 90 dias sem comprar", icon: AlertTriangle, tone: "text-rose-600" },
               { key: "withoutPurchases" as const, value: metrics?.clientsWithoutPurchases ?? 0, label: "Sem compras", detail: "Clientes a ativar", icon: Clock3, tone: "text-gray-500" },
               { key: "volume" as const, value: formatCurrency(metrics?.totalVolume), label: "Volume comprado", detail: "Pedidos não cancelados", icon: WalletCards, tone: "text-pink-600" },
-            ].map((card) => { const Icon = card.icon; const active = dashboardCardFilter === card.key; return <button key={card.key} type="button" onClick={() => setDashboardCardFilter(active ? "all" : card.key)} aria-pressed={active} className="w-full cursor-pointer rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300"><Card className={`transition-all hover:-translate-y-0.5 hover:shadow-md ${active ? "border-pink-300 bg-pink-50 ring-1 ring-pink-200" : "border-gray-200 shadow-sm"}`}><CardContent className="p-4"><p className="text-2xl font-bold leading-none text-gray-900">{card.value}</p><div className="mt-2 flex items-center justify-between"><span className="text-xs font-medium text-gray-500">{card.label}</span><Icon className={`h-4 w-4 ${card.tone}`} /></div><p className="mt-1 text-xs text-gray-500">{card.detail}</p></CardContent></Card></button>; })}
+            ].map((card) => { const Icon = card.icon; const active = dashboardCardFilter === card.key; return <button key={card.key} type="button" onClick={() => { const next = active ? "all" : card.key; setDashboardCardFilter(next); writeDashboardFilter(next); }} aria-pressed={active} className="w-full cursor-pointer rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300"><Card className={`transition-all hover:-translate-y-0.5 hover:shadow-md ${active ? "border-pink-300 bg-pink-50 ring-1 ring-pink-200" : "border-gray-200 shadow-sm"}`}><CardContent className="p-4"><p className="text-2xl font-bold leading-none text-gray-900">{card.value}</p><div className="mt-2 flex items-center justify-between"><span className="text-xs font-medium text-gray-500">{card.label}</span><Icon className={`h-4 w-4 ${card.tone}`} /></div><p className="mt-1 text-xs text-gray-500">{card.detail}</p></CardContent></Card></button>; })}
           </div>
         )}
 
@@ -459,7 +464,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
                 { key: "agencia", label: "Agências", className: "border-pink-200 bg-pink-50 text-pink-800" },
               ] as const).map((item) => {
                 const active = filterType === item.key;
-                return <button key={item.key} type="button" onClick={() => setFilterType(active ? "" : item.key)} aria-pressed={active} className="w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300">
+                return <button key={item.key} type="button" onClick={() => { const next = active ? "" : item.key; setFilterType(next); writeDashboardFilter(next || null, "type"); }} aria-pressed={active} className="w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300">
                 <div className={`rounded-lg border p-3 transition-all hover:-translate-y-0.5 hover:shadow-md ${item.className} ${active ? "ring-2 ring-pink-300" : ""}`}>
                   <p className="text-2xl font-bold leading-none" aria-label={`${item.label}: ${metrics?.clientsByType?.[item.key] ?? 0}`}>{metrics?.clientsByType?.[item.key] ?? 0}</p>
                   <p className="mt-2 text-xs font-medium">{item.label}</p>
@@ -473,8 +478,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
         {isDashboardView && (
           <Card className="mb-6 border-gray-200 shadow-sm">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base text-gray-900">30 clientes que mais compraram nos últimos dois meses</CardTitle>
-              <CardDescription>Ranking por valor total de pedidos não cancelados no período.</CardDescription>
+              <div className="flex flex-wrap items-start justify-between gap-3"><div><CardTitle className="text-base text-gray-900">30 clientes que mais compraram nos últimos dois meses</CardTitle><CardDescription>Mostrando {filteredTopCustomers.length} de {topCustomersData?.customers?.length ?? 0} clientes filtrados.</CardDescription></div><Button type="button" variant="outline" size="sm" onClick={clearClientFilters} disabled={!hasActiveFilters}>Limpar filtro</Button></div>
             </CardHeader>
             <CardContent className="p-0">
               {isLoadingTopCustomers ? (

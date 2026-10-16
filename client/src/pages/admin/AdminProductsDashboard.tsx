@@ -6,12 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { trpc } from "@/lib/trpc";
 import { getProductDashboardMetrics } from "@/lib/product-dashboard-metrics";
+import { readDashboardFilter, writeDashboardFilter } from "@/lib/dashboard-filter-url";
 
 export default function AdminProductsDashboard() {
   const { data: products = [], isLoading } = trpc.products.getAll.useQuery();
   const { data: segments = [] } = trpc.segments.getAll.useQuery();
   const metrics = getProductDashboardMetrics(products as any[]);
-  const [selectedCard, setSelectedCard] = useState<"all" | "withImage" | "withoutImage" | "payment" | "review">("all");
+  const [selectedCard, setSelectedCard] = useState<"all" | "withImage" | "withoutImage" | "payment" | "review">(() => readDashboardFilter(["all", "withImage", "withoutImage", "payment", "review"] as const, "all"));
 
   const cards = [
     { key: "all" as const, label: "Produtos cadastrados", value: metrics.total, detail: "Itens disponíveis no catálogo", icon: Package, tone: "text-pink-600" },
@@ -40,11 +41,11 @@ export default function AdminProductsDashboard() {
         </div>
 
         <section aria-label="Indicadores de qualidade do catálogo" aria-busy={isLoading} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          {cards.map((card) => { const Icon = card.icon; const active = selectedCard === card.key; return <button key={card.label} type="button" onClick={() => setSelectedCard(active && card.key !== "all" ? "all" : card.key)} aria-pressed={active} className="w-full cursor-pointer rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300"><Card className={`transition-all hover:-translate-y-0.5 hover:shadow-md ${active ? "border-pink-300 bg-pink-50 ring-1 ring-pink-200" : ""}`}><CardContent className="p-4"><p className={`text-2xl font-bold leading-none ${card.tone}`} aria-live="polite">{isLoading ? "—" : card.value}</p><div className="mt-2 flex items-center gap-2"><Icon className={`h-4 w-4 ${card.tone}`} aria-hidden="true" /><p className="text-xs font-medium text-gray-500">{card.label}</p></div><p className="mt-1 text-xs text-gray-400">{card.detail}</p></CardContent></Card></button>; })}
+          {cards.map((card) => { const Icon = card.icon; const active = selectedCard === card.key; return <button key={card.label} type="button" onClick={() => { const next = active && card.key !== "all" ? "all" : card.key; setSelectedCard(next); writeDashboardFilter(next); }} aria-pressed={active} className="w-full cursor-pointer rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300"><Card className={`transition-all hover:-translate-y-0.5 hover:shadow-md ${active ? "border-pink-300 bg-pink-50 ring-1 ring-pink-200" : ""}`}><CardContent className="p-4"><p className={`text-2xl font-bold leading-none ${card.tone}`} aria-live="polite">{isLoading ? "—" : card.value}</p><div className="mt-2 flex items-center gap-2"><Icon className={`h-4 w-4 ${card.tone}`} aria-hidden="true" /><p className="text-xs font-medium text-gray-500">{card.label}</p></div><p className="mt-1 text-xs text-gray-400">{card.detail}</p></CardContent></Card></button>; })}
         </section>
 
         <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-          <Card><CardHeader><CardTitle className="text-base">Produtos recentes</CardTitle><CardDescription>Atalhos para revisar os itens cadastrados no catálogo.</CardDescription></CardHeader><CardContent>
+          <Card><CardHeader><div className="flex items-start justify-between gap-3"><div><CardTitle className="text-base">Produtos recentes</CardTitle><CardDescription>Mostrando {recentProducts.length} de {filteredProducts.length} produtos filtrados.</CardDescription></div><Button type="button" variant="outline" size="sm" onClick={() => { setSelectedCard("all"); writeDashboardFilter(null); }} disabled={selectedCard === "all"}>Limpar filtro</Button></div></CardHeader><CardContent>
             {isLoading ? <p className="text-sm text-gray-400" role="status">Carregando catálogo...</p> : recentProducts.length > 0 ? <ul className="space-y-2" aria-label="Produtos recentes">{recentProducts.map((product) => <li key={product.id}><Link href="/admin/produtos" className="flex items-center gap-3 rounded-lg border border-gray-100 p-2.5 transition-colors hover:border-pink-200 hover:bg-pink-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300"><div className="h-10 w-10 overflow-hidden rounded-md bg-gray-100">{product.imageUrl ? <img src={product.imageUrl} alt="" className="h-full w-full object-cover" /> : <Package className="m-3 h-4 w-4 text-gray-400" aria-hidden="true" />}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-gray-800">{product.name}</p><p className="text-xs text-gray-400">Abrir catálogo para editar</p></div></Link></li>)}</ul> : <p className="text-sm text-gray-400">Nenhum produto cadastrado.</p>}
           </CardContent></Card>
           <Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><Tag className="h-4 w-4 text-pink-600" />Segmentos do catálogo</CardTitle><CardDescription>Organização disponível para classificar produtos.</CardDescription></CardHeader><CardContent><p className="text-3xl font-bold text-pink-600">{segments.length}</p><p className="mt-1 text-sm text-gray-500">segmento(s) cadastrado(s)</p><Link href="/admin/segmentos"><Button variant="outline" className="mt-4 w-full">Gerenciar segmentos</Button></Link></CardContent></Card>

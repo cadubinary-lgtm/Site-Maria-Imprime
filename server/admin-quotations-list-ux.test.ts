@@ -18,7 +18,7 @@ describe("listagem administrativa de orçamentos", () => {
   it("anuncia os indicadores e estrutura a tabela de orçamentos", () => {
     expect(source).toContain('aria-label="Indicadores operacionais de orçamentos"');
     expect(source).toContain('aria-live="polite"');
-    expect(source).toContain("Mostrando ${rows.length} orçamento");
+    expect(source).toContain("Mostrando ${visibleRows.length} de ${rows.length} orçamento");
     expect(source).toContain('scope="col"');
     expect(source).toContain('role="status"');
   });

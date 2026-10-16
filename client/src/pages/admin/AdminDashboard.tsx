@@ -6,6 +6,8 @@ import { useEffect } from "react";
 import { useLocation } from "wouter";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { getDefaultAdminRoute } from "@/lib/adminRouteUtils";
+import { readDashboardFilter, writeDashboardFilter } from "@/lib/dashboard-filter-url";
+import { Button } from "@/components/ui/button";
 import {
   ShoppingCart, DollarSign, Printer, Package, AlertTriangle,
   ChevronRight, FileText, Users, BarChart3,
@@ -129,7 +131,7 @@ export default function AdminDashboard() {
   const { data: dashboardSummary } = trpc.admin.getSalesDashboardSummary.useQuery(undefined, { refetchInterval: 30_000 });
   const { data: products } = trpc.products.getAll.useQuery();
   const allOrders = (orders ?? []) as any[];
-  const [selectedOrderFilter, setSelectedOrderFilter] = useState<"all" | "today" | "problems" | "production" | "ready" | "revenue" | "kanban_analisando" | "kanban_pagamento_aprovado" | "kanban_em_producao" | "kanban_pronto_entrega" | "kanban_entregue" | "kanban_com_problemas">("all");
+  const [selectedOrderFilter, setSelectedOrderFilter] = useState<"all" | "today" | "problems" | "production" | "ready" | "revenue" | "kanban_analisando" | "kanban_pagamento_aprovado" | "kanban_em_producao" | "kanban_pronto_entrega" | "kanban_entregue" | "kanban_com_problemas">(() => readDashboardFilter(["all", "today", "problems", "production", "ready", "revenue", "kanban_analisando", "kanban_pagamento_aprovado", "kanban_em_producao", "kanban_pronto_entrega", "kanban_entregue", "kanban_com_problemas"] as const, "all"));
 
   const today = new Date().toISOString().slice(0, 10);
   const todayOrders = allOrders.filter((o) => o.createdAt && new Date(o.createdAt).toISOString().slice(0, 10) === today);
@@ -177,7 +179,7 @@ export default function AdminDashboard() {
     kanban_com_problemas: "Pedidos com problemas",
   }[selectedOrderFilter];
   const toggleDashboardFilter = (filter: Exclude<typeof selectedOrderFilter, "all">) => {
-    setSelectedOrderFilter((current) => current === filter ? "all" : filter);
+    setSelectedOrderFilter((current) => { const next = current === filter ? "all" : filter; writeDashboardFilter(next); return next; });
   };
 
   const kanbanCols = [
@@ -305,8 +307,8 @@ export default function AdminDashboard() {
             {/* Últimos Pedidos */}
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="font-semibold text-gray-900">{selectedFilterLabel}</h2>
-                <Link href="/admin/pedidos" className="text-xs text-pink-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300">Ver todos →</Link>
+                <div><h2 className="font-semibold text-gray-900">{selectedFilterLabel}</h2><p className="text-xs text-gray-500" aria-live="polite">Mostrando {recentOrders.length} de {filteredDashboardOrders.length} pedidos.</p></div>
+                <div className="flex items-center gap-3"><Button type="button" variant="outline" size="sm" onClick={() => { setSelectedOrderFilter("all"); writeDashboardFilter(null); }} disabled={selectedOrderFilter === "all"}>Limpar filtro</Button><Link href="/admin/pedidos" className="text-xs text-pink-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300">Ver todos →</Link></div>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">

@@ -73,3 +73,9 @@
 - [x] Tornar clicáveis e filtráveis os cards de Orçamentos, Produtos, Carrinhos Abandonados, Clientes e Relatórios.
 - [x] Adicionar estado visual, cursor pointer e regressões; validar TypeScript, testes, diff check e build.
 - [x] Salvar checkpoint.
+
+# Persistência e contagem dos filtros das dashboards
+
+- [x] Persistir o filtro selecionado na URL nas cinco dashboards.
+- [x] Adicionar botão Limpar filtro e contador “Mostrando X de Y” nas listas/tabelas.
+- [x] Atualizar regressões, validar TypeScript, testes, diff check e build; salvar checkpoint.

@@ -10,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { trpc } from "@/lib/trpc";
+import { readDashboardFilter, writeDashboardFilter } from "@/lib/dashboard-filter-url";
 
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -26,7 +27,7 @@ export default function AdminAbandonedCarts() {
   const [search, setSearch] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const [selectedCard, setSelectedCard] = useState<"all" | "items" | "value">("all");
+  const [selectedCard, setSelectedCard] = useState<"all" | "items" | "value">(() => readDashboardFilter(["all", "items", "value"] as const, "all"));
   const [selectedCart, setSelectedCart] = useState<{ cartKey: string; userId: number | null; sessionId: string | null } | null>(null);
   const [cartToDelete, setCartToDelete] = useState<{ cartKey: string; userId: number | null; sessionId: string | null } | null>(null);
   const [cartToRemind, setCartToRemind] = useState<{ cartKey: string; userId: number | null; sessionId: string | null; clientName: string | null; clientEmail: string | null } | null>(null);
@@ -150,13 +151,14 @@ export default function AdminAbandonedCarts() {
         </div>
 
         <div className="mb-6 grid gap-4 md:grid-cols-3" aria-label="Indicadores de carrinhos abandonados" aria-live="polite">
-          <button type="button" onClick={() => setSelectedCard(selectedCard === "all" ? "all" : "all")} aria-pressed={selectedCard === "all"} className={`w-full cursor-pointer rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300`}><Card className={selectedCard === "all" ? "border-pink-300 bg-pink-50 ring-1 ring-pink-200" : "transition-all hover:-translate-y-0.5 hover:shadow-md"}><CardContent className="p-5"><p className="text-2xl font-bold leading-none text-gray-900">{carts.length}</p><p className="mt-2 text-sm text-gray-500">Carrinhos em aberto</p></CardContent></Card></button>
-          <button type="button" onClick={() => setSelectedCard(selectedCard === "items" ? "all" : "items")} aria-pressed={selectedCard === "items"} className="w-full cursor-pointer rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300"><Card className={selectedCard === "items" ? "border-pink-300 bg-pink-50 ring-1 ring-pink-200" : "transition-all hover:-translate-y-0.5 hover:shadow-md"}><CardContent className="p-5"><p className="text-2xl font-bold leading-none text-gray-900">{carts.reduce((sum, cart) => sum + Number(cart.itemCount), 0)}</p><p className="mt-2 text-sm text-gray-500">Itens aguardando conversão</p></CardContent></Card></button>
-          <button type="button" onClick={() => setSelectedCard(selectedCard === "value" ? "all" : "value")} aria-pressed={selectedCard === "value"} className="w-full cursor-pointer rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300"><Card className={selectedCard === "value" ? "border-pink-300 bg-pink-50 ring-1 ring-pink-200" : "transition-all hover:-translate-y-0.5 hover:shadow-md"}><CardContent className="p-5"><p className="text-2xl font-bold leading-none text-pink-600">{currency.format(totalValue)}</p><p className="mt-2 text-sm text-gray-500">Valor estimado em carrinhos</p></CardContent></Card></button>
+          <button type="button" onClick={() => { setSelectedCard("all"); writeDashboardFilter(null); }} aria-pressed={selectedCard === "all"} className="w-full cursor-pointer rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300"><Card className={selectedCard === "all" ? "border-pink-300 bg-pink-50 ring-1 ring-pink-200" : "transition-all hover:-translate-y-0.5 hover:shadow-md"}><CardContent className="p-5"><p className="text-2xl font-bold leading-none text-gray-900">{carts.length}</p><p className="mt-2 text-sm text-gray-500">Carrinhos em aberto</p></CardContent></Card></button>
+          <button type="button" onClick={() => { const next = selectedCard === "items" ? "all" : "items"; setSelectedCard(next); writeDashboardFilter(next); }} aria-pressed={selectedCard === "items"} className="w-full cursor-pointer rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300"><Card className={selectedCard === "items" ? "border-pink-300 bg-pink-50 ring-1 ring-pink-200" : "transition-all hover:-translate-y-0.5 hover:shadow-md"}><CardContent className="p-5"><p className="text-2xl font-bold leading-none text-gray-900">{carts.reduce((sum, cart) => sum + Number(cart.itemCount), 0)}</p><p className="mt-2 text-sm text-gray-500">Itens aguardando conversão</p></CardContent></Card></button>
+          <button type="button" onClick={() => { const next = selectedCard === "value" ? "all" : "value"; setSelectedCard(next); writeDashboardFilter(next); }} aria-pressed={selectedCard === "value"} className="w-full cursor-pointer rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300"><Card className={selectedCard === "value" ? "border-pink-300 bg-pink-50 ring-1 ring-pink-200" : "transition-all hover:-translate-y-0.5 hover:shadow-md"}><CardContent className="p-5"><p className="text-2xl font-bold leading-none text-pink-600">{currency.format(totalValue)}</p><p className="mt-2 text-sm text-gray-500">Valor estimado em carrinhos</p></CardContent></Card></button>
         </div>
 
         <Card>
           <CardContent className="space-y-4 pt-6">
+            <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm font-medium text-gray-600" aria-live="polite">Mostrando {filteredCarts.length} de {carts.length} carrinhos.</p><Button type="button" variant="outline" size="sm" onClick={() => { setSelectedCard("all"); writeDashboardFilter(null); }} disabled={selectedCard === "all"}>Limpar filtro</Button></div>
             <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_170px_170px]">
               <div className="relative">
               <label htmlFor="abandoned-cart-search" className="sr-only">Buscar carrinhos abandonados</label>

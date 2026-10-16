@@ -51,6 +51,7 @@ import {
 import { toast } from "sonner";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { getOperationalQuotationCards, getQuotationProcedure } from "@/lib/quotation-dashboard";
+import { readDashboardFilter, writeDashboardFilter } from "@/lib/dashboard-filter-url";
 
 // ─── Status config ────────────────────────────────────────────────────────────
 const STATUS_CONFIG: Record<string, { label: string; cls: string }> = {
@@ -97,7 +98,7 @@ export default function AdminQuotations() {
   const utils = trpc.useUtils();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [selectedCardFilter, setSelectedCardFilter] = useState<"all" | "drafts" | "pending" | "ready" | "converted">("all");
+  const [selectedCardFilter, setSelectedCardFilter] = useState<"all" | "drafts" | "pending" | "ready" | "converted">(() => readDashboardFilter(["all", "drafts", "pending", "ready", "converted"] as const, "all"));
   const [period, setPeriod] = useState<"all" | "this_month" | "last_month" | "custom">("all");
   const [customStartDate, setCustomStartDate] = useState("");
   const [customEndDate, setCustomEndDate] = useState("");
@@ -110,7 +111,7 @@ export default function AdminQuotations() {
   const { adminUser } = useAdminAuth();
   const canManageTrash = Boolean(adminUser);
   const canPermanentlyDelete = adminUser?.role === "superadmin";
-  const hasActiveFilters = Boolean(search || statusFilter !== "all" || period !== "all");
+  const hasActiveFilters = Boolean(search || statusFilter !== "all" || period !== "all" || selectedCardFilter !== "all");
   const presetRange = period === "this_month" ? getMonthRange(0) : period === "last_month" ? getMonthRange(-1) : { startDate: undefined, endDate: undefined };
   const startDate = period === "custom" ? customStartDate || undefined : presetRange.startDate;
   const endDate = period === "custom" ? customEndDate || undefined : presetRange.endDate;
@@ -121,6 +122,8 @@ export default function AdminQuotations() {
     setPeriod("all");
     setCustomStartDate("");
     setCustomEndDate("");
+    setSelectedCardFilter("all");
+    writeDashboardFilter(null);
   };
 
   const { data, isLoading, refetch } = trpc.quotations.list.useQuery({
@@ -211,7 +214,7 @@ export default function AdminQuotations() {
             {operationalCards.map((card) => {
               const Icon = card.icon;
               const active = selectedCardFilter === card.key;
-              return <button key={card.label} type="button" onClick={() => setSelectedCardFilter(active ? "all" : card.key)} aria-pressed={active} className={`w-full cursor-pointer rounded-lg border bg-white p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${active ? "border-pink-300 bg-pink-50 ring-1 ring-pink-200" : "border-gray-200"}`}>
+              return <button key={card.label} type="button" onClick={() => { const next = active ? "all" : card.key; setSelectedCardFilter(next); writeDashboardFilter(next); }} aria-pressed={active} className={`w-full cursor-pointer rounded-lg border bg-white p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${active ? "border-pink-300 bg-pink-50 ring-1 ring-pink-200" : "border-gray-200"}`}>
                 <p className={`text-2xl font-bold leading-none ${OPERATIONAL_CARD_TONES[card.tone]}`}>{card.value}</p>
                 <div className="mt-2 flex items-center gap-2">
                   <Icon className={`h-4 w-4 ${OPERATIONAL_CARD_TONES[card.tone]}`} aria-hidden="true" />
@@ -257,10 +260,10 @@ export default function AdminQuotations() {
           disabled={!hasActiveFilters}
           aria-label="Limpar filtros de orçamentos"
         >
-          Limpar filtros
+          Limpar filtro
         </Button>
         <p className="w-full text-xs text-gray-500" aria-live="polite">
-          {isLoading ? "Atualizando resultados..." : `Mostrando ${rows.length} orçamento${rows.length === 1 ? "" : "s"}.`}
+          {isLoading ? "Atualizando resultados..." : `Mostrando ${visibleRows.length} de ${rows.length} orçamento${rows.length === 1 ? "" : "s"}.`}
         </p>
       </div>
 
