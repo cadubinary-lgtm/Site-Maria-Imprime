@@ -55,3 +55,9 @@
 - [x] Posicionar todos os números dos indicadores acima dos títulos, seguindo o padrão consolidado.
 - [x] Atualizar regressão visual e validar TypeScript, testes, diff check e build.
 - [x] Salvar checkpoint.
+
+# Cards da Dashboard de Clientes
+
+- [x] Posicionar números e valores acima dos títulos nos cards principais e nos blocos por tipo.
+- [x] Atualizar regressão visual e validar TypeScript, testes, diff check e build.
+- [x] Salvar checkpoint.

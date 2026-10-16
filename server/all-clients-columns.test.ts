@@ -40,13 +40,23 @@ describe("lista Todos os Clientes", () => {
     expect(page).toContain("Volume comprado");
   });
 
+  it("posiciona os valores acima dos títulos nos dois blocos do dashboard", () => {
+    const page = readFileSync("client/src/pages/admin/ClientsManager.tsx", "utf8");
+    const mainCards = page.slice(page.indexOf("metrics?.activeClients"), page.indexOf("{isDashboardView && (", page.indexOf("metrics?.activeClients") + 1));
+    expect(mainCards.indexOf("metrics?.activeClients")).toBeLessThan(mainCards.indexOf("Clientes ativos"));
+    expect(mainCards.indexOf("metrics?.totalVolume")).toBeLessThan(mainCards.indexOf("Volume comprado"));
+
+    const typeCards = page.slice(page.indexOf("metrics?.clientsByType"), page.indexOf("</CardContent>", page.indexOf("metrics?.clientsByType")));
+    expect(typeCards.indexOf("metrics?.clientsByType")).toBeLessThan(typeCards.indexOf("{item.label}"));
+  });
+
   it("recolhe as ações secundárias por cliente sob uma seta cinza com hover rosa", () => {
     const page = readFileSync("client/src/pages/admin/ClientsManager.tsx", "utf8");
-    expect(page).toContain("expandedActionClientIds");
+    expect(page).toContain("collapsedActionClientIds");
     expect(page).toContain("toggleActionExpansion");
     expect(page).toContain("ChevronDown");
     expect(page).toContain("text-gray-400 hover:bg-transparent hover:text-pink-600");
-    expect(page).toContain("isActionExpanded && <div className=\"absolute right-0 top-full");
+    expect(page).toContain("isActionExpanded && <>");
   });
 
   it("inclui no Dashboard de Clientes o ranking dos 30 maiores compradores recentes", () => {
