@@ -136,4 +136,4 @@
 
 - [x] Remover fundos coloridos dos cards e usar fundo branco/cinza neutro.
 - [x] Padronizar todos os ícones dos cards em rosa e manter apenas bordas/sombras sutis.
-- [ ] Salvar checkpoint após regressão visual, TypeScript, testes, diff check e build concluídos.
+- [x] Salvar checkpoint após regressão visual, TypeScript, testes, diff check e build concluídos.
