@@ -98,4 +98,4 @@
 # Ordem do Resumo Financeiro do Novo Orçamento
 
 - [x] Mover prazo, validade e pagamento para antes do total e das ações.
-- [ ] Salvar checkpoint após TypeScript, testes, diff check e build concluídos.
+- [x] Salvar checkpoint após TypeScript, testes, diff check e build concluídos.
