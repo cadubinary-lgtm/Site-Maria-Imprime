@@ -130,4 +130,4 @@
 - [x] Adicionar métricas de performance, clientes e alertas de prazo.
 - [x] Incluir Novos Pedidos, Orçamentos, Comissões e Carrinhos Abandonados com acesso direto.
 - [x] Validar TypeScript, regressões, diff check e build de produção.
-- [ ] Salvar checkpoint.
+- [x] Salvar checkpoint.
