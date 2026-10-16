@@ -84,6 +84,7 @@ describe("garantias de rastreabilidade comercial", () => {
     expect(adminNavigationSource).toContain('{ label: "Comissões", href: "/admin/comissoes" }');
   });
 
+
   it("vincula uma conta existente sem recriar senha e a converte para o acesso comercial", () => {
     expect(sellerRouterSource).toContain("linkedExistingAccount: Boolean(existing)");
     expect(sellerRouterSource).toContain("if (!existing && !input.password)");
