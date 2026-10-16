@@ -103,4 +103,4 @@
 # Modal compacto de produtos do Novo Orçamento
 
 - [x] Reduzir a largura do modal para aproximadamente 50vw, mantendo layout interno responsivo.
-- [ ] Salvar checkpoint após regressão visual, TypeScript, testes, diff check e build concluídos.
+- [x] Salvar checkpoint após regressão visual, TypeScript, testes, diff check e build concluídos.
