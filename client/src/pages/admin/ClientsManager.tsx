@@ -204,10 +204,10 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
   });
   const { data: topCustomersData, isLoading: isLoadingTopCustomers } = trpc.crm.getTopCustomersLastTwoMonths.useQuery(
     { limit: 30 },
-    { enabled: isDashboardView },
+    { enabled: isDashboardView || Boolean(filterType) },
   );
   const filteredTopCustomers = useMemo(() => (topCustomersData?.customers ?? []).filter((customer: any) => {
-    if (isDashboardView && filterType && filterType !== "todos" && customer.clientType !== filterType) return false;
+    if (filterType && filterType !== "todos" && customer.clientType !== filterType) return false;
     if (dashboardCardFilter === "all" || dashboardCardFilter === "volume") return dashboardCardFilter === "all" || Number(customer.totalVolume) > 0;
     if (dashboardCardFilter === "withoutPurchases") return Number(customer.totalOrders) === 0;
     if (!customer.lastPurchase) return dashboardCardFilter === "attention";
@@ -477,48 +477,6 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
           </Card>
         )}
 
-        {isDashboardView && (
-          <Card className="mb-6 border-gray-200 shadow-sm">
-            <CardHeader className="pb-3">
-              <div className="flex flex-wrap items-start justify-between gap-3"><div><CardTitle className="text-base text-gray-900">30 clientes que mais compraram nos últimos dois meses</CardTitle><CardDescription>Mostrando {filteredTopCustomers.length} de {topCustomersData?.customers?.length ?? 0} clientes filtrados.</CardDescription></div><Button type="button" variant="outline" size="sm" onClick={clearClientFilters} disabled={!hasActiveFilters}>Limpar filtro</Button></div>
-            </CardHeader>
-            <CardContent className="p-0">
-              {isLoadingTopCustomers ? (
-                <div className="py-8 text-center text-sm text-gray-500">Carregando ranking comercial...</div>
-              ) : filteredTopCustomers.length ? (
-                <div className="overflow-visible">
-                  <table className="customer-list-standard w-full text-sm">
-                    <thead>
-                      <tr className="border-y bg-gray-50">
-                        <th className="text-left font-medium text-gray-600">Pos.</th>
-                        <th className="text-left font-medium text-gray-600">Cliente</th>
-                        <th className="text-left font-medium text-gray-600">Tipo</th>
-                        <th className="text-left font-medium text-gray-600">Pedidos</th>
-                        <th className="text-left font-medium text-gray-600">Última compra</th>
-                        <th className="text-left font-medium text-gray-600">Total no período</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                       {filteredTopCustomers.map((customer, index) => (
-                        <tr key={customer.key} className="hover:bg-gray-50">
-                          <td className="font-semibold text-gray-500">{index + 1}</td>
-                          <td><p className="font-medium text-gray-900">{customer.name}</p><p className="text-xs text-gray-500">{customer.email || customer.phone || "Sem contato informado"}</p></td>
-                          <td><span className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${TYPE_LABELS[customer.clientType]?.color ?? "bg-gray-100 text-gray-700"}`}>{TYPE_LABELS[customer.clientType]?.label ?? customer.clientType}</span></td>
-                          <td className="text-gray-700">{customer.totalOrders}</td>
-                          <td className="text-gray-700">{formatDate(customer.lastPurchase)}</td>
-                          <td className="font-semibold text-gray-900">{formatCurrency(customer.totalVolume)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <div className="py-8 text-center text-sm text-gray-500">Não há compras não canceladas nos últimos dois meses.</div>
-              )}
-            </CardContent>
-          </Card>
-        )}
-
         {/* Barra de busca e filtros */}
         <div className="flex flex-wrap gap-3 mb-6" aria-label="Filtros de clientes">
           <div className="flex gap-2 flex-1 min-w-[200px]">
@@ -687,6 +645,47 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
               </div>
             </div>
           </CardHeader>
+          {(isDashboardView || Boolean(filterType)) && (
+          <Card className="mb-6 border-gray-200 shadow-sm">
+            <CardHeader className="pb-3">
+              <div className="flex flex-wrap items-start justify-between gap-3"><div><CardTitle className="text-base text-gray-900">30 clientes que mais compraram nos últimos dois meses</CardTitle><CardDescription>Mostrando {filteredTopCustomers.length} de {topCustomersData?.customers?.length ?? 0} clientes filtrados.</CardDescription></div><Button type="button" variant="outline" size="sm" onClick={clearClientFilters} disabled={!hasActiveFilters}>Limpar filtro</Button></div>
+            </CardHeader>
+            <CardContent className="p-0">
+              {isLoadingTopCustomers ? (
+                <div className="py-8 text-center text-sm text-gray-500">Carregando ranking comercial...</div>
+              ) : filteredTopCustomers.length ? (
+                <div className="overflow-visible">
+                  <table className="customer-list-standard w-full text-sm">
+                    <thead>
+                      <tr className="border-y bg-gray-50">
+                        <th className="text-left font-medium text-gray-600">Pos.</th>
+                        <th className="text-left font-medium text-gray-600">Cliente</th>
+                        <th className="text-left font-medium text-gray-600">Tipo</th>
+                        <th className="text-left font-medium text-gray-600">Pedidos</th>
+                        <th className="text-left font-medium text-gray-600">Última compra</th>
+                        <th className="text-left font-medium text-gray-600">Total no período</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                       {filteredTopCustomers.map((customer, index) => (
+                        <tr key={customer.key} className="hover:bg-gray-50">
+                          <td className="font-semibold text-gray-500">{index + 1}</td>
+                          <td><p className="font-medium text-gray-900">{customer.name}</p><p className="text-xs text-gray-500">{customer.email || customer.phone || "Sem contato informado"}</p></td>
+                          <td><span className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${TYPE_LABELS[customer.clientType]?.color ?? "bg-gray-100 text-gray-700"}`}>{TYPE_LABELS[customer.clientType]?.label ?? customer.clientType}</span></td>
+                          <td className="text-gray-700">{customer.totalOrders}</td>
+                          <td className="text-gray-700">{formatDate(customer.lastPurchase)}</td>
+                          <td className="font-semibold text-gray-900">{formatCurrency(customer.totalVolume)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="py-8 text-center text-sm text-gray-500">Não há compras não canceladas nos últimos dois meses.</div>
+                )}
+            </CardContent>
+          </Card>
+          )}
           <CardContent>
             {isLoading ? (
               <div className="text-center py-8">

@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 describe("lista Todos os Clientes", () => {
   it("mantém as colunas comerciais completas e preserva a tag de tipo", () => {
     const page = readFileSync("client/src/pages/admin/ClientsManager.tsx", "utf8");
-    const generalCustomerTable = page.slice(page.indexOf("{/* Lista de clientes */}"), page.indexOf("<CustomerDetailsDialog"));
+    const generalCustomerTableStart = page.indexOf('<table className="customer-list-standard min-w-max w-full text-[11px]">');
+    const generalCustomerTable = page.slice(generalCustomerTableStart, page.indexOf("</table>", generalCustomerTableStart));
     ["Cliente", "Contato", "E-mail", "Status", "Cadastro", "Tabela de Preços", "Total Gasto (LTV)", "Retirada", "Ações"].forEach((column) => {
       expect(generalCustomerTable).toContain(`>${column}</th>`);
     });
@@ -73,6 +74,15 @@ describe("lista Todos os Clientes", () => {
     expect(page).toContain("getTopCustomersLastTwoMonths.useQuery");
     expect(page).toContain("30 clientes que mais compraram nos últimos dois meses");
     expect(page).toContain("Total no período");
+  });
+
+  it("posiciona o ranking logo abaixo do contador de clientes e o habilita nas visões por tipo", () => {
+    const page = readFileSync("client/src/pages/admin/ClientsManager.tsx", "utf8");
+    const customerList = page.slice(page.indexOf("{/* Lista de clientes */}"), page.indexOf("<CustomerDetailsDialog"));
+    expect(page).toContain("{(isDashboardView || Boolean(filterType)) && (");
+    expect(customerList.indexOf("filtered.length} cliente(s) encontrado(s)")).toBeGreaterThanOrEqual(0);
+    expect(customerList.indexOf("30 clientes que mais compraram")).toBeGreaterThan(customerList.indexOf("filtered.length} cliente(s) encontrado(s)"));
+    expect(page).toContain("enabled: isDashboardView || Boolean(filterType)");
   });
 
   it("aplica o padrão de tabela legível às listas de todas as origens", () => {
