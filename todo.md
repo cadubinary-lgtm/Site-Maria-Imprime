@@ -11,4 +11,4 @@
 - [x] Criar a tela dedicada “Ative sua conta” para o fluxo de ativação de clientes CRM.
 - [x] Persistir data, método de identificação e origem do resgate no cadastro do cliente.
 - [x] Exibir o histórico de ativação no painel administrativo/CRM.
-- [ ] Salvar checkpoint após schema/migração, regressões, TypeScript, testes, diff check e build concluídos.
+- [x] Salvar checkpoint após schema/migração, regressões, TypeScript, testes, diff check e build concluídos.
