@@ -141,4 +141,4 @@
 # Campos selecionáveis do Kanban em cinza
 
 - [x] Deixar os seis campos do Kanban com fundo cinza e aplicar friso rosa somente no selecionado.
-- [ ] Salvar checkpoint após regressão, TypeScript, testes, diff check e build concluídos.
+- [x] Salvar checkpoint após regressão, TypeScript, testes, diff check e build concluídos.
