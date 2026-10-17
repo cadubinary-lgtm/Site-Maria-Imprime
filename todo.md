@@ -15,4 +15,4 @@
 
 - [x] Mover o ranking de 30 clientes para logo abaixo do cabeçalho “Clientes” e do contador filtrado.
 - [x] Disponibilizar o ranking também nas visões por tipo, sem alterar os filtros existentes.
-- [ ] Salvar checkpoint após regressão, TypeScript, testes, diff check e build concluídos.
+- [x] Salvar checkpoint após regressão, TypeScript, testes, diff check e build concluídos.
