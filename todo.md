@@ -137,3 +137,8 @@
 - [x] Remover fundos coloridos dos cards e usar fundo branco/cinza neutro.
 - [x] Padronizar todos os ícones dos cards em rosa e manter apenas bordas/sombras sutis.
 - [x] Salvar checkpoint após regressão visual, TypeScript, testes, diff check e build concluídos.
+
+# Campos selecionáveis do Kanban em cinza
+
+- [x] Deixar os seis campos do Kanban com fundo cinza e aplicar friso rosa somente no selecionado.
+- [ ] Salvar checkpoint após regressão, TypeScript, testes, diff check e build concluídos.

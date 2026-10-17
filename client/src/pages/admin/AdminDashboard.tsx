@@ -224,12 +224,12 @@ export default function AdminDashboard() {
   };
 
   const kanbanCols = [
-    { key: "analisando",        label: "Arte",     color: "bg-orange-100 text-orange-700" },
-    { key: "pagamento_aprovado",label: "Aprovado", color: "bg-green-100 text-green-700" },
-    { key: "em_producao",       label: "Produção", color: "bg-orange-100 text-orange-700" },
-    { key: "pronto_entrega",    label: "Entrega",  color: "bg-teal-100 text-teal-700" },
-    { key: "entregue",          label: "Entregue", color: "bg-emerald-100 text-emerald-700" },
-    { key: "com_problemas",     label: "Problema", color: "bg-red-100 text-red-700" },
+    { key: "analisando",        label: "Arte" },
+    { key: "pagamento_aprovado",label: "Aprovado" },
+    { key: "em_producao",       label: "Produção" },
+    { key: "pronto_entrega",    label: "Entrega" },
+    { key: "entregue",          label: "Entregue" },
+    { key: "com_problemas",     label: "Problema" },
   ];
 
   const alerts = useMemo(() => {
@@ -444,9 +444,9 @@ export default function AdminDashboard() {
                 {kanbanCols.map((col) => {
                   const count = allOrders.filter((o) => o.status === col.key).length;
                   return (
-                    <button key={col.key} type="button" onClick={() => toggleDashboardFilter(`kanban_${col.key}` as Exclude<typeof selectedOrderFilter, "all">)} aria-pressed={selectedOrderFilter === `kanban_${col.key}`} className={`w-full cursor-pointer rounded-lg p-2.5 text-center transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${col.color} ${selectedOrderFilter === `kanban_${col.key}` ? "ring-2 ring-pink-300" : ""}`}>
-                      <p className="text-xl font-bold leading-tight">{count}</p>
-                      <p className="mt-1 text-xs font-semibold">{col.label}</p>
+                    <button key={col.key} type="button" onClick={() => toggleDashboardFilter(`kanban_${col.key}` as Exclude<typeof selectedOrderFilter, "all">)} aria-pressed={selectedOrderFilter === `kanban_${col.key}`} className={`w-full cursor-pointer rounded-lg border border-gray-200 border-t-4 border-t-transparent bg-gray-100 p-2.5 text-center text-gray-700 transition-all hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${selectedOrderFilter === `kanban_${col.key}` ? "border-t-pink-600" : ""}`}>
+                      <p className="text-xl font-bold leading-tight text-gray-900">{count}</p>
+                      <p className="mt-1 text-xs font-semibold text-gray-700">{col.label}</p>
                     </button>
                   );
                 })}

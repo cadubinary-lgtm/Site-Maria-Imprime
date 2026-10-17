@@ -87,6 +87,13 @@ describe("dashboard administrativo", () => {
     expect(donutIndex).toBeGreaterThan(revenueIndex);
   });
 
+  it("mantém os campos do Kanban neutros e destaca somente o selecionado", () => {
+    expect(source).toContain("border-t-4 border-t-transparent bg-gray-100");
+    expect(source).toContain('selectedOrderFilter === `kanban_${col.key}` ? "border-t-pink-600"');
+    expect(source).not.toContain('color: "bg-orange-100 text-orange-700"');
+    expect(source).not.toContain('color: "bg-red-100 text-red-700"');
+  });
+
   it("nomeia as ações de detalhe e usa a marca correta no rodapé", () => {
     expect(source).toContain('aria-label={`Ver detalhes do pedido ${order.orderNumber}`}');
     expect(source).toContain("Maria Imprime. Todos os direitos reservados.");
