@@ -13,6 +13,6 @@
 
 # Posição do ranking de clientes
 
-- [x] Mover o ranking de 30 clientes para logo abaixo do cabeçalho “Clientes” e do contador filtrado.
+- [x] Mover o ranking de 30 clientes para logo abaixo do Card de Clientes, como bloco independente.
 - [x] Disponibilizar o ranking também nas visões por tipo, sem alterar os filtros existentes.
 - [x] Salvar checkpoint após regressão, TypeScript, testes, diff check e build concluídos.
