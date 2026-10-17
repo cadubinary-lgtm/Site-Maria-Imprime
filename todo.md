@@ -25,3 +25,11 @@
 - [x] Atualizar o registro encontrado com os dados novos sem criar cliente duplicado.
 - [x] Cobrir e-mail igual com CPF novo e CPF igual com e-mail novo em regressões.
 - [x] Validar TypeScript, testes, diff check, build e salvar checkpoint.
+
+# Fluxo de cadastro sem bloqueio e merge seguro
+
+- [x] Garantir merge por e-mail ou CPF/CNPJ sem criar cliente duplicado.
+- [x] Manter máscaras e normalização de CPF/CNPJ e telefone no cadastro e no painel.
+- [x] Criar sessão imediata e marcar novos cadastros/unificações como verificados.
+- [x] Atualizar o e-mail de boas-vindas para mensagem informativa e acesso à loja.
+- [x] Validar TypeScript, testes, diff check, build e salvar checkpoint.

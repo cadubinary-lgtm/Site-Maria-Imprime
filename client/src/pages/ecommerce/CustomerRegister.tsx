@@ -10,11 +10,13 @@ import { Separator } from "@/components/ui/separator";
 import { CheckCircle, Eye, EyeOff, Loader2, UserPlus, ArrowLeft, MapPin, Search } from "lucide-react";
 import { HOME_PRIMARY_ACTION_CLASS } from "@/lib/homeActionStyles";
 import { formatCpfCnpj, formatPhone, formatCep as formatCepValue, isValidCpfCnpj } from "@/lib/inputMasks";
+import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
 
 const digitsOnly = (value: string) => value.replace(/\D/g, "");
 
 export default function CustomerRegister() {
   const [, navigate] = useLocation();
+  const { refetch: refetchCustomer } = useCustomerAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -75,8 +77,9 @@ export default function CustomerRegister() {
   const emailDuplicate = emailCheck.data?.exists === true;
 
   const register = trpc.customerAuth.register.useMutation({
-    onSuccess: (result) => {
+    onSuccess: async (result) => {
       if (result.authenticated) {
+        await refetchCustomer();
         navigate("/");
         return;
       }

@@ -130,8 +130,12 @@ export const customerAuthRouter = router({
 
       const email = input.email.toLowerCase().trim();
       const normalizedCpfCnpj = input.cpfCnpj?.replace(/\D/g, "") || null;
-      const existingAccountConditions = [eq(customerAccounts.email, email)];
-      if (normalizedCpfCnpj) existingAccountConditions.push(eq(customerAccounts.cpfCnpj, normalizedCpfCnpj));
+      const existingAccountConditions = [
+        sql`LOWER(TRIM(${customerAccounts.email})) = ${email}`,
+      ];
+      if (normalizedCpfCnpj) {
+        existingAccountConditions.push(sql`REPLACE(REPLACE(REPLACE(REPLACE(TRIM(${customerAccounts.cpfCnpj}), '.', ''), '-', ''), '/', ''), ' ', '') = ${normalizedCpfCnpj}`);
+      }
       const [existingAccount] = await db
         .select()
         .from(customerAccounts)
@@ -284,7 +288,6 @@ export const customerAuthRouter = router({
       }
 
       const passwordHash = await bcrypt.hash(input.password, SALT_ROUNDS);
-      const emailVerificationToken = nanoid(64);
       const insertResult = await db.insert(customerAccounts).values({
         firstName: input.firstName.trim(),
         lastName: input.lastName.trim(),
@@ -292,9 +295,9 @@ export const customerAuthRouter = router({
         phone: input.phone?.replace(/\D/g, "") || null,
         cpfCnpj: normalizedCpfCnpj,
         passwordHash,
-        emailVerified: false,
-        emailVerificationToken,
-        emailVerificationExpires: now + VERIFICATION_EXPIRES_MS,
+        emailVerified: true,
+        emailVerificationToken: null,
+        emailVerificationExpires: null,
         status: "active",
         loginAttempts: 0,
         addressZipCode: input.addressZipCode?.replace(/\D/g, "") || null,
@@ -307,7 +310,7 @@ export const customerAuthRouter = router({
         createdAt: now,
         updatedAt: now,
       });
-      void sendWelcomeEmail(email, input.firstName.trim(), emailVerificationToken).catch((error) => {
+      void sendWelcomeEmail(email, input.firstName.trim()).catch((error) => {
         console.error("[CustomerAuth] Falha ao enviar e-mail de boas-vindas:", error);
       });
 

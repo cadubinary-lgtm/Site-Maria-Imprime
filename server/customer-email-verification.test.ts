@@ -41,16 +41,31 @@ describe("ativação da conta por e-mail", () => {
     expect(routerSource).toContain('redirectTo: "/"');
   });
 
-  it("cadastra cliente novo como ativo, cria sessão imediata e mantém o boas-vindas não bloqueante", () => {
+  it("cadastra cliente novo como ativo, cria sessão imediata e mantém o boas-vindas informativo", () => {
     const registerSection = routerSource.slice(routerSource.indexOf("register: publicProcedure"), routerSource.indexOf("login: publicProcedure"));
     expect(registerSection).toContain('status: "active"');
-    expect(registerSection).toContain('emailVerified: false');
+    expect(registerSection).toContain('emailVerified: true');
+    expect(registerSection).toContain('emailVerificationToken: null');
     expect(registerSection).toContain("void sendWelcomeEmail");
     expect(registerSection).toContain("db.insert(customerSessions).values");
     expect(registerSection).toContain('authenticated: true');
     expect(registerSection).toContain('message: "Cadastro realizado com sucesso! Você já está conectado."');
     const loginSection = routerSource.slice(routerSource.indexOf("login: publicProcedure"), routerSource.indexOf("resetPassword: publicProcedure"));
     expect(loginSection).not.toContain("Confirme seu email antes de fazer login");
+  });
+
+  it("usa e-mail ou CPF/CNPJ normalizados para localizar conta existente", () => {
+    const registerSection = routerSource.slice(routerSource.indexOf("register: publicProcedure"), routerSource.indexOf("login: publicProcedure"));
+    expect(registerSection).toContain("LOWER(TRIM(${customerAccounts.email})) = ${email}");
+    expect(registerSection).toContain("REPLACE(REPLACE(REPLACE(REPLACE(TRIM(${customerAccounts.cpfCnpj})");
+    expect(registerSection).toContain("where(or(...existingAccountConditions))");
+  });
+
+  it("mantém o e-mail de boas-vindas puramente informativo", () => {
+    expect(emailSource).toContain("sua conta já está ativa para fazer pedidos");
+    expect(emailSource).toContain("Ir para o Site / Acessar Loja");
+    expect(emailSource).not.toContain("Para ativar sua conta e começar a fazer pedidos");
+    expect(emailSource).not.toContain("Confirmar meu email");
   });
 
   it("unifica cadastro existente com a senha informada e cria login automático", () => {

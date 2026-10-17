@@ -84,13 +84,12 @@ function divider(): string {
 
 // ── Templates ─────────────────────────────────────────────────────────────────
 
-export function templateWelcome(firstName: string, verifyUrl: string): string {
+export function templateWelcome(firstName: string, siteUrl: string): string {
   return baseTemplate("Bem-vindo à Maria Imprime!", `
     ${h1(`Olá, ${firstName}! 👋`)}
-    ${p("Seja bem-vindo à <strong>Maria Imprime</strong>. Estamos felizes em ter você conosco!")}
-    ${p("Para ativar sua conta e começar a fazer pedidos, confirme seu endereço de email clicando no botão abaixo:")}
-    <div style="text-align:center;">${btn("Confirmar meu email", verifyUrl)}</div>
-    ${p("Este link expira em <strong>24 horas</strong>. Se você não criou uma conta, ignore este email.")}
+    ${p("Seja bem-vindo à Maria Imprime! Seu cadastro foi realizado com sucesso e sua conta já está ativa para fazer pedidos. Clique abaixo para acessar a nossa loja:")}
+    <div style="text-align:center;">${btn("Ir para o Site / Acessar Loja", siteUrl)}</div>
+    ${p("Se você não criou este cadastro, entre em contato conosco pelos nossos canais de atendimento.")}
     ${divider()}
     ${p("Dúvidas? Entre em contato pelo WhatsApp ou pelo nosso site.")}
   `);
@@ -259,9 +258,8 @@ async function send(to: string, subject: string, html: string): Promise<SendResu
   }
 }
 
-export async function sendWelcomeEmail(to: string, firstName: string, verifyToken: string): Promise<SendResult> {
-  const verifyUrl = `${SITE_URL}/verificar-email?token=${encodeURIComponent(verifyToken.trim())}`;
-  return send(to, "Bem-vindo à Maria Imprime — Confirme seu e-mail", templateWelcome(firstName, verifyUrl));
+export async function sendWelcomeEmail(to: string, firstName: string, _legacyToken?: string): Promise<SendResult> {
+  return send(to, "Bem-vindo à Maria Imprime — sua conta está ativa", templateWelcome(firstName, SITE_URL));
 }
 
 export async function sendVerificationEmail(to: string, firstName: string, verifyToken: string): Promise<SendResult> {

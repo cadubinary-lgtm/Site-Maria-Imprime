@@ -18,14 +18,14 @@ interface CustomerAuthContextType {
   customer: Customer | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  refetch: () => void;
+  refetch: () => Promise<unknown>;
 }
 
 const CustomerAuthContext = createContext<CustomerAuthContextType>({
   customer: null,
   isLoading: true,
   isAuthenticated: false,
-  refetch: () => {},
+  refetch: async () => undefined,
 });
 
 export function CustomerAuthProvider({ children }: { children: ReactNode }) {
