@@ -143,9 +143,13 @@ export const customerAuthRouter = router({
       // duplicar o cadastro, enviamos um link seguro para a primeira senha.
       if (existingAccount) {
         const resetToken = nanoid(64);
+        const activationMethod = existingAccount.email === email ? "email" : "cpf";
         await db.update(customerAccounts).set({
           resetPasswordToken: resetToken,
           resetPasswordExpires: now + RESET_EXPIRES_MS,
+          activationMethod,
+          activationSource: "crm_resgate",
+          activationAt: null,
           updatedAt: now,
         }).where(eq(customerAccounts.id, existingAccount.id));
         if (existingAccount.email && existingAccount.firstName) {
@@ -169,6 +173,7 @@ export const customerAuthRouter = router({
         const firstName = input.firstName.trim() || legacyClient.name.trim().split(/\s+/)[0] || "Cliente";
         const lastName = input.lastName.trim() || legacyClient.name.trim().split(/\s+/).slice(1).join(" ") || "";
         const activationToken = nanoid(64);
+        const activationMethod = legacyClient.email?.trim().toLowerCase() === email ? "email" : "cpf";
         await db.insert(customerAccounts).values({
           firstName,
           lastName,
@@ -179,6 +184,9 @@ export const customerAuthRouter = router({
           emailVerified: false,
           resetPasswordToken: activationToken,
           resetPasswordExpires: now + RESET_EXPIRES_MS,
+          activationMethod,
+          activationSource: "crm_resgate",
+          activationAt: null,
           status: "inactive",
           loginAttempts: 0,
           addressZipCode: input.addressZipCode?.replace(/\D/g, "") || legacyClient.addressZipCode || null,
@@ -581,6 +589,7 @@ export const customerAuthRouter = router({
           emailVerified: true,
           status: "active",
           accountType: "customer",
+          activationAt: customer.activationSource === "crm_resgate" ? now : customer.activationAt,
           loginAttempts: 0,
           lockedUntil: null,
           updatedAt: now,
@@ -695,6 +704,9 @@ export const customerAuthRouter = router({
           accountType: customerAccounts.accountType,
           lastLogin: customerAccounts.lastLogin,
           createdAt: customerAccounts.createdAt,
+          activationAt: customerAccounts.activationAt,
+          activationMethod: customerAccounts.activationMethod,
+          activationSource: customerAccounts.activationSource,
           allowStorePickup: customerAccounts.allowStorePickup,
         })
         .from(customerAccounts)
@@ -1290,6 +1302,9 @@ export const customerAuthRouter = router({
           updatedAt: customerAccounts.updatedAt,
           loginAttempts: customerAccounts.loginAttempts,
           lockedUntil: customerAccounts.lockedUntil,
+          activationAt: customerAccounts.activationAt,
+          activationMethod: customerAccounts.activationMethod,
+          activationSource: customerAccounts.activationSource,
           allowStorePickup: customerAccounts.allowStorePickup,
           addressZipCode: customerAccounts.addressZipCode,
           addressStreet: customerAccounts.addressStreet,

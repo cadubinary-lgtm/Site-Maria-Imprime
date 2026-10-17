@@ -37,6 +37,7 @@ import SellerQuotationForm from "./pages/seller/SellerQuotationForm";
 import VerifyEmail from "./pages/ecommerce/VerifyEmail";
 import ForgotPassword from "./pages/ecommerce/ForgotPassword";
 import ResetPassword from "./pages/ecommerce/ResetPassword";
+import ActivateAccount from "./pages/ecommerce/ActivateAccount";
 import ResendVerification from "./pages/ecommerce/ResendVerification";
 
 // ─── Páginas do Cliente ──────────────────────────────────────────────────────
@@ -488,6 +489,7 @@ function Router() {
       <Route path="/verificar-email" component={VerifyEmail} />
       <Route path="/recuperar-senha" component={ForgotPassword} />
       <Route path="/nova-senha" component={ResetPassword} />
+      <Route path="/ativar-conta" component={ActivateAccount} />
       <Route path="/reenviar-verificacao" component={ResendVerification} />
 
       {/* ── Carrinho — acessível para todos ────────────────────────────── */}

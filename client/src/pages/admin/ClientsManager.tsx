@@ -79,6 +79,9 @@ function CustomerDetailsDialog({ selectedClient, open, onClose, onRefetch }: { s
     createdAt: rawCustomer.createdAt,
     updatedAt: rawCustomer.updatedAt,
     lastLogin: rawCustomer.lastLogin,
+    activationAt: rawCustomer.activationAt,
+    activationMethod: rawCustomer.activationMethod,
+    activationSource: rawCustomer.activationSource,
     loginAttempts: rawCustomer.loginAttempts,
     addressZipCode: rawCustomer.addressZipCode,
     addressStreet: rawCustomer.addressStreet,
@@ -131,6 +134,10 @@ function CustomerDetailsDialog({ selectedClient, open, onClose, onRefetch }: { s
                 <div><p className="mb-0.5 text-xs text-gray-500">Último Login</p><p className="text-gray-900">{customer.lastLogin ? new Date(customer.lastLogin).toLocaleString("pt-BR") : "Nunca"}</p></div>
                 <div><p className="mb-0.5 text-xs text-gray-500">Última Atualização</p><p className="text-gray-900">{customer.updatedAt ? new Date(customer.updatedAt).toLocaleString("pt-BR") : "—"}</p></div>
                 <div><p className="mb-0.5 text-xs text-gray-500">Tentativas de Login Falhas</p><p className="text-gray-900">{isStoreAccount ? customer.loginAttempts || 0 : "Não aplicável"}</p></div>
+                {customer.activationSource === "crm_resgate" && <>
+                  <div><p className="mb-0.5 text-xs text-gray-500">Conta ativada em</p><p className="text-gray-900">{customer.activationAt ? new Date(customer.activationAt).toLocaleString("pt-BR") : "Pendente"}</p></div>
+                  <div><p className="mb-0.5 text-xs text-gray-500">Origem do resgate</p><p className="text-gray-900">{customer.activationMethod === "cpf" ? "CPF" : "E-mail"} · Cadastro do CRM</p></div>
+                </>}
               </div>
             </section>
             <Separator />

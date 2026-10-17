@@ -275,7 +275,7 @@ export async function sendPasswordResetEmail(to: string, firstName: string, rese
 }
 
 export async function sendAccountActivationEmail(to: string, firstName: string, resetToken: string): Promise<SendResult> {
-  const activationUrl = `${SITE_URL}/nova-senha?token=${encodeURIComponent(resetToken.trim())}`;
+  const activationUrl = `${SITE_URL}/ativar-conta?token=${encodeURIComponent(resetToken.trim())}`;
   return send(to, "Ative sua conta — Maria Imprime", templateAccountActivation(firstName, activationUrl));
 }
 

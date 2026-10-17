@@ -6,6 +6,9 @@ const root = resolve(import.meta.dirname, "..");
 const routerSource = readFileSync(resolve(root, "server/routers/customerAuth.ts"), "utf8");
 const emailSource = readFileSync(resolve(root, "server/emailService.ts"), "utf8");
 const pageSource = readFileSync(resolve(root, "client/src/pages/ecommerce/VerifyEmail.tsx"), "utf8");
+const activationPageSource = readFileSync(resolve(root, "client/src/pages/ecommerce/ActivateAccount.tsx"), "utf8");
+const appSource = readFileSync(resolve(root, "client/src/App.tsx"), "utf8");
+const clientsManagerSource = readFileSync(resolve(root, "client/src/pages/admin/ClientsManager.tsx"), "utf8");
 
 describe("ativação da conta por e-mail", () => {
   it("codifica o token no link enviado", () => {
@@ -46,5 +49,21 @@ describe("ativação da conta por e-mail", () => {
     expect(routerSource).toContain('message: "Senha criada com sucesso! Você já está conectado."');
     const registerSection = routerSource.slice(routerSource.indexOf("register: publicProcedure"), routerSource.indexOf("login: publicProcedure"));
     expect(registerSection).not.toContain('clientType: "site"');
+  });
+
+  it("separa a ativação do CRM da redefinição de senha tradicional", () => {
+    expect(emailSource).toContain("/ativar-conta?token=");
+    expect(appSource).toContain('<Route path="/ativar-conta" component={ActivateAccount} />');
+    expect(activationPageSource).toContain("Ative sua conta");
+    expect(activationPageSource).toContain("customerAuth.resetPassword.useMutation");
+    expect(activationPageSource).toContain('navigate("/")');
+  });
+
+  it("persiste e apresenta a auditoria da ativação do CRM", () => {
+    expect(routerSource).toContain("activationMethod");
+    expect(routerSource).toContain('activationSource: "crm_resgate"');
+    expect(routerSource).toContain("activationAt: customer.activationSource === \"crm_resgate\" ? now : customer.activationAt");
+    expect(clientsManagerSource).toContain("Origem do resgate");
+    expect(clientsManagerSource).toContain("Conta ativada em");
   });
 });
