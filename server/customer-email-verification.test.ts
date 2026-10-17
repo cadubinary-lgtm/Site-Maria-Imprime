@@ -62,8 +62,22 @@ describe("ativação da conta por e-mail", () => {
     expect(routerSource).toContain('clientType: "site", isActive: true');
     expect(routerSource).toContain('message: "Cadastro unificado com sucesso! Você já está conectado."');
     const registerSection = routerSource.slice(routerSource.indexOf("register: publicProcedure"), routerSource.indexOf("login: publicProcedure"));
-    expect(registerSection).toContain('clientType: "site", isActive: true');
+    expect(registerSection).toContain('clientType: "site"');
+    expect(registerSection).toContain('isActive: true');
     expect(registerSection).not.toContain("sendAccountActivationEmail");
+  });
+
+  it("faz merge por e-mail ou CPF e atualiza o registro CRM encontrado", () => {
+    const registerSection = routerSource.slice(routerSource.indexOf("register: publicProcedure"), routerSource.indexOf("login: publicProcedure"));
+    expect(registerSection).toContain("where(or(...existingAccountConditions))");
+    expect(registerSection).toContain("LOWER(TRIM(${clients.email})) = ${email}");
+    expect(registerSection).toContain("normalizedCpfCnpj");
+    expect(registerSection).toContain("where(or(...legacyConditions))");
+    expect(registerSection).toContain("where(eq(clients.id, legacyClient.id))");
+    expect(registerSection).toContain('cpfCnpj: normalizedCpfCnpj || legacyClient.cpfCnpj || null');
+    expect(registerSection).toContain('email,\n          cpfCnpj: normalizedCpfCnpj');
+    expect(registerSection).toContain("REPLACE(REPLACE(REPLACE(REPLACE(TRIM(${clients.cpfCnpj})");
+    expect(registerSection).not.toContain("insert(clients)");
   });
 
   it("separa a ativação do CRM da redefinição de senha tradicional", () => {

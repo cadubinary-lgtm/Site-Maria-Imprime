@@ -18,3 +18,10 @@
 - [x] Validar visualmente CPF/CNPJ inválido no cadastro.
 - [x] Aplicar máscaras e busca automática de CEP no Checkout.
 - [x] Salvar checkpoint após regressões, TypeScript, testes, diff check e build concluídos.
+
+# Trava de duplicidade na unificação de clientes
+
+- [x] Garantir busca por e-mail ou CPF/CNPJ no CRM e nas contas.
+- [x] Atualizar o registro encontrado com os dados novos sem criar cliente duplicado.
+- [x] Cobrir e-mail igual com CPF novo e CPF igual com e-mail novo em regressões.
+- [x] Validar TypeScript, testes, diff check, build e salvar checkpoint.

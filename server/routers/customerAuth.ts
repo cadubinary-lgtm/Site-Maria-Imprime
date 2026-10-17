@@ -17,7 +17,7 @@ import {
   clients,
   orders,
 } from "../../drizzle/schema";
-import { eq, and, gt, or, inArray, asc } from "drizzle-orm";
+import { eq, and, gt, or, inArray, asc, sql } from "drizzle-orm";
 import {
   sendWelcomeEmail,
   sendPasswordResetEmail,
@@ -171,11 +171,27 @@ export const customerAuthRouter = router({
           lockedUntil: null,
           updatedAt: now,
         }).where(eq(customerAccounts.id, existingAccount.id));
-        const clientConditions = [];
-        if (existingAccount.email) clientConditions.push(eq(clients.email, existingAccount.email));
-        if (existingAccount.cpfCnpj) clientConditions.push(eq(clients.cpfCnpj, existingAccount.cpfCnpj));
+        const clientConditions = [
+          sql`LOWER(TRIM(${clients.email})) = ${email}`,
+          sql`LOWER(TRIM(${clients.email})) = ${existingAccount.email?.trim().toLowerCase() || email}`,
+        ];
+        if (normalizedCpfCnpj) {
+          clientConditions.push(sql`REPLACE(REPLACE(REPLACE(REPLACE(TRIM(${clients.cpfCnpj}), '.', ''), '-', ''), '/', ''), ' ', '') = ${normalizedCpfCnpj}`);
+        }
+        if (existingAccount.cpfCnpj) {
+          const accountCpf = existingAccount.cpfCnpj.replace(/\D/g, "");
+          if (accountCpf) clientConditions.push(sql`REPLACE(REPLACE(REPLACE(REPLACE(TRIM(${clients.cpfCnpj}), '.', ''), '-', ''), '/', ''), ' ', '') = ${accountCpf}`);
+        }
         if (clientConditions.length > 0) {
-          await db.update(clients).set({ clientType: "site", isActive: true, updatedAt: new Date() }).where(or(...clientConditions));
+          await db.update(clients).set({
+            name: `${input.firstName.trim()} ${input.lastName.trim()}`.trim(),
+            email,
+            cpfCnpj: normalizedCpfCnpj || existingAccount.cpfCnpj || null,
+            phone: input.phone?.trim() || existingAccount.phone || null,
+            clientType: "site",
+            isActive: true,
+            updatedAt: new Date(),
+          }).where(or(...clientConditions));
         }
 
         const req = ctx.req as Request;
@@ -199,10 +215,11 @@ export const customerAuthRouter = router({
       }
 
       // Também resgata registros antigos do CRM que ainda não possuem conta.
-      const legacyConditions = [eq(clients.email, email)];
+      const legacyConditions = [
+        sql`LOWER(TRIM(${clients.email})) = ${email}`,
+      ];
       if (normalizedCpfCnpj) {
-        legacyConditions.push(eq(clients.cpfCnpj, normalizedCpfCnpj));
-        legacyConditions.push(eq(clients.cpfCnpj, input.cpfCnpj?.trim() || normalizedCpfCnpj));
+        legacyConditions.push(sql`REPLACE(REPLACE(REPLACE(REPLACE(TRIM(${clients.cpfCnpj}), '.', ''), '-', ''), '/', ''), ' ', '') = ${normalizedCpfCnpj}`);
       }
       const [legacyClient] = await db.select().from(clients).where(or(...legacyConditions)).limit(1);
       if (legacyClient) {
@@ -237,7 +254,15 @@ export const customerAuthRouter = router({
           updatedAt: now,
         });
         const customerId = Number((insertResult as any)?.insertId ?? (insertResult as any)?.[0]?.insertId);
-        await db.update(clients).set({ clientType: "site", isActive: true, updatedAt: new Date() }).where(eq(clients.id, legacyClient.id));
+        await db.update(clients).set({
+          name: `${input.firstName.trim()} ${input.lastName.trim()}`.trim() || legacyClient.name,
+          email,
+          cpfCnpj: normalizedCpfCnpj || legacyClient.cpfCnpj || null,
+          phone: input.phone?.trim() || legacyClient.phone || legacyClient.whatsapp || null,
+          clientType: "site",
+          isActive: true,
+          updatedAt: new Date(),
+        }).where(eq(clients.id, legacyClient.id));
         const req = ctx.req as Request;
         const res = ctx.res as Response;
         const sessionToken = nanoid(64);
