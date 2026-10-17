@@ -12,3 +12,10 @@
 - [x] Persistir data, método de identificação e origem do resgate no cadastro do cliente.
 - [x] Exibir o histórico de ativação no painel administrativo/CRM.
 - [x] Salvar checkpoint após schema/migração, regressões, TypeScript, testes, diff check e build concluídos.
+
+# Unificação direta no cadastro da loja
+
+- [x] Reutilizar a detecção por e-mail/CPF e remover o disparo de ativação por e-mail.
+- [x] Aplicar a senha digitada ao cadastro existente, migrar para Cliente Site e atualizar o CRM.
+- [x] Criar sessão automática, ajustar feedback da tela e validar TypeScript, testes, diff check e build.
+- [ ] Salvar checkpoint.

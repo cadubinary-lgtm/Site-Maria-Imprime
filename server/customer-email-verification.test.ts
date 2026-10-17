@@ -41,14 +41,17 @@ describe("ativação da conta por e-mail", () => {
     expect(routerSource).toContain('redirectTo: "/"');
   });
 
-  it("permite resgatar cadastro existente e criar senha com login automático", () => {
-    expect(routerSource).toContain("requiresActivation: true");
-    expect(routerSource).toContain("sendAccountActivationEmail");
+  it("unifica cadastro existente com a senha informada e cria login automático", () => {
+    expect(routerSource).toContain('authenticated: true');
+    expect(routerSource).toContain('activationSource: "crm_resgate_direto"');
+    expect(routerSource).toContain('passwordHash = await bcrypt.hash(input.password, SALT_ROUNDS)');
+    expect(routerSource).toContain('emailVerified: true');
     expect(routerSource).toContain('accountType: "customer"');
-    expect(routerSource).toContain('clientType: "site"');
-    expect(routerSource).toContain('message: "Senha criada com sucesso! Você já está conectado."');
+    expect(routerSource).toContain('clientType: "site", isActive: true');
+    expect(routerSource).toContain('message: "Cadastro unificado com sucesso! Você já está conectado."');
     const registerSection = routerSource.slice(routerSource.indexOf("register: publicProcedure"), routerSource.indexOf("login: publicProcedure"));
-    expect(registerSection).not.toContain('clientType: "site"');
+    expect(registerSection).toContain('clientType: "site", isActive: true');
+    expect(registerSection).not.toContain("sendAccountActivationEmail");
   });
 
   it("separa a ativação do CRM da redefinição de senha tradicional", () => {
@@ -61,7 +64,7 @@ describe("ativação da conta por e-mail", () => {
 
   it("persiste e apresenta a auditoria da ativação do CRM", () => {
     expect(routerSource).toContain("activationMethod");
-    expect(routerSource).toContain('activationSource: "crm_resgate"');
+    expect(routerSource).toContain('activationSource: "crm_resgate_direto"');
     expect(routerSource).toContain("activationAt: customer.activationSource === \"crm_resgate\" ? now : customer.activationAt");
     expect(clientsManagerSource).toContain("Origem do resgate");
     expect(clientsManagerSource).toContain("Conta ativada em");

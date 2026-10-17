@@ -22,7 +22,6 @@ import {
   sendWelcomeEmail,
   sendPasswordResetEmail,
   sendPasswordChangedEmail,
-  sendAccountActivationEmail,
   sendSuspiciousLoginAlert,
   sendVerificationEmail,
 } from "../emailService";
@@ -125,7 +124,7 @@ export const customerAuthRouter = router({
         addressState: z.string().optional(),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await requireDb();
       const now = Date.now();
 
@@ -139,26 +138,63 @@ export const customerAuthRouter = router({
         .where(or(...existingAccountConditions))
         .limit(1);
 
-      // Contas criadas pelo balcão/CRM podem existir sem senha. Em vez de
-      // duplicar o cadastro, enviamos um link seguro para a primeira senha.
+      // Contas criadas pelo balcão/CRM são unificadas silenciosamente: a senha
+      // informada no cadastro da loja passa a ser a senha desta conta.
       if (existingAccount) {
-        const resetToken = nanoid(64);
+        const passwordHash = await bcrypt.hash(input.password, SALT_ROUNDS);
         const activationMethod = existingAccount.email === email ? "email" : "cpf";
         await db.update(customerAccounts).set({
-          resetPasswordToken: resetToken,
-          resetPasswordExpires: now + RESET_EXPIRES_MS,
+          firstName: input.firstName.trim(),
+          lastName: input.lastName.trim(),
+          email,
+          phone: input.phone?.trim() || existingAccount.phone || null,
+          cpfCnpj: normalizedCpfCnpj || existingAccount.cpfCnpj || null,
+          passwordHash,
+          emailVerified: true,
+          emailVerificationToken: null,
+          emailVerificationExpires: null,
+          resetPasswordToken: null,
+          resetPasswordExpires: null,
+          status: "active",
+          accountType: "customer",
           activationMethod,
-          activationSource: "crm_resgate",
-          activationAt: null,
+          activationSource: "crm_resgate_direto",
+          activationAt: now,
+          addressZipCode: input.addressZipCode?.replace(/\D/g, "") || existingAccount.addressZipCode || null,
+          addressStreet: input.addressStreet?.trim() || existingAccount.addressStreet || null,
+          addressNumber: input.addressNumber?.trim() || existingAccount.addressNumber || null,
+          addressComplement: input.addressComplement?.trim() || existingAccount.addressComplement || null,
+          addressNeighborhood: input.addressNeighborhood?.trim() || existingAccount.addressNeighborhood || null,
+          addressCity: input.addressCity?.trim() || existingAccount.addressCity || null,
+          addressState: input.addressState?.toUpperCase() || existingAccount.addressState || null,
+          loginAttempts: 0,
+          lockedUntil: null,
           updatedAt: now,
         }).where(eq(customerAccounts.id, existingAccount.id));
-        if (existingAccount.email && existingAccount.firstName) {
-          await sendAccountActivationEmail(existingAccount.email, existingAccount.firstName, resetToken);
+        const clientConditions = [];
+        if (existingAccount.email) clientConditions.push(eq(clients.email, existingAccount.email));
+        if (existingAccount.cpfCnpj) clientConditions.push(eq(clients.cpfCnpj, existingAccount.cpfCnpj));
+        if (clientConditions.length > 0) {
+          await db.update(clients).set({ clientType: "site", isActive: true, updatedAt: new Date() }).where(or(...clientConditions));
         }
+
+        const req = ctx.req as Request;
+        const res = ctx.res as Response;
+        const sessionToken = nanoid(64);
+        await db.insert(customerSessions).values({
+          customerId: existingAccount.id,
+          token: sessionToken,
+          expiresAt: now + SESSION_DURATION_MS,
+          createdAt: now,
+          ipAddress: getClientIp(req as unknown as Record<string, unknown>),
+          userAgent: req.headers["user-agent"] || null,
+        });
+        res.cookie("customer_session", sessionToken, { ...getSessionCookieOptions(req), maxAge: SESSION_DURATION_MS / 1000 });
+        res.clearCookie("admin_session", { path: "/" });
         return {
           success: true,
-          requiresActivation: true,
-          message: "Encontramos seu cadastro. Enviamos um email para você criar sua senha e ativar o acesso.",
+          authenticated: true,
+          message: "Cadastro unificado com sucesso! Você já está conectado.",
         };
       }
 
@@ -172,22 +208,23 @@ export const customerAuthRouter = router({
       if (legacyClient) {
         const firstName = input.firstName.trim() || legacyClient.name.trim().split(/\s+/)[0] || "Cliente";
         const lastName = input.lastName.trim() || legacyClient.name.trim().split(/\s+/).slice(1).join(" ") || "";
-        const activationToken = nanoid(64);
+        const passwordHash = await bcrypt.hash(input.password, SALT_ROUNDS);
         const activationMethod = legacyClient.email?.trim().toLowerCase() === email ? "email" : "cpf";
-        await db.insert(customerAccounts).values({
+        const insertResult = await db.insert(customerAccounts).values({
           firstName,
           lastName,
           email,
           phone: input.phone?.trim() || legacyClient.phone || legacyClient.whatsapp || null,
           cpfCnpj: normalizedCpfCnpj || legacyClient.cpfCnpj?.replace(/\D/g, "") || null,
-          passwordHash: null,
-          emailVerified: false,
-          resetPasswordToken: activationToken,
-          resetPasswordExpires: now + RESET_EXPIRES_MS,
+          passwordHash,
+          emailVerified: true,
+          resetPasswordToken: null,
+          resetPasswordExpires: null,
           activationMethod,
-          activationSource: "crm_resgate",
-          activationAt: null,
-          status: "inactive",
+          activationSource: "crm_resgate_direto",
+          activationAt: now,
+          status: "active",
+          accountType: "customer",
           loginAttempts: 0,
           addressZipCode: input.addressZipCode?.replace(/\D/g, "") || legacyClient.addressZipCode || null,
           addressStreet: input.addressStreet?.trim() || legacyClient.addressStreet || null,
@@ -199,11 +236,25 @@ export const customerAuthRouter = router({
           createdAt: now,
           updatedAt: now,
         });
-        await sendAccountActivationEmail(email, firstName, activationToken);
+        const customerId = Number((insertResult as any)?.insertId ?? (insertResult as any)?.[0]?.insertId);
+        await db.update(clients).set({ clientType: "site", isActive: true, updatedAt: new Date() }).where(eq(clients.id, legacyClient.id));
+        const req = ctx.req as Request;
+        const res = ctx.res as Response;
+        const sessionToken = nanoid(64);
+        await db.insert(customerSessions).values({
+          customerId,
+          token: sessionToken,
+          expiresAt: now + SESSION_DURATION_MS,
+          createdAt: now,
+          ipAddress: getClientIp(req as unknown as Record<string, unknown>),
+          userAgent: req.headers["user-agent"] || null,
+        });
+        res.cookie("customer_session", sessionToken, { ...getSessionCookieOptions(req), maxAge: SESSION_DURATION_MS / 1000 });
+        res.clearCookie("admin_session", { path: "/" });
         return {
           success: true,
-          requiresActivation: true,
-          message: "Encontramos seu cadastro. Enviamos um email para você criar sua senha e ativar o acesso.",
+          authenticated: true,
+          message: "Cadastro unificado com sucesso! Você já está conectado.",
         };
       }
 
