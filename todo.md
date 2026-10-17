@@ -10,4 +10,4 @@
 - [x] Restaurar máscaras dinâmicas de telefone e CPF/CNPJ.
 - [x] Consultar o ViaCEP automaticamente ao completar 8 dígitos e preencher o endereço.
 - [x] Atualizar regressões e validar TypeScript, testes, diff check e build.
-- [ ] Salvar checkpoint.
+- [x] Salvar checkpoint.
