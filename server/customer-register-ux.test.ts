@@ -31,5 +31,16 @@ describe("cadastro do cliente", () => {
     expect(source).toContain("const digitsOnly = (value: string) => value.replace(/\\D/g, \"\");");
     expect(source).toContain("const cep = digitsOnly(form.addressZipCode);");
     expect(source).toContain("viacep.com.br/ws/${digitsOnly(cep)}/json/");
+    expect(source).toContain("lastCepRequestedRef.current = cep;");
+    expect(source).toContain("void lookupCep(cep);");
+    expect(source).toContain("formatCepValue(e.target.value)");
+  });
+
+  it("mantém máscaras dinâmicas para telefone e CPF/CNPJ", () => {
+    const source = readFileSync(resolve(root, "client/src/pages/ecommerce/CustomerRegister.tsx"), "utf8");
+
+    expect(source).toContain('name === "phone" ? formatPhone(value)');
+    expect(source).toContain('name === "cpfCnpj" ? formatCpfCnpj(value)');
+    expect(source).toContain('import { formatCpfCnpj, formatPhone, formatCep as formatCepValue }');
   });
 });

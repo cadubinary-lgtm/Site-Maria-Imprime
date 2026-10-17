@@ -9,7 +9,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { CheckCircle, Eye, EyeOff, Loader2, UserPlus, ArrowLeft, MapPin, Search } from "lucide-react";
 import { HOME_PRIMARY_ACTION_CLASS } from "@/lib/homeActionStyles";
-import { formatCpfCnpj, formatPhone } from "@/lib/inputMasks";
+import { formatCpfCnpj, formatPhone, formatCep as formatCepValue } from "@/lib/inputMasks";
 
 const digitsOnly = (value: string) => value.replace(/\D/g, "");
 
@@ -48,6 +48,19 @@ export default function CustomerRegister() {
     addressCity: "",
     addressState: "",
   });
+  const lastCepRequestedRef = useRef("");
+
+  useEffect(() => {
+    const cep = digitsOnly(form.addressZipCode);
+    if (cep.length !== 8) {
+      lastCepRequestedRef.current = "";
+      return;
+    }
+    if (lastCepRequestedRef.current === cep) return;
+    lastCepRequestedRef.current = cep;
+    void lookupCep(cep);
+  }, [form.addressZipCode]);
+
   const cpfDigits = form.cpfCnpj.replace(/\D/g, "");
   const cpfCheck = trpc.customerAuth.checkCpfCnpj.useQuery(
     { cpfCnpj: cpfDigits || "0".repeat(11) },
@@ -85,8 +98,7 @@ export default function CustomerRegister() {
     setForm((prev) => ({ ...prev, [name]: type === "checkbox" ? checked : maskedValue }));
   }
 
-  async function handleCepBlur() {
-    const cep = digitsOnly(form.addressZipCode);
+  async function lookupCep(cep: string) {
     if (cep.length !== 8) return;
     setCepLoading(true);
     try {
@@ -105,10 +117,8 @@ export default function CustomerRegister() {
     finally { setCepLoading(false); }
   }
 
-  function formatCep(val: string) {
-    const digits = digitsOnly(val).slice(0, 8);
-    if (digits.length > 5) return `${digits.slice(0, 5)}-${digits.slice(5)}`;
-    return digits;
+  function handleCepBlur() {
+    void lookupCep(digitsOnly(form.addressZipCode));
   }
 
   function handleSubmit(e: React.FormEvent) {
@@ -278,7 +288,7 @@ export default function CustomerRegister() {
                     id="addressZipCode"
                     name="addressZipCode"
                     value={form.addressZipCode}
-                    onChange={(e) => setForm(prev => ({ ...prev, addressZipCode: formatCep(e.target.value) }))}
+                    onChange={(e) => setForm(prev => ({ ...prev, addressZipCode: formatCepValue(e.target.value) }))}
                     onBlur={handleCepBlur}
                     placeholder="00000-000"
                     maxLength={9}
