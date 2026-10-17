@@ -9,7 +9,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { CheckCircle, Eye, EyeOff, Loader2, UserPlus, ArrowLeft, MapPin, Search } from "lucide-react";
 import { HOME_PRIMARY_ACTION_CLASS } from "@/lib/homeActionStyles";
-import { formatCpfCnpj, formatPhone, formatCep as formatCepValue } from "@/lib/inputMasks";
+import { formatCpfCnpj, formatPhone, formatCep as formatCepValue, isValidCpfCnpj } from "@/lib/inputMasks";
 
 const digitsOnly = (value: string) => value.replace(/\D/g, "");
 
@@ -21,6 +21,7 @@ export default function CustomerRegister() {
   const [activationSent, setActivationSent] = useState(false);
   const [error, setError] = useState("");
   const [cepLoading, setCepLoading] = useState(false);
+  const [cepMessage, setCepMessage] = useState("");
   const errorAlertRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -54,6 +55,7 @@ export default function CustomerRegister() {
     const cep = digitsOnly(form.addressZipCode);
     if (cep.length !== 8) {
       lastCepRequestedRef.current = "";
+      if (cepMessage) setCepMessage("");
       return;
     }
     if (lastCepRequestedRef.current === cep) return;
@@ -62,6 +64,8 @@ export default function CustomerRegister() {
   }, [form.addressZipCode]);
 
   const cpfDigits = form.cpfCnpj.replace(/\D/g, "");
+  const cpfCnpjComplete = cpfDigits.length === 11 || cpfDigits.length === 14;
+  const cpfCnpjInvalid = cpfCnpjComplete && !isValidCpfCnpj(cpfDigits);
   const cpfCheck = trpc.customerAuth.checkCpfCnpj.useQuery(
     { cpfCnpj: cpfDigits || "0".repeat(11) },
     { enabled: cpfDigits.length === 11 || cpfDigits.length === 14, retry: false }
@@ -101,10 +105,13 @@ export default function CustomerRegister() {
   async function lookupCep(cep: string) {
     if (cep.length !== 8) return;
     setCepLoading(true);
+    setCepMessage("Consultando CEP…");
     try {
       const res = await fetch(`https://viacep.com.br/ws/${digitsOnly(cep)}/json/`);
       const data = await res.json();
-      if (!data.erro) {
+      if (data.erro) {
+        setCepMessage("CEP não encontrado. Confira os números ou preencha o endereço manualmente.");
+      } else {
         setForm((prev) => ({
           ...prev,
           addressStreet: data.logradouro || prev.addressStreet,
@@ -112,9 +119,11 @@ export default function CustomerRegister() {
           addressCity: data.localidade || prev.addressCity,
           addressState: data.uf || prev.addressState,
         }));
+        setCepMessage("CEP encontrado. Endereço preenchido automaticamente.");
       }
-    } catch { /* silencioso */ }
-    finally { setCepLoading(false); }
+    } catch {
+      setCepMessage("Não foi possível consultar o CEP agora. Preencha o endereço manualmente.");
+    } finally { setCepLoading(false); }
   }
 
   function handleCepBlur() {
@@ -240,7 +249,8 @@ export default function CustomerRegister() {
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="cpfCnpj">CPF / CNPJ</Label>
-                  <div className="relative"><Input id="cpfCnpj" name="cpfCnpj" value={form.cpfCnpj} onChange={handleChange} autoComplete="off" className={cpfDuplicate ? "border-pink-300 bg-pink-50/30 focus-visible:ring-pink-500" : ""} />{cpfCheck.isLoading ? <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-gray-400" /> : (cpfDigits.length === 11 || cpfDigits.length === 14) && !cpfDuplicate && <CheckCircle className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-green-600" />}</div>
+                  <div className="relative"><Input id="cpfCnpj" name="cpfCnpj" value={form.cpfCnpj} onChange={handleChange} autoComplete="off" aria-invalid={cpfCnpjInvalid} className={cpfCnpjInvalid ? "border-red-300 bg-red-50/40 focus-visible:ring-red-500" : cpfDuplicate ? "border-pink-300 bg-pink-50/30 focus-visible:ring-pink-500" : ""} />{cpfCheck.isLoading ? <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-gray-400" /> : cpfCnpjComplete && !cpfCnpjInvalid && !cpfDuplicate && <CheckCircle className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-green-600" />}</div>
+                  {cpfCnpjInvalid && <p className="text-xs font-medium text-red-600" role="alert">Informe um CPF ou CNPJ válido.</p>}
                   {cpfDuplicate && <p className="text-xs font-medium text-pink-700">Cadastro encontrado. Ao continuar, seus dados serão unificados e a senha informada será aplicada.</p>}
                 </div>
               </div>
@@ -300,7 +310,7 @@ export default function CustomerRegister() {
                     : <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" aria-hidden="true" />
                   }
                 </div>
-                <p className="text-xs text-gray-400">Digite o CEP para preencher o endereço automaticamente</p>
+                 <p className={`text-xs ${cepMessage.includes("não encontrado") || cepMessage.includes("Não foi possível") ? "text-red-600" : cepMessage.includes("encontrado") ? "text-green-600" : "text-gray-400"}`} role={cepMessage ? "status" : undefined}>{cepMessage || "Digite o CEP para preencher o endereço automaticamente"}</p>
               </div>
 
               {/* Rua + Número */}

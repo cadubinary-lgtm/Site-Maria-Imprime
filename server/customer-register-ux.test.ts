@@ -34,6 +34,9 @@ describe("cadastro do cliente", () => {
     expect(source).toContain("lastCepRequestedRef.current = cep;");
     expect(source).toContain("void lookupCep(cep);");
     expect(source).toContain("formatCepValue(e.target.value)");
+    expect(source).toContain("CEP não encontrado. Confira os números");
+    expect(source).toContain("Não foi possível consultar o CEP agora");
+    expect(source).toContain("setCepMessage(\"CEP encontrado. Endereço preenchido automaticamente.\")");
   });
 
   it("mantém máscaras dinâmicas para telefone e CPF/CNPJ", () => {
@@ -41,6 +44,9 @@ describe("cadastro do cliente", () => {
 
     expect(source).toContain('name === "phone" ? formatPhone(value)');
     expect(source).toContain('name === "cpfCnpj" ? formatCpfCnpj(value)');
-    expect(source).toContain('import { formatCpfCnpj, formatPhone, formatCep as formatCepValue }');
+    expect(source).toContain('import { formatCpfCnpj, formatPhone, formatCep as formatCepValue, isValidCpfCnpj }');
+    expect(source).toContain("isValidCpfCnpj(cpfDigits)");
+    expect(source).toContain("Informe um CPF ou CNPJ válido.");
+    expect(source).toContain("aria-invalid={cpfCnpjInvalid}");
   });
 });

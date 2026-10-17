@@ -24,4 +24,16 @@ describe("checkout público", () => {
     expect(source).toContain('aria-label="Pagar com cartão de débito ou crédito"');
     expect(source).toContain("aria-expanded={isExpanded}");
   });
+
+  it("aplica máscara e consulta CEP automaticamente com feedback visual", () => {
+    const source = readFileSync(resolve(root, "client/src/pages/ecommerce/CheckoutPage.tsx"), "utf8");
+
+    expect(source).toContain("setPhone(formatPhone(e.target.value))");
+    expect(source).toContain("setPayerCpf(formatCpf(e.target.value))");
+    expect(source).toContain("lastCepRequestedRef.current = cep");
+    expect(source).toContain("void lookupCep(cep)");
+    expect(source).toContain("CEP não encontrado. Confira os números");
+    expect(source).toContain('aria-label="Consultando CEP"');
+    expect(source).toContain("formatCep(e.target.value)");
+  });
 });

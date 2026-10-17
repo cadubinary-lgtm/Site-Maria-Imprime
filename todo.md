@@ -11,3 +11,10 @@
 - [x] Consultar o ViaCEP automaticamente ao completar 8 dígitos e preencher o endereço.
 - [x] Atualizar regressões e validar TypeScript, testes, diff check e build.
 - [x] Salvar checkpoint.
+
+# Validação e reutilização de dados no Checkout
+
+- [x] Exibir mensagem visual quando o CEP não for encontrado.
+- [x] Validar visualmente CPF/CNPJ inválido no cadastro.
+- [x] Aplicar máscaras e busca automática de CEP no Checkout.
+- [x] Salvar checkpoint após regressões, TypeScript, testes, diff check e build concluídos.

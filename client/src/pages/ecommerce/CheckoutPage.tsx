@@ -137,10 +137,25 @@ export default function CheckoutPage() {
   const [neighborhood, setNeighborhood] = useState("");
   const [city, setCity] = useState("");
   const [stateUF, setStateUF] = useState("");
+  const [cepMessage, setCepMessage] = useState("");
+  const [cepLoading, setCepLoading] = useState(false);
   const [locationCoordinates, setLocationCoordinates] = useState<{ lat: number; lng: number } | null>(null);
   const [isRequestingLocation, setIsRequestingLocation] = useState(false);
   const [locationMessage, setLocationMessage] = useState("");
   const locationGeocodeAttemptedRef = useRef(false);
+  const lastCepRequestedRef = useRef("");
+
+  useEffect(() => {
+    const cep = zipCode.replace(/\D/g, "");
+    if (cep.length !== 8) {
+      lastCepRequestedRef.current = "";
+      if (cepMessage) setCepMessage("");
+      return;
+    }
+    if (lastCepRequestedRef.current === cep) return;
+    lastCepRequestedRef.current = cep;
+    void lookupCep(cep);
+  }, [zipCode]);
 
   // Frete
   const [selectedFrete, setSelectedFrete] = useState<FreteOption | null>(null);
@@ -281,19 +296,31 @@ export default function CheckoutPage() {
   const visibleStepForBar = (step === "endereco" && isStorePickupSelected) ? "entrega" : step;
   const visibleStepIndex = visibleSteps.findIndex((s) => s.id === visibleStepForBar);
 
-  const handleCepBlur = async () => {
-    const cep = zipCode.replace(/\D/g, "");
+  const lookupCep = async (cep: string) => {
     if (cep.length !== 8) return;
+    setCepLoading(true);
+    setCepMessage("Consultando CEP…");
     try {
       const res = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
       const data = await res.json();
-      if (!data.erro) {
+      if (data.erro) {
+        setCepMessage("CEP não encontrado. Confira os números ou preencha o endereço manualmente.");
+      } else {
         setStreet(data.logradouro || "");
         setNeighborhood(data.bairro || "");
         setCity(data.localidade || "");
         setStateUF(data.uf || "");
+        setCepMessage("CEP encontrado. Endereço preenchido automaticamente.");
       }
-    } catch { /* silencioso */ }
+    } catch {
+      setCepMessage("Não foi possível consultar o CEP agora. Preencha o endereço manualmente.");
+    } finally {
+      setCepLoading(false);
+    }
+  };
+
+  const handleCepBlur = () => {
+    void lookupCep(zipCode.replace(/\D/g, ""));
   };
 
   const requestDeliveryLocation = () => {
@@ -1023,8 +1050,11 @@ export default function CheckoutPage() {
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="zipCode">CEP *</Label>
-                      <Input id="zipCode" placeholder="00000-000" value={zipCode} onChange={(e) => setZipCode(formatCep(e.target.value))} onBlur={handleCepBlur} maxLength={9} />
-                      <p className="text-xs text-gray-500">Digite o CEP para preencher o endereço automaticamente</p>
+                      <div className="relative">
+                        <Input id="zipCode" placeholder="00000-000" value={zipCode} onChange={(e) => setZipCode(formatCep(e.target.value))} onBlur={handleCepBlur} maxLength={9} aria-busy={cepLoading} />
+                        {cepLoading && <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-pink-600" aria-label="Consultando CEP" />}
+                      </div>
+                      <p className={`text-xs ${cepMessage.includes("não encontrado") || cepMessage.includes("Não foi possível") ? "text-red-600" : cepMessage.includes("encontrado") ? "text-green-600" : "text-gray-500"}`} role={cepMessage ? "status" : undefined}>{cepMessage || "Digite o CEP para preencher o endereço automaticamente"}</p>
                     </div>
                     <div className="grid grid-cols-3 gap-3">
                       <div className="col-span-2 space-y-2">
