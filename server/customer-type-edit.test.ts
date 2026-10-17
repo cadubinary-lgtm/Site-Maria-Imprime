@@ -22,11 +22,12 @@ describe("edição de tipo de cliente", () => {
   });
 
   it("mostra e salva o tipo do cliente de balcão ao lado da tabela de preços", () => {
-    expect(balcaoEditor).toContain('clientType: "balcao" as "balcao" | "revendedor" | "agencia" | "corporativo"');
+    expect(balcaoEditor).toContain('clientType: "balcao" as "balcao" | "revendedor" | "agencia"');
     expect(balcaoEditor).toContain('<span>Tipo de cliente</span><Select value={form.clientType}');
     expect(balcaoEditor).toContain('clientType: client.clientType === "revendedor"');
+    expect(balcaoEditor).not.toContain('<SelectItem value="corporativo">Corporativo</SelectItem>');
     const section = crmRouter.slice(crmRouter.indexOf("adminUpdateBalcaoClient:"));
-    expect(section).toContain('clientType: z.enum(["balcao", "revendedor", "agencia", "corporativo"])');
+    expect(section).toContain('clientType: z.enum(["balcao", "revendedor", "agencia"])');
     expect(section).toContain("clientType: input.clientType,");
   });
 

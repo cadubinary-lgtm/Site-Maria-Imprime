@@ -22,6 +22,7 @@ import {
   sendWelcomeEmail,
   sendPasswordResetEmail,
   sendPasswordChangedEmail,
+  sendAccountActivationEmail,
   sendSuspiciousLoginAlert,
   sendVerificationEmail,
 } from "../emailService";
@@ -128,57 +129,90 @@ export const customerAuthRouter = router({
       const db = await requireDb();
       const now = Date.now();
 
-      // Verificar email duplicado
-      const existing = await db
-        .select({ id: customerAccounts.id })
+      const email = input.email.toLowerCase().trim();
+      const normalizedCpfCnpj = input.cpfCnpj?.replace(/\D/g, "") || null;
+      const existingAccountConditions = [eq(customerAccounts.email, email)];
+      if (normalizedCpfCnpj) existingAccountConditions.push(eq(customerAccounts.cpfCnpj, normalizedCpfCnpj));
+      const [existingAccount] = await db
+        .select()
         .from(customerAccounts)
-        .where(eq(customerAccounts.email, input.email.toLowerCase()))
+        .where(or(...existingAccountConditions))
         .limit(1);
 
-      if (existing.length > 0) {
-        throw new TRPCError({
-          code: "CONFLICT",
-          message: "Este email já está cadastrado. Faça login ou use outro email.",
-        });
-      }
-
-      // Verificar CPF/CNPJ duplicado
-      if (input.cpfCnpj) {
-        const cpfExists = await db
-          .select({ id: customerAccounts.id })
-          .from(customerAccounts)
-          .where(eq(customerAccounts.cpfCnpj, input.cpfCnpj))
-          .limit(1);
-
-        if (cpfExists.length > 0) {
-          throw new TRPCError({
-            code: "CONFLICT",
-            message: "Este CPF/CNPJ já está cadastrado.",
-          });
+      // Contas criadas pelo balcão/CRM podem existir sem senha. Em vez de
+      // duplicar o cadastro, enviamos um link seguro para a primeira senha.
+      if (existingAccount) {
+        const resetToken = nanoid(64);
+        await db.update(customerAccounts).set({
+          resetPasswordToken: resetToken,
+          resetPasswordExpires: now + RESET_EXPIRES_MS,
+          updatedAt: now,
+        }).where(eq(customerAccounts.id, existingAccount.id));
+        if (existingAccount.email && existingAccount.firstName) {
+          await sendAccountActivationEmail(existingAccount.email, existingAccount.firstName, resetToken);
         }
+        return {
+          success: true,
+          requiresActivation: true,
+          message: "Encontramos seu cadastro. Enviamos um email para você criar sua senha e ativar o acesso.",
+        };
       }
 
-      // Hash da senha
+      // Também resgata registros antigos do CRM que ainda não possuem conta.
+      const legacyConditions = [eq(clients.email, email)];
+      if (normalizedCpfCnpj) {
+        legacyConditions.push(eq(clients.cpfCnpj, normalizedCpfCnpj));
+        legacyConditions.push(eq(clients.cpfCnpj, input.cpfCnpj?.trim() || normalizedCpfCnpj));
+      }
+      const [legacyClient] = await db.select().from(clients).where(or(...legacyConditions)).limit(1);
+      if (legacyClient) {
+        const firstName = input.firstName.trim() || legacyClient.name.trim().split(/\s+/)[0] || "Cliente";
+        const lastName = input.lastName.trim() || legacyClient.name.trim().split(/\s+/).slice(1).join(" ") || "";
+        const activationToken = nanoid(64);
+        await db.insert(customerAccounts).values({
+          firstName,
+          lastName,
+          email,
+          phone: input.phone?.trim() || legacyClient.phone || legacyClient.whatsapp || null,
+          cpfCnpj: normalizedCpfCnpj || legacyClient.cpfCnpj?.replace(/\D/g, "") || null,
+          passwordHash: null,
+          emailVerified: false,
+          resetPasswordToken: activationToken,
+          resetPasswordExpires: now + RESET_EXPIRES_MS,
+          status: "inactive",
+          loginAttempts: 0,
+          addressZipCode: input.addressZipCode?.replace(/\D/g, "") || legacyClient.addressZipCode || null,
+          addressStreet: input.addressStreet?.trim() || legacyClient.addressStreet || null,
+          addressNumber: input.addressNumber?.trim() || legacyClient.addressNumber || null,
+          addressComplement: input.addressComplement?.trim() || legacyClient.addressComplement || null,
+          addressNeighborhood: input.addressNeighborhood?.trim() || legacyClient.addressNeighborhood || null,
+          addressCity: input.addressCity?.trim() || legacyClient.addressCity || null,
+          addressState: input.addressState?.toUpperCase() || legacyClient.addressState || null,
+          createdAt: now,
+          updatedAt: now,
+        });
+        await sendAccountActivationEmail(email, firstName, activationToken);
+        return {
+          success: true,
+          requiresActivation: true,
+          message: "Encontramos seu cadastro. Enviamos um email para você criar sua senha e ativar o acesso.",
+        };
+      }
+
       const passwordHash = await bcrypt.hash(input.password, SALT_ROUNDS);
-
-      // Token de verificação de email
       const emailVerificationToken = nanoid(64);
-      const emailVerificationExpires = now + VERIFICATION_EXPIRES_MS;
-
-      // Inserir cliente
       await db.insert(customerAccounts).values({
         firstName: input.firstName.trim(),
         lastName: input.lastName.trim(),
-        email: input.email.toLowerCase().trim(),
+        email,
         phone: input.phone?.trim() || null,
-        cpfCnpj: input.cpfCnpj?.trim() || null,
+        cpfCnpj: normalizedCpfCnpj,
         passwordHash,
         emailVerified: false,
         emailVerificationToken,
-        emailVerificationExpires,
+        emailVerificationExpires: now + VERIFICATION_EXPIRES_MS,
         status: "inactive",
         loginAttempts: 0,
-        // Endereço de entrega (opcional)
         addressZipCode: input.addressZipCode?.replace(/\D/g, "") || null,
         addressStreet: input.addressStreet?.trim() || null,
         addressNumber: input.addressNumber?.trim() || null,
@@ -189,9 +223,7 @@ export const customerAuthRouter = router({
         createdAt: now,
         updatedAt: now,
       });
-
-      // Enviar email de boas-vindas com link de verificação
-      await sendWelcomeEmail(input.email, input.firstName, emailVerificationToken);
+      await sendWelcomeEmail(email, input.firstName.trim(), emailVerificationToken);
 
       return {
         success: true,
@@ -514,7 +546,7 @@ export const customerAuthRouter = router({
           .regex(/[0-9]/, "Senha deve conter ao menos um número"),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await requireDb();
       const now = Date.now();
 
@@ -546,18 +578,42 @@ export const customerAuthRouter = router({
           passwordHash,
           resetPasswordToken: null,
           resetPasswordExpires: null,
+          emailVerified: true,
+          status: "active",
+          accountType: "customer",
           loginAttempts: 0,
           lockedUntil: null,
           updatedAt: now,
         })
         .where(eq(customerAccounts.id, customer.id));
 
+      const clientConditions = [eq(clients.email, customer.email || "")];
+      if (customer.cpfCnpj) clientConditions.push(eq(clients.cpfCnpj, customer.cpfCnpj));
+      await db.update(clients).set({ clientType: "site", isActive: true, updatedAt: new Date(now) }).where(or(...clientConditions));
+
       // Invalidar todas as sessões existentes
       await db.delete(customerSessions).where(eq(customerSessions.customerId, customer.id));
 
       if (customer.email && customer.firstName) await sendPasswordChangedEmail(customer.email, customer.firstName);
 
-      return { success: true, message: "Senha redefinida com sucesso! Faça login com sua nova senha." };
+      const req = ctx.req as Request;
+      const res = ctx.res as Response;
+      const sessionToken = nanoid(64);
+      await db.insert(customerSessions).values({
+        customerId: customer.id,
+        token: sessionToken,
+        expiresAt: now + SESSION_DURATION_MS,
+        createdAt: now,
+        ipAddress: getClientIp(req as unknown as Record<string, unknown>),
+        userAgent: req.headers["user-agent"] || null,
+      });
+      res.cookie("customer_session", sessionToken, {
+        ...getSessionCookieOptions(req),
+        maxAge: SESSION_DURATION_MS / 1000,
+      });
+      res.clearCookie("admin_session", { path: "/" });
+
+      return { success: true, message: "Senha criada com sucesso! Você já está conectado.", redirectTo: "/" };
     }),
 
   /**

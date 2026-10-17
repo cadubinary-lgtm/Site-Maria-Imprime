@@ -901,7 +901,7 @@ export const quotationsRouter = router({
       email: z.string().email().optional().or(z.literal("")),
       phone: z.string().optional(),
       whatsapp: z.string().optional(),
-      clientType: z.enum(["balcao", "site", "revendedor", "agencia", "corporativo"]),
+      clientType: z.enum(["balcao", "site", "revendedor", "agencia"]),
       notes: z.string().optional(),
       cpfCnpj: z.string().optional(),
       addressZipCode: z.string().optional(),

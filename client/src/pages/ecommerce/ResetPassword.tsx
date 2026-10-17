@@ -18,7 +18,13 @@ export default function ResetPassword() {
   const [form, setForm] = useState({ newPassword: "", confirmPassword: "" });
 
   const resetPassword = trpc.customerAuth.resetPassword.useMutation({
-    onSuccess: () => setSuccess(true),
+    onSuccess: (result) => {
+      if (result.redirectTo) {
+        navigate(result.redirectTo);
+      } else {
+        setSuccess(true);
+      }
+    },
     onError: (err) => setError(err.message),
   });
 

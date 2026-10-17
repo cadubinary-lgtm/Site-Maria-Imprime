@@ -149,7 +149,7 @@ export default function AdminQuotationForm() {
   const [newClientEmail, setNewClientEmail] = useState("");
   const [newClientPhone, setNewClientPhone] = useState("");
   const [newClientWhatsapp, setNewClientWhatsapp] = useState("");
-  const [newClientType, setNewClientType] = useState<"balcao" | "site" | "revendedor" | "agencia" | "corporativo">("balcao");
+  const [newClientType, setNewClientType] = useState<"balcao" | "site" | "revendedor" | "agencia">("balcao");
   const [newClientNotes, setNewClientNotes] = useState("");
   const [newClientCpfCnpj, setNewClientCpfCnpj] = useState("");
   const [newClientZipCode, setNewClientZipCode] = useState("");
@@ -1115,7 +1115,7 @@ export default function AdminQuotationForm() {
                             : c.clientType === "site" ? "bg-blue-100 text-blue-700"
                             : "bg-gray-100 text-gray-600"
                           }`}>
-                            {c.clientType === "site" ? "Site" : c.clientType === "balcao" ? "Balcão" : c.clientType === "revendedor" ? "Revendedor" : c.clientType === "agencia" ? "Agência" : c.clientType === "corporativo" ? "Corporativo" : c.source === "users" ? "Manus" : "CRM"}
+                            {c.clientType === "site" ? "Site" : c.clientType === "balcao" ? "Balcão" : c.clientType === "revendedor" ? "Revendedor" : c.clientType === "agencia" ? "Agência" : c.source === "users" ? "Manus" : "CRM"}
                           </span>
                         </div>
                       </button>

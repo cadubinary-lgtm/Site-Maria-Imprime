@@ -120,6 +120,16 @@ export function templatePasswordReset(firstName: string, resetUrl: string): stri
   `);
 }
 
+export function templateAccountActivation(firstName: string, activationUrl: string): string {
+  return baseTemplate("Ative sua conta na Maria Imprime", `
+    ${h1("Seu acesso está quase pronto")}
+    ${p(`Olá, <strong>${firstName}</strong>! Encontramos seu cadastro e reservamos este acesso para você.`)}
+    ${p("Clique no botão abaixo para criar sua senha e ativar sua conta na loja:")}
+    <div style="text-align:center;">${btn("Criar minha senha", activationUrl)}</div>
+    ${p("Este link expira em <strong>1 hora</strong>. Se você não solicitou este acesso, ignore este email.")}
+  `);
+}
+
 export function templatePasswordChanged(firstName: string): string {
   return baseTemplate("Senha alterada com sucesso", `
     ${h1("Senha alterada com sucesso ✅")}
@@ -260,8 +270,13 @@ export async function sendVerificationEmail(to: string, firstName: string, verif
 }
 
 export async function sendPasswordResetEmail(to: string, firstName: string, resetToken: string): Promise<SendResult> {
-  const resetUrl = `${SITE_URL}/nova-senha?token=${resetToken}`;
+  const resetUrl = `${SITE_URL}/nova-senha?token=${encodeURIComponent(resetToken.trim())}`;
   return send(to, "Redefinição de senha — Maria Imprime", templatePasswordReset(firstName, resetUrl));
+}
+
+export async function sendAccountActivationEmail(to: string, firstName: string, resetToken: string): Promise<SendResult> {
+  const activationUrl = `${SITE_URL}/nova-senha?token=${encodeURIComponent(resetToken.trim())}`;
+  return send(to, "Ative sua conta — Maria Imprime", templateAccountActivation(firstName, activationUrl));
 }
 
 export async function sendPasswordChangedEmail(to: string, firstName: string): Promise<SendResult> {

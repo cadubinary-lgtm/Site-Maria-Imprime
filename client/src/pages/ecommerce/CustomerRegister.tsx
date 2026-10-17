@@ -18,6 +18,7 @@ export default function CustomerRegister() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [activationSent, setActivationSent] = useState(false);
   const [error, setError] = useState("");
   const [cepLoading, setCepLoading] = useState(false);
   const errorAlertRef = useRef<HTMLDivElement>(null);
@@ -57,8 +58,9 @@ export default function CustomerRegister() {
   const emailDuplicate = emailCheck.data?.exists === true;
 
   const register = trpc.customerAuth.register.useMutation({
-    onSuccess: () => {
+    onSuccess: (result) => {
       setSuccess(true);
+      setActivationSent(Boolean(result.requiresActivation));
       setError("");
     },
     onError: (err) => {
@@ -114,9 +116,6 @@ export default function CustomerRegister() {
     if (!/[0-9]/.test(form.password)) { setError("A senha deve conter ao menos um número."); return; }
     if (form.password !== form.confirmPassword) { setError("As senhas não coincidem."); return; }
     if (!form.acceptTerms) { setError("Você deve aceitar os termos de uso para continuar."); return; }
-    if (cpfDuplicate) { setError("Este CPF/CNPJ já está cadastrado."); return; }
-    if (emailDuplicate) { setError("Este e-mail já está cadastrado. Faça login ou recupere sua senha."); return; }
-
     // Endereço é opcional no cadastro, mas se preenchido deve estar completo
     const hasPartialAddress = form.addressZipCode || form.addressStreet || form.addressNumber || form.addressCity;
     if (hasPartialAddress) {
@@ -155,10 +154,12 @@ export default function CustomerRegister() {
             </div>
             <h2 className="text-2xl font-bold text-gray-900 mb-3">Cadastro realizado!</h2>
             <p className="text-gray-600 mb-2">
-              Enviamos um email de confirmação para <strong>{form.email}</strong>.
+              {activationSent
+                ? <>Encontramos seu cadastro e enviamos um email para <strong>{form.email}</strong> criar sua senha e ativar o acesso.</>
+                : <>Enviamos um email de confirmação para <strong>{form.email}</strong>.</>}
             </p>
             <p className="text-gray-500 text-sm mb-8">
-              Verifique sua caixa de entrada (e a pasta de spam) e clique no link para ativar sua conta.
+              Verifique sua caixa de entrada (e a pasta de spam) e clique no link recebido para continuar.
             </p>
             <Button asChild className={`w-full ${HOME_PRIMARY_ACTION_CLASS}`}>
               <Link href="/login-cliente">Ir para o Login</Link>
@@ -214,8 +215,8 @@ export default function CustomerRegister() {
 
               <div className="space-y-1">
                 <Label htmlFor="email">Email *</Label>
-                  <div className="relative"><Input id="email" name="email" type="email" value={form.email} onChange={handleChange} required autoComplete="off" className={emailDuplicate ? "border-red-500 bg-red-50 focus-visible:ring-red-500" : ""} />{emailCheck.isLoading ? <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-gray-400" /> : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email) && !emailDuplicate && <CheckCircle className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-green-600" />}</div>
-                  {emailDuplicate && <p className="text-xs font-medium text-red-600">Este e-mail já está cadastrado.</p>}
+                  <div className="relative"><Input id="email" name="email" type="email" value={form.email} onChange={handleChange} required autoComplete="off" className={emailDuplicate ? "border-pink-300 bg-pink-50/30 focus-visible:ring-pink-500" : ""} />{emailCheck.isLoading ? <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-gray-400" /> : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email) && !emailDuplicate && <CheckCircle className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-green-600" />}</div>
+                  {emailDuplicate && <p className="text-xs font-medium text-pink-700">Cadastro encontrado. Ao continuar, enviaremos um link para criar sua senha.</p>}
               </div>
 
               <div className="grid grid-cols-2 gap-4">
@@ -225,8 +226,8 @@ export default function CustomerRegister() {
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="cpfCnpj">CPF / CNPJ</Label>
-                  <div className="relative"><Input id="cpfCnpj" name="cpfCnpj" value={form.cpfCnpj} onChange={handleChange} autoComplete="off" className={cpfDuplicate ? "border-red-500 bg-red-50 focus-visible:ring-red-500" : ""} />{cpfCheck.isLoading ? <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-gray-400" /> : (cpfDigits.length === 11 || cpfDigits.length === 14) && !cpfDuplicate && <CheckCircle className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-green-600" />}</div>
-                  {cpfDuplicate && <p className="text-xs font-medium text-red-600">Este CPF/CNPJ já está cadastrado.</p>}
+                  <div className="relative"><Input id="cpfCnpj" name="cpfCnpj" value={form.cpfCnpj} onChange={handleChange} autoComplete="off" className={cpfDuplicate ? "border-pink-300 bg-pink-50/30 focus-visible:ring-pink-500" : ""} />{cpfCheck.isLoading ? <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-gray-400" /> : (cpfDigits.length === 11 || cpfDigits.length === 14) && !cpfDuplicate && <CheckCircle className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-green-600" />}</div>
+                  {cpfDuplicate && <p className="text-xs font-medium text-pink-700">Cadastro encontrado. Ao continuar, enviaremos um link para criar sua senha.</p>}
                 </div>
               </div>
 

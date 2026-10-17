@@ -37,4 +37,14 @@ describe("ativação da conta por e-mail", () => {
     expect(routerSource).toContain('res.cookie("customer_session", sessionToken');
     expect(routerSource).toContain('redirectTo: "/"');
   });
+
+  it("permite resgatar cadastro existente e criar senha com login automático", () => {
+    expect(routerSource).toContain("requiresActivation: true");
+    expect(routerSource).toContain("sendAccountActivationEmail");
+    expect(routerSource).toContain('accountType: "customer"');
+    expect(routerSource).toContain('clientType: "site"');
+    expect(routerSource).toContain('message: "Senha criada com sucesso! Você já está conectado."');
+    const registerSection = routerSource.slice(routerSource.indexOf("register: publicProcedure"), routerSource.indexOf("login: publicProcedure"));
+    expect(registerSection).not.toContain('clientType: "site"');
+  });
 });

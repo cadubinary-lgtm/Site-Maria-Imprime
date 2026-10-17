@@ -40,7 +40,7 @@ export const crmRouter = router({
         addressNeighborhood: z.string().optional(),
         addressCity: z.string().optional(),
         addressState: z.string().max(2).optional(),
-        clientType: z.enum(["balcao", "revendedor", "agencia", "corporativo", "site"]),
+        clientType: z.enum(["balcao", "revendedor", "agencia", "site"]),
         priceTier: z.enum(["final", "reseller"]).optional(),
         userId: z.number().optional(),
       })
@@ -114,7 +114,7 @@ export const crmRouter = router({
           email: z.string().email().optional(),
           phone: z.string().optional(),
           whatsapp: z.string().optional(),
-          clientType: z.enum(["balcao", "revendedor", "agencia", "corporativo", "site"]).optional(),
+          clientType: z.enum(["balcao", "revendedor", "agencia", "site"]).optional(),
           notes: z.string().optional(),
           isActive: z.boolean().optional(),
         }),
@@ -157,7 +157,7 @@ export const crmRouter = router({
   getClientsByType: protectedProcedure
     .input(
       z.object({
-        clientType: z.enum(["balcao", "revendedor", "agencia", "corporativo"]),
+        clientType: z.enum(["balcao", "revendedor", "agencia"]),
       })
     )
     .query(async ({ input }) => {
@@ -241,7 +241,7 @@ export const crmRouter = router({
       whatsapp: z.string().optional(),
       cpfCnpj: z.string().optional(),
       priceTier: z.enum(["final", "reseller"]),
-      clientType: z.enum(["balcao", "revendedor", "agencia", "corporativo"]),
+      clientType: z.enum(["balcao", "revendedor", "agencia"]),
       addressZipCode: z.string().optional(),
       addressStreet: z.string().optional(),
       addressNumber: z.string().optional(),
