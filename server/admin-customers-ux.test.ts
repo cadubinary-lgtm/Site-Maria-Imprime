@@ -20,5 +20,8 @@ describe("central administrativa de clientes", () => {
     expect(source).toContain('htmlFor="admin-customers-search"');
     expect(source).toContain('aria-label={`Tabela de preços de ${customer.firstName} ${customer.lastName}`}');
     expect(source).toContain('aria-label={`Ver detalhes de ${customer.firstName} ${customer.lastName}`}');
+    expect(source).toContain('{customer.priceTier === "reseller" ? "Revendedor" : "Cliente final"}');
+    expect(source).not.toContain('inline-block rounded bg-green-100 px-2 py-0.5 text-[11px]');
+    expect(source).not.toContain('<Select value={customer.priceTier || "final"}');
   });
 });

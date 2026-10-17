@@ -329,7 +329,12 @@ export default function AdminOrders() {
                             <Badge className={`${sc.color} text-xs`}>{sc.label}</Badge>
                           </td>
                           {filter === "aguardando_pagamento" && <td className="px-4 py-3"><div className="flex min-w-40 flex-col items-start gap-1.5"><Badge variant="outline" className={pixExpiration.expired ? "border-red-200 bg-red-50 text-red-700" : "border-amber-200 bg-amber-50 text-amber-800"}><Clock3 className="mr-1 h-3 w-3" aria-hidden="true" />{pixExpiration.label}</Badge>{pixDetail && <Button variant="outline" size="sm" className="h-7 border-emerald-200 text-xs text-emerald-700 hover:bg-emerald-50" title={pixExpiration.expired ? "Gere uma nova cobrança Pix antes de reenviar" : "Preparar mensagem Pix no WhatsApp"} disabled={pixExpiration.expired || preparePendingPixWhatsApp.isPending} onClick={() => preparePendingPixWhatsApp.mutate({ orderId: order.id })}><Send className="mr-1 h-3 w-3" aria-hidden="true" />Enviar Pix</Button>}</div></td>}
-                          <td className="px-4 py-3 text-gray-600">{fmtDate(order.createdAt)}</td>
+                          <td className="px-4 py-3 text-gray-600">
+                            <div>{fmtDate(order.createdAt)}</div>
+                            <div className="text-xs text-gray-400">
+                              Último login: {order.customerLastLogin ? fmtDate(order.customerLastLogin) : "Não informado"}
+                            </div>
+                          </td>
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-1">
                               <Button variant="ghost" size="sm" asChild>

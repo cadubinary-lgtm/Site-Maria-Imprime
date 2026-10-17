@@ -88,7 +88,7 @@ import {
 } from "./db";
 import { asc, desc, inArray, and, or, eq, isNull } from "drizzle-orm";
 import { nanoid } from "nanoid";
-import { products, orders, orderItems, orderProductionStatusHistory, segments, sellers, adminAccounts, clients, quotations, sellerCommissions } from "../drizzle/schema";
+import { products, orders, orderItems, orderProductionStatusHistory, segments, sellers, adminAccounts, clients, quotations, sellerCommissions, customerAccounts } from "../drizzle/schema";
 
 const productPriceTiersSchema = z.array(z.object({
   minQuantity: z.number().int().positive(),
@@ -2276,6 +2276,11 @@ export const appRouter = router({
         .where(conditions.length ? and(...conditions) : undefined)
         .orderBy(desc(ordersTable.createdAt));
       if (!orderRows.length) return [];
+      const customerIds = Array.from(new Set(orderRows.map((order) => order.customerId).filter((id): id is number => Boolean(id))));
+      const customerLoginRows = customerIds.length
+        ? await db.select({ id: customerAccounts.id, lastLogin: customerAccounts.lastLogin }).from(customerAccounts).where(inArray(customerAccounts.id, customerIds))
+        : [];
+      const lastLoginByCustomerId = new Map(customerLoginRows.map((customer) => [customer.id, customer.lastLogin]));
       const itemRows = await db.select({
         orderId: orderItems.orderId,
         id: orderItems.id,
@@ -2291,6 +2296,7 @@ export const appRouter = router({
       }
       return orderRows.map((order) => ({
         ...order,
+        customerLastLogin: order.customerId ? lastLoginByCustomerId.get(order.customerId) ?? null : null,
         prepressItems: itemsByOrder.get(order.id) ?? [],
       }));
     }),

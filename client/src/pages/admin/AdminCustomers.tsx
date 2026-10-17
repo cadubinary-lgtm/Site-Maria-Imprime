@@ -178,17 +178,9 @@ function CustomerDetailModal({
                 </div>
                 <div>
                   <p className="text-xs text-gray-500 mb-0.5">Tabela de Preços</p>
-                  <Select
-                    value={customer.priceTier || "final"}
-                    onValueChange={(priceTier) => updatePriceTier.mutate({ customerId: customer.id, priceTier: priceTier as "final" | "reseller" })}
-                    disabled={updatePriceTier.isPending}
-                  >
-                  <SelectTrigger className="h-8 text-xs" aria-label={`Tabela de preços de ${customer.firstName} ${customer.lastName}`}><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="final">Cliente final</SelectItem>
-                      <SelectItem value="reseller">Revendedor</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <span className="text-sm font-medium text-gray-800" aria-label={`Tabela de preços de ${customer.firstName} ${customer.lastName}`}>
+                    {customer.priceTier === "reseller" ? "Revendedor" : "Cliente final"}
+                  </span>
                 </div>
               </div>
             </div>
@@ -474,10 +466,6 @@ export default function AdminCustomers() {
     },
     onError: (err) => toast.error(err.message),
   });
-  const updatePriceTier = trpc.customerAuth.adminUpdateCustomerPriceTier.useMutation({
-    onSuccess: () => { toast.success("Tabela de preços atualizada"); refetch(); },
-    onError: (err) => toast.error(err.message),
-  });
 
   const createPartner = trpc.customerAuth.adminCreatePartnerAccount.useMutation({
     onSuccess: () => {
@@ -692,7 +680,6 @@ export default function AdminCustomers() {
                             {customer.cpfCnpj && (
                               <div className="text-xs text-gray-500">{formatCpfCnpj(customer.cpfCnpj)}</div>
                             )}
-                            <span className="mt-1 inline-block rounded bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-800">{customer.accountType === "reseller" ? "Revendedor" : customer.accountType === "agency" ? "Agência" : customer.accountType === "balcao" ? "Cliente Balcão" : "Cliente Site"}</span>
                           </td>
                           <td className="whitespace-nowrap px-4 py-3">
                             {customer.phone ? (
@@ -728,10 +715,9 @@ export default function AdminCustomers() {
                             )}
                           </td>
                           <td className="px-4 py-3">
-                            <Select value={customer.priceTier || "final"} onValueChange={(priceTier: "final" | "reseller") => updatePriceTier.mutate({ customerId: customer.id, priceTier })} disabled={updatePriceTier.isPending}>
-                              <SelectTrigger className="h-8 min-w-28 text-xs" aria-label={`Tabela de preços de ${customer.firstName} ${customer.lastName}`}><SelectValue /></SelectTrigger>
-                              <SelectContent><SelectItem value="final">Cliente final</SelectItem><SelectItem value="reseller">Revendedor</SelectItem></SelectContent>
-                            </Select>
+                            <span className="text-sm font-medium text-gray-700" aria-label={`Tabela de preços de ${customer.firstName} ${customer.lastName}`}>
+                              {customer.priceTier === "reseller" ? "Revendedor" : "Cliente final"}
+                            </span>
                           </td>
                           <td className="px-4 py-3 font-semibold text-gray-900">{new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number((customer as any).totalSpent) || 0)}</td>
                           <td className="px-4 py-3">

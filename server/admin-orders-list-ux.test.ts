@@ -31,5 +31,6 @@ describe("listagem administrativa de pedidos", () => {
     expect(source).toContain('scope="col"');
     expect(source).toContain('aria-label={`Ver detalhes do pedido ${order.orderNumber}`}');
     expect(source).toContain('aria-label={`Mover o pedido ${order.orderNumber} para a lixeira`}');
+    expect(source).toContain('Último login: {order.customerLastLogin ? fmtDate(order.customerLastLogin) : "Não informado"}');
   });
 });
