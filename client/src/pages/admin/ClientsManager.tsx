@@ -22,6 +22,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Separator } from "@/components/ui/separator";
 import { ADMIN_VISUAL_SYSTEM } from "@/lib/admin-visual-system";
 import { WhatsAppContact } from "@/components/WhatsAppContact";
+import { formatCpfCnpj, formatPhone } from "@/lib/inputMasks";
 import { CustomerEditDialog } from "./AdminCustomers";
 import { BalcaoEditDialog } from "./ClientesBalcao";
 
@@ -715,11 +716,11 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
                       <tr key={customerActionKey} className="border-b hover:bg-gray-50">
                         <td className="whitespace-nowrap py-3 px-4">
                           <p className="font-medium text-gray-900">{client.name}</p>
-                          {client.cpfCnpj && <p className="text-xs text-gray-500">{client.cpfCnpj}</p>}
+                          {client.cpfCnpj && <p className="text-xs text-gray-500">{formatCpfCnpj(client.cpfCnpj)}</p>}
                           <span className={`mt-1 inline-block px-2 py-0.5 text-[11px] font-semibold rounded ${TYPE_LABELS[client.clientType]?.color ?? "bg-gray-100 text-gray-700"}`}>{TYPE_LABELS[client.clientType]?.label ?? client.clientType}</span>
                         </td>
                         <td className="whitespace-nowrap py-3 px-4 text-sm text-gray-700">
-                          <WhatsAppContact value={client.phone || client.whatsapp} />
+                          <WhatsAppContact value={formatPhone(client.phone || client.whatsapp || "")} />
                         </td>
                         <td className="whitespace-nowrap py-3 px-4 text-sm text-gray-700">
                           <span title={client.email || undefined} className="whitespace-nowrap">

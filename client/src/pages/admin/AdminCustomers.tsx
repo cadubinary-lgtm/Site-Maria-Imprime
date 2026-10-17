@@ -140,7 +140,7 @@ function CustomerDetailModal({
                 <div>
                   <p className="text-xs text-gray-500 mb-0.5">CPF / CNPJ</p>
                   <p className="font-medium text-gray-900">
-                    {customer.cpfCnpj || <span className="text-gray-400 italic">Não informado</span>}
+                    {customer.cpfCnpj ? formatCpfCnpj(customer.cpfCnpj) : <span className="text-gray-400 italic">Não informado</span>}
                   </p>
                 </div>
                 <div>
@@ -160,7 +160,7 @@ function CustomerDetailModal({
                   <div className="flex items-center gap-1.5">
                     <Phone className="w-3.5 h-3.5 text-gray-400" />
                     <span className="text-gray-900">
-                      {customer.phone || <span className="text-gray-400 italic">Não informado</span>}
+                      {customer.phone ? formatPhone(customer.phone) : <span className="text-gray-400 italic">Não informado</span>}
                     </span>
                   </div>
                 </div>
@@ -690,14 +690,14 @@ export default function AdminCustomers() {
                               {customer.firstName} {customer.lastName}
                             </div>
                             {customer.cpfCnpj && (
-                              <div className="text-xs text-gray-500">{customer.cpfCnpj}</div>
+                              <div className="text-xs text-gray-500">{formatCpfCnpj(customer.cpfCnpj)}</div>
                             )}
                             <span className="mt-1 inline-block rounded bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-800">{customer.accountType === "reseller" ? "Revendedor" : customer.accountType === "agency" ? "Agência" : customer.accountType === "balcao" ? "Cliente Balcão" : "Cliente Site"}</span>
                           </td>
                           <td className="whitespace-nowrap px-4 py-3">
                             {customer.phone ? (
                               <div className="flex items-center gap-2 whitespace-nowrap text-gray-600">
-                                <WhatsAppContact value={customer.phone} />
+                                <WhatsAppContact value={formatPhone(customer.phone)} />
                               </div>
                             ) : (
                               <span className="text-gray-400 italic text-xs">Não informado</span>
