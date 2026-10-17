@@ -23,5 +23,7 @@ describe("listagem administrativa de clientes", () => {
     expect(source).toContain('scope="col"');
     expect(source).toContain('aria-expanded={isActionExpanded}');
     expect(source).toContain('agencia:     { label: "Agência",     color: "bg-pink-100 text-pink-800" }');
+    expect(source).toContain('{TYPE_LABELS[client.clientType]?.label ?? client.clientType}: {client.name}');
+    expect(source).not.toContain('inline-block px-2 py-0.5 text-[11px] font-semibold rounded');
   });
 });
