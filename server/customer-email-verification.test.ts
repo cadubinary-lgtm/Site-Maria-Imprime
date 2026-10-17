@@ -41,6 +41,18 @@ describe("ativação da conta por e-mail", () => {
     expect(routerSource).toContain('redirectTo: "/"');
   });
 
+  it("cadastra cliente novo como ativo, cria sessão imediata e mantém o boas-vindas não bloqueante", () => {
+    const registerSection = routerSource.slice(routerSource.indexOf("register: publicProcedure"), routerSource.indexOf("login: publicProcedure"));
+    expect(registerSection).toContain('status: "active"');
+    expect(registerSection).toContain('emailVerified: false');
+    expect(registerSection).toContain("void sendWelcomeEmail");
+    expect(registerSection).toContain("db.insert(customerSessions).values");
+    expect(registerSection).toContain('authenticated: true');
+    expect(registerSection).toContain('message: "Cadastro realizado com sucesso! Você já está conectado."');
+    const loginSection = routerSource.slice(routerSource.indexOf("login: publicProcedure"), routerSource.indexOf("resetPassword: publicProcedure"));
+    expect(loginSection).not.toContain("Confirme seu email antes de fazer login");
+  });
+
   it("unifica cadastro existente com a senha informada e cria login automático", () => {
     expect(routerSource).toContain('authenticated: true');
     expect(routerSource).toContain('activationSource: "crm_resgate_direto"');

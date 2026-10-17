@@ -260,7 +260,7 @@ export const customerAuthRouter = router({
 
       const passwordHash = await bcrypt.hash(input.password, SALT_ROUNDS);
       const emailVerificationToken = nanoid(64);
-      await db.insert(customerAccounts).values({
+      const insertResult = await db.insert(customerAccounts).values({
         firstName: input.firstName.trim(),
         lastName: input.lastName.trim(),
         email,
@@ -270,7 +270,7 @@ export const customerAuthRouter = router({
         emailVerified: false,
         emailVerificationToken,
         emailVerificationExpires: now + VERIFICATION_EXPIRES_MS,
-        status: "inactive",
+        status: "active",
         loginAttempts: 0,
         addressZipCode: input.addressZipCode?.replace(/\D/g, "") || null,
         addressStreet: input.addressStreet?.trim() || null,
@@ -282,11 +282,29 @@ export const customerAuthRouter = router({
         createdAt: now,
         updatedAt: now,
       });
-      await sendWelcomeEmail(email, input.firstName.trim(), emailVerificationToken);
+      void sendWelcomeEmail(email, input.firstName.trim(), emailVerificationToken).catch((error) => {
+        console.error("[CustomerAuth] Falha ao enviar e-mail de boas-vindas:", error);
+      });
+
+      const customerId = Number((insertResult as any)?.insertId ?? (insertResult as any)?.[0]?.insertId);
+      const req = ctx.req as Request;
+      const res = ctx.res as Response;
+      const sessionToken = nanoid(64);
+      await db.insert(customerSessions).values({
+        customerId,
+        token: sessionToken,
+        expiresAt: now + SESSION_DURATION_MS,
+        createdAt: now,
+        ipAddress: getClientIp(req as unknown as Record<string, unknown>),
+        userAgent: req.headers["user-agent"] || null,
+      });
+      res.cookie("customer_session", sessionToken, { ...getSessionCookieOptions(req), maxAge: SESSION_DURATION_MS / 1000 });
+      res.clearCookie("admin_session", { path: "/" });
 
       return {
         success: true,
-        message: "Cadastro realizado! Verifique seu email para ativar sua conta.",
+        authenticated: true,
+        message: "Cadastro realizado com sucesso! Você já está conectado.",
       };
     }),
 
@@ -359,14 +377,6 @@ export const customerAuthRouter = router({
         throw new TRPCError({
           code: "UNAUTHORIZED",
           message: `Email ou senha incorretos. ${MAX_LOGIN_ATTEMPTS - newAttempts} tentativa(s) restante(s).`,
-        });
-      }
-
-      // Verificar se email foi confirmado
-      if (!customer.emailVerified) {
-        throw new TRPCError({
-          code: "FORBIDDEN",
-          message: "Confirme seu email antes de fazer login. Verifique sua caixa de entrada.",
         });
       }
 
