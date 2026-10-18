@@ -91,15 +91,7 @@ import { ShipmentsManager } from "./pages/admin/ShipmentsManager";
 import { TrackingManager } from "./pages/admin/TrackingManager";
 import ExpeditionInternalSettings from "./pages/admin/ExpeditionInternalSettings";
 
-// ─── Gerenciador Financeiro (legado - mantido) ───────────────────────────────
-import GerenciadorFinanceiroDashboard from "./pages/admin/GerenciadorFinanceiroDashboard";
-import ContasReceber from "./pages/admin/ContasReceber";
-import ContasRecebidas from "./pages/admin/ContasRecebidas";
-import PagamentosRetirada from "./pages/admin/PagamentosRetirada";
-import FluxoCaixa from "./pages/admin/FluxoCaixa";
-import RelatoriosFinanceiros from "./pages/admin/RelatoriosFinanceiros";
-
-// ─── Gerenciador Financeiro NOVO (router financeiro) ─────────────────────────
+// ─── Módulo Financeiro Canônico ──────────────────────────────────────────────
 import FinanceiroDashboard from "./pages/admin/FinanceiroDashboard";
 import FinanceiroContasReceber from "./pages/admin/FinanceiroContasReceber";
 import FinanceiroContasRecebidas from "./pages/admin/FinanceiroContasRecebidas";
@@ -148,6 +140,21 @@ import SellerNewSale from "./pages/seller/SellerNewSale";
 import SellerSales from "./pages/seller/SellerSales";
 import SellerLogin from "./pages/seller/SellerLogin";
 import SellerStoreBar, { SELLER_STORE_MODE_KEY } from "./components/seller/SellerStoreBar";
+import { CANONICAL_FINANCIAL_ROUTES, LEGACY_FINANCIAL_REDIRECTS } from "./lib/financialRoutes";
+
+function FinancialRouteRedirect({ to }: { to: string }) {
+  const [, setLocation] = useLocation();
+
+  useEffect(() => {
+    setLocation(to, { replace: true });
+  }, [setLocation, to]);
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-neutral-50 px-6 text-sm text-neutral-600" role="status" aria-live="polite">
+      Redirecionando para o módulo financeiro oficial…
+    </div>
+  );
+}
 
 
 const ADMIN_ROUTES: Array<{ path: string; component: ComponentType<any> }> = [
@@ -209,18 +216,18 @@ const ADMIN_ROUTES: Array<{ path: string; component: ComponentType<any> }> = [
   { path: "/admin/logistica/expedicao-interna", component: ExpeditionInternalSettings },
   { path: "/admin/logistica/rastreamento", component: TrackingManager },
   { path: "/admin/pagamentos/mercadopago", component: MercadoPagoSettings },
-  { path: "/admin/gerenciador-financeiro", component: GerenciadorFinanceiroDashboard },
-  { path: "/admin/gerenciador-financeiro/receber", component: ContasReceber },
-  { path: "/admin/gerenciador-financeiro/recebidas", component: ContasRecebidas },
-  { path: "/admin/gerenciador-financeiro/retirada", component: PagamentosRetirada },
-  { path: "/admin/gerenciador-financeiro/fluxo", component: FluxoCaixa },
-  { path: "/admin/gerenciador-financeiro/relatorios", component: RelatoriosFinanceiros },
-  { path: "/admin/financeiro-dashboard", component: FinanceiroDashboard },
-  { path: "/admin/financeiro/receber", component: FinanceiroContasReceber },
-  { path: "/admin/financeiro/recebidas", component: FinanceiroContasRecebidas },
-  { path: "/admin/financeiro/retirada", component: FinanceiroPagamentosRetirada },
-  { path: "/admin/financeiro/fluxo", component: FinanceiroFluxoCaixa },
-  { path: "/admin/financeiro/relatorios", component: FinanceiroRelatorios },
+  { path: "/admin/gerenciador-financeiro", component: () => <FinancialRouteRedirect to={LEGACY_FINANCIAL_REDIRECTS["/admin/gerenciador-financeiro"]} /> },
+  { path: "/admin/gerenciador-financeiro/receber", component: () => <FinancialRouteRedirect to={LEGACY_FINANCIAL_REDIRECTS["/admin/gerenciador-financeiro/receber"]} /> },
+  { path: "/admin/gerenciador-financeiro/recebidas", component: () => <FinancialRouteRedirect to={LEGACY_FINANCIAL_REDIRECTS["/admin/gerenciador-financeiro/recebidas"]} /> },
+  { path: "/admin/gerenciador-financeiro/retirada", component: () => <FinancialRouteRedirect to={LEGACY_FINANCIAL_REDIRECTS["/admin/gerenciador-financeiro/retirada"]} /> },
+  { path: "/admin/gerenciador-financeiro/fluxo", component: () => <FinancialRouteRedirect to={LEGACY_FINANCIAL_REDIRECTS["/admin/gerenciador-financeiro/fluxo"]} /> },
+  { path: "/admin/gerenciador-financeiro/relatorios", component: () => <FinancialRouteRedirect to={LEGACY_FINANCIAL_REDIRECTS["/admin/gerenciador-financeiro/relatorios"]} /> },
+  { path: CANONICAL_FINANCIAL_ROUTES.dashboard, component: FinanceiroDashboard },
+  { path: CANONICAL_FINANCIAL_ROUTES.receber, component: FinanceiroContasReceber },
+  { path: CANONICAL_FINANCIAL_ROUTES.recebidas, component: FinanceiroContasRecebidas },
+  { path: CANONICAL_FINANCIAL_ROUTES.retirada, component: FinanceiroPagamentosRetirada },
+  { path: CANONICAL_FINANCIAL_ROUTES.fluxo, component: FinanceiroFluxoCaixa },
+  { path: CANONICAL_FINANCIAL_ROUTES.relatorios, component: FinanceiroRelatorios },
   { path: "/admin/financeiro/relatorio-entregas", component: FinanceiroRelatorioEntregas },
   { path: "/admin/fiscal", component: GestaoFiscalDashboard },
   { path: "/admin/fiscal/notas", component: NotasFiscais },
@@ -298,12 +305,12 @@ const ADMIN_ROUTES: Array<{ path: string; component: ComponentType<any> }> = [
  <Route path="/admin/logistica/expedicao-interna" component={ExpeditionInternalSettings} />
  <Route path="/admin/logistica/rastreamento" component={TrackingManager} />
  <Route path="/admin/pagamentos/mercadopago" component={MercadoPagoSettings} />
- <Route path="/admin/gerenciador-financeiro" component={GerenciadorFinanceiroDashboard} />
- <Route path="/admin/gerenciador-financeiro/receber" component={ContasReceber} />
- <Route path="/admin/gerenciador-financeiro/recebidas" component={ContasRecebidas} />
- <Route path="/admin/gerenciador-financeiro/retirada" component={PagamentosRetirada} />
- <Route path="/admin/gerenciador-financeiro/fluxo" component={FluxoCaixa} />
- <Route path="/admin/gerenciador-financeiro/relatorios" component={RelatoriosFinanceiros} />
+ <Route path="/admin/gerenciador-financeiro" component={FinancialRouteRedirect} />
+ <Route path="/admin/gerenciador-financeiro/receber" component={FinancialRouteRedirect} />
+ <Route path="/admin/gerenciador-financeiro/recebidas" component={FinancialRouteRedirect} />
+ <Route path="/admin/gerenciador-financeiro/retirada" component={FinancialRouteRedirect} />
+ <Route path="/admin/gerenciador-financeiro/fluxo" component={FinancialRouteRedirect} />
+ <Route path="/admin/gerenciador-financeiro/relatorios" component={FinancialRouteRedirect} />
  <Route path="/admin/financeiro-dashboard" component={FinanceiroDashboard} />
  <Route path="/admin/financeiro/receber" component={FinanceiroContasReceber} />
  <Route path="/admin/financeiro/recebidas" component={FinanceiroContasRecebidas} />

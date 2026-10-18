@@ -27,11 +27,6 @@ const RETURN_LABELS: Record<string, string> = {
   "/admin/financeiro/recebidas": "Voltar para Contas Recebidas",
   "/admin/financeiro/retirada": "Voltar para Pagamentos na Retirada",
   "/admin/financeiro-dashboard": "Voltar para Dashboard Financeiro",
-  "/admin/gerenciador-financeiro/receber": "Voltar para Contas a Receber",
-  "/admin/gerenciador-financeiro/recebidas": "Voltar para Contas Recebidas",
-  "/admin/gerenciador-financeiro/retirada": "Voltar para Pagamentos na Retirada",
-  "/admin/gerenciador-financeiro/fluxo": "Voltar para Fluxo de Caixa",
-  "/admin/gerenciador-financeiro/relatorios": "Voltar para Relatórios Financeiros",
 };
 
 const ADMIN_RETURN_FALLBACKS: Array<[RegExp, string]> = [
@@ -48,7 +43,12 @@ const ADMIN_RETURN_FALLBACKS: Array<[RegExp, string]> = [
   [/^\/admin\/os\/\d+$/, "/admin/os"],
   [/^\/admin\/financeiro\/recibos(?:\/avulso\/(?:novo|\d+(?:\/(?:editar|imprimir))?)|\/\d+\/imprimir)?$/, "/admin/financeiro/recibos"],
   [/^\/admin\/financeiro\/.+$/, "/admin/financeiro-dashboard"],
-  [/^\/admin\/gerenciador-financeiro\/.+$/, "/admin/gerenciador-financeiro"],
+  [/^\/admin\/gerenciador-financeiro\/receber$/, "/admin/financeiro/receber"],
+  [/^\/admin\/gerenciador-financeiro\/recebidas$/, "/admin/financeiro/recebidas"],
+  [/^\/admin\/gerenciador-financeiro\/retirada$/, "/admin/financeiro/retirada"],
+  [/^\/admin\/gerenciador-financeiro\/fluxo$/, "/admin/financeiro/fluxo"],
+  [/^\/admin\/gerenciador-financeiro\/relatorios$/, "/admin/financeiro/relatorios"],
+  [/^\/admin\/gerenciador-financeiro$/, "/admin/financeiro-dashboard"],
   [/^\/admin\/fiscal\/.+$/, "/admin/fiscal"],
   [/^\/admin\/logistica\/.+$/, "/admin/logistica"],
   [/^\/admin\/configuracoes-site\/(?:gabaritos|prazos-padrao)$/, "/admin/produtos"],

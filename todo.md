@@ -25,3 +25,12 @@
 - [x] Aplicar navegação consistente nas páginas administrativas críticas.
 - [x] Executar TypeScript, testes focados, diff check e build.
 - [x] Salvar checkpoint publicável.
+
+# Fase 2 — Unificação financeira
+
+- [x] Declarar o grupo financeiro novo como módulo canônico.
+- [x] Criar redirects das rotas legadas para as equivalentes canônicas.
+- [x] Atualizar navegação de retorno e contratos de rota sem alterar a organização do menu.
+- [x] Consolidar testes de rotas e eliminar expectativas duplicadas de runtime.
+- [x] Executar TypeScript, testes financeiros focados, diff check e build.
+- [in_progress] Salvar checkpoint publicável.
