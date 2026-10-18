@@ -24,4 +24,4 @@
 - [x] Criar componente compartilhado de cabeçalho/breadcrumb/retorno.
 - [x] Aplicar navegação consistente nas páginas administrativas críticas.
 - [x] Executar TypeScript, testes focados, diff check e build.
-- [in_progress] Salvar checkpoint publicável.
+- [x] Salvar checkpoint publicável.
