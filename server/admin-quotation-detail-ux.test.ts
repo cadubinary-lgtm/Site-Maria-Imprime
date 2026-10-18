@@ -8,7 +8,8 @@ describe("detalhes administrativos de orçamento", () => {
   it("mantém o detalhe no layout administrativo e preserva a navegação de retorno", () => {
     expect(source).toContain('import AdminLayout from "@/components/AdminLayout"');
     expect(source).toContain("<AdminLayout>");
-    expect(source).toContain("navigate(returnTarget.path)");
+    expect(source).toContain('import AdminPageHeader from "@/components/AdminPageHeader"');
+    expect(source).toContain("backHref={returnTarget.path}");
   });
 
   it("estrura itens, total e ações comerciais com semântica acessível", () => {

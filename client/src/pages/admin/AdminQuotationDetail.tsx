@@ -36,6 +36,7 @@ import { toast } from "sonner";
 import { createAdminDetailLocation, getAdminMenuParentTarget } from "@/lib/adminNavigation";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import AdminLayout from "@/components/AdminLayout";
+import AdminPageHeader from "@/components/AdminPageHeader";
 import SellerLayout from "@/components/seller/SellerLayout";
 import { formatCompanyAddress } from "@/lib/companyQuotationDetails";
 import { getSelectedQuotationSpecifications } from "@/lib/quotationSpecifications";
@@ -519,6 +520,14 @@ export default function AdminQuotationDetail(_routeProps?: unknown) {
   return (
     <QuotationDetailShell sellerMode={sellerMode}>
     <div className="admin-visual-system p-6 max-w-5xl mx-auto space-y-6">
+      <AdminPageHeader
+        title={q.quotationNumber}
+        description="Detalhes comerciais, condições e histórico do orçamento"
+        icon={<FileText className="h-6 w-6" />}
+        backHref={returnTarget.path}
+        backLabel={returnTarget.label}
+        breadcrumbs={sellerMode ? [{ label: "Vendas", href: "/vendedor/orcamentos" }, { label: q.quotationNumber }] : [{ label: "Admin", href: "/admin" }, { label: "Orçamentos", href: "/admin/orcamentos" }, { label: q.quotationNumber }]}
+      />
       <div className="no-print flex flex-wrap items-center gap-2 border-b border-gray-200 pb-3" aria-label="Ações do orçamento">
             <Button variant="outline" size="sm" className="gap-1" onClick={() => printQuotationPDF(q, company, adminUser?.name)}>
             <Printer className="w-3.5 h-3.5" aria-hidden="true" /> Imprimir PDF

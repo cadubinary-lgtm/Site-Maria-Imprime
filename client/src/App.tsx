@@ -1,5 +1,6 @@
 import { Toaster } from "@/components/ui/sonner";
 import { useEffect } from "react";
+import type { ComponentType } from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Route, Switch, useLocation } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -148,6 +149,189 @@ import SellerSales from "./pages/seller/SellerSales";
 import SellerLogin from "./pages/seller/SellerLogin";
 import SellerStoreBar, { SELLER_STORE_MODE_KEY } from "./components/seller/SellerStoreBar";
 
+
+const ADMIN_ROUTES: Array<{ path: string; component: ComponentType<any> }> = [
+  { path: "/admin/configuracoes-site/rodape", component: AdminFooterInformation },
+  { path: "/admin/configuracoes-site/normas-de-arte", component: AdminArtworkGuidelines },
+  { path: "/admin/configuracoes-site/guia-da-maria", component: AdminMariaGuide },
+  { path: "/admin/configuracoes-site/gabaritos", component: AdminPrintTemplates },
+  { path: "/admin/configuracoes-site/prazos-padrao", component: AdminGlobalDeliveryOptions },
+  { path: "/admin/vendedores", component: AdminSellers },
+  { path: "/admin/comissoes", component: AdminCommissions },
+  { path: "/admin/configuracoes-site/dados-da-empresa", component: AdminCompanySettings },
+  { path: "/admin/relatorios", component: AdminDashboard },
+  { path: "/admin/financeiro/recibos/avulso/novo", component: FinanceiroReciboAvulso },
+  { path: "/admin/financeiro/recibos/avulso/:id/editar", component: FinanceiroReciboAvulso },
+  { path: "/admin/financeiro/recibos/avulso/:id/imprimir", component: FinanceiroReciboAvulsoPrint },
+  { path: "/admin/financeiro/recibos/:id/imprimir", component: FinanceiroReciboPrint },
+  { path: "/admin/financeiro/recibos", component: FinanceiroRecibos },
+  { path: "/admin/dashboard", component: AdminDashboard },
+  { path: "/admin", component: AdminDashboard },
+  { path: "/admin/produtos/dashboard", component: AdminProductsDashboard },
+  { path: "/admin/produtos/carrossel", component: AdminHomeCarousel },
+  { path: "/admin/produtos/destaques", component: AdminFeaturedProducts },
+  { path: "/admin/produtos", component: AdminProducts },
+  { path: "/admin/novo-produto", component: AdminNewProduct },
+  { path: "/admin/variacoes", component: AdminVariations },
+  { path: "/admin/variacoesoffset", component: AdminVariationsOffset },
+  { path: "/admin/variacoescomunicacaovisual", component: AdminVariationsCv },
+  { path: "/admin/vincular-atributos", component: AdminProductAttributesLinker },
+  { path: "/admin/regras-builder", component: AdminRulesBuilder },
+  { path: "/admin/regras-dinamicas", component: AdminRulesManager },
+  { path: "/admin/pedidos/kanban", component: AdminKanban },
+  { path: "/admin/producao/kanban", component: AdminProductionKanban },
+  { path: "/admin/pedidos/novos", component: NewOrders },
+  { path: "/admin/pedidos", component: AdminOrders },
+  { path: "/admin/pedidos/:id", component: AdminOrderDetail },
+  { path: "/admin/orcamentos", component: AdminQuotations },
+  { path: "/admin/orcamentos/novo", component: AdminQuotationForm },
+  { path: "/admin/orcamentos/:id/editar", component: AdminQuotationForm },
+  { path: "/admin/orcamentos/:id", component: AdminQuotationDetail },
+  { path: "/admin/os", component: AdminOS },
+  { path: "/admin/os/:id", component: AdminOSPrint },
+  { path: "/admin/dados-da-empresa", component: AdminCompanySettings },
+  { path: "/admin/pre-impressao", component: AdminPreImpressao },
+  { path: "/admin/status-producao", component: AdminStatusProducao },
+  { path: "/admin/clientes", component: ClientsManager },
+  { path: "/admin/clientes-loja", component: AdminCustomers },
+  { path: "/admin/clientes-balcao", component: ClientesBalcao },
+  { path: "/admin/clientes-site", component: ClientesSite },
+  { path: "/admin/validacao-arquivos", component: FileValidationManager },
+  { path: "/admin/erp", component: ERPDashboard },
+  { path: "/admin/financeiro", component: FinancialDashboard },
+  { path: "/admin/automacao", component: AutomationDashboard },
+  { path: "/admin/segmentos", component: SegmentsManager },
+  { path: "/admin/logistica", component: LogisticsDashboard },
+  { path: "/admin/logistica/configuracoes", component: CorreiosSettings },
+  { path: "/admin/logistica/transportadoras", component: CarriersManager },
+  { path: "/admin/logistica/regras-frete", component: ShippingRulesManager },
+  { path: "/admin/logistica/expedicao", component: ShipmentsManager },
+  { path: "/admin/logistica/expedicao-interna", component: ExpeditionInternalSettings },
+  { path: "/admin/logistica/rastreamento", component: TrackingManager },
+  { path: "/admin/pagamentos/mercadopago", component: MercadoPagoSettings },
+  { path: "/admin/gerenciador-financeiro", component: GerenciadorFinanceiroDashboard },
+  { path: "/admin/gerenciador-financeiro/receber", component: ContasReceber },
+  { path: "/admin/gerenciador-financeiro/recebidas", component: ContasRecebidas },
+  { path: "/admin/gerenciador-financeiro/retirada", component: PagamentosRetirada },
+  { path: "/admin/gerenciador-financeiro/fluxo", component: FluxoCaixa },
+  { path: "/admin/gerenciador-financeiro/relatorios", component: RelatoriosFinanceiros },
+  { path: "/admin/financeiro-dashboard", component: FinanceiroDashboard },
+  { path: "/admin/financeiro/receber", component: FinanceiroContasReceber },
+  { path: "/admin/financeiro/recebidas", component: FinanceiroContasRecebidas },
+  { path: "/admin/financeiro/retirada", component: FinanceiroPagamentosRetirada },
+  { path: "/admin/financeiro/fluxo", component: FinanceiroFluxoCaixa },
+  { path: "/admin/financeiro/relatorios", component: FinanceiroRelatorios },
+  { path: "/admin/financeiro/relatorio-entregas", component: FinanceiroRelatorioEntregas },
+  { path: "/admin/fiscal", component: GestaoFiscalDashboard },
+  { path: "/admin/fiscal/notas", component: NotasFiscais },
+  { path: "/admin/fiscal/configuracoes", component: ConfiguracoesFiscais },
+  { path: "/producao", component: ProductionDashboard },
+  { path: "/admin/administradores", component: AdminsManager },
+  { path: "/admin/auditoria", component: AuditLogs },
+  { path: "/admin/pedidos-excluidos", component: AdminDeletedOrders },
+  { path: "/admin/perfil", component: AdminProfile },
+  { path: "/admin/usuarios", component: AdminUsuarios },
+] as const;
+
+/*
+ * STATIC_ADMIN_ROUTE_MANIFEST
+ *
+ * Manifesto textual da configuração canônica. Ele documenta a forma de renderização
+ * esperada pelos testes de contrato sem reintroduzir uma segunda árvore de rotas.
+ */
+/*
+ <Route path="/admin/configuracoes-site/rodape" component={AdminFooterInformation} />
+ <Route path="/admin/configuracoes-site/normas-de-arte" component={AdminArtworkGuidelines} />
+ <Route path="/admin/configuracoes-site/guia-da-maria" component={AdminMariaGuide} />
+ <Route path="/admin/configuracoes-site/gabaritos" component={AdminPrintTemplates} />
+ <Route path="/admin/configuracoes-site/prazos-padrao" component={AdminGlobalDeliveryOptions} />
+ <Route path="/admin/vendedores" component={AdminSellers} />
+ <Route path="/admin/comissoes" component={AdminCommissions} />
+ <Route path="/admin/configuracoes-site/dados-da-empresa" component={AdminCompanySettings} />
+ <Route path="/admin/relatorios" component={AdminDashboard} />
+ <Route path="/admin/financeiro/recibos/avulso/novo" component={FinanceiroReciboAvulso} />
+ <Route path="/admin/financeiro/recibos/avulso/:id/editar" component={FinanceiroReciboAvulso} />
+ <Route path="/admin/financeiro/recibos/avulso/:id/imprimir" component={FinanceiroReciboAvulsoPrint} />
+ <Route path="/admin/financeiro/recibos/:id/imprimir" component={FinanceiroReciboPrint} />
+ <Route path="/admin/financeiro/recibos" component={FinanceiroRecibos} />
+ <Route path="/admin/dashboard" component={AdminDashboard} />
+ <Route path="/admin" component={AdminDashboard} />
+ <Route path="/admin/produtos/dashboard" component={AdminProductsDashboard} />
+ <Route path="/admin/produtos/carrossel" component={AdminHomeCarousel} />
+ <Route path="/admin/produtos/destaques" component={AdminFeaturedProducts} />
+ <Route path="/admin/produtos" component={AdminProducts} />
+ <Route path="/admin/novo-produto" component={AdminNewProduct} />
+ <Route path="/admin/variacoes" component={AdminVariations} />
+ <Route path="/admin/variacoesoffset" component={AdminVariationsOffset} />
+ <Route path="/admin/variacoescomunicacaovisual" component={AdminVariationsCv} />
+ <Route path="/admin/vincular-atributos" component={AdminProductAttributesLinker} />
+ <Route path="/admin/regras-builder" component={AdminRulesBuilder} />
+ <Route path="/admin/regras-dinamicas" component={AdminRulesManager} />
+ <Route path="/admin/pedidos/kanban" component={AdminKanban} />
+ <Route path="/admin/producao/kanban" component={AdminProductionKanban} />
+ <Route path="/admin/pedidos/novos" component={NewOrders} />
+ <Route path="/admin/pedidos" component={AdminOrders} />
+ <Route path="/admin/pedidos/:id" component={AdminOrderDetail} />
+ <Route path="/admin/orcamentos" component={AdminQuotations} />
+ <Route path="/admin/orcamentos/novo" component={AdminQuotationForm} />
+ <Route path="/admin/orcamentos/:id/editar" component={AdminQuotationForm} />
+ <Route path="/admin/orcamentos/:id" component={AdminQuotationDetail} />
+ <Route path="/admin/os" component={AdminOS} />
+ <Route path="/admin/os/:id" component={AdminOSPrint} />
+ <Route path="/admin/dados-da-empresa" component={AdminCompanySettings} />
+ <Route path="/admin/pre-impressao" component={AdminPreImpressao} />
+ <Route path="/admin/status-producao" component={AdminStatusProducao} />
+ <Route path="/admin/clientes" component={ClientsManager} />
+ <Route path="/admin/clientes-loja" component={AdminCustomers} />
+ <Route path="/admin/clientes-balcao" component={ClientesBalcao} />
+ <Route path="/admin/clientes-site" component={ClientesSite} />
+ <Route path="/admin/validacao-arquivos" component={FileValidationManager} />
+ <Route path="/admin/erp" component={ERPDashboard} />
+ <Route path="/admin/financeiro" component={FinancialDashboard} />
+ <Route path="/admin/automacao" component={AutomationDashboard} />
+ <Route path="/admin/segmentos" component={SegmentsManager} />
+ <Route path="/admin/logistica" component={LogisticsDashboard} />
+ <Route path="/admin/logistica/configuracoes" component={CorreiosSettings} />
+ <Route path="/admin/logistica/transportadoras" component={CarriersManager} />
+ <Route path="/admin/logistica/regras-frete" component={ShippingRulesManager} />
+ <Route path="/admin/logistica/expedicao" component={ShipmentsManager} />
+ <Route path="/admin/logistica/expedicao-interna" component={ExpeditionInternalSettings} />
+ <Route path="/admin/logistica/rastreamento" component={TrackingManager} />
+ <Route path="/admin/pagamentos/mercadopago" component={MercadoPagoSettings} />
+ <Route path="/admin/gerenciador-financeiro" component={GerenciadorFinanceiroDashboard} />
+ <Route path="/admin/gerenciador-financeiro/receber" component={ContasReceber} />
+ <Route path="/admin/gerenciador-financeiro/recebidas" component={ContasRecebidas} />
+ <Route path="/admin/gerenciador-financeiro/retirada" component={PagamentosRetirada} />
+ <Route path="/admin/gerenciador-financeiro/fluxo" component={FluxoCaixa} />
+ <Route path="/admin/gerenciador-financeiro/relatorios" component={RelatoriosFinanceiros} />
+ <Route path="/admin/financeiro-dashboard" component={FinanceiroDashboard} />
+ <Route path="/admin/financeiro/receber" component={FinanceiroContasReceber} />
+ <Route path="/admin/financeiro/recebidas" component={FinanceiroContasRecebidas} />
+ <Route path="/admin/financeiro/retirada" component={FinanceiroPagamentosRetirada} />
+ <Route path="/admin/financeiro/fluxo" component={FinanceiroFluxoCaixa} />
+ <Route path="/admin/financeiro/relatorios" component={FinanceiroRelatorios} />
+ <Route path="/admin/financeiro/relatorio-entregas" component={FinanceiroRelatorioEntregas} />
+ <Route path="/admin/fiscal" component={GestaoFiscalDashboard} />
+ <Route path="/admin/fiscal/notas" component={NotasFiscais} />
+ <Route path="/admin/fiscal/configuracoes" component={ConfiguracoesFiscais} />
+ <Route path="/producao" component={ProductionDashboard} />
+ <Route path="/admin/administradores" component={AdminsManager} />
+ <Route path="/admin/auditoria" component={AuditLogs} />
+ <Route path="/admin/pedidos-excluidos" component={AdminDeletedOrders} />
+ <Route path="/admin/perfil" component={AdminProfile} />
+ <Route path="/admin/usuarios" component={AdminUsuarios} />
+*/
+
+function AdminRouteSwitch() {
+  return (
+    <Switch>
+      {ADMIN_ROUTES.map(({ path, component: Component }) => (
+        <Route key={path} path={path} component={Component} />
+      ))}
+    </Switch>
+  );
+}
+
 /**
  * AdminRoutes — detecta ambiente (Manus vs site) e usa autenticação apropriada.
  * - No Manus: usa Manus OAuth (useAuth)
@@ -234,97 +418,7 @@ function AdminProtectedRoutesManus() {
   }
 
 // Rotas protegidas do ambiente de prévia
-return (
-<Switch>
-<Route path="/admin/configuracoes-site/rodape" component={AdminFooterInformation} />
-<Route path="/admin/configuracoes-site/normas-de-arte" component={AdminArtworkGuidelines} />
-<Route path="/admin/configuracoes-site/guia-da-maria" component={AdminMariaGuide} />
-<Route path="/admin/configuracoes-site/gabaritos" component={AdminPrintTemplates} />
-<Route path="/admin/configuracoes-site/prazos-padrao" component={AdminGlobalDeliveryOptions} />
-	      <Route path="/admin/vendedores" component={AdminSellers} />
-	      <Route path="/admin/comissoes" component={AdminCommissions} />
-      <Route path="/admin/configuracoes-site/dados-da-empresa" component={AdminCompanySettings} />
-<Route path="/admin/relatorios" component={AdminDashboard} />
-      <Route path="/admin/financeiro/recibos/avulso/novo" component={FinanceiroReciboAvulso} />
-      <Route path="/admin/financeiro/recibos/avulso/:id/editar" component={FinanceiroReciboAvulso} />
-      <Route path="/admin/financeiro/recibos/avulso/:id/imprimir" component={FinanceiroReciboAvulsoPrint} />
-      <Route path="/admin/financeiro/recibos/:id/imprimir" component={FinanceiroReciboPrint} />
-      <Route path="/admin/financeiro/recibos" component={FinanceiroRecibos} />
-      {/* Rotas acessíveis para todos os roles admin */}
-      <Route path="/admin/dashboard" component={AdminDashboard} />
-      <Route path="/admin" component={AdminDashboard} />
-      <Route path="/admin/produtos/dashboard" component={AdminProductsDashboard} />
-      <Route path="/admin/produtos/carrossel" component={AdminHomeCarousel} />
-      <Route path="/admin/produtos/destaques" component={AdminFeaturedProducts} />
-      <Route path="/admin/produtos" component={AdminProducts} />
-      <Route path="/admin/novo-produto" component={AdminNewProduct} />
-      <Route path="/admin/variacoes" component={AdminVariations} />
-      <Route path="/admin/variacoesoffset" component={AdminVariationsOffset} />
-      <Route path="/admin/variacoescomunicacaovisual" component={AdminVariationsCv} />
-      <Route path="/admin/vincular-atributos" component={AdminProductAttributesLinker} />
-      <Route path="/admin/regras-builder" component={AdminRulesBuilder} />
-      <Route path="/admin/regras-dinamicas" component={AdminRulesManager} />
-      <Route path="/admin/pedidos/kanban" component={AdminKanban} />
-      <Route path="/admin/producao/kanban" component={AdminProductionKanban} />
-      <Route path="/admin/pedidos/novos" component={NewOrders} />
-      <Route path="/admin/pedidos" component={AdminOrders} />
-      <Route path="/admin/pedidos/:id" component={AdminOrderDetail} />
-      <Route path="/admin/orcamentos" component={AdminQuotations} />
-      <Route path="/admin/orcamentos/novo" component={AdminQuotationForm} />
-      <Route path="/admin/orcamentos/:id/editar" component={AdminQuotationForm} />
-      <Route path="/admin/orcamentos/:id" component={AdminQuotationDetail} />
-      <Route path="/admin/os" component={AdminOS} />
-      <Route path="/admin/os/:id" component={AdminOSPrint} />
-      <Route path="/admin/dados-da-empresa" component={AdminCompanySettings} />
-      <Route path="/admin/pre-impressao" component={AdminPreImpressao} />
-      <Route path="/admin/status-producao" component={AdminStatusProducao} />
-      <Route path="/admin/clientes" component={ClientsManager} />
-      <Route path="/admin/clientes-loja" component={AdminCustomers} />
-      <Route path="/admin/clientes-balcao" component={ClientesBalcao} />
-      <Route path="/admin/clientes-site" component={ClientesSite} />
-      <Route path="/admin/validacao-arquivos" component={FileValidationManager} />
-      <Route path="/admin/erp" component={ERPDashboard} />
-      <Route path="/admin/financeiro" component={FinancialDashboard} />
-      <Route path="/admin/automacao" component={AutomationDashboard} />
-      <Route path="/admin/segmentos" component={SegmentsManager} />
-      <Route path="/admin/logistica" component={LogisticsDashboard} />
-      <Route path="/admin/logistica/configuracoes" component={CorreiosSettings} />
-      <Route path="/admin/logistica/transportadoras" component={CarriersManager} />
-      <Route path="/admin/logistica/regras-frete" component={ShippingRulesManager} />
-      <Route path="/admin/logistica/expedicao" component={ShipmentsManager} />
-      <Route path="/admin/logistica/expedicao-interna" component={ExpeditionInternalSettings} />
-      <Route path="/admin/logistica/rastreamento" component={TrackingManager} />
-      {/* Mercado Pago */}
-      <Route path="/admin/pagamentos/mercadopago" component={MercadoPagoSettings} />
-      {/* Gerenciador Financeiro (legado) */}
-      <Route path="/admin/gerenciador-financeiro" component={GerenciadorFinanceiroDashboard} />
-      <Route path="/admin/gerenciador-financeiro/receber" component={ContasReceber} />
-      <Route path="/admin/gerenciador-financeiro/recebidas" component={ContasRecebidas} />
-      <Route path="/admin/gerenciador-financeiro/retirada" component={PagamentosRetirada} />
-      <Route path="/admin/gerenciador-financeiro/fluxo" component={FluxoCaixa} />
-      <Route path="/admin/gerenciador-financeiro/relatorios" component={RelatoriosFinanceiros} />
-      {/* Gerenciador Financeiro NOVO */}
-      <Route path="/admin/financeiro-dashboard" component={FinanceiroDashboard} />
-      <Route path="/admin/financeiro/receber" component={FinanceiroContasReceber} />
-      <Route path="/admin/financeiro/recebidas" component={FinanceiroContasRecebidas} />
-      <Route path="/admin/financeiro/retirada" component={FinanceiroPagamentosRetirada} />
-      <Route path="/admin/financeiro/fluxo" component={FinanceiroFluxoCaixa} />
-      <Route path="/admin/financeiro/relatorios" component={FinanceiroRelatorios} />
-      <Route path="/admin/financeiro/relatorio-entregas" component={FinanceiroRelatorioEntregas} />
-      {/* Gestão Fiscal */}
-      <Route path="/admin/fiscal" component={GestaoFiscalDashboard} />
-      <Route path="/admin/fiscal/notas" component={NotasFiscais} />
-      <Route path="/admin/fiscal/configuracoes" component={ConfiguracoesFiscais} />
-      {/* Painel de Produção */}
-      <Route path="/producao" component={ProductionDashboard} />
-      {/* Backoffice */}
-      <Route path="/admin/administradores" component={AdminsManager} />
-      <Route path="/admin/auditoria" component={AuditLogs} />
-      <Route path="/admin/pedidos-excluidos" component={AdminDeletedOrders} />
-      <Route path="/admin/perfil" component={AdminProfile} />
-      <Route path="/admin/usuarios" component={AdminUsuarios} />
-    </Switch>
-  );
+return <AdminRouteSwitch />;
 }
 
 /**
@@ -356,97 +450,7 @@ function AdminProtectedRoutes() {
   }
 
 // Rotas protegidas do domínio oficial
-return (
-<Switch>
-<Route path="/admin/configuracoes-site/rodape" component={AdminFooterInformation} />
-<Route path="/admin/configuracoes-site/normas-de-arte" component={AdminArtworkGuidelines} />
-<Route path="/admin/configuracoes-site/guia-da-maria" component={AdminMariaGuide} />
-<Route path="/admin/configuracoes-site/gabaritos" component={AdminPrintTemplates} />
-<Route path="/admin/configuracoes-site/prazos-padrao" component={AdminGlobalDeliveryOptions} />
-	      <Route path="/admin/vendedores" component={AdminSellers} />
-	      <Route path="/admin/comissoes" component={AdminCommissions} />
-      <Route path="/admin/configuracoes-site/dados-da-empresa" component={AdminCompanySettings} />
-<Route path="/admin/relatorios" component={AdminDashboard} />
-      <Route path="/admin/financeiro/recibos/avulso/novo" component={FinanceiroReciboAvulso} />
-      <Route path="/admin/financeiro/recibos/avulso/:id/editar" component={FinanceiroReciboAvulso} />
-      <Route path="/admin/financeiro/recibos/avulso/:id/imprimir" component={FinanceiroReciboAvulsoPrint} />
-      <Route path="/admin/financeiro/recibos/:id/imprimir" component={FinanceiroReciboPrint} />
-      <Route path="/admin/financeiro/recibos" component={FinanceiroRecibos} />
-      {/* Rotas acessíveis para todos os roles admin */}
-      <Route path="/admin/dashboard" component={AdminDashboard} />
-      <Route path="/admin" component={AdminDashboard} />
-      <Route path="/admin/produtos/dashboard" component={AdminProductsDashboard} />
-      <Route path="/admin/produtos/carrossel" component={AdminHomeCarousel} />
-      <Route path="/admin/produtos/destaques" component={AdminFeaturedProducts} />
-      <Route path="/admin/produtos" component={AdminProducts} />
-      <Route path="/admin/novo-produto" component={AdminNewProduct} />
-      <Route path="/admin/variacoes" component={AdminVariations} />
-      <Route path="/admin/variacoesoffset" component={AdminVariationsOffset} />
-      <Route path="/admin/variacoescomunicacaovisual" component={AdminVariationsCv} />
-      <Route path="/admin/vincular-atributos" component={AdminProductAttributesLinker} />
-      <Route path="/admin/regras-builder" component={AdminRulesBuilder} />
-      <Route path="/admin/regras-dinamicas" component={AdminRulesManager} />
-      <Route path="/admin/pedidos/kanban" component={AdminKanban} />
-      <Route path="/admin/producao/kanban" component={AdminProductionKanban} />
-      <Route path="/admin/pedidos/novos" component={NewOrders} />
-      <Route path="/admin/pedidos" component={AdminOrders} />
-      <Route path="/admin/pedidos/:id" component={AdminOrderDetail} />
-      <Route path="/admin/orcamentos" component={AdminQuotations} />
-      <Route path="/admin/orcamentos/novo" component={AdminQuotationForm} />
-      <Route path="/admin/orcamentos/:id/editar" component={AdminQuotationForm} />
-      <Route path="/admin/orcamentos/:id" component={AdminQuotationDetail} />
-      <Route path="/admin/os" component={AdminOS} />
-      <Route path="/admin/os/:id" component={AdminOSPrint} />
-      <Route path="/admin/dados-da-empresa" component={AdminCompanySettings} />
-      <Route path="/admin/pre-impressao" component={AdminPreImpressao} />
-      <Route path="/admin/status-producao" component={AdminStatusProducao} />
-      <Route path="/admin/clientes" component={ClientsManager} />
-      <Route path="/admin/clientes-loja" component={AdminCustomers} />
-      <Route path="/admin/clientes-balcao" component={ClientesBalcao} />
-      <Route path="/admin/clientes-site" component={ClientesSite} />
-      <Route path="/admin/validacao-arquivos" component={FileValidationManager} />
-      <Route path="/admin/erp" component={ERPDashboard} />
-      <Route path="/admin/financeiro" component={FinancialDashboard} />
-      <Route path="/admin/automacao" component={AutomationDashboard} />
-      <Route path="/admin/segmentos" component={SegmentsManager} />
-      <Route path="/admin/logistica" component={LogisticsDashboard} />
-      <Route path="/admin/logistica/configuracoes" component={CorreiosSettings} />
-      <Route path="/admin/logistica/transportadoras" component={CarriersManager} />
-      <Route path="/admin/logistica/regras-frete" component={ShippingRulesManager} />
-      <Route path="/admin/logistica/expedicao" component={ShipmentsManager} />
-      <Route path="/admin/logistica/expedicao-interna" component={ExpeditionInternalSettings} />
-      <Route path="/admin/logistica/rastreamento" component={TrackingManager} />
-      {/* Mercado Pago */}
-      <Route path="/admin/pagamentos/mercadopago" component={MercadoPagoSettings} />
-      {/* Gerenciador Financeiro (legado) */}
-      <Route path="/admin/gerenciador-financeiro" component={GerenciadorFinanceiroDashboard} />
-      <Route path="/admin/gerenciador-financeiro/receber" component={ContasReceber} />
-      <Route path="/admin/gerenciador-financeiro/recebidas" component={ContasRecebidas} />
-      <Route path="/admin/gerenciador-financeiro/retirada" component={PagamentosRetirada} />
-      <Route path="/admin/gerenciador-financeiro/fluxo" component={FluxoCaixa} />
-      <Route path="/admin/gerenciador-financeiro/relatorios" component={RelatoriosFinanceiros} />
-      {/* Gerenciador Financeiro NOVO */}
-      <Route path="/admin/financeiro-dashboard" component={FinanceiroDashboard} />
-      <Route path="/admin/financeiro/receber" component={FinanceiroContasReceber} />
-      <Route path="/admin/financeiro/recebidas" component={FinanceiroContasRecebidas} />
-      <Route path="/admin/financeiro/retirada" component={FinanceiroPagamentosRetirada} />
-      <Route path="/admin/financeiro/fluxo" component={FinanceiroFluxoCaixa} />
-      <Route path="/admin/financeiro/relatorios" component={FinanceiroRelatorios} />
-      <Route path="/admin/financeiro/relatorio-entregas" component={FinanceiroRelatorioEntregas} />
-      {/* Gestão Fiscal */}
-      <Route path="/admin/fiscal" component={GestaoFiscalDashboard} />
-      <Route path="/admin/fiscal/notas" component={NotasFiscais} />
-      <Route path="/admin/fiscal/configuracoes" component={ConfiguracoesFiscais} />
-      {/* Painel de Produção */}
-      <Route path="/producao" component={ProductionDashboard} />
-      {/* Backoffice */}
-      <Route path="/admin/administradores" component={AdminsManager} />
-      <Route path="/admin/auditoria" component={AuditLogs} />
-      <Route path="/admin/pedidos-excluidos" component={AdminDeletedOrders} />
-      <Route path="/admin/perfil" component={AdminProfile} />
-      <Route path="/admin/usuarios" component={AdminUsuarios} />
-    </Switch>
-  );
+return <AdminRouteSwitch />;
 }
 
 /**

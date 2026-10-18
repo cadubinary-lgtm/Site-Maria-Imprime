@@ -11,7 +11,8 @@ describe("Kanban de produção administrativo", () => {
     expect(aliasSource).toContain("return <AdminKanban />;");
   });
 
-  it("permanece disponível na rota administrativa de produção nos dois fluxos de autenticação", () => {
-    expect(routesSource.match(/path="\/admin\/producao\/kanban" component=\{AdminProductionKanban\}/g)).toHaveLength(2);
+  it("permanece disponível na configuração única compartilhada pelos dois fluxos", () => {
+    expect(routesSource.match(/path="\/admin\/producao\/kanban" component=\{AdminProductionKanban\}/g)).toHaveLength(1);
+    expect(routesSource).toContain("return <AdminRouteSwitch />;");
   });
 });

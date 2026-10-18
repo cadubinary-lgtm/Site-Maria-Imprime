@@ -9,6 +9,7 @@ import { Link } from "wouter";
 import { Search, ChevronRight, Package, Filter, X, Loader2, Trash2, RotateCcw, Clock3, Send } from "lucide-react";
 import { toast } from "sonner";
 import AdminLayout from "@/components/AdminLayout";
+import AdminPageHeader from "@/components/AdminPageHeader";
 import AdminAbandonedCarts from "./AdminAbandonedCarts";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { getPixExpirationState } from "@shared/pix-expiration";
@@ -183,22 +184,13 @@ export default function AdminOrders() {
     <AdminLayout>
     <div className="p-5">
       <div>
-        {/* Header */}
-        <div className="mb-8 flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
-              <Package className="w-8 h-8 text-pink-600" aria-hidden="true" />
-              Gerenciamento de Pedidos
-            </h1>
-            <p className="text-gray-500 mt-1">Acompanhe os pedidos em atendimento e produção</p>
-          </div>
-          <div className="flex items-center gap-2">
-            {canManageTrash && <Button variant="outline" size="sm" onClick={() => setShowTrash((current) => !current)} className={showTrash ? "border-pink-300 bg-pink-50 text-pink-700 hover:bg-pink-100" : ""}><Trash2 className="w-4 h-4 mr-1" />{showTrash ? "Fechar lixeira" : "Lixeira"}</Button>}
-            <Button variant="outline" size="sm" asChild>
-              <Link href="/admin">← Voltar ao Admin</Link>
-            </Button>
-          </div>
-        </div>
+        <AdminPageHeader
+          title="Gerenciamento de Pedidos"
+          description="Acompanhe os pedidos em atendimento e produção"
+          icon={<Package className="h-7 w-7" />}
+          breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Pedidos" }]}
+          actions={canManageTrash ? <Button variant="outline" size="sm" onClick={() => setShowTrash((current) => !current)} className={showTrash ? "border-pink-300 bg-pink-50 text-pink-700 hover:bg-pink-100" : ""}>{showTrash ? "Fechar lixeira" : "Lixeira"}</Button> : undefined}
+        />
 
         {/* Busca e Filtros */}
         <Card className="mb-6">

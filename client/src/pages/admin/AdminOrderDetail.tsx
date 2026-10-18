@@ -29,6 +29,7 @@ import { OrderShippingPanel } from "@/components/orders/OrderShippingPanel";
 import { DeliveryConfirmationDialog, type DeliveryProtocol } from "@/components/orders/DeliveryConfirmationDialog";
 import { ShippingLabelViewer } from "@/components/orders/ShippingLabelViewer";
 import AdminLayout from "@/components/AdminLayout";
+import AdminPageHeader from "@/components/AdminPageHeader";
 import { getAdminMenuParentTarget } from "@/lib/adminNavigation";
 import { getOrderPaymentStage } from "@shared/order-payment-stage";
 import { PRE_PRODUCTION_STATUS_COLORS, PRODUCTION_STATUS_COLORS } from "@/lib/statusStyles";
@@ -1296,15 +1297,15 @@ function ProductionOrderFocusedView({
   return (
     <div className="min-h-screen bg-gray-50 py-5">
       <div className="mx-auto w-[96%] max-w-[1600px] space-y-4 px-2 sm:px-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Button variant="ghost" size="sm" onClick={() => window.history.length > 1 ? window.history.back() : window.location.assign(backRoute)}>
-            <ChevronLeft className="mr-1 h-4 w-4" /> {backLabel}
-          </Button>
-          <div className="flex items-center gap-2">
-            <h1 className="font-mono text-lg font-bold text-slate-900">{order.orderNumber}</h1>
-            <Badge className={`${currentOrderStatus.color} text-xs`}>{currentOrderStatus.icon} {currentOrderStatus.label}</Badge>
-          </div>
-        </div>
+        <AdminPageHeader
+          title={order.orderNumber}
+          description="Detalhes operacionais, arquivos e acompanhamento do pedido"
+          icon={<Package className="h-6 w-6" />}
+          backHref={backRoute}
+          backLabel={backLabel}
+          breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Pedidos", href: "/admin/pedidos" }, { label: order.orderNumber }]}
+          trailing={<Badge className={`${currentOrderStatus.color} text-xs`}>{currentOrderStatus.icon} {currentOrderStatus.label}</Badge>}
+        />
 
         <Card className="border-pink-100 shadow-sm">
           <CardHeader className="border-b border-slate-100 py-3">

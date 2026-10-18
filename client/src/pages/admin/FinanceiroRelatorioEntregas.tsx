@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Search, RefreshCw, CalendarDays } from "lucide-react";
 import AdminLayout from "@/components/AdminLayout";
+import AdminPageHeader from "@/components/AdminPageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { trpc } from "@/lib/trpc";
@@ -36,15 +37,13 @@ export default function FinanceiroRelatorioEntregas() {
   return (
     <AdminLayout>
       <div className="w-full space-y-6 p-6">
-        <header className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Relatório de Entregas</h1>
-            <p className="mt-1 text-sm text-gray-500">Auditoria dos protocolos confirmados no balcão.</p>
-          </div>
-          <Button type="button" variant="outline" size="sm" onClick={() => refetch()} className="border-gray-200 text-gray-700">
-            <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />Atualizar
-          </Button>
-        </header>
+        <AdminPageHeader
+          title="Relatório de Entregas"
+          description="Auditoria dos protocolos confirmados no balcão."
+          icon={<CalendarDays className="h-6 w-6" />}
+          breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Relatórios", href: "/admin/relatorios" }, { label: "Entregas" }]}
+          actions={<Button type="button" variant="outline" size="sm" onClick={() => refetch()} className="border-gray-200 text-gray-700"><RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />Atualizar</Button>}
+        />
 
         <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm" aria-label="Filtros do relatório">
           <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-800">

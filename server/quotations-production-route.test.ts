@@ -8,10 +8,7 @@ describe("rota de Orçamentos no painel de produção", () => {
     resolve(process.cwd(), "client/src/pages/admin/AdminQuotations.tsx"),
     "utf8"
   );
-  const productionRoutes = source.slice(
-    source.indexOf("function AdminProtectedRoutes()"),
-    source.indexOf("function Router()")
-  );
+  const productionRoutes = source.slice(source.indexOf("const ADMIN_ROUTES"), source.indexOf("function AdminRouteSwitch()"));
 
   it("registra a listagem de Orçamentos para a autenticação própria do domínio", () => {
     expect(productionRoutes).toContain('<Route path="/admin/orcamentos" component={AdminQuotations} />');

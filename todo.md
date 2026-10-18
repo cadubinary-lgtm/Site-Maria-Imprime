@@ -16,3 +16,12 @@
 - [x] Mover o ranking de 30 clientes para logo abaixo do Card de Clientes, como bloco independente.
 - [x] Disponibilizar o ranking também nas visões por tipo, sem alterar os filtros existentes.
 - [x] Salvar checkpoint após regressão, TypeScript, testes, diff check e build concluídos.
+
+# Fase 1 — Segurança de navegação e regressão
+
+- [x] Extrair configuração única de rotas administrativas do App.tsx.
+- [x] Criar teste de paridade dos paths nos shells Manus e domínio oficial.
+- [x] Criar componente compartilhado de cabeçalho/breadcrumb/retorno.
+- [x] Aplicar navegação consistente nas páginas administrativas críticas.
+- [x] Executar TypeScript, testes focados, diff check e build.
+- [in_progress] Salvar checkpoint publicável.
