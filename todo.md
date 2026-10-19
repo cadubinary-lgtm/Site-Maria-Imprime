@@ -42,4 +42,13 @@
 - [x] Criar FilterBar com persistência de URL versionada.
 - [x] Aplicar os componentes de referência ao Dashboard Admin.
 - [x] Executar TypeScript, regressões, diff check e build.
-- [pending] Salvar checkpoint publicável.
+- [x] Salvar checkpoint publicável.
+
+# Controle de acesso por cargo e operadores mobile
+
+- [x] Impedir que vendedores apareçam ou consultem as listagens de backoffice.
+- [x] Unificar Administradores e Permissões em uma tela canônica; redirecionar /admin/usuarios.
+- [x] Restringir exclusão de Superadmin ao criador original de ID 1.
+- [x] Adicionar criação, edição, exclusão e configuração de PIN/setor na Expedição Interna.
+- [x] Filtrar a Expedição Interna para perfis de produção ou com acesso mobile.
+- [x] Executar TypeScript, regressões, diff check e build de produção.

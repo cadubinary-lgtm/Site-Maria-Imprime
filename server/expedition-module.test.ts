@@ -145,12 +145,12 @@ describe("módulo de expedição por QR Code", () => {
     expect(routerSource).toContain("PIN validado e QR Code acessado");
     expect(routerSource).toContain("Apenas administradores podem alterar a segurança da expedição.");
     expect(pageSource).toContain("Gerenciamento da Expedição Mobile");
-    expect(pageSource).toContain("PINs individuais por operador e setor");
+    expect(pageSource).toContain("Operadores do aplicativo mobile");
     expect(pageSource).toContain("Salvar Alterações");
     expect(appSource).toContain('path="/admin/logistica/expedicao-interna"');
     expect(layoutSource).toContain('label: "Expedição Interna"');
     expect(pageSource).toContain("Tempo de Expiração do QR Code (em dias)");
-    expect(pageSource).toContain("PINs individuais por operador e setor");
+    expect(pageSource).toContain("Operadores do aplicativo mobile");
     expect(pageSource).toContain("Histórico de auditoria da expedição");
   });
 });

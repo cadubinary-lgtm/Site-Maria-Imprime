@@ -85,7 +85,9 @@ export const expeditionRouter = router({
     const db = await getDb();
     if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível" });
     return db.select({ id: adminAccounts.id, name: adminAccounts.name, email: adminAccounts.email, role: adminAccounts.role, status: adminAccounts.status, sector: adminAccounts.expeditionSector, hasPin: sql<boolean>`${adminAccounts.expeditionPinHash} IS NOT NULL` })
-      .from(adminAccounts).orderBy(desc(adminAccounts.createdAt));
+      .from(adminAccounts)
+      .where(or(eq(adminAccounts.role, "production"), sql`${adminAccounts.expeditionPinHash} IS NOT NULL`))
+      .orderBy(desc(adminAccounts.createdAt));
   }),
 
   updateMobileOperator: adminOrManusAuthProcedure

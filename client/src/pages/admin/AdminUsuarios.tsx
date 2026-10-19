@@ -313,7 +313,7 @@ export default function AdminUsuarios() {
             <div>
               <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
                 <Users className="w-6 h-6 text-pink-500" />
-                Usuários e Permissões
+                Administradores e Permissões
               </h1>
               <p className="text-gray-500 text-sm mt-0.5">Gerencie operadores e controle de acesso por menu</p>
             </div>
@@ -323,7 +323,7 @@ export default function AdminUsuarios() {
               </Button>
               {isSuperAdmin && (
                 <Button size="sm" className="bg-pink-600 hover:bg-pink-700 text-white" onClick={() => setCreateOpen(true)}>
-                  <UserPlus className="w-4 h-4 mr-2" /> Novo Operador
+                  <UserPlus className="w-4 h-4 mr-2" /> Novo Administrador
                 </Button>
               )}
             </div>

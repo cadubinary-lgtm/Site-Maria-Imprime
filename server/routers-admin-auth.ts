@@ -83,6 +83,12 @@ const superAdminProcedure = adminAuthProcedure.use(({ ctx, next }) => {
   return next({ ctx });
 });
 
+function requireBackofficeAccess(ctx: any) {
+  if (ctx.adminUser?.role === "seller") {
+    throw new TRPCError({ code: "FORBIDDEN", message: "Vendedores não possuem acesso ao backoffice." });
+  }
+}
+
 // ─── Router ───────────────────────────────────────────────────────────────────
 
 export const adminAuthRouter = router({
@@ -268,13 +274,16 @@ export const adminAuthRouter = router({
   /**
    * Listar todos os administradores (superadmin ou admin podem ver)
    */
-  listAdmins: adminOrManusAuthProcedure.query(async () => {
+  listAdmins: adminOrManusAuthProcedure.query(async ({ ctx }) => {
+    requireBackofficeAccess(ctx);
     const db = (await getDb())!;
     const result = await (db as any).query.adminAccounts.findMany({
       orderBy: (t: any, { desc }: any) => desc(t.createdAt),
     });
+    const sellerProfiles = await db.select({ adminAccountId: sellers.adminAccountId }).from(sellers);
+    const sellerAccountIds = new Set(sellerProfiles.map((seller: any) => seller.adminAccountId));
     // Nunca retornar passwordHash
-    return result.map((a: any) => ({
+    return result.filter((a: any) => !sellerAccountIds.has(a.id) && a.role !== "seller").map((a: any) => ({
       id: a.id,
       name: a.name,
       email: a.email,
@@ -331,7 +340,7 @@ export const adminAuthRouter = router({
         after: { name: input.name, email: input.email, role: input.role },
       });
 
-      return { success: true };
+      return { success: true, id: Number((result as any).insertId) };
     }),
 
   /**
@@ -479,6 +488,9 @@ export const adminAuthRouter = router({
       }
 
       if (target.role === "superadmin") {
+        if (adminUser.adminId !== 1) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Somente o Superadmin principal (ID 1) pode excluir um Superadmin." });
+        }
         const [superadminCount] = await db
           .select({ total: sql<number>`count(*)` })
           .from(adminAccounts)
@@ -659,14 +671,15 @@ export const adminAuthRouter = router({
   /**
    * Listar admins com campo permissions incluído
    */
-  listAdminsWithPermissions: adminOrManusAuthProcedure.query(async () => {
+  listAdminsWithPermissions: adminOrManusAuthProcedure.query(async ({ ctx }) => {
+    requireBackofficeAccess(ctx);
     const db = (await getDb())!;
     const result = await (db as any).query.adminAccounts.findMany({
       orderBy: (t: any, { desc }: any) => desc(t.createdAt),
     });
     const sellerProfiles = await db.select({ adminAccountId: sellers.adminAccountId }).from(sellers);
     const sellerAccountIds = new Set(sellerProfiles.map((seller: any) => seller.adminAccountId));
-    return result.filter((a: any) => !sellerAccountIds.has(a.id)).map((a: any) => ({
+    return result.filter((a: any) => !sellerAccountIds.has(a.id) && a.role !== "seller").map((a: any) => ({
       id: a.id,
       name: a.name,
       email: a.email,
@@ -681,7 +694,7 @@ export const adminAuthRouter = router({
   /**
    * Atualizar permissões de menu de um operador
    */
-  updateAdminPermissions: adminOrManusAuthProcedure
+  updateAdminPermissions: superAdminProcedure
     .input(z.object({
       id: z.number(),
       permissions: z.array(z.string()).nullable(),

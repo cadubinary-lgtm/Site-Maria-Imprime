@@ -112,7 +112,6 @@ import ConfiguracoesFiscais from "./pages/admin/ConfiguracoesFiscais";
 // ─── Autenticação Própria Admin + Backoffice ──────────────────────────────────
 import AdminLogin from "./pages/admin/AdminLogin";
 import AdminSetup from "./pages/admin/AdminSetup";
-import AdminsManager from "./pages/admin/AdminsManager";
 import AuditLogs from "./pages/admin/AuditLogs";
 import AdminProfile from "./pages/admin/AdminProfile";
 import AdminUsuarios from "./pages/admin/AdminUsuarios";
@@ -154,6 +153,14 @@ function FinancialRouteRedirect({ to }: { to: string }) {
       Redirecionando para o módulo financeiro oficial…
     </div>
   );
+}
+
+function AdminUsersRedirect() {
+  const [, setLocation] = useLocation();
+  useEffect(() => {
+    setLocation("/admin/administradores", { replace: true });
+  }, [setLocation]);
+  return <div className="flex min-h-screen items-center justify-center bg-neutral-50 px-6 text-sm text-neutral-600" role="status" aria-live="polite">Redirecionando para a gestão unificada de administradores…</div>;
 }
 
 
@@ -233,11 +240,11 @@ const ADMIN_ROUTES: Array<{ path: string; component: ComponentType<any> }> = [
   { path: "/admin/fiscal/notas", component: NotasFiscais },
   { path: "/admin/fiscal/configuracoes", component: ConfiguracoesFiscais },
   { path: "/producao", component: ProductionDashboard },
-  { path: "/admin/administradores", component: AdminsManager },
+  { path: "/admin/administradores", component: AdminUsuarios },
   { path: "/admin/auditoria", component: AuditLogs },
   { path: "/admin/pedidos-excluidos", component: AdminDeletedOrders },
   { path: "/admin/perfil", component: AdminProfile },
-  { path: "/admin/usuarios", component: AdminUsuarios },
+  { path: "/admin/usuarios", component: AdminUsersRedirect },
 ] as const;
 
 /*
@@ -322,11 +329,11 @@ const ADMIN_ROUTES: Array<{ path: string; component: ComponentType<any> }> = [
  <Route path="/admin/fiscal/notas" component={NotasFiscais} />
  <Route path="/admin/fiscal/configuracoes" component={ConfiguracoesFiscais} />
  <Route path="/producao" component={ProductionDashboard} />
- <Route path="/admin/administradores" component={AdminsManager} />
+ <Route path="/admin/administradores" component={AdminUsuarios} />
  <Route path="/admin/auditoria" component={AuditLogs} />
  <Route path="/admin/pedidos-excluidos" component={AdminDeletedOrders} />
  <Route path="/admin/perfil" component={AdminProfile} />
- <Route path="/admin/usuarios" component={AdminUsuarios} />
+ <Route path="/admin/usuarios" component={AdminUsersRedirect} />
 */
 
 function AdminRouteSwitch() {
