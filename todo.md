@@ -33,4 +33,13 @@
 - [x] Atualizar navegação de retorno e contratos de rota sem alterar a organização do menu.
 - [x] Consolidar testes de rotas e eliminar expectativas duplicadas de runtime.
 - [x] Executar TypeScript, testes financeiros focados, diff check e build.
-- [in_progress] Salvar checkpoint publicável.
+- [x] Salvar checkpoint publicável.
+
+# Fase 3 — Componentes compartilhados
+- [x] Consolidar AdminPageHeader com breadcrumbs e retorno consistente.
+- [x] Criar DashboardKpiCard com número grande acima da descrição.
+- [x] Criar AdminTableState para loading, erro, vazio e contador.
+- [x] Criar FilterBar com persistência de URL versionada.
+- [x] Aplicar os componentes de referência ao Dashboard Admin.
+- [x] Executar TypeScript, regressões, diff check e build.
+- [pending] Salvar checkpoint publicável.

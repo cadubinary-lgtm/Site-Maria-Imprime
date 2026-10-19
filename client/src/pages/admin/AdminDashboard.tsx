@@ -2,11 +2,15 @@ import { useMemo, useState } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import AdminLayout from "@/components/AdminLayout";
+import AdminPageHeader from "@/components/AdminPageHeader";
+import DashboardKpiCard from "@/components/admin/DashboardKpiCard";
+import AdminTableState from "@/components/admin/AdminTableState";
+import FilterBar from "@/components/admin/FilterBar";
 import { useEffect } from "react";
 import { useLocation } from "wouter";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { getDefaultAdminRoute } from "@/lib/adminRouteUtils";
-import { readDashboardFilter, writeDashboardFilter } from "@/lib/dashboard-filter-url";
+import { readVersionedFilter, writeVersionedFilter } from "@/lib/versioned-filter-url";
 import { Button } from "@/components/ui/button";
 import {
   ShoppingCart, DollarSign, Printer, Package, AlertTriangle,
@@ -61,50 +65,6 @@ function buildPieData(orders: any[]) {
     .sort((a, b) => b.count - a.count);
 }
 
-function KpiCard({ icon, iconBg, title, value, sub, subColor, active, onClick }: {
-  icon: React.ReactNode; iconBg: string; title: string; value: string | number;
-  sub?: string; subColor?: string; active: boolean; onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      aria-label={`Filtrar tabela de pedidos por ${title}`}
-      className={`w-full rounded-xl border border-gray-100 bg-white p-4 text-left shadow-sm transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${active ? "border-gray-300 bg-white ring-1 ring-gray-200" : "hover:-translate-y-0.5 hover:border-gray-200 hover:shadow-md"}`}
-    >
-      <span className="flex items-start justify-between gap-3">
-      <div className="flex-1 min-w-0">
-        <p className="text-2xl font-bold leading-tight text-gray-900">{value}</p>
-        <p className="mt-1 text-xs font-medium text-gray-500">{title}</p>
-        {sub && <p className={`mt-1 text-xs ${subColor ?? "text-gray-500"}`}>{sub}</p>}
-        <span className="mt-1 inline-block text-xs text-pink-600">{active ? "Filtro aplicado — clique para limpar" : "Filtrar pedidos →"}</span>
-      </div>
-      <div className="w-11 h-11 rounded-xl bg-neutral-50 flex items-center justify-center flex-shrink-0 [&_svg]:text-pink-600">{icon}</div>
-      </span>
-    </button>
-  );
-}
-
-function ModuleKpiCard({ href, icon, iconBg, title, value, detail }: {
-  href: string; icon: React.ReactNode; iconBg: string; title: string; value: string | number; detail: string;
-}) {
-  return (
-    <Link href={href} className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300">
-      <div className="h-full rounded-xl border border-gray-100 bg-white p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-pink-200 hover:shadow-md">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-2xl font-bold leading-tight text-gray-900">{value}</p>
-            <p className="mt-1 text-xs font-medium text-gray-500">{title}</p>
-            <p className="mt-1 text-xs text-gray-500">{detail}</p>
-          </div>
-          <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-neutral-50 [&_svg]:text-pink-600">{icon}</div>
-        </div>
-      </div>
-    </Link>
-  );
-}
-
 function AlertItem({ type, title, desc, time }: { type: "error"|"warn"|"info"|"ok"; title: string; desc: string; time: string }) {
   const cfg = {
     error: { icon: <AlertCircle className="w-4 h-4 text-red-500" />,    bg: "bg-red-50" },
@@ -146,11 +106,11 @@ export default function AdminDashboard() {
     }
   }, [adminUser, myPermissions, permLoading, navigate]);
 
-  const { data: orders, isLoading } = trpc.admin.getAllOrders.useQuery();
+  const { data: orders, isLoading, isError } = trpc.admin.getAllOrders.useQuery();
   const { data: dashboardSummary } = trpc.admin.getSalesDashboardSummary.useQuery(undefined, { refetchInterval: 30_000 });
   const { data: products } = trpc.products.getAll.useQuery();
   const allOrders = (orders ?? []) as any[];
-  const [selectedOrderFilter, setSelectedOrderFilter] = useState<"all" | "today" | "problems" | "production" | "ready" | "revenue" | "ticket" | "conversion" | "new_clients" | "recurring" | "overdue" | "due_soon" | "kanban_analisando" | "kanban_pagamento_aprovado" | "kanban_em_producao" | "kanban_pronto_entrega" | "kanban_entregue" | "kanban_com_problemas">(() => readDashboardFilter(["all", "today", "problems", "production", "ready", "revenue", "ticket", "conversion", "new_clients", "recurring", "overdue", "due_soon", "kanban_analisando", "kanban_pagamento_aprovado", "kanban_em_producao", "kanban_pronto_entrega", "kanban_entregue", "kanban_com_problemas"] as const, "all"));
+  const [selectedOrderFilter, setSelectedOrderFilter] = useState<"all" | "today" | "problems" | "production" | "ready" | "revenue" | "ticket" | "conversion" | "new_clients" | "recurring" | "overdue" | "due_soon" | "kanban_analisando" | "kanban_pagamento_aprovado" | "kanban_em_producao" | "kanban_pronto_entrega" | "kanban_entregue" | "kanban_com_problemas">(() => readVersionedFilter(["all", "today", "problems", "production", "ready", "revenue", "ticket", "conversion", "new_clients", "recurring", "overdue", "due_soon", "kanban_analisando", "kanban_pagamento_aprovado", "kanban_em_producao", "kanban_pronto_entrega", "kanban_entregue", "kanban_com_problemas"] as const, "all", "admin_orders"));
 
   const today = new Date().toISOString().slice(0, 10);
   const todayOrders = allOrders.filter((o) => o.createdAt && new Date(o.createdAt).toISOString().slice(0, 10) === today);
@@ -220,7 +180,7 @@ export default function AdminDashboard() {
     kanban_com_problemas: "Pedidos com problemas",
   }[selectedOrderFilter];
   const toggleDashboardFilter = (filter: Exclude<typeof selectedOrderFilter, "all">) => {
-    setSelectedOrderFilter((current) => { const next = current === filter ? "all" : filter; writeDashboardFilter(next); return next; });
+    setSelectedOrderFilter((current) => { const next = current === filter ? "all" : filter; writeVersionedFilter(next === "all" ? null : next, "admin_orders"); return next; });
   };
 
   const kanbanCols = [
@@ -255,25 +215,22 @@ export default function AdminDashboard() {
   return (
     <AdminLayout>
         <div className="w-full max-w-none p-5 space-y-5">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Painel Admin</h1>
-            <p className="text-sm text-gray-500">Bem-vindo de volta, visão geral do sistema</p>
-          </div>
-          <div className="flex items-center gap-2 text-sm text-gray-500 bg-white border border-gray-200 rounded-lg px-3 py-2">
-            <Clock className="w-4 h-4" aria-hidden="true" />
-            {new Date().toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" })}
-          </div>
-        </div>
+        <AdminPageHeader
+          title="Painel Admin"
+          description="Bem-vindo de volta, visão geral do sistema"
+          icon={<BarChart3 className="h-5 w-5" />}
+          backHref={undefined}
+          breadcrumbs={[{ label: "Admin" }, { label: "Painel" }]}
+          trailing={<div className="flex items-center gap-2 text-sm text-neutral-500"><Clock className="h-4 w-4" aria-hidden="true" />{new Date().toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" })}</div>}
+        />
 
         {/* KPIs */}
         <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5" aria-label="Indicadores principais" aria-live="polite">
-          <KpiCard icon={<ShoppingCart className="w-5 h-5 text-blue-600" />} iconBg="bg-blue-100" title="Pedidos Hoje" value={todayOrdersCount} active={selectedOrderFilter === "today"} onClick={() => toggleDashboardFilter("today")} />
-          <KpiCard icon={<AlertTriangle className="w-5 h-5 text-red-600" />} iconBg="bg-red-100" title="Com Problemas" value={withProblems} sub={withProblems > 0 ? "Atenção necessária" : "Tudo ok"} subColor={withProblems > 0 ? "text-red-600" : "text-green-600"} active={selectedOrderFilter === "problems"} onClick={() => toggleDashboardFilter("problems")} />
-          <KpiCard icon={<Printer className="w-5 h-5 text-pink-600" aria-hidden="true" />} iconBg="bg-pink-100" title="Em Produção" value={inProduction} active={selectedOrderFilter === "production"} onClick={() => toggleDashboardFilter("production")} />
-          <KpiCard icon={<Package className="w-5 h-5 text-teal-600" />} iconBg="bg-teal-100" title="Prontos p/ Envio" value={readyToShip} active={selectedOrderFilter === "ready"} onClick={() => toggleDashboardFilter("ready")} />
-          <KpiCard icon={<DollarSign className="w-5 h-5 text-green-600" />} iconBg="bg-green-100" title="Faturamento Hoje" value={fmt(todayRevenue)} subColor="text-green-600" active={selectedOrderFilter === "revenue"} onClick={() => toggleDashboardFilter("revenue")} />
+          <DashboardKpiCard icon={<ShoppingCart className="w-5 h-5" />} title="Pedidos Hoje" value={todayOrdersCount} active={selectedOrderFilter === "today"} onClick={() => toggleDashboardFilter("today")} />
+          <DashboardKpiCard icon={<AlertTriangle className="w-5 h-5" />} title="Com Problemas" value={withProblems} detail={withProblems > 0 ? "Atenção necessária" : "Tudo ok"} active={selectedOrderFilter === "problems"} onClick={() => toggleDashboardFilter("problems")} />
+          <DashboardKpiCard icon={<Printer className="w-5 h-5" />} title="Em Produção" value={inProduction} active={selectedOrderFilter === "production"} onClick={() => toggleDashboardFilter("production")} />
+          <DashboardKpiCard icon={<Package className="w-5 h-5" />} title="Prontos p/ Envio" value={readyToShip} active={selectedOrderFilter === "ready"} onClick={() => toggleDashboardFilter("ready")} />
+          <DashboardKpiCard icon={<DollarSign className="w-5 h-5" />} title="Faturamento Hoje" value={fmt(todayRevenue)} active={selectedOrderFilter === "revenue"} onClick={() => toggleDashboardFilter("revenue")} />
         </div>
 
         <section aria-labelledby="strategic-sales-indicators">
@@ -283,12 +240,12 @@ export default function AdminDashboard() {
             <span className="text-xs text-gray-500">Indicadores para decisão rápida</span>
           </div>
           <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6" aria-label="Indicadores estratégicos de vendas" aria-live="polite">
-            <KpiCard icon={<Target className="w-5 h-5 text-pink-600" />} iconBg="bg-pink-100" title="Ticket Médio" value={fmt(averageTicket)} sub="Vendas pagas" subColor="text-pink-600" active={selectedOrderFilter === "ticket"} onClick={() => toggleDashboardFilter("ticket")} />
-            <KpiCard icon={<BarChart3 className="w-5 h-5 text-indigo-600" />} iconBg="bg-indigo-100" title="Conversão de Orçamentos" value={`${quotationConversionRate.toFixed(1)}%`} sub="Orçamentos convertidos" subColor="text-indigo-600" active={selectedOrderFilter === "conversion"} onClick={() => toggleDashboardFilter("conversion")} />
-            <KpiCard icon={<UserPlus className="w-5 h-5 text-emerald-600" />} iconBg="bg-emerald-100" title="Novos Clientes" value={newClientsLast30Days} sub="Últimos 30 dias" subColor="text-emerald-600" active={selectedOrderFilter === "new_clients"} onClick={() => toggleDashboardFilter("new_clients")} />
-            <KpiCard icon={<Repeat2 className="w-5 h-5 text-violet-600" />} iconBg="bg-violet-100" title="Clientes Recorrentes" value={recurringClients} sub="Mais de uma compra" subColor="text-violet-600" active={selectedOrderFilter === "recurring"} onClick={() => toggleDashboardFilter("recurring")} />
-            <KpiCard icon={<AlertTriangle className="w-5 h-5 text-red-600" />} iconBg="bg-red-100" title="Pedidos Atrasados" value={overdueOrders} sub="Prazo já vencido" subColor={overdueOrders ? "text-red-600" : "text-emerald-600"} active={selectedOrderFilter === "overdue"} onClick={() => toggleDashboardFilter("overdue")} />
-            <KpiCard icon={<Timer className="w-5 h-5 text-amber-600" />} iconBg="bg-amber-100" title="Prazo Crítico" value={dueSoonOrders} sub="Até 2 dias" subColor={dueSoonOrders ? "text-amber-600" : "text-emerald-600"} active={selectedOrderFilter === "due_soon"} onClick={() => toggleDashboardFilter("due_soon")} />
+            <DashboardKpiCard icon={<Target className="w-5 h-5" />} title="Ticket Médio" value={fmt(averageTicket)} detail="Vendas pagas" active={selectedOrderFilter === "ticket"} onClick={() => toggleDashboardFilter("ticket")} />
+            <DashboardKpiCard icon={<BarChart3 className="w-5 h-5" />} title="Conversão de Orçamentos" value={`${quotationConversionRate.toFixed(1)}%`} detail="Orçamentos convertidos" active={selectedOrderFilter === "conversion"} onClick={() => toggleDashboardFilter("conversion")} />
+            <DashboardKpiCard icon={<UserPlus className="w-5 h-5" />} title="Novos Clientes" value={newClientsLast30Days} detail="Últimos 30 dias" active={selectedOrderFilter === "new_clients"} onClick={() => toggleDashboardFilter("new_clients")} />
+            <DashboardKpiCard icon={<Repeat2 className="w-5 h-5" />} title="Clientes Recorrentes" value={recurringClients} detail="Mais de uma compra" active={selectedOrderFilter === "recurring"} onClick={() => toggleDashboardFilter("recurring")} />
+            <DashboardKpiCard icon={<AlertTriangle className="w-5 h-5" />} title="Pedidos Atrasados" value={overdueOrders} detail="Prazo já vencido" active={selectedOrderFilter === "overdue"} onClick={() => toggleDashboardFilter("overdue")} />
+            <DashboardKpiCard icon={<Timer className="w-5 h-5" />} title="Prazo Crítico" value={dueSoonOrders} detail="Até 2 dias" active={selectedOrderFilter === "due_soon"} onClick={() => toggleDashboardFilter("due_soon")} />
           </div>
         </section>
 
@@ -299,10 +256,10 @@ export default function AdminDashboard() {
             <span className="text-xs text-gray-500">Pendências que merecem atenção</span>
           </div>
           <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Indicadores das áreas comerciais">
-            <ModuleKpiCard href="/admin/pedidos/novos" icon={<ShoppingCart className="h-5 w-5 text-blue-600" />} iconBg="bg-blue-100" title="Novos Pedidos" value={newOrders} detail="Aguardando primeira triagem" />
-            <ModuleKpiCard href="/admin/orcamentos" icon={<FileText className="h-5 w-5 text-indigo-600" />} iconBg="bg-indigo-100" title="Orçamentos em aberto" value={openQuotations} detail="Sem conversão em pedido" />
-            <ModuleKpiCard href="/admin/comissoes" icon={<DollarSign className="h-5 w-5 text-amber-600" />} iconBg="bg-amber-100" title="Comissões a pagar" value={fmt(commissionPayable)} detail="Saldo pendente aos vendedores" />
-            <ModuleKpiCard href="/admin/pedidos?view=carrinho-abandonado" icon={<Package className="h-5 w-5 text-rose-600" />} iconBg="bg-rose-100" title="Carrinhos abandonados" value={abandonedCarts} detail="Oportunidades de recuperação" />
+            <DashboardKpiCard href="/admin/pedidos/novos" icon={<ShoppingCart className="h-5 w-5" />} title="Novos Pedidos" value={newOrders} detail="Aguardando primeira triagem" />
+            <DashboardKpiCard href="/admin/orcamentos" icon={<FileText className="h-5 w-5" />} title="Orçamentos em aberto" value={openQuotations} detail="Sem conversão em pedido" />
+            <DashboardKpiCard href="/admin/comissoes" icon={<DollarSign className="h-5 w-5" />} title="Comissões a pagar" value={fmt(commissionPayable)} detail="Saldo pendente aos vendedores" />
+            <DashboardKpiCard href="/admin/pedidos?view=carrinho-abandonado" icon={<Package className="h-5 w-5" />} title="Carrinhos abandonados" value={abandonedCarts} detail="Oportunidades de recuperação" />
           </div>
         </section>
 
@@ -314,8 +271,17 @@ export default function AdminDashboard() {
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
               <div className="flex items-center justify-between mb-4">
                 <div><h2 className="font-semibold text-gray-900">{selectedFilterLabel}</h2><p className="text-xs text-gray-500" aria-live="polite">Mostrando {recentOrders.length} de {filteredDashboardOrders.length} pedidos.</p></div>
-                <div className="flex items-center gap-3"><Button type="button" variant="outline" size="sm" onClick={() => { setSelectedOrderFilter("all"); writeDashboardFilter(null); }} disabled={selectedOrderFilter === "all"}>Limpar filtro</Button><Link href="/admin/pedidos" className="text-xs text-pink-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300">Ver todos →</Link></div>
+                <div className="flex items-center gap-3"><Button type="button" variant="outline" size="sm" onClick={() => { setSelectedOrderFilter("all"); writeVersionedFilter(null, "admin_orders"); }} disabled={selectedOrderFilter === "all"}>Limpar filtro</Button><Link href="/admin/pedidos" className="text-xs text-pink-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300">Ver todos →</Link></div>
               </div>
+              <FilterBar
+                filterKey="admin_orders"
+                value={selectedOrderFilter}
+                defaultValue="all"
+                onChange={setSelectedOrderFilter}
+                options={[{ value: "all", label: "Todos" }, { value: "today", label: "Hoje" }, { value: "problems", label: "Com problemas" }, { value: "production", label: "Em produção" }, { value: "ready", label: "Prontos" }]}
+                className="mb-4"
+              />
+              <AdminTableState loading={isLoading} error={isError ? "erro" : null} count={recentOrders.length} total={filteredDashboardOrders.length} noun="pedidos" emptyMessage="Nenhum pedido encontrado neste filtro.">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
@@ -347,12 +313,10 @@ export default function AdminDashboard() {
                         </tr>
                       );
                     })}
-                    {recentOrders.length === 0 && (
-                      <tr><td colSpan={6} className="py-8 text-center text-gray-400 text-sm">Nenhum pedido encontrado neste filtro</td></tr>
-                    )}
                   </tbody>
                 </table>
               </div>
+              </AdminTableState>
             </div>
 
             {/* Gráfico de faturamento — mantido abaixo dos pedidos para priorizar a operação filtrada */}
