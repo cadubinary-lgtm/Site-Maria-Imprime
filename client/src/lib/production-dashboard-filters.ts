@@ -17,7 +17,7 @@ function matchesStatus(order: ProductionDashboardFilterOrder, status: string) {
   if (status === "all" || order.status === status) return true;
   // Um pedido pode ter itens em produção enquanto outro item ainda está em análise.
   // Nesse caso, o filtro deve respeitar o estágio operacional do item, não o status macro.
-  return Boolean(order.prepressItems?.some((item) => item.preProductionStatus === status));
+  return Boolean(order.prepressItems?.some((item) => item.preProductionStatus === status || (status === "pendente" && item.preProductionStatus === "em_producao")));
 }
 
 export function filterAndSortProductionOrders<T extends ProductionDashboardFilterOrder>(

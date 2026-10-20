@@ -2250,7 +2250,7 @@ export const appRouter = router({
       requireOrderOperationalAccess(ctx);
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Database not available" });
-      const { orders: ordersTable, deletedOrders: deletedOrdersTable } = await import("../drizzle/schema.js");
+      const { orders: ordersTable, deletedOrders: deletedOrdersTable, orderArtPreviews } = await import("../drizzle/schema.js");
       const { desc, sql } = await import("drizzle-orm");
       const deletedRows = await db.select({ orderId: deletedOrdersTable.orderId }).from(deletedOrdersTable);
       const conditions = [] as any[];
@@ -2295,10 +2295,28 @@ export const appRouter = router({
         preProductionStatus: orderItems.preProductionStatus,
       }).from(orderItems)
         .where(inArray(orderItems.orderId, orderRows.map((order) => order.id)));
-      const itemsByOrder = new Map<number, typeof itemRows>();
+      const previewRows = await db.select({
+        orderId: orderArtPreviews.orderId,
+        orderItemId: orderArtPreviews.orderItemId,
+        imageUrl: orderArtPreviews.imageUrl,
+        status: orderArtPreviews.status,
+        createdAt: orderArtPreviews.createdAt,
+      }).from(orderArtPreviews)
+        .where(inArray(orderArtPreviews.orderId, orderRows.map((order) => order.id)));
+      const previewsByItem = new Map<number, typeof previewRows[number]>();
+      for (const preview of previewRows) {
+        if (!preview.orderItemId) continue;
+        const previous = previewsByItem.get(preview.orderItemId);
+        const isApproved = preview.status === "arte_final_aprovada";
+        const previousIsApproved = previous?.status === "arte_final_aprovada";
+        if (!previous || (isApproved && !previousIsApproved) || (isApproved === previousIsApproved && new Date(preview.createdAt).getTime() > new Date(previous.createdAt).getTime())) {
+          previewsByItem.set(preview.orderItemId, preview);
+        }
+      }
+      const itemsByOrder = new Map<number, any[]>();
       for (const item of itemRows) {
         const items = itemsByOrder.get(item.orderId) ?? [];
-        items.push(item);
+        items.push({ ...item, approvedPreviewUrl: previewsByItem.get(item.id)?.imageUrl ?? null, approvedPreviewStatus: previewsByItem.get(item.id)?.status ?? null });
         itemsByOrder.set(item.orderId, items);
       }
       return orderRows.map((order) => ({

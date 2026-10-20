@@ -40,4 +40,15 @@ describe("filtros do dashboard de produção", () => {
     }];
     expect(filterAndSortProductionOrders(mixed, { query: "", status: "em_producao", sort: "newest" }).map((order) => order.orderNumber)).toEqual(["PD-400"]);
   });
+
+  it("trata em_producao como Pendente no filtro operacional", () => {
+    const mixed = [{
+      orderNumber: "PD-401",
+      status: "em_producao",
+      createdAt: "2026-08-04",
+      totalPrice: "400",
+      prepressItems: [{ preProductionStatus: "em_producao" }, { preProductionStatus: "impresso" }],
+    }];
+    expect(filterAndSortProductionOrders(mixed, { query: "", status: "pendente", sort: "newest" }).map((order) => order.orderNumber)).toEqual(["PD-401"]);
+  });
 });

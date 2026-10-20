@@ -10,11 +10,12 @@ import { getEffectivePrepressStatus, hasPrepressItemInStatus } from "@/lib/prepr
 import { filterAndSortProductionOrders, type ProductionDashboardSort } from "@/lib/production-dashboard-filters";
 import { paginateProductionDashboardItems } from "@/lib/production-dashboard-pagination";
 import { getProductionDashboardDateRange, type ProductionDashboardPeriod } from "@/lib/production-dashboard-period";
-import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Loader2, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Eye, Loader2, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
 import { Link } from "wouter";
 import { toast } from "sonner";
 import { ORDER_STATUS_COLORS } from "@/lib/statusStyles";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ThermalLabelButton } from "@/components/expedition/ThermalLabelButton";
 import { BulkThermalLabelsButton } from "@/components/expedition/BulkThermalLabelsButton";
 
@@ -57,6 +58,7 @@ export default function ProductionDashboard() {
   const [customTo, setCustomTo] = useState("");
   const [priorityPage, setPriorityPage] = useState(1);
   const [quickCardFilter, setQuickCardFilter] = useState<string | null>(null);
+  const [selectedPreview, setSelectedPreview] = useState<{ url: string; productName: string; orderNumber: string } | null>(null);
   const [selectedExpeditionItemIds, setSelectedExpeditionItemIds] = useState<Set<number>>(() => new Set());
   const [labelPrintFilter, setLabelPrintFilter] = useState<"pending" | "printed">("pending");
   const dateRange = useMemo(() => getProductionDashboardDateRange(period, new Date(), customFrom, customTo), [period, customFrom, customTo]);
@@ -87,6 +89,10 @@ export default function ProductionDashboard() {
     }
     return baseFilteredOrders;
   }, [baseFilteredOrders, quickCardFilter]);
+  const activeProductionStage = useMemo(() => {
+    const stage = quickCardFilter ?? statusFilter;
+    return ["pendente", "impresso", "acabamento_finalizado"].includes(stage) ? stage : null;
+  }, [quickCardFilter, statusFilter]);
   const utils = trpc.useUtils();
   const { data: expeditionItems = [], isLoading: isLoadingExpeditionItems } = trpc.expedition.listReadyItems.useQuery(undefined, {
     staleTime: 5 * 1000,
@@ -238,6 +244,7 @@ export default function ProductionDashboard() {
                     <span className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-gray-600"><SlidersHorizontal className="h-3.5 w-3.5" />Status</span>
                     <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-700 outline-none transition focus:border-pink-500 focus:ring-2 focus:ring-pink-100">
                       <option value="all">Todas as filas</option>
+                      {PRODUCTION_STATUS_STAGES.map((stage) => <option key={stage.key} value={stage.key}>{stage.label}</option>)}
                       {Object.entries(STATUS_LABELS).map(([status, label]) => <option key={status} value={status}>{label}</option>)}
                     </select>
                   </label>
@@ -313,6 +320,12 @@ export default function ProductionDashboard() {
                       const productionItems = ((order as any).prepressItems ?? []).filter((item: any) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus));
                       const fallbackStage = normalizeProductionStatus((order as any).productionStatus);
                       const itemsReadyForExpedition = expeditionItemsByOrderId.get(order.id) ?? [];
+                      const visibleProductionItems = activeProductionStage
+                        ? productionItems.filter((item: any) => (item.preProductionStatus === "em_producao" ? "pendente" : item.preProductionStatus) === activeProductionStage)
+                        : productionItems;
+                      const itemsToRender = visibleProductionItems.length > 0
+                        ? visibleProductionItems
+                        : (productionItems.length === 0 && !activeProductionStage ? [{ id: null, orderItemId: null, productName: "Pedido", preProductionStatus: fallbackStage === "pendente" ? "em_producao" : fallbackStage }] : []);
                       return (
                         <div key={order.id} className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
                           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,380px)]">
@@ -345,18 +358,25 @@ export default function ProductionDashboard() {
                                 <Badge variant="secondary" className={ORDER_STATUS_COLORS[order.status] ?? "bg-gray-100 text-gray-700"}>{STATUS_LABELS[order.status] || order.status}</Badge>
                               </div>
                               {(productionItems.length > 0 || order.status === "em_producao") && (
-                                <div className="space-y-2">
+                                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                                   <p className="text-xs font-semibold text-gray-700">Itens em produção</p>
-                                  {(productionItems.length > 0 ? productionItems : [{ id: null, orderItemId: null, productName: "Pedido", preProductionStatus: fallbackStage === "pendente" ? "em_producao" : fallbackStage }]).map((item: any, index: number) => {
+                                  <div className="md:col-span-2 grid grid-cols-1 gap-3 md:grid-cols-2">
+                                  {itemsToRender.map((item: any, index: number) => {
                                     const itemId = Number(item.id ?? item.orderItemId);
                                     const stage = item.preProductionStatus === "em_producao" ? "pendente" : item.preProductionStatus;
                                     const nextStatus = stage === "pendente" ? "impresso" : stage === "impresso" ? "acabamento_finalizado" : null;
                                     return (
-                                      <div key={itemId || `fallback-${index}`} className="rounded-lg border border-gray-200 bg-white px-2.5 py-2">
+                                      <div key={itemId || `fallback-${index}`} className="rounded-lg border border-gray-200 bg-white p-3">
                                         <div className="flex flex-wrap items-center justify-between gap-2">
                                           <span className="min-w-0 truncate text-xs font-medium text-gray-700">{item.productName || `Item #${itemId}`}</span>
                                           <Badge variant="outline" className="text-[10px]">{stage === "pendente" ? "Pendente" : stage === "impresso" ? "Impresso" : "Acabamento finalizado"}</Badge>
                                         </div>
+                                        {item.approvedPreviewUrl && (
+                                          <button type="button" className="group relative mt-3 block w-full overflow-hidden rounded-md border border-gray-200 bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400" onClick={() => setSelectedPreview({ url: item.approvedPreviewUrl, productName: item.productName || `Item #${itemId}`, orderNumber: order.orderNumber })} aria-label={`Ampliar prévia aprovada de ${item.productName || `item ${itemId}`}`}>
+                                            <img src={item.approvedPreviewUrl} alt={`Prévia aprovada de ${item.productName || `item ${itemId}`}`} className="h-40 w-full object-contain transition-transform duration-200 group-hover:scale-[1.02]" />
+                                            <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-md bg-white/95 px-2 py-1 text-[10px] font-semibold text-gray-700 shadow-sm"><Eye className="h-3 w-3" />Ampliar</span>
+                                          </button>
+                                        )}
                                         {nextStatus && itemId > 0 && (
                                           <Button size="sm" variant="outline" className="mt-2 w-full" disabled={updateProductionMutation.isPending} onClick={() => updateProductionMutation.mutate({ orderId: order.id, orderItemId: itemId, productionStatus: nextStatus })}>
                                             {stage === "pendente" ? "Marcar item como Impresso" : "Marcar item como Acabamento Finalizado"}
@@ -365,6 +385,7 @@ export default function ProductionDashboard() {
                                       </div>
                                     );
                                   })}
+                                  </div>
                                 </div>
                               )}
                               {productionItems.some((item: any) => item.preProductionStatus === "acabamento_finalizado") && (
@@ -404,6 +425,15 @@ export default function ProductionDashboard() {
             </>
           )}
         </div>
+        <Dialog open={Boolean(selectedPreview)} onOpenChange={(open) => !open && setSelectedPreview(null)}>
+          <DialogContent className="max-w-5xl">
+            <DialogHeader>
+              <DialogTitle>Prévia aprovada</DialogTitle>
+              <DialogDescription>{selectedPreview ? `${selectedPreview.orderNumber} · ${selectedPreview.productName}` : ""}</DialogDescription>
+            </DialogHeader>
+            {selectedPreview && <img src={selectedPreview.url} alt={`Prévia aprovada de ${selectedPreview.productName}`} className="max-h-[72vh] w-full rounded-lg border border-gray-200 bg-gray-50 object-contain" />}
+          </DialogContent>
+        </Dialog>
       </div>
     </AdminLayout>
   );

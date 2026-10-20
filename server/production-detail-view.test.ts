@@ -112,4 +112,17 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
     expect(source).not.toContain('"Finalizar item"');
     expect(source).toContain('productionStatus: nextStatus');
   });
+
+  it("desmembra a fila por estágio e oferece prévia aprovada ampliável", () => {
+    const source = read("client/src/pages/admin/AdminStatusProducao.tsx");
+    const router = read("server/routers.ts");
+    expect(source).toContain("activeProductionStage");
+    expect(source).toContain("visibleProductionItems");
+    expect(source).toContain('approvedPreviewUrl');
+    expect(source).toContain('setSelectedPreview');
+    expect(source).toContain('DialogTitle>Prévia aprovada');
+    expect(source).toContain('grid grid-cols-1 gap-3 md:grid-cols-2');
+    expect(router).toContain('orderArtPreviews');
+    expect(router).toContain('approvedPreviewUrl');
+  });
 });
