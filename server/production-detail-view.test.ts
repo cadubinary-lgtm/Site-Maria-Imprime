@@ -119,10 +119,13 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
     expect(source).toContain("activeProductionStage");
     expect(source).toContain("visibleProductionItems");
     expect(source).toContain('approvedPreviewUrl');
+    expect(source).toContain('approvedArtPreviewUrl');
     expect(source).toContain('setSelectedPreview');
     expect(source).toContain('DialogTitle>Prévia aprovada');
     expect(source).toContain('grid grid-cols-1 gap-3 md:grid-cols-2');
+    expect(source).toContain('min-h-10 w-full whitespace-normal');
     expect(router).toContain('orderArtPreviews');
     expect(router).toContain('approvedPreviewUrl');
+    expect(router).toContain('approvedArtPreviewUrl');
   });
 });

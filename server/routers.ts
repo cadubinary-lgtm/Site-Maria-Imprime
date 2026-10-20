@@ -2316,7 +2316,13 @@ export const appRouter = router({
       const itemsByOrder = new Map<number, any[]>();
       for (const item of itemRows) {
         const items = itemsByOrder.get(item.orderId) ?? [];
-        items.push({ ...item, approvedPreviewUrl: previewsByItem.get(item.id)?.imageUrl ?? null, approvedPreviewStatus: previewsByItem.get(item.id)?.status ?? null });
+        const preview = previewsByItem.get(item.id);
+        items.push({
+          ...item,
+          approvedPreviewUrl: preview?.imageUrl ?? null,
+          approvedArtPreviewUrl: preview?.imageUrl ?? null,
+          approvedPreviewStatus: preview?.status ?? null,
+        });
         itemsByOrder.set(item.orderId, items);
       }
       return orderRows.map((order) => ({
