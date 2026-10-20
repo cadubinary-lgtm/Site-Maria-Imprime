@@ -2293,6 +2293,7 @@ export const appRouter = router({
         id: orderItems.id,
         productName: orderItems.productName,
         preProductionStatus: orderItems.preProductionStatus,
+        artFileUrl: orderItems.artFileUrl,
       }).from(orderItems)
         .where(inArray(orderItems.orderId, orderRows.map((order) => order.id)));
       const previewRows = await db.select({
@@ -2303,20 +2304,22 @@ export const appRouter = router({
         createdAt: orderArtPreviews.createdAt,
       }).from(orderArtPreviews)
         .where(inArray(orderArtPreviews.orderId, orderRows.map((order) => order.id)));
-      const previewsByItem = new Map<number, typeof previewRows[number]>();
-      for (const preview of previewRows) {
-        if (!preview.orderItemId) continue;
-        const previous = previewsByItem.get(preview.orderItemId);
-        const isApproved = preview.status === "arte_final_aprovada";
-        const previousIsApproved = previous?.status === "arte_final_aprovada";
+        const previewsByItem = new Map<number, typeof previewRows[number]>();
+        const approvedPreviewStatuses = new Set(["arte_final_aprovada", "arte_final_aprovada_pelo_cliente", "aprovada", "approved"]);
+        for (const preview of previewRows) {
+          const previewItemId = Number(preview.orderItemId);
+          if (!Number.isFinite(previewItemId) || previewItemId <= 0) continue;
+          const previous = previewsByItem.get(previewItemId);
+          const isApproved = approvedPreviewStatuses.has(preview.status);
+          const previousIsApproved = previous ? approvedPreviewStatuses.has(previous.status) : false;
         if (!previous || (isApproved && !previousIsApproved) || (isApproved === previousIsApproved && new Date(preview.createdAt).getTime() > new Date(previous.createdAt).getTime())) {
-          previewsByItem.set(preview.orderItemId, preview);
+          previewsByItem.set(previewItemId, preview);
         }
       }
       const itemsByOrder = new Map<number, any[]>();
       for (const item of itemRows) {
         const items = itemsByOrder.get(item.orderId) ?? [];
-        const preview = previewsByItem.get(item.id);
+        const preview = previewsByItem.get(Number(item.id));
         items.push({
           ...item,
           approvedPreviewUrl: preview?.imageUrl ?? null,

@@ -8,4 +8,13 @@
 - [x] Corrigir a compatibilidade do campo da prévia com a etiqueta de expedição.
 - [x] Restaurar largura e altura responsivas dos botões de avanço por item.
 - [x] Criar regressões e validar TypeScript, testes, diff check e build.
+- [x] Salvar checkpoint publicável.
+
+
+# Miniatura aprovada na fila de produção
+
+- [x] Garantir retorno da prévia aprovada por item, incluindo status compatíveis.
+- [x] Exibir a miniatura no painel lateral de Status e ações, como na etiqueta.
+- [x] Manter botão de avanço amplo, legível e sem overflow.
+- [x] Validar regressões, TypeScript, diff check e build.
 - [ ] Salvar checkpoint publicável.

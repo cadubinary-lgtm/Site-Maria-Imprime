@@ -32,6 +32,16 @@ const STATUS_LABELS: Record<string, string> = {
 const PRIORITY_PAGE_SIZE = 8;
 const normalizeProductionStatus = (status?: string | null) => status === "pending" ? "pendente" : status || "pendente";
 const PRODUCTION_ORDER_STATUS = "em_producao";
+const getProductionPreviewUrl = (item: any) => {
+  const candidates = [
+    item?.approvedPreviewUrl,
+    item?.approvedArtPreviewUrl,
+    item?.previewUrl,
+    item?.artPreviewUrl,
+    item?.artFileUrl,
+  ];
+  return candidates.find((value) => typeof value === "string" && value.trim().length > 0 && value !== "NULL") ?? null;
+};
 
 const PRODUCTION_STATUS_STAGES = [
   { key: "pendente", label: "Pendente", description: "Aguardando início da impressão" },
@@ -363,26 +373,29 @@ export default function ProductionDashboard() {
                                   <div className="md:col-span-2 grid grid-cols-1 gap-3 md:grid-cols-2">
                                   {itemsToRender.map((item: any, index: number) => {
                                     const itemId = Number(item.id ?? item.orderItemId);
-                                    const previewUrl = item.approvedPreviewUrl ?? item.approvedArtPreviewUrl ?? null;
+                                    const previewUrl = getProductionPreviewUrl(item);
                                     const stage = item.preProductionStatus === "em_producao" ? "pendente" : item.preProductionStatus;
                                     const nextStatus = stage === "pendente" ? "impresso" : stage === "impresso" ? "acabamento_finalizado" : null;
                                     return (
-                                      <div key={itemId || `fallback-${index}`} className="rounded-lg border border-gray-200 bg-white p-3">
-                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                          <span className="min-w-0 truncate text-xs font-medium text-gray-700">{item.productName || `Item #${itemId}`}</span>
-                                          <Badge variant="outline" className="text-[10px]">{stage === "pendente" ? "Pendente" : stage === "impresso" ? "Impresso" : "Acabamento finalizado"}</Badge>
-                                        </div>
+                                      <div key={itemId || `fallback-${index}`} className={previewUrl ? "grid grid-cols-[128px_minmax(0,1fr)] gap-3 rounded-lg border border-gray-200 bg-white p-3" : "rounded-lg border border-gray-200 bg-white p-3"}>
                                         {previewUrl && (
-                                          <button type="button" className="group relative mt-3 block w-full overflow-hidden rounded-md border border-gray-200 bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400" onClick={() => setSelectedPreview({ url: previewUrl, productName: item.productName || `Item #${itemId}`, orderNumber: order.orderNumber })} aria-label={`Ampliar prévia aprovada de ${item.productName || `item ${itemId}`}`}>
-                                            <img src={previewUrl} alt={`Prévia aprovada de ${item.productName || `item ${itemId}`}`} className="h-40 w-full object-contain transition-transform duration-200 group-hover:scale-[1.02]" />
-                                            <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-md bg-white/95 px-2 py-1 text-[10px] font-semibold text-gray-700 shadow-sm"><Eye className="h-3 w-3" />Ampliar</span>
+                                          <button type="button" className="group relative h-24 w-32 overflow-hidden rounded-md border border-gray-200 bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400" onClick={() => setSelectedPreview({ url: previewUrl, productName: item.productName || `Item #${itemId}`, orderNumber: order.orderNumber })} aria-label={`Ampliar prévia aprovada de ${item.productName || `item ${itemId}`}`}>
+                                            <img src={previewUrl} alt={`Prévia aprovada de ${item.productName || `item ${itemId}`}`} className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.03]" />
+                                            <span className="absolute bottom-1 right-1 inline-flex items-center gap-1 rounded-md bg-white/95 px-1.5 py-1 text-[10px] font-semibold text-gray-700 shadow-sm"><Eye className="h-3 w-3" />Ver</span>
                                           </button>
                                         )}
-                                        {nextStatus && itemId > 0 && (
-                                          <Button size="sm" variant="outline" className="mt-3 min-h-10 w-full whitespace-normal px-3 text-center text-xs leading-4 sm:text-sm" disabled={updateProductionMutation.isPending} onClick={() => updateProductionMutation.mutate({ orderId: order.id, orderItemId: itemId, productionStatus: nextStatus })}>
-                                            {stage === "pendente" ? "Marcar item como Impresso" : "Marcar item como Acabamento Finalizado"}
-                                          </Button>
-                                        )}
+                                        <div className="min-w-0">
+                                          <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <span className="min-w-0 truncate text-xs font-medium text-gray-700">{item.productName || `Item #${itemId}`}</span>
+                                            <Badge variant="outline" className="text-[10px]">{stage === "pendente" ? "Pendente" : stage === "impresso" ? "Impresso" : "Acabamento finalizado"}</Badge>
+                                          </div>
+                                          {previewUrl && <p className="mt-1 text-[10px] font-medium text-gray-500">Prévia aprovada · clique para ampliar</p>}
+                                          {nextStatus && itemId > 0 && (
+                                            <Button size="sm" variant="outline" className="mt-3 min-h-12 w-full min-w-0 whitespace-normal break-words px-4 py-3 text-center text-sm font-semibold leading-5 sm:text-base" disabled={updateProductionMutation.isPending} onClick={() => updateProductionMutation.mutate({ orderId: order.id, orderItemId: itemId, productionStatus: nextStatus })}>
+                                              {stage === "pendente" ? "Marcar item como Impresso" : "Marcar item como Acabamento Finalizado"}
+                                            </Button>
+                                          )}
+                                        </div>
                                       </div>
                                     );
                                   })}
