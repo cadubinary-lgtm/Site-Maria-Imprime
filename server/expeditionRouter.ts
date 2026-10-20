@@ -86,7 +86,7 @@ export const expeditionRouter = router({
     if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível" });
     return db.select({ id: adminAccounts.id, name: adminAccounts.name, email: adminAccounts.email, role: adminAccounts.role, status: adminAccounts.status, sector: adminAccounts.expeditionSector, hasPin: sql<boolean>`${adminAccounts.expeditionPinHash} IS NOT NULL` })
       .from(adminAccounts)
-      .where(or(eq(adminAccounts.role, "production"), sql`${adminAccounts.expeditionPinHash} IS NOT NULL`))
+      .where(eq(adminAccounts.role, "production"))
       .orderBy(desc(adminAccounts.createdAt));
   }),
 
@@ -342,7 +342,7 @@ export const expeditionRouter = router({
         throw new TRPCError({ code: "FORBIDDEN", message: "❌ Este QR Code expirou pelo tempo limite de armazenamento na expedição. Solicite uma nova etiqueta ao administrador." });
       }
       const [operator] = await db.select({ id: adminAccounts.id, name: adminAccounts.name, sector: adminAccounts.expeditionSector, pinHash: adminAccounts.expeditionPinHash })
-        .from(adminAccounts).where(and(eq(adminAccounts.id, input.operatorId), eq(adminAccounts.status, "active"))).limit(1);
+        .from(adminAccounts).where(and(eq(adminAccounts.id, input.operatorId), eq(adminAccounts.role, "production"), eq(adminAccounts.status, "active"))).limit(1);
       if (!operator?.pinHash || !isAllowedSector(operator.sector) || !await bcrypt.compare(input.pin, operator.pinHash)) {
         throw new TRPCError({ code: "UNAUTHORIZED", message: "PIN incorreto ou operador sem permissão para a expedição." });
       }

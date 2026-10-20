@@ -283,7 +283,7 @@ export const adminAuthRouter = router({
     const sellerProfiles = await db.select({ adminAccountId: sellers.adminAccountId }).from(sellers);
     const sellerAccountIds = new Set(sellerProfiles.map((seller: any) => seller.adminAccountId));
     // Nunca retornar passwordHash
-    return result.filter((a: any) => !sellerAccountIds.has(a.id) && a.role !== "seller").map((a: any) => ({
+    return result.filter((a: any) => !sellerAccountIds.has(a.id) && a.role !== "seller" && a.role !== "production").map((a: any) => ({
       id: a.id,
       name: a.name,
       email: a.email,
@@ -679,7 +679,7 @@ export const adminAuthRouter = router({
     });
     const sellerProfiles = await db.select({ adminAccountId: sellers.adminAccountId }).from(sellers);
     const sellerAccountIds = new Set(sellerProfiles.map((seller: any) => seller.adminAccountId));
-    return result.filter((a: any) => !sellerAccountIds.has(a.id) && a.role !== "seller").map((a: any) => ({
+    return result.filter((a: any) => !sellerAccountIds.has(a.id) && a.role !== "seller" && a.role !== "production").map((a: any) => ({
       id: a.id,
       name: a.name,
       email: a.email,

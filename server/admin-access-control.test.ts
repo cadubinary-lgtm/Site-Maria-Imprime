@@ -24,9 +24,25 @@ describe("controle de acesso administrativo", () => {
     expect(source).toContain('setLocation("/admin/administradores", { replace: true })');
   });
 
-  it("limita a lista da expedição a perfis de produção ou com PIN mobile", () => {
+  it("limita a lista da expedição a perfis de produção", () => {
     const source = read("server/expeditionRouter.ts");
-    expect(source).toContain('eq(adminAccounts.role, "production")');
-    expect(source).toContain("expeditionPinHash} IS NOT NULL");
+    expect(source).toContain('where(eq(adminAccounts.role, "production"))');
+    expect(source).toContain('eq(adminAccounts.role, "production"), eq(adminAccounts.status, "active")');
+  });
+
+  it("não permite criar ou editar produção pelo formulário de administradores", () => {
+    const page = read("client/src/pages/admin/AdminUsuarios.tsx");
+    const router = read("server/routers-admin-auth.ts");
+    expect(page).not.toContain('<SelectItem value="production">');
+    expect(router).toContain('a.role !== "production"');
+  });
+
+  it("mantém produção somente na linha de produção e logística operacional", () => {
+    const app = read("client/src/App.tsx");
+    const layout = read("client/src/components/AdminLayout.tsx");
+    expect(app).toContain('adminUser.role === "production"');
+    expect(app).toContain('window.location.replace("/admin/pre-impressao")');
+    expect(layout).toContain('production: ["LINHA_PRODUCAO", "LOGISTICA"]');
+    expect(layout).toContain("productionAllowedHrefs");
   });
 });

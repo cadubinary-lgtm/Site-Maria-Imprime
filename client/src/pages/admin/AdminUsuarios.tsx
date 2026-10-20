@@ -23,7 +23,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import {
-  UserPlus, KeyRound, Power, Pencil, ShieldCheck, Shield, Wrench,
+  UserPlus, KeyRound, Power, Pencil, ShieldCheck, Shield,
   Loader2, Users, Lock, RefreshCw, ShieldAlert, Trash2,
 } from "lucide-react";
 import { ChevronDown, ChevronRight } from "lucide-react";
@@ -87,7 +87,6 @@ const PERMISSION_TREE = [
 const roleLabels: Record<string, { label: string; icon: React.ReactNode; color: string }> = {
   superadmin: { label: "Superadmin", icon: <ShieldCheck className="h-3 w-3" aria-hidden="true" />, color: "bg-pink-100 text-pink-700 border-pink-200" },
   admin: { label: "Admin", icon: <Shield className="h-3 w-3" />, color: "bg-blue-100 text-blue-700 border-blue-200" },
-  production: { label: "Produção", icon: <Wrench className="h-3 w-3" />, color: "bg-gray-100 text-gray-700 border-gray-200" },
 };
 
 // ─── Componente de Checkboxes de Permissões ───────────────────────────────────
@@ -220,7 +219,7 @@ export default function AdminUsuarios() {
 
   // Estados do formulário de criação
   const [createOpen, setCreateOpen] = useState(false);
-  const [createForm, setCreateForm] = useState({ name: "", email: "", password: "", role: "admin" as "superadmin" | "admin" | "production" });
+  const [createForm, setCreateForm] = useState({ name: "", email: "", password: "", role: "admin" as "superadmin" | "admin" });
   const [createPermissions, setCreatePermissions] = useState<string[] | null>(null);
 
   // Estados do painel de permissões
@@ -236,7 +235,7 @@ export default function AdminUsuarios() {
 
   // Estados de edição
   const [editOpen, setEditOpen] = useState(false);
-  const [editForm, setEditForm] = useState({ id: 0, name: "", email: "", role: "admin" as "superadmin" | "admin" | "production" });
+  const [editForm, setEditForm] = useState({ id: 0, name: "", email: "", role: "admin" as "superadmin" | "admin" });
   const [editPermissions, setEditPermissions] = useState<string[] | null>(null);
 
   const createAdmin = trpc.adminAuth.createAdmin.useMutation({
@@ -315,7 +314,7 @@ export default function AdminUsuarios() {
                 <Users className="w-6 h-6 text-pink-500" />
                 Administradores e Permissões
               </h1>
-              <p className="text-gray-500 text-sm mt-0.5">Gerencie operadores e controle de acesso por menu</p>
+              <p className="text-gray-500 text-sm mt-0.5">Controle geral da plataforma e dos administradores do backoffice</p>
             </div>
             <div className="flex gap-2">
               <Button variant="outline" size="sm" onClick={() => refetch()}>
@@ -341,7 +340,7 @@ export default function AdminUsuarios() {
           <Card className="border-0 shadow-sm">
             <CardHeader className="pb-3">
               <CardTitle className="text-base">
-                {isLoading ? "Carregando..." : `${admins.length} operador(es) cadastrado(s)`}
+                {isLoading ? "Carregando..." : `${admins.length} administrador(es) cadastrado(s)`}
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
@@ -501,8 +500,8 @@ export default function AdminUsuarios() {
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="admin-visual-system max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-pink-600">
-              <UserPlus className="w-5 h-5" /> Novo Operador
+              <DialogTitle className="flex items-center gap-2 text-pink-600">
+              <UserPlus className="w-5 h-5" /> Novo Administrador
             </DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-2">
@@ -539,9 +538,6 @@ export default function AdminUsuarios() {
                     <SelectItem value="admin">
                       <span className="flex items-center gap-2"><Shield className="w-3.5 h-3.5 text-blue-500" /> Admin</span>
                     </SelectItem>
-                    <SelectItem value="production">
-                      <span className="flex items-center gap-2"><Wrench className="w-3.5 h-3.5 text-gray-500" /> Produção</span>
-                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -574,7 +570,7 @@ export default function AdminUsuarios() {
               aria-busy={createAdmin.isPending}
             >
               {createAdmin.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-              Criar Operador
+              Criar Administrador
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -614,7 +610,6 @@ export default function AdminUsuarios() {
                   <SelectContent>
                     <SelectItem value="superadmin"><span className="flex items-center gap-2"><ShieldCheck className="w-3.5 h-3.5 text-pink-600" aria-hidden="true" /> Superadmin</span></SelectItem>
                     <SelectItem value="admin"><span className="flex items-center gap-2"><Shield className="w-3.5 h-3.5 text-blue-500" /> Admin</span></SelectItem>
-                    <SelectItem value="production"><span className="flex items-center gap-2"><Wrench className="w-3.5 h-3.5 text-gray-500" /> Produção</span></SelectItem>
                   </SelectContent>
                 </Select>
               </div>

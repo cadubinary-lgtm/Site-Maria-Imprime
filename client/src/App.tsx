@@ -443,6 +443,7 @@ return <AdminRouteSwitch />;
 function AdminProtectedRoutes() {
   // Rotas específicas do domínio oficial
   const { adminUser, isLoading } = useAdminAuth();
+  const [location] = useLocation();
 
   if (isLoading) {
     return (
@@ -461,6 +462,20 @@ function AdminProtectedRoutes() {
   if (adminUser.role === "seller") {
     window.location.replace("/vendedor");
     return null;
+  }
+
+  if (adminUser.role === "production") {
+    const productionRoutes = [
+      "/admin/pre-impressao",
+      "/admin/status-producao",
+      "/admin/producao",
+      "/admin/logistica",
+    ];
+    const allowed = productionRoutes.some((route) => location === route || location.startsWith(`${route}/`));
+    if (!allowed) {
+      window.location.replace("/admin/pre-impressao");
+      return null;
+    }
   }
 
 // Rotas protegidas do domínio oficial

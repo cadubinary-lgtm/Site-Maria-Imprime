@@ -52,3 +52,11 @@
 - [x] Adicionar criação, edição, exclusão e configuração de PIN/setor na Expedição Interna.
 - [x] Filtrar a Expedição Interna para perfis de produção ou com acesso mobile.
 - [x] Executar TypeScript, regressões, diff check e build de produção.
+
+# Separação de responsabilidades por operador
+
+- [x] Separar administradores, vendedores e operadores de produção nas listagens e formulários.
+- [x] Aplicar escopo padrão de menu para produção e bloquear acesso direto a rotas fora do setor.
+- [x] Garantir que apenas produção apareça na Expedição Interna.
+- [x] Criar regressões de segregação de cargos e validar build.
+- [in_progress] Salvar checkpoint publicável.

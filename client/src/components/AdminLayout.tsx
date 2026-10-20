@@ -237,11 +237,18 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     "BACKOFFICE": "BACKOFFICE",
   };
 
+  const ROLE_DEFAULT_PERMISSIONS: Record<string, string[]> = {
+    production: ["LINHA_PRODUCAO", "LOGISTICA"],
+  };
+
   // null = acesso total, array = lista de chaves permitidas
   const hasPermission = (label: string): boolean => {
+    if (user?.role === "seller") return false;
+    const key = MENU_PERMISSION_MAP[label];
+    const roleDefaults = user?.role ? ROLE_DEFAULT_PERMISSIONS[user.role] : undefined;
+    if (roleDefaults && key && !roleDefaults.includes(key)) return false;
     if (myPermissions === undefined) return true;
     if (myPermissions === null) return true;
-    const key = MENU_PERMISSION_MAP[label];
     if (!key) return true;
     return (myPermissions as string[]).includes(key);
   };
@@ -499,6 +506,24 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     },
   ];
 
+  const productionAllowedHrefs = [
+    "/admin/pre-impressao",
+    "/admin/status-producao",
+    "/admin/producao/kanban",
+    "/admin/logistica",
+    "/admin/logistica/expedicao",
+    "/admin/logistica/expedicao-interna",
+    "/admin/logistica/rastreamento",
+  ];
+
+  const filterNavByRole = (item: NavItem): NavItem | null => {
+    if (user?.role !== "production") return item;
+    if (item.href) return productionAllowedHrefs.includes(item.href) ? item : null;
+    if (!item.children) return null;
+    const children = item.children.map(filterNavByRole).filter((child): child is NavItem => child !== null);
+    return children.length > 0 ? { ...item, children } : null;
+  };
+
   return (
     <SidebarScrollContext.Provider value={{ navRef, searchQuery }}>
       <div
@@ -553,10 +578,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               }
               // Filtrar menus principais com base nas permissões do operador
               if (item.item && !hasPermission(item.item.label)) return null;
+              const filteredItem = item.item ? filterNavByRole(item.item) : null;
+              if (!filteredItem) return null;
               return (
                 <NavLink
                   key={item.item?.label || idx}
-                  item={item.item!}
+                  item={filteredItem}
                   searchQuery={searchQuery}
                 />
               );
