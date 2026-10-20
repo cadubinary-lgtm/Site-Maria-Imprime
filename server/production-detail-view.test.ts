@@ -133,4 +133,15 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
     expect(router).toContain('approvedPreviewUrl');
     expect(router).toContain('approvedArtPreviewUrl');
   });
+
+  it("ordena os cards de cada pedido por estágio operacional", () => {
+    const source = read("client/src/pages/admin/AdminStatusProducao.tsx");
+    expect(source).toContain("const PRODUCTION_STAGE_ORDER");
+    expect(source).toContain("pendente: 1");
+    expect(source).toContain("em_producao: 1");
+    expect(source).toContain("impresso: 2");
+    expect(source).toContain("acabamento_finalizado: 3");
+    expect(source).toContain("visibleProductionItems");
+    expect(source).toContain(".slice().sort");
+  });
 });

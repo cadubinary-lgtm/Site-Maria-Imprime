@@ -47,6 +47,12 @@ const PRODUCTION_STATUS_STAGES = [
   { key: "impresso", label: "Impresso", description: "Aguardando acabamento" },
   { key: "acabamento_finalizado", label: "Acabamento Finalizado", description: "Conferência final em andamento" },
 ] as const;
+const PRODUCTION_STAGE_ORDER: Record<string, number> = {
+  pendente: 1,
+  em_producao: 1,
+  impresso: 2,
+  acabamento_finalizado: 3,
+};
 
 export default function ProductionDashboard() {
   const { data: orders = [], isLoading, isFetching, refetch } = trpc.admin.getAllOrders.useQuery({ workflow: "production" }, {
@@ -329,9 +335,14 @@ export default function ProductionDashboard() {
                       const productionItems = ((order as any).prepressItems ?? []).filter((item: any) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus));
                       const fallbackStage = normalizeProductionStatus((order as any).productionStatus);
                       const itemsReadyForExpedition = expeditionItemsByOrderId.get(order.id) ?? [];
-                                      const visibleProductionItems = activeProductionStage
-                                        ? productionItems.filter((item: any) => (item.preProductionStatus === "em_producao" ? "pendente" : item.preProductionStatus) === activeProductionStage)
-                                        : productionItems;
+                      const visibleProductionItems = (activeProductionStage
+                        ? productionItems.filter((item: any) => (item.preProductionStatus === "em_producao" ? "pendente" : item.preProductionStatus) === activeProductionStage)
+                        : productionItems
+                      ).slice().sort((a: any, b: any) => {
+                        const stageA = PRODUCTION_STAGE_ORDER[a.preProductionStatus] ?? 99;
+                        const stageB = PRODUCTION_STAGE_ORDER[b.preProductionStatus] ?? 99;
+                        return stageA - stageB;
+                      });
                       const itemsToRender = visibleProductionItems.length > 0
                         ? visibleProductionItems
                         : (productionItems.length === 0 && !activeProductionStage ? [{ id: null, orderItemId: null, productName: "Pedido", preProductionStatus: fallbackStage === "pendente" ? "em_producao" : fallbackStage }] : []);
