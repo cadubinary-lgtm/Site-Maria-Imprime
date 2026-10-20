@@ -1,4 +1,3 @@
-
 # Organização das tabelas de clientes e pedidos
 
 - [x] Remover tags de categoria dos nomes e tornar a tabela de preços somente texto.
@@ -36,6 +35,7 @@
 - [x] Salvar checkpoint publicável.
 
 # Fase 3 — Componentes compartilhados
+
 - [x] Consolidar AdminPageHeader com breadcrumbs e retorno consistente.
 - [x] Criar DashboardKpiCard com número grande acima da descrição.
 - [x] Criar AdminTableState para loading, erro, vazio e contador.
@@ -59,4 +59,14 @@
 - [x] Aplicar escopo padrão de menu para produção e bloquear acesso direto a rotas fora do setor.
 - [x] Garantir que apenas produção apareça na Expedição Interna.
 - [x] Criar regressões de segregação de cargos e validar build.
-- [in_progress] Salvar checkpoint publicável.
+- [x] Salvar checkpoint publicável.
+
+# Diretórios separados de Administradores e Operadores
+
+- [x] Remover o submenu Usuários, renomear SISTEMA para GESTÃO DE ACESSOS e adicionar Operadores.
+- [x] Criar a página /admin/operadores clonada do visual administrativo, com criação, edição, permissões e exclusão.
+- [x] Restringir Administradores a accountScope=administrator e Operadores a accountScope=operator.
+- [x] Remover Superadmin do seletor de Operadores; permitir somente Produção e Admin.
+- [x] Isolar auditoria de expedição para QR Code e ações de fábrica; manter logs web em BACKOFFICE > Logs de Auditoria.
+- [x] Executar migração, TypeScript, regressões, diff check e build de produção.
+- [x] Salvar checkpoint publicável.

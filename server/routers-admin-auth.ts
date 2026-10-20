@@ -278,12 +278,13 @@ export const adminAuthRouter = router({
     requireBackofficeAccess(ctx);
     const db = (await getDb())!;
     const result = await (db as any).query.adminAccounts.findMany({
+      where: eq(adminAccounts.accountScope, "administrator"),
       orderBy: (t: any, { desc }: any) => desc(t.createdAt),
     });
     const sellerProfiles = await db.select({ adminAccountId: sellers.adminAccountId }).from(sellers);
     const sellerAccountIds = new Set(sellerProfiles.map((seller: any) => seller.adminAccountId));
     // Nunca retornar passwordHash
-    return result.filter((a: any) => !sellerAccountIds.has(a.id) && a.role !== "seller" && a.role !== "production").map((a: any) => ({
+    return result.filter((a: any) => !sellerAccountIds.has(a.id) && a.role !== "seller").map((a: any) => ({
       id: a.id,
       name: a.name,
       email: a.email,
@@ -303,7 +304,7 @@ export const adminAuthRouter = router({
       name: z.string().min(2),
       email: z.string().email(),
       password: z.string().min(8, "Senha deve ter pelo menos 8 caracteres"),
-      role: z.enum(["superadmin", "admin", "production"]).default("admin"),
+      role: z.enum(["superadmin", "admin"]).default("admin"),
     }))
     .mutation(async ({ input, ctx }) => {
       const db = (await getDb())!;
@@ -325,6 +326,7 @@ export const adminAuthRouter = router({
         email: input.email.toLowerCase().trim(),
         passwordHash,
         role: input.role,
+        accountScope: "administrator",
         status: "active",
         createdBy: adminUser.adminId,
         createdAt: now,
@@ -344,6 +346,46 @@ export const adminAuthRouter = router({
     }),
 
   /**
+   * Criar operador do setor (produção ou admin operacional), separado do backoffice.
+   */
+  createOperator: superAdminProcedure
+    .input(z.object({
+      name: z.string().min(2),
+      email: z.string().email(),
+      password: z.string().min(8, "Senha deve ter pelo menos 8 caracteres"),
+      role: z.enum(["production", "admin"]).default("production"),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const db = (await getDb())!;
+      const now = Date.now();
+      const adminUser = (ctx as any).adminUser;
+      const email = input.email.toLowerCase().trim();
+      const existing = await (db as any).query.adminAccounts.findFirst({ where: eq(adminAccounts.email, email) });
+      if (existing) throw new TRPCError({ code: "CONFLICT", message: "E-mail já cadastrado" });
+
+      const result = await db.insert(adminAccounts).values({
+        name: input.name,
+        email,
+        passwordHash: await hashPassword(input.password),
+        role: input.role,
+        accountScope: "operator",
+        status: "active",
+        createdBy: adminUser.adminId,
+        createdAt: now,
+        updatedAt: now,
+      });
+      await logAudit({
+        adminId: adminUser.adminId,
+        adminName: adminUser.name,
+        action: "create_operator",
+        entity: "adminAccounts",
+        entityId: String((result as any).insertId),
+        after: { name: input.name, email, role: input.role, accountScope: "operator" },
+      });
+      return { success: true, id: Number((result as any).insertId) };
+    }),
+
+  /**
    * Atualizar administrador (apenas superadmin)
    */
   updateAdmin: superAdminProcedure
@@ -351,7 +393,7 @@ export const adminAuthRouter = router({
       id: z.number(),
       name: z.string().min(2).optional(),
       email: z.string().email().optional(),
-      role: z.enum(["superadmin", "admin", "production"]).optional(),
+      role: z.enum(["superadmin", "admin"]).optional(),
       status: z.enum(["active", "inactive"]).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
@@ -387,6 +429,40 @@ export const adminAuthRouter = router({
         after: updateData,
       });
 
+      return { success: true };
+    }),
+
+  updateOperator: superAdminProcedure
+    .input(z.object({
+      id: z.number(),
+      name: z.string().min(2).optional(),
+      email: z.string().email().optional(),
+      role: z.enum(["production", "admin"]).optional(),
+      status: z.enum(["active", "inactive"]).optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const db = (await getDb())!;
+      const adminUser = (ctx as any).adminUser;
+      const before = await (db as any).query.adminAccounts.findFirst({
+        where: and(eq(adminAccounts.id, input.id), eq(adminAccounts.accountScope, "operator")),
+      });
+      if (!before) throw new TRPCError({ code: "NOT_FOUND", message: "Operador não encontrado" });
+
+      const updateData: Record<string, any> = { updatedAt: Date.now() };
+      if (input.name !== undefined) updateData.name = input.name;
+      if (input.email !== undefined) updateData.email = input.email.toLowerCase().trim();
+      if (input.role !== undefined) updateData.role = input.role;
+      if (input.status !== undefined) updateData.status = input.status;
+      await db.update(adminAccounts).set(updateData).where(and(eq(adminAccounts.id, input.id), eq(adminAccounts.accountScope, "operator")));
+      await logAudit({
+        adminId: adminUser.adminId,
+        adminName: adminUser.name,
+        action: "update_operator",
+        entity: "adminAccounts",
+        entityId: String(input.id),
+        before: { name: before.name, email: before.email, role: before.role, status: before.status },
+        after: updateData,
+      });
       return { success: true };
     }),
 
@@ -544,6 +620,48 @@ export const adminAuthRouter = router({
       return { success: true };
     }),
 
+  toggleOperatorStatus: superAdminProcedure
+    .input(z.object({ id: z.number(), status: z.enum(["active", "inactive"]) }))
+    .mutation(async ({ input, ctx }) => {
+      const db = (await getDb())!;
+      const adminUser = (ctx as any).adminUser;
+      const target = await (db as any).query.adminAccounts.findFirst({ where: and(eq(adminAccounts.id, input.id), eq(adminAccounts.accountScope, "operator")) });
+      if (!target) throw new TRPCError({ code: "NOT_FOUND", message: "Operador não encontrado" });
+      await db.update(adminAccounts).set({ status: input.status, updatedAt: Date.now() }).where(and(eq(adminAccounts.id, input.id), eq(adminAccounts.accountScope, "operator")));
+      if (input.status === "inactive") await db.delete(adminSessions).where(eq(adminSessions.adminId, input.id));
+      await logAudit({ adminId: adminUser.adminId, adminName: adminUser.name, action: input.status === "active" ? "activate_operator" : "deactivate_operator", entity: "adminAccounts", entityId: String(input.id), after: { status: input.status } });
+      return { success: true };
+    }),
+
+  resetOperatorPassword: superAdminProcedure
+    .input(z.object({ id: z.number(), newPassword: z.string().min(8, "Nova senha deve ter pelo menos 8 caracteres") }))
+    .mutation(async ({ input, ctx }) => {
+      const db = (await getDb())!;
+      const adminUser = (ctx as any).adminUser;
+      const target = await (db as any).query.adminAccounts.findFirst({ where: and(eq(adminAccounts.id, input.id), eq(adminAccounts.accountScope, "operator")) });
+      if (!target) throw new TRPCError({ code: "NOT_FOUND", message: "Operador não encontrado" });
+      await db.update(adminAccounts).set({ passwordHash: await hashPassword(input.newPassword), updatedAt: Date.now(), loginAttempts: 0, lockedUntil: null }).where(and(eq(adminAccounts.id, input.id), eq(adminAccounts.accountScope, "operator")));
+      await db.delete(adminSessions).where(eq(adminSessions.adminId, input.id));
+      await logAudit({ adminId: adminUser.adminId, adminName: adminUser.name, action: "reset_operator_password", entity: "adminAccounts", entityId: String(input.id), after: { note: "Senha do operador redefinida" } });
+      return { success: true };
+    }),
+
+  deleteOperator: superAdminProcedure
+    .input(z.object({ id: z.number().int().positive() }))
+    .mutation(async ({ input, ctx }) => {
+      const db = (await getDb())!;
+      const adminUser = (ctx as any).adminUser;
+      if (input.id === adminUser.adminId) throw new TRPCError({ code: "BAD_REQUEST", message: "Você não pode excluir sua própria conta." });
+      const target = await (db as any).query.adminAccounts.findFirst({ where: and(eq(adminAccounts.id, input.id), eq(adminAccounts.accountScope, "operator")) });
+      if (!target) throw new TRPCError({ code: "NOT_FOUND", message: "Operador não encontrado." });
+      await (db as any).transaction(async (tx: any) => {
+        await tx.delete(adminSessions).where(eq(adminSessions.adminId, input.id));
+        await tx.delete(adminAccounts).where(and(eq(adminAccounts.id, input.id), eq(adminAccounts.accountScope, "operator")));
+      });
+      await logAudit({ adminId: adminUser.adminId, adminName: adminUser.name, action: "delete_operator", entity: "adminAccounts", entityId: String(input.id), before: { name: target.name, email: target.email, role: target.role, accountScope: target.accountScope }, after: { permanentlyDeletedAt: Date.now() } });
+      return { success: true };
+    }),
+
   // ─── Auditoria ──────────────────────────────────────────────────────────────
 
   /**
@@ -675,11 +793,12 @@ export const adminAuthRouter = router({
     requireBackofficeAccess(ctx);
     const db = (await getDb())!;
     const result = await (db as any).query.adminAccounts.findMany({
+      where: eq(adminAccounts.accountScope, "administrator"),
       orderBy: (t: any, { desc }: any) => desc(t.createdAt),
     });
     const sellerProfiles = await db.select({ adminAccountId: sellers.adminAccountId }).from(sellers);
     const sellerAccountIds = new Set(sellerProfiles.map((seller: any) => seller.adminAccountId));
-    return result.filter((a: any) => !sellerAccountIds.has(a.id) && a.role !== "seller" && a.role !== "production").map((a: any) => ({
+    return result.filter((a: any) => !sellerAccountIds.has(a.id) && a.role !== "seller").map((a: any) => ({
       id: a.id,
       name: a.name,
       email: a.email,
@@ -688,6 +807,26 @@ export const adminAuthRouter = router({
       lastLogin: a.lastLogin,
       createdAt: a.createdAt,
       permissions: a.permissions ? JSON.parse(a.permissions) : null,
+    }));
+  }),
+
+  listOperatorsWithPermissions: adminOrManusAuthProcedure.query(async ({ ctx }) => {
+    requireBackofficeAccess(ctx);
+    const db = (await getDb())!;
+    const result = await (db as any).query.adminAccounts.findMany({
+      where: eq(adminAccounts.accountScope, "operator"),
+      orderBy: (t: any, { desc }: any) => desc(t.createdAt),
+    });
+    return result.filter((a: any) => a.role !== "seller").map((a: any) => ({
+      id: a.id,
+      name: a.name,
+      email: a.email,
+      role: a.role,
+      status: a.status,
+      lastLogin: a.lastLogin,
+      createdAt: a.createdAt,
+      permissions: a.permissions ? JSON.parse(a.permissions) : null,
+      sector: a.expeditionSector,
     }));
   }),
 
@@ -712,6 +851,33 @@ export const adminAuthRouter = router({
         adminId: adminUser.adminId,
         adminName: adminUser.name,
         action: "update_permissions",
+        entity: "adminAccounts",
+        entityId: String(input.id),
+        after: { permissions: input.permissions },
+      });
+      return { success: true };
+    }),
+
+  updateOperatorPermissions: superAdminProcedure
+    .input(z.object({
+      id: z.number(),
+      permissions: z.array(z.string()).nullable(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const db = (await getDb())!;
+      const adminUser = (ctx as any).adminUser;
+      const target = await (db as any).query.adminAccounts.findFirst({
+        where: and(eq(adminAccounts.id, input.id), eq(adminAccounts.accountScope, "operator")),
+      });
+      if (!target) throw new TRPCError({ code: "NOT_FOUND", message: "Operador não encontrado" });
+      await db.update(adminAccounts).set({
+        permissions: input.permissions ? JSON.stringify(input.permissions) : null,
+        updatedAt: Date.now(),
+      } as any).where(and(eq(adminAccounts.id, input.id), eq(adminAccounts.accountScope, "operator")));
+      await logAudit({
+        adminId: adminUser.adminId,
+        adminName: adminUser.name,
+        action: "update_operator_permissions",
         entity: "adminAccounts",
         entityId: String(input.id),
         after: { permissions: input.permissions },

@@ -34,7 +34,7 @@ type AdminRow = {
   id: number;
   name: string;
   email: string;
-  role: "superadmin" | "admin" | "production";
+  role: "superadmin" | "admin";
   status: "active" | "inactive";
   lastLogin: number | null;
   createdAt: number;
@@ -66,7 +66,7 @@ export default function AdminsManager() {
   const [createError, setCreateError] = useState<string | null>(null);
 
   // Formulário de edição
-  const [editForm, setEditForm] = useState({ name: "", email: "", role: "admin" as "superadmin" | "admin" | "production" });
+  const [editForm, setEditForm] = useState({ name: "", email: "", role: "admin" as "superadmin" | "admin" });
 
   // Formulário de reset de senha
   const [newPassword, setNewPassword] = useState("");

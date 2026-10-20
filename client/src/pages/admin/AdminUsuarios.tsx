@@ -1,5 +1,5 @@
 /**
- * Página /admin/usuarios — Gestão de Operadores e Permissões
+ * Página /admin/administradores — Gestão de Administradores e Permissões
  * Usa a tabela adminAccounts. NÃO tem relação com o CRM de clientes.
  */
 import { useState } from "react";
@@ -68,9 +68,9 @@ const PERMISSION_TREE = [
   },
   { key: "RELATORIOS", label: "RELATÓRIOS", children: [] },
   {
-    key: "SISTEMA", label: "SISTEMA",
+    key: "SISTEMA", label: "GESTÃO DE ACESSOS",
     children: [
-      { key: "SISTEMA.USUARIOS", label: "Usuários" },
+      { key: "SISTEMA.OPERADORES", label: "Operadores" },
       { key: "SISTEMA.INTEGRACOES", label: "Integrações" },
     ],
   },

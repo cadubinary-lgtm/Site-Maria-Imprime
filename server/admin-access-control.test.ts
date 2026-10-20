@@ -26,15 +26,16 @@ describe("controle de acesso administrativo", () => {
 
   it("limita a lista da expedição a perfis de produção", () => {
     const source = read("server/expeditionRouter.ts");
-    expect(source).toContain('where(eq(adminAccounts.role, "production"))');
-    expect(source).toContain('eq(adminAccounts.role, "production"), eq(adminAccounts.status, "active")');
+    expect(source).toContain('eq(adminAccounts.role, "production"), eq(adminAccounts.accountScope, "operator")');
+    expect(source).toContain('eq(adminAccounts.role, "production"), eq(adminAccounts.accountScope, "operator"), eq(adminAccounts.status, "active")');
   });
 
   it("não permite criar ou editar produção pelo formulário de administradores", () => {
     const page = read("client/src/pages/admin/AdminUsuarios.tsx");
     const router = read("server/routers-admin-auth.ts");
     expect(page).not.toContain('<SelectItem value="production">');
-    expect(router).toContain('a.role !== "production"');
+    expect(router).toContain('where: eq(adminAccounts.accountScope, "administrator")');
+    expect(router).toContain('role: z.enum(["superadmin", "admin"]).default("admin")');
   });
 
   it("mantém produção somente na linha de produção e logística operacional", () => {

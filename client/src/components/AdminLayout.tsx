@@ -233,7 +233,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     "PRODUTOS": "PRODUTOS",
     "CRM - CLIENTES": "CRM",
     "RELATÓRIOS": "RELATORIOS",
-    "SISTEMA": "SISTEMA",
+    "GESTÃO DE ACESSOS": "SISTEMA",
     "BACKOFFICE": "BACKOFFICE",
   };
 
@@ -468,14 +468,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         ],
       },
     },
-    // Sistema - Transformado em menu retrátil
+    // Gestão de acessos - administradores e operadores em diretórios separados
     {
       item: {
-        label: "SISTEMA",
+        label: "GESTÃO DE ACESSOS",
         icon: <Settings className="w-4 h-4" />,
         children: [
-          { label: "Usuários", href: "/admin/usuarios" },
-          { label: "Pedidos Excluídos", href: "/admin/pedidos-excluidos" },
+          { label: "Operadores", href: "/admin/operadores" },
+          { label: "Pedidos Excluídos", href: "/admin/pedidos-excluídos" },
         ],
       },
     },
