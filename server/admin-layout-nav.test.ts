@@ -22,10 +22,10 @@ describe("navegação lateral administrativa", () => {
     expect(source).toContain("id={groupContentId}");
   });
 
-  it("identifica a seção de pedidos e orçamentos como Comercial", () => {
+  it("identifica a seção de pedidos e orçamentos como Comercial / Vendas", () => {
     const source = readFileSync(resolve(root, "client/src/components/AdminLayout.tsx"), "utf8");
 
-    expect(source).toContain('label: "COMERCIAL"');
+    expect(source).toContain('label: "COMERCIAL / VENDAS"');
     expect(source).not.toContain('label: "VENDAS"');
   });
 
@@ -33,13 +33,32 @@ describe("navegação lateral administrativa", () => {
     const source = readFileSync(resolve(root, "client/src/components/AdminLayout.tsx"), "utf8");
 
     expect(source).toContain('{ label: "Dashboards", href: "/admin/relatorios" }');
+    expect(source).toContain('{ label: "Relatórios Gerenciais", href: "/admin/erp" }');
+    expect(source).toContain('label: "MEIOS DE PAGAMENTO"');
     expect(appSource).toContain('path="/admin/relatorios" component={AdminDashboard}');
   });
 
-  it("posiciona Produtos e CRM antes de Logística sem alterar os grupos", () => {
+  it("organiza Vendedores, Comissões e Pedidos Excluídos nos grupos solicitados", () => {
+    const source = readFileSync(resolve(root, "client/src/components/AdminLayout.tsx"), "utf8");
+    const commercialStart = source.indexOf('label: "COMERCIAL / VENDAS"');
+    const financeStart = source.indexOf('label: "FINANCEIRO"');
+    const accessStart = source.indexOf('label: "GESTÃO DE ACESSOS"');
+    const siteSettingsStart = source.indexOf('// Configurações públicas');
+    const commercialMenu = source.slice(commercialStart, financeStart);
+    const financeMenu = source.slice(financeStart, accessStart);
+    const accessMenu = source.slice(accessStart, siteSettingsStart);
+
+    expect(commercialMenu).toContain('{ label: "Pedidos Excluídos", href: "/admin/pedidos-excluídos" }');
+    expect(commercialMenu).not.toContain('{ label: "Vendedores", href: "/admin/vendedores" }');
+    expect(financeMenu).toContain('{ label: "Comissões", href: "/admin/comissoes" }');
+    expect(accessMenu).toContain('{ label: "Vendedores", href: "/admin/vendedores" }');
+    expect(accessMenu).not.toContain('{ label: "Pedidos Excluídos", href: "/admin/pedidos-excluídos" }');
+  });
+
+  it("posiciona Produtos e Clientes antes de Logística sem alterar os grupos", () => {
     const source = readFileSync(resolve(root, "client/src/components/AdminLayout.tsx"), "utf8");
     const productsIndex = source.indexOf('label: "PRODUTOS"');
-    const crmIndex = source.indexOf('label: "CRM - CLIENTES"');
+    const crmIndex = source.indexOf('label: "CLIENTES"');
     const logisticsIndex = source.indexOf('label: "LOGÍSTICA"');
 
     expect(productsIndex).toBeGreaterThan(-1);
@@ -50,13 +69,14 @@ describe("navegação lateral administrativa", () => {
     expect(source).toContain('{ label: "Todos os Clientes", href: "/admin/clientes" }');
   });
 
-  it("mantém o submenu Sistema restrito a Usuários e preserva Dados da Empresa em Configurações do Site", () => {
+  it("mantém Gestão de Acessos separada e preserva Dados da Empresa em Configurações do Site", () => {
     const source = readFileSync(resolve(root, "client/src/components/AdminLayout.tsx"), "utf8");
-    const systemMenuStart = source.indexOf('label: "SISTEMA"');
+    const systemMenuStart = source.indexOf('label: "GESTÃO DE ACESSOS"');
     const siteSettingsStart = source.indexOf('// Configurações públicas');
     const systemMenu = source.slice(systemMenuStart, siteSettingsStart);
 
-    expect(systemMenu).toContain('{ label: "Usuários", href: "/admin/usuarios" }');
+    expect(systemMenu).toContain('{ label: "Operador Admin", href: "/admin/operadores" }');
+    expect(systemMenu).toContain('{ label: "Operador Mobile", href: "/admin/operadores-mobile" }');
     expect(systemMenu).not.toContain('label: "Integrações"');
     expect(systemMenu).not.toContain('label: "Dados da Empresa"');
     expect(source).toContain('{ label: "Dados da Empresa", href: "/admin/configuracoes-site/dados-da-empresa" }');

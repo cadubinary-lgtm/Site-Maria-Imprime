@@ -229,9 +229,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     "LINHA DE PRODUÇÃO": "LINHA_PRODUCAO",
     "FINANCEIRO": "FINANCEIRO",
     "LOGÍSTICA": "LOGISTICA",
-    "API PAGAMENTOS": "API_PAGAMENTOS",
+    "MEIOS DE PAGAMENTO": "API_PAGAMENTOS",
     "PRODUTOS": "PRODUTOS",
-    "CRM - CLIENTES": "CRM",
+    "CLIENTES": "CRM",
     "RELATÓRIOS": "RELATORIOS",
     "GESTÃO DE ACESSOS": "SISTEMA",
     "CONFIGURAÇÕES DO SITE": "CONFIGURACOES_SITE",
@@ -326,10 +326,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   );
 
   const navItems: { group?: string; item?: NavItem }[] = [
-    // COMERCIAL - Transformado em menu retrátil
+    // Comercial / Vendas - Transformado em menu retrátil
     {
       item: {
-        label: "COMERCIAL",
+        label: "COMERCIAL / VENDAS",
         icon: <ShoppingCart className="w-4 h-4" />,
         children: [
           { ...ADMIN_DASHBOARD_LINKS.sales, icon: <LayoutDashboard className="w-4 h-4" />, badge: menuIndicators.salesToday || undefined },
@@ -338,10 +338,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           { label: "Pedidos Kanban", href: "/admin/pedidos/kanban" },
           { label: "Ordens de Serviço (O.S.)", href: "/admin/os" },
           { label: "Orçamentos", href: "/admin/orcamentos" },
-          ...(user?.role === "superadmin" ? [
-            { label: "Vendedores", href: "/admin/vendedores" },
-            { label: "Comissões", href: "/admin/comissoes" },
-          ] : []),
+          { label: "Pedidos Excluídos", href: "/admin/pedidos-excluídos" },
           { label: "Carrinho Abandonado", href: "/admin/pedidos?view=carrinho-abandonado" },
         ],
       },
@@ -382,6 +379,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               { label: "Pagamentos na Retirada", href: "/admin/financeiro/retirada" },
               { label: "Fluxo de Caixa", href: "/admin/financeiro/fluxo" },
               { label: "Relatórios Financeiros", href: "/admin/financeiro/relatorios" },
+              ...(user?.role === "superadmin" ? [{ label: "Comissões", href: "/admin/comissoes" }] : []),
             ],
           },
           {
@@ -415,10 +413,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         ],
       },
     },
-    // CRM - Transformado em menu retrátil
+    // Clientes - Transformado em menu retrátil
     {
       item: {
-        label: "CRM - CLIENTES",
+        label: "CLIENTES",
         icon: <Users className="w-4 h-4" />,
         children: [
           { ...ADMIN_DASHBOARD_LINKS.customers, icon: <LayoutDashboard className="w-4 h-4" />, badge: menuIndicators.customersWithOrders || undefined },
@@ -446,10 +444,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         ],
       },
     },
-    // API Pagamentos - Transformado em menu retrátil
+    // Meios de pagamento - Transformado em menu retrátil
     {
       item: {
-        label: "API PAGAMENTOS",
+        label: "MEIOS DE PAGAMENTO",
         icon: <CreditCard className="w-4 h-4" />,
         children: [
           { label: "Mercado Pago", href: "/admin/pagamentos/mercadopago" },
@@ -463,7 +461,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         icon: <BarChart3 className="w-4 h-4" />,
         children: [
           { label: "Dashboards", href: "/admin/relatorios" },
-          { label: "ERP", href: "/admin/erp" },
+          { label: "Relatórios Gerenciais", href: "/admin/erp" },
           { label: "Automação", href: "/admin/automacao" },
           { label: "Relatório de Entregas", href: "/admin/financeiro/relatorio-entregas" },
         ],
@@ -477,7 +475,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         children: [
           { label: "Operador Admin", href: "/admin/operadores" },
           { label: "Operador Mobile", href: "/admin/operadores-mobile" },
-          { label: "Pedidos Excluídos", href: "/admin/pedidos-excluídos" },
+          ...(user?.role === "superadmin" ? [{ label: "Vendedores", href: "/admin/vendedores" }] : []),
         ],
       },
     },

@@ -136,3 +136,12 @@
 - [x] Criar regressão para impedir logout visual após checkout.
 - [x] Validar TypeScript, testes, diff check e build.
 - [x] Salvar checkpoint publicável.
+
+
+# Reorganização da navegação administrativa
+
+- [x] Renomear grupos comerciais, clientes, relatórios e meios de pagamento.
+- [x] Mover Vendedores para Gestão de Acessos, Comissões para Gerenciador Financeiro e Pedidos Excluídos para Comercial / Vendas.
+- [x] Preservar chaves de permissão, rotas e posição da rolagem da sidebar.
+- [x] Atualizar regressões, validar TypeScript, testes e build.
+- [x] Salvar checkpoint publicável.

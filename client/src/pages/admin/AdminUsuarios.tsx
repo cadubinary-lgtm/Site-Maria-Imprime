@@ -32,7 +32,7 @@ import { toast } from "sonner";
 
 // ─── Definição da árvore de permissões (espelha o AdminLayout) ────────────────
 const PERMISSION_TREE = [
-  { key: "VENDAS", label: "VENDAS", children: [] },
+  { key: "VENDAS", label: "COMERCIAL / VENDAS", children: [] },
   {
     key: "LINHA_PRODUCAO", label: "LINHA DE PRODUÇÃO",
     children: [
@@ -50,7 +50,7 @@ const PERMISSION_TREE = [
     ],
   },
   { key: "LOGISTICA", label: "LOGÍSTICA", children: [] },
-  { key: "API_PAGAMENTOS", label: "API PAGAMENTOS", children: [] },
+  { key: "API_PAGAMENTOS", label: "MEIOS DE PAGAMENTO", children: [] },
   {
     key: "PRODUTOS", label: "PRODUTOS",
     children: [
@@ -60,7 +60,7 @@ const PERMISSION_TREE = [
     ],
   },
   {
-    key: "CRM", label: "CRM - CLIENTES",
+    key: "CRM", label: "CLIENTES",
     children: [
       { key: "CRM.SITE", label: "Clientes Site" },
       { key: "CRM.BALCAO", label: "Clientes Balcão" },
