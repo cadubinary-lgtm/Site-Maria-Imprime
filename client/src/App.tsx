@@ -248,6 +248,7 @@ const ADMIN_ROUTES: Array<{ path: string; component: ComponentType<any> }> = [
   { path: "/admin/operadores-mobile", component: AdminOperadoresMobile },
   { path: "/admin/auditoria", component: AuditLogs },
   { path: "/admin/pedidos-excluidos", component: AdminDeletedOrders },
+  { path: "/admin/pedidos-excluídos", component: AdminDeletedOrders },
   { path: "/admin/perfil", component: AdminProfile },
   { path: "/admin/usuarios", component: AdminUsersRedirect },
 ] as const;
@@ -339,6 +340,7 @@ const ADMIN_ROUTES: Array<{ path: string; component: ComponentType<any> }> = [
  <Route path="/admin/operadores-mobile" component={AdminOperadoresMobile} />
  <Route path="/admin/auditoria" component={AuditLogs} />
  <Route path="/admin/pedidos-excluidos" component={AdminDeletedOrders} />
+ <Route path="/admin/pedidos-excluídos" component={AdminDeletedOrders} />
  <Route path="/admin/perfil" component={AdminProfile} />
  <Route path="/admin/usuarios" component={AdminUsersRedirect} />
 */

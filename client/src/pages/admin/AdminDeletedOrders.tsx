@@ -27,6 +27,8 @@ import { trpc } from "@/lib/trpc";
 
 type DeletedAudit = {
   id: number;
+  recordType?: "audit" | "trash";
+  trashId?: number;
   orderId: number;
   orderNumber: string;
   clientName: string | null;
@@ -87,12 +89,28 @@ export default function AdminDeletedOrders() {
     },
     onError: (error) => toast.error("Não foi possível restaurar o pedido", { description: error.message }),
   });
+  const restoreTrash = trpc.ordersTrash.restore.useMutation({
+    onSuccess: async () => {
+      await utils.ordersTrash.listAudits.invalidate();
+      toast.success("Pedido restaurado", { description: "O pedido voltou para o painel ativo." });
+    },
+    onError: (error) => toast.error("Não foi possível restaurar o pedido", { description: error.message }),
+  });
   const permanentlyDeleteAudit = trpc.ordersTrash.permanentlyDelete.useMutation({
     onSuccess: async (result) => {
       await utils.ordersTrash.listAudits.invalidate();
       setAuditToPermanentlyDelete(null);
       setDestructionPin("");
       toast.success("Registro apagado definitivamente", { description: `${result.orderNumber} foi limpo e não poderá ser restaurado.`, position: "top-right", duration: 3500, id: `order-audit-permanent-delete-${result.orderNumber}` });
+    },
+    onError: (error) => toast.error("Não foi possível apagar definitivamente", { description: error.message }),
+  });
+  const permanentlyDeleteTrash = trpc.ordersTrash.permanentlyDelete.useMutation({
+    onSuccess: async (result) => {
+      await utils.ordersTrash.listAudits.invalidate();
+      setAuditToPermanentlyDelete(null);
+      setDestructionPin("");
+      toast.success("Registro apagado definitivamente", { description: `${result.orderNumber} foi limpo e não poderá ser restaurado.` });
     },
     onError: (error) => toast.error("Não foi possível apagar definitivamente", { description: error.message }),
   });
@@ -319,7 +337,8 @@ export default function AdminDeletedOrders() {
                       {audits.map((audit) => {
                         const restored = Boolean(audit.restoredAt);
                         const permanentlyDeleted = Boolean(audit.permanentlyDeletedAt);
-                        const canRestore = Boolean(audit.snapshotJson) && !restored;
+                        const isSoftTrash = audit.recordType === "trash";
+                        const canRestore = (isSoftTrash || Boolean(audit.snapshotJson)) && !restored;
                         return (
                           <tr key={audit.id} className="align-top hover:bg-slate-50">
                             <td className="whitespace-nowrap px-4 py-4 text-xs text-slate-600">{displayDate(audit.deletedAt)}</td>
@@ -336,7 +355,7 @@ export default function AdminDeletedOrders() {
                                   <p className="text-[11px] text-slate-500">por {audit.permanentlyDeletedByAdminName || "administrador"}</p>
                                 </div>
                               ) : <>
-                                <Button size="sm" variant="outline" disabled={!audit.snapshotJson} title={audit.snapshotJson ? "Baixar snapshot JSON completo" : "Snapshot não disponível"} onClick={() => downloadSnapshotJson(audit)} className="border-slate-200 text-slate-700 hover:bg-slate-50">
+                                <Button size="sm" variant="outline" disabled={!audit.snapshotJson} title={audit.snapshotJson ? "Baixar snapshot JSON completo" : "Snapshot não disponível para a lixeira reversível"} onClick={() => downloadSnapshotJson(audit)} className="border-slate-200 text-slate-700 hover:bg-slate-50">
                                   <FileDown className="mr-2 h-4 w-4" aria-hidden="true" /> Baixar JSON
                                 </Button>
                                 {restored ? (
@@ -349,12 +368,12 @@ export default function AdminDeletedOrders() {
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  disabled={!canRestore || restoreAudit.isPending}
+                                  disabled={!canRestore || restoreAudit.isPending || restoreTrash.isPending}
                                   title={canRestore ? "Restaurar pedido e seus dados" : "Exclusão anterior ao snapshot restaurável"}
-                                  onClick={() => restoreAudit.mutate({ auditId: audit.id })}
+                                  onClick={() => isSoftTrash ? restoreTrash.mutate({ orderId: audit.orderId }) : restoreAudit.mutate({ auditId: audit.id })}
                                   className="border-amber-200 text-amber-700 hover:bg-amber-50"
                                 >
-                                  {restoreAudit.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />}
+                                  {(restoreAudit.isPending || restoreTrash.isPending) ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />}
                                   {canRestore ? "Restaurar" : "Indisponível"}
                                 </Button>
                                 )}
@@ -394,7 +413,7 @@ export default function AdminDeletedOrders() {
           </div>
           <DialogFooter>
             <Button variant="outline" disabled={permanentlyDeleteAudit.isPending} onClick={() => { setAuditToPermanentlyDelete(null); setDestructionPin(""); }}>Cancelar</Button>
-            <Button variant="destructive" disabled={destructionPin.length !== 4 || permanentlyDeleteAudit.isPending} onClick={() => { if (auditToPermanentlyDelete) permanentlyDeleteAudit.mutate({ auditId: auditToPermanentlyDelete.id, pin: destructionPin }); }}>{permanentlyDeleteAudit.isPending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Apagando...</> : "Confirmar exclusão definitiva"}</Button>
+            <Button variant="destructive" disabled={destructionPin.length !== 4 || permanentlyDeleteAudit.isPending || permanentlyDeleteTrash.isPending} onClick={() => { if (auditToPermanentlyDelete) { if (auditToPermanentlyDelete.recordType === "trash") permanentlyDeleteTrash.mutate({ orderId: auditToPermanentlyDelete.orderId, pin: destructionPin }); else permanentlyDeleteAudit.mutate({ auditId: auditToPermanentlyDelete.id, pin: destructionPin }); } }}>{permanentlyDeleteAudit.isPending || permanentlyDeleteTrash.isPending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Apagando...</> : "Confirmar exclusão definitiva"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

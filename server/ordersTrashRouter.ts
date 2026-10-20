@@ -383,14 +383,59 @@ export const ordersTrashRouter = router({
       if (input?.adminName) conditions.push(eq(deletedOrderAudits.deletedByAdminName, input.adminName));
       if (input?.dateFrom) conditions.push(gte(deletedOrderAudits.deletedAt, Date.parse(`${input.dateFrom}T00:00:00-03:00`)));
       if (input?.dateTo) conditions.push(lte(deletedOrderAudits.deletedAt, Date.parse(`${input.dateTo}T23:59:59.999-03:00`)));
-      const [auditRows, administratorRows] = await Promise.all([
+      const trashConditions = [] as any[];
+      if (orderSearch) {
+        const numericOrderId = Number(orderSearch);
+        trashConditions.push(Number.isInteger(numericOrderId) && numericOrderId > 0
+          ? or(like(orders.orderNumber, `%${orderSearch}%`), eq(orders.id, numericOrderId))
+          : like(orders.orderNumber, `%${orderSearch}%`));
+      }
+      if (input?.adminName) trashConditions.push(eq(deletedOrders.deletedByAdminName, input.adminName));
+      if (input?.dateFrom) trashConditions.push(gte(deletedOrders.deletedAt, Date.parse(`${input.dateFrom}T00:00:00-03:00`)));
+      if (input?.dateTo) trashConditions.push(lte(deletedOrders.deletedAt, Date.parse(`${input.dateTo}T23:59:59.999-03:00`)));
+      const [auditRows, trashRows, administratorRows] = await Promise.all([
         db.select().from(deletedOrderAudits)
           .where(conditions.length > 0 ? and(...conditions) : undefined)
           .orderBy(desc(deletedOrderAudits.deletedAt)),
-        db.select({ name: deletedOrderAudits.deletedByAdminName }).from(deletedOrderAudits).orderBy(deletedOrderAudits.deletedByAdminName),
+        db.select({
+          id: deletedOrders.id,
+          trashId: deletedOrders.id,
+          orderId: orders.id,
+          orderNumber: orders.orderNumber,
+          clientName: orders.deliveryFullName,
+          deletedByAdminId: deletedOrders.deletedByAdminId,
+          deletedByAdminName: deletedOrders.deletedByAdminName,
+          deletionReason: deletedOrders.deletionReason,
+          deletedAt: deletedOrders.deletedAt,
+        }).from(deletedOrders)
+          .innerJoin(orders, eq(deletedOrders.orderId, orders.id))
+          .where(trashConditions.length > 0 ? and(...trashConditions) : undefined)
+          .orderBy(desc(deletedOrders.deletedAt)),
+        db.select({ name: deletedOrderAudits.deletedByAdminName }).from(deletedOrderAudits)
+          .unionAll(db.select({ name: deletedOrders.deletedByAdminName }).from(deletedOrders))
+          .orderBy(deletedOrderAudits.deletedByAdminName),
       ]);
+      const normalizedTrashRows = trashRows.map((row) => ({
+        id: row.id,
+        trashId: row.trashId,
+        recordType: "trash" as const,
+        orderId: row.orderId,
+        orderNumber: row.orderNumber,
+        clientName: row.clientName,
+        deletedByAdminId: row.deletedByAdminId,
+        deletedByAdminName: row.deletedByAdminName,
+        deletionReason: row.deletionReason ?? "Motivo não informado",
+        deletedAt: row.deletedAt,
+        snapshotJson: null,
+        restoredAt: null,
+        restoredByAdminName: null,
+        permanentlyDeletedAt: null,
+        permanentlyDeletedByAdminName: null,
+      }));
+      const normalizedAuditRows = auditRows.map((row) => ({ ...row, recordType: "audit" as const }));
+      const mergedRows = [...normalizedAuditRows, ...normalizedTrashRows].sort((left, right) => right.deletedAt - left.deletedAt);
       return {
-        audits: auditRows,
+        audits: mergedRows,
         administrators: Array.from(new Set(administratorRows.map((row) => row.name).filter((name): name is string => Boolean(name)))),
       };
     }),

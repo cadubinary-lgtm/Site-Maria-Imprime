@@ -48,11 +48,11 @@ describe("navegação lateral administrativa", () => {
     const financeMenu = source.slice(financeStart, accessStart);
     const accessMenu = source.slice(accessStart, siteSettingsStart);
 
-    expect(commercialMenu).toContain('{ label: "Pedidos Excluídos", href: "/admin/pedidos-excluídos" }');
+    expect(commercialMenu).toContain('{ label: "Pedidos Excluídos", href: "/admin/pedidos-excluidos" }');
     expect(commercialMenu).not.toContain('{ label: "Vendedores", href: "/admin/vendedores" }');
     expect(financeMenu).toContain('{ label: "Comissões", href: "/admin/comissoes" }');
     expect(accessMenu).toContain('{ label: "Vendedores", href: "/admin/vendedores" }');
-    expect(accessMenu).not.toContain('{ label: "Pedidos Excluídos", href: "/admin/pedidos-excluídos" }');
+    expect(accessMenu).not.toContain('{ label: "Pedidos Excluídos", href: "/admin/pedidos-excluidos" }');
   });
 
   it("posiciona Produtos e Clientes antes de Logística sem alterar os grupos", () => {

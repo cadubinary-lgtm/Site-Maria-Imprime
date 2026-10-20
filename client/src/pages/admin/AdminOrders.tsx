@@ -104,6 +104,15 @@ export default function AdminOrders() {
     },
     onError: (err) => toast.error(err.message || "Erro ao restaurar pedido."),
   });
+  const restoreAuditMutation = trpc.ordersTrash.restoreAudit.useMutation({
+    onSuccess: async () => {
+      toast.success("Pedido restaurado com sucesso.");
+      setOrderToRestore(null);
+      await utils.checkout.getAllOrders.invalidate();
+      await utils.ordersTrash.listAudits.invalidate();
+    },
+    onError: (err) => toast.error(err.message || "Erro ao restaurar pedido."),
+  });
   const permanentlyDeleteOrderMutation = trpc.ordersTrash.permanentlyDelete.useMutation({
     onSuccess: async () => {
       toast.success("Pedido removido permanentemente da lixeira.");
@@ -111,6 +120,15 @@ export default function AdminOrders() {
       setPermanentDeletePin("");
       await utils.checkout.getAllOrders.invalidate();
       await utils.ordersTrash.list.invalidate();
+    },
+    onError: (err) => toast.error(err.message || "Erro ao excluir pedido permanentemente."),
+  });
+  const permanentlyDeleteAuditMutation = trpc.ordersTrash.permanentlyDelete.useMutation({
+    onSuccess: async () => {
+      toast.success("Pedido removido permanentemente da lixeira.");
+      setOrderToPermanentlyDelete(null);
+      setPermanentDeletePin("");
+      await utils.ordersTrash.listAudits.invalidate();
     },
     onError: (err) => toast.error(err.message || "Erro ao excluir pedido permanentemente."),
   });
@@ -129,7 +147,8 @@ export default function AdminOrders() {
   }, [sellerFilter]);
   const { data: allOrders, isLoading } = trpc.checkout.getAllOrders.useQuery(sellerQueryInput);
   const { data: activeSellers = [] } = trpc.checkout.getActiveSellers.useQuery();
-  const { data: trashedOrders = [], isLoading: isLoadingTrash } = trpc.ordersTrash.list.useQuery(undefined, { enabled: canManageTrash && showTrash });
+  const { data: trashAuditData, isLoading: isLoadingTrash } = trpc.ordersTrash.listAudits.useQuery(undefined, { enabled: canManageTrash && showTrash });
+  const trashedOrders = trashAuditData?.audits ?? [];
 
   const filtered = useMemo(() => {
     if (!allOrders) return [];
@@ -352,7 +371,7 @@ export default function AdminOrders() {
           <Card className="mt-6 border border-pink-200 shadow-sm">
             <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Trash2 className="w-4 h-4 text-pink-600" />Lixeira de Todos os Pedidos</CardTitle></CardHeader>
             <CardContent className="p-0">
-              {isLoadingTrash ? <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-pink-600" /></div> : !trashedOrders.length ? <div className="p-8 text-center text-sm text-gray-400">Nenhum pedido na lixeira.</div> : <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-y bg-gray-50 text-gray-600"><th className="px-4 py-3 text-left font-semibold">Pedido</th><th className="px-4 py-3 text-left font-semibold">Cliente</th><th className="px-4 py-3 text-right font-semibold">Valor</th><th className="px-4 py-3 text-left font-semibold">Motivo</th><th className="px-4 py-3 text-left font-semibold">Excluído em</th><th className="px-4 py-3 text-left font-semibold">Usuário</th><th className="px-4 py-3 text-center font-semibold">Ação</th></tr></thead><tbody>{trashedOrders.map((order: any) => <tr key={order.trashId} className="border-b"><td className="px-4 py-3 font-mono font-semibold text-pink-600">{order.orderNumber}</td><td className="px-4 py-3 font-medium">{order.cliente || "Cliente não informado"}</td><td className="px-4 py-3 text-right font-semibold">{fmt(Number(order.valor))}</td><td className="max-w-60 px-4 py-3 text-xs text-gray-600">{order.deletionReason || "Motivo não informado"}</td><td className="px-4 py-3 whitespace-nowrap text-xs text-gray-600">{new Date(order.deletedAt).toLocaleString("pt-BR")}</td><td className="px-4 py-3 text-xs text-gray-600">{order.deletedByAdminName || "Usuário não informado"}</td><td className="px-4 py-3"><div className="flex justify-center gap-1"><Button variant="outline" size="sm" className="h-8 gap-1 text-xs" disabled={restoreOrderMutation.isPending} onClick={() => setOrderToRestore(order)}><RotateCcw className="w-3.5 h-3.5" />Restaurar</Button>{canPermanentlyDelete && <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-red-500 hover:bg-red-50 hover:text-red-600" disabled={permanentlyDeleteOrderMutation.isPending} title={`Excluir permanentemente ${order.orderNumber}`} onClick={() => setOrderToPermanentlyDelete(order)}><Trash2 className="w-3.5 h-3.5" /></Button>}</div></td></tr>)}</tbody></table></div>}
+              {isLoadingTrash ? <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-pink-600" /></div> : !trashedOrders.length ? <div className="p-8 text-center text-sm text-gray-400">Nenhum pedido na lixeira.</div> : <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-y bg-gray-50 text-gray-600"><th className="px-4 py-3 text-left font-semibold">Pedido</th><th className="px-4 py-3 text-left font-semibold">Cliente</th><th className="px-4 py-3 text-left font-semibold">Motivo</th><th className="px-4 py-3 text-left font-semibold">Excluído em</th><th className="px-4 py-3 text-left font-semibold">Usuário</th><th className="px-4 py-3 text-center font-semibold">Ação</th></tr></thead><tbody>{trashedOrders.map((order: any) => <tr key={`${order.recordType}-${order.id}`} className="border-b"><td className="px-4 py-3 font-mono font-semibold text-pink-600">{order.orderNumber}</td><td className="px-4 py-3 font-medium">{order.clientName || "Cliente não informado"}</td><td className="max-w-60 px-4 py-3 text-xs text-gray-600">{order.deletionReason || "Motivo não informado"}</td><td className="px-4 py-3 whitespace-nowrap text-xs text-gray-600">{new Date(order.deletedAt).toLocaleString("pt-BR")}</td><td className="px-4 py-3 text-xs text-gray-600">{order.deletedByAdminName || "Usuário não informado"}</td><td className="px-4 py-3"><div className="flex justify-center gap-1"><Button variant="outline" size="sm" className="h-8 gap-1 text-xs" disabled={restoreOrderMutation.isPending || restoreAuditMutation.isPending} onClick={() => setOrderToRestore(order)}><RotateCcw className="w-3.5 h-3.5" />Restaurar</Button>{canPermanentlyDelete && <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-red-500 hover:bg-red-50 hover:text-red-600" disabled={permanentlyDeleteOrderMutation.isPending || permanentlyDeleteAuditMutation.isPending} title={`Excluir permanentemente ${order.orderNumber}`} onClick={() => setOrderToPermanentlyDelete(order)}><Trash2 className="w-3.5 h-3.5" /></Button>}</div></td></tr>)}</tbody></table></div>}
             </CardContent>
           </Card>
         )}
@@ -362,11 +381,11 @@ export default function AdminOrders() {
         </Dialog>
 
         <Dialog open={Boolean(orderToRestore)} onOpenChange={(open) => !open && setOrderToRestore(null)}>
-          <DialogContent><DialogHeader><DialogTitle>Restaurar este pedido?</DialogTitle></DialogHeader><p className="text-sm text-gray-600">O pedido {orderToRestore?.orderNumber} voltará imediatamente para a lista ativa de Todos os Pedidos.</p><DialogFooter><Button variant="outline" onClick={() => setOrderToRestore(null)}>Cancelar</Button><Button className="bg-green-600 hover:bg-green-700 text-white" disabled={restoreOrderMutation.isPending} onClick={() => { if (orderToRestore?.orderId) restoreOrderMutation.mutate({ orderId: orderToRestore.orderId }); }}>{restoreOrderMutation.isPending ? "Restaurando..." : "Confirmar restauração"}</Button></DialogFooter></DialogContent>
+          <DialogContent><DialogHeader><DialogTitle>Restaurar este pedido?</DialogTitle></DialogHeader><p className="text-sm text-gray-600">O pedido {orderToRestore?.orderNumber} voltará imediatamente para a lista ativa de Todos os Pedidos.</p><DialogFooter><Button variant="outline" onClick={() => setOrderToRestore(null)}>Cancelar</Button><Button className="bg-green-600 hover:bg-green-700 text-white" disabled={restoreOrderMutation.isPending || restoreAuditMutation.isPending} onClick={() => { if (orderToRestore?.recordType === "audit") restoreAuditMutation.mutate({ auditId: orderToRestore.id }); else if (orderToRestore?.orderId) restoreOrderMutation.mutate({ orderId: orderToRestore.orderId }); }}>{restoreOrderMutation.isPending || restoreAuditMutation.isPending ? "Restaurando..." : "Confirmar restauração"}</Button></DialogFooter></DialogContent>
         </Dialog>
 
         <Dialog open={Boolean(orderToPermanentlyDelete)} onOpenChange={(open) => { if (!open && !permanentlyDeleteOrderMutation.isPending) { setOrderToPermanentlyDelete(null); setPermanentDeletePin(""); } }}>
-          <DialogContent className="border-red-200"><DialogHeader><DialogTitle className="text-red-600">Excluir pedido permanentemente?</DialogTitle></DialogHeader><p className="text-sm text-gray-600">O pedido {orderToPermanentlyDelete?.orderNumber} e seus registros vinculados serão removidos definitivamente. Esta ação não poderá ser desfeita.</p><div className="space-y-2 rounded-lg border border-red-200 bg-red-50 p-3"><label htmlFor="order-permanent-delete-pin" className="text-sm font-medium text-red-800">PIN de 4 dígitos da Expedição Mobile</label><Input id="order-permanent-delete-pin" type="password" inputMode="numeric" maxLength={4} value={permanentDeletePin} onChange={(event) => setPermanentDeletePin(event.target.value.replace(/\D/g, "").slice(0, 4))} className="bg-white text-center tracking-[0.5em]" /></div><DialogFooter><Button variant="outline" onClick={() => { setOrderToPermanentlyDelete(null); setPermanentDeletePin(""); }}>Cancelar</Button><Button variant="destructive" disabled={permanentDeletePin.length !== 4 || permanentlyDeleteOrderMutation.isPending} onClick={() => { if (orderToPermanentlyDelete?.orderId && permanentDeletePin.length === 4) permanentlyDeleteOrderMutation.mutate({ orderId: orderToPermanentlyDelete.orderId, pin: permanentDeletePin }); }}>{permanentlyDeleteOrderMutation.isPending ? "Excluindo..." : "Excluir permanentemente"}</Button></DialogFooter></DialogContent>
+          <DialogContent className="border-red-200"><DialogHeader><DialogTitle className="text-red-600">Excluir pedido permanentemente?</DialogTitle></DialogHeader><p className="text-sm text-gray-600">O pedido {orderToPermanentlyDelete?.orderNumber} e seus registros vinculados serão removidos definitivamente. Esta ação não poderá ser desfeita.</p><div className="space-y-2 rounded-lg border border-red-200 bg-red-50 p-3"><label htmlFor="order-permanent-delete-pin" className="text-sm font-medium text-red-800">PIN de 4 dígitos da Expedição Mobile</label><Input id="order-permanent-delete-pin" type="password" inputMode="numeric" maxLength={4} value={permanentDeletePin} onChange={(event) => setPermanentDeletePin(event.target.value.replace(/\D/g, "").slice(0, 4))} className="bg-white text-center tracking-[0.5em]" /></div><DialogFooter><Button variant="outline" onClick={() => { setOrderToPermanentlyDelete(null); setPermanentDeletePin(""); }}>Cancelar</Button><Button variant="destructive" disabled={permanentDeletePin.length !== 4 || permanentlyDeleteOrderMutation.isPending || permanentlyDeleteAuditMutation.isPending} onClick={() => { if (orderToPermanentlyDelete && permanentDeletePin.length === 4) { if (orderToPermanentlyDelete.recordType === "audit") permanentlyDeleteAuditMutation.mutate({ auditId: orderToPermanentlyDelete.id, pin: permanentDeletePin }); else if (orderToPermanentlyDelete.orderId) permanentlyDeleteOrderMutation.mutate({ orderId: orderToPermanentlyDelete.orderId, pin: permanentDeletePin }); } }}>{permanentlyDeleteOrderMutation.isPending || permanentlyDeleteAuditMutation.isPending ? "Excluindo..." : "Excluir permanentemente"}</Button></DialogFooter></DialogContent>
         </Dialog>
       </div>
     </div>

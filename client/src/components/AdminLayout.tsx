@@ -338,7 +338,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           { label: "Pedidos Kanban", href: "/admin/pedidos/kanban" },
           { label: "Ordens de Serviço (O.S.)", href: "/admin/os" },
           { label: "Orçamentos", href: "/admin/orcamentos" },
-          { label: "Pedidos Excluídos", href: "/admin/pedidos-excluídos" },
+          { label: "Pedidos Excluídos", href: "/admin/pedidos-excluidos" },
           { label: "Carrinho Abandonado", href: "/admin/pedidos?view=carrinho-abandonado" },
         ],
       },
