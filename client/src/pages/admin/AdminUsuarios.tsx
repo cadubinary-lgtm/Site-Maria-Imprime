@@ -70,7 +70,8 @@ const PERMISSION_TREE = [
   {
     key: "SISTEMA", label: "GESTÃO DE ACESSOS",
     children: [
-      { key: "SISTEMA.OPERADORES", label: "Operadores" },
+      { key: "SISTEMA.OPERADOR_ADMIN", label: "Operador Admin" },
+      { key: "SISTEMA.OPERADOR_MOBILE", label: "Operador Mobile" },
       { key: "SISTEMA.INTEGRACOES", label: "Integrações" },
     ],
   },

@@ -116,6 +116,7 @@ import AuditLogs from "./pages/admin/AuditLogs";
 import AdminProfile from "./pages/admin/AdminProfile";
 import AdminUsuarios from "./pages/admin/AdminUsuarios";
 import AdminOperadores from "./pages/admin/AdminOperadores";
+import AdminOperadoresMobile from "./pages/admin/AdminOperadoresMobile";
 import AdminDeletedOrders from "./pages/admin/AdminDeletedOrders";
 import AdminSellers from "./pages/admin/AdminSellers";
 import AdminCommissions from "./pages/admin/AdminCommissions";
@@ -243,6 +244,7 @@ const ADMIN_ROUTES: Array<{ path: string; component: ComponentType<any> }> = [
   { path: "/producao", component: ProductionDashboard },
   { path: "/admin/administradores", component: AdminUsuarios },
   { path: "/admin/operadores", component: AdminOperadores },
+  { path: "/admin/operadores-mobile", component: AdminOperadoresMobile },
   { path: "/admin/auditoria", component: AuditLogs },
   { path: "/admin/pedidos-excluidos", component: AdminDeletedOrders },
   { path: "/admin/perfil", component: AdminProfile },
@@ -333,6 +335,7 @@ const ADMIN_ROUTES: Array<{ path: string; component: ComponentType<any> }> = [
  <Route path="/producao" component={ProductionDashboard} />
  <Route path="/admin/administradores" component={AdminUsuarios} />
  <Route path="/admin/operadores" component={AdminOperadores} />
+ <Route path="/admin/operadores-mobile" component={AdminOperadoresMobile} />
  <Route path="/admin/auditoria" component={AuditLogs} />
  <Route path="/admin/pedidos-excluidos" component={AdminDeletedOrders} />
  <Route path="/admin/perfil" component={AdminProfile} />

@@ -78,4 +78,12 @@
 - [x] Garantir que operadores de produção com PIN apareçam e sejam aceitos na Expedição.
 - [x] Permitir definir PIN no cadastro de operador e manter produção/acabamento/expedição acessíveis ao mobile.
 - [x] Criar regressões, aplicar migração, validar TypeScript e build.
-- [in_progress] Salvar checkpoint publicável.
+- [x] Salvar checkpoint publicável.
+
+# Diretórios Operador Admin e Operador Mobile
+
+- [x] Renomear a página atual para Operador Admin e remover PIN mobile do cadastro administrativo.
+- [x] Criar a página Operador Mobile vinculada aos operadores da Expedição Interna.
+- [x] Separar queries, mutações e permissões por role, mantendo o histórico de auditoria na Expedição.
+- [x] Executar teste real de criação, listagem no QR Code e entrada na Expedição.
+- [x] Validar TypeScript, regressões, build e checkpoint.

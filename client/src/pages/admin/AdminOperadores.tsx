@@ -70,7 +70,8 @@ const PERMISSION_TREE = [
   {
     key: "SISTEMA", label: "GESTÃO DE ACESSOS",
     children: [
-      { key: "SISTEMA.OPERADORES", label: "Operadores" },
+      { key: "SISTEMA.OPERADOR_ADMIN", label: "Operador Admin" },
+      { key: "SISTEMA.OPERADOR_MOBILE", label: "Operador Mobile" },
       { key: "SISTEMA.INTEGRACOES", label: "Integrações" },
     ],
   },
@@ -216,11 +217,11 @@ export default function AdminOperadores() {
   const { adminUser } = useAdminAuth();
   const isSuperAdmin = adminUser?.role === "superadmin";
 
-  const { data: admins = [], isLoading, refetch } = trpc.adminAuth.listOperatorsWithPermissions.useQuery();
+  const { data: admins = [], isLoading, refetch } = trpc.adminAuth.listAdminOperatorsWithPermissions.useQuery();
 
   // Estados do formulário de criação
   const [createOpen, setCreateOpen] = useState(false);
-  const [createForm, setCreateForm] = useState({ name: "", email: "", password: "", pin: "", role: "production" as "production" | "admin" });
+  const [createForm, setCreateForm] = useState({ name: "", email: "", password: "", pin: "", role: "admin" as "admin" });
   const [createPermissions, setCreatePermissions] = useState<string[] | null>(null);
 
   // Estados do painel de permissões
@@ -236,7 +237,7 @@ export default function AdminOperadores() {
 
   // Estados de edição
   const [editOpen, setEditOpen] = useState(false);
-  const [editForm, setEditForm] = useState({ id: 0, name: "", email: "", role: "production" as "production" | "admin" });
+  const [editForm, setEditForm] = useState({ id: 0, name: "", email: "", role: "admin" as "admin" });
   const [editPermissions, setEditPermissions] = useState<string[] | null>(null);
 
   const createOperator = trpc.adminAuth.createOperator.useMutation({
@@ -250,7 +251,7 @@ export default function AdminOperadores() {
       toast.success("Operador criado com sucesso!");
       refetch();
       setCreateOpen(false);
-      setCreateForm({ name: "", email: "", password: "", pin: "", role: "production" });
+      setCreateForm({ name: "", email: "", password: "", pin: "", role: "admin" });
       setCreatePermissions(null);
     },
     onError: (e) => toast.error(e.message),
@@ -313,7 +314,7 @@ export default function AdminOperadores() {
             <div>
               <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
                 <Users className="w-6 h-6 text-pink-500" />
-                Operadores
+                Operadores Admin
               </h1>
               <p className="text-gray-500 text-sm mt-0.5">Equipe operacional por setor e permissões de menu</p>
             </div>
@@ -523,11 +524,6 @@ export default function AdminOperadores() {
                 <Label htmlFor="create-admin-password" className="text-sm font-medium text-gray-700">Senha <span className="text-gray-400 font-normal">(mín. 8 caracteres)</span></Label>
                 <Input id="create-admin-password" type="password" value={createForm.password} onChange={(e) => setCreateForm((f) => ({ ...f, password: e.target.value }))} placeholder="••••••••" className="mt-1.5 focus:border-pink-400 focus:ring-pink-400" />
               </div>
-              {createForm.role === "production" && <div>
-                <Label htmlFor="create-operator-pin" className="text-sm font-medium text-gray-700">PIN mobile <span className="text-gray-400 font-normal">(4 dígitos)</span></Label>
-                <Input id="create-operator-pin" inputMode="numeric" maxLength={4} value={createForm.pin} onChange={(e) => setCreateForm((f) => ({ ...f, pin: e.target.value.replace(/\D/g, "").slice(0, 4) }))} placeholder="0000" className="mt-1.5 focus:border-pink-400 focus:ring-pink-400" />
-                <p className="mt-1 text-xs text-gray-500">Esse PIN aparecerá na tela de acesso ao QR Code da expedição.</p>
-              </div>}
               <div>
                 <Label className="text-sm font-medium text-gray-700">Perfil de Acesso</Label>
                 <Select value={createForm.role} onValueChange={(v) => {
@@ -538,9 +534,6 @@ export default function AdminOperadores() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="production">
-                      <span className="flex items-center gap-2"><Wrench className="w-3.5 h-3.5 text-gray-500" /> Produção</span>
-                    </SelectItem>
                     <SelectItem value="admin">
                       <span className="flex items-center gap-2"><Shield className="w-3.5 h-3.5 text-blue-500" /> Admin</span>
                     </SelectItem>
@@ -561,8 +554,8 @@ export default function AdminOperadores() {
             <Button variant="outline" onClick={() => setCreateOpen(false)}>Cancelar</Button>
             <Button
               className="bg-pink-600 hover:bg-pink-700 text-white"
-              disabled={createOperator.isPending || (createForm.role === "production" && createForm.pin.length !== 4)}
-              onClick={() => createOperator.mutate({ ...createForm })}
+              disabled={createOperator.isPending}
+              onClick={() => createOperator.mutate({ name: createForm.name, email: createForm.email, password: createForm.password, role: "admin" })}
               aria-busy={createOperator.isPending}
             >
               {createOperator.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
@@ -604,7 +597,6 @@ export default function AdminOperadores() {
                 }}>
                   <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="production"><span className="flex items-center gap-2"><Wrench className="w-3.5 h-3.5 text-gray-500" /> Produção</span></SelectItem>
                     <SelectItem value="admin"><span className="flex items-center gap-2"><Shield className="w-3.5 h-3.5 text-blue-500" /> Admin</span></SelectItem>
                   </SelectContent>
                 </Select>
@@ -625,7 +617,7 @@ export default function AdminOperadores() {
             <Button
               className="bg-pink-600 hover:bg-pink-700 text-white"
               disabled={updateOperator.isPending}
-              onClick={() => updateOperator.mutate({ id: editForm.id, name: editForm.name, email: editForm.email, role: editForm.role })}
+              onClick={() => updateOperator.mutate({ id: editForm.id, name: editForm.name, email: editForm.email, role: "admin" })}
               aria-busy={updateOperator.isPending}
             >
               {updateOperator.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}

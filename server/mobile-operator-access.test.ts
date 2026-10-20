@@ -25,20 +25,28 @@ describe("acesso de operadores mobile e escopos de autenticação", () => {
     const router = read("server/routers-admin-auth.ts");
     const expedition = read("server/expeditionRouter.ts");
     const adminOperators = read("client/src/pages/admin/AdminOperadores.tsx");
+    const mobileOperators = read("client/src/pages/admin/AdminOperadoresMobile.tsx");
     const expeditionSettings = read("client/src/pages/admin/ExpeditionInternalSettings.tsx");
+    const app = read("client/src/App.tsx");
 
     expect(router).toContain('pin: z.string().regex(/^\\d{4}$/, "O PIN deve conter exatamente 4 dígitos").optional()');
     expect(router).toContain('email: z.string().email().optional()');
     expect(router).toContain('sector: z.enum(["Produção", "Acabamento", "Expedição"]).default("Produção")');
     expect(router).toContain('if (input.role === "production" && !input.pin)');
     expect(router).toContain('expeditionPinHash: input.pin ? await hashPassword(input.pin) : null');
+    expect(router).toContain('const createdId = Number((result as any).insertId ?? (result as any)[0]?.insertId)');
     expect(router).toContain('expeditionSector: input.role === "production" ? (input.sector ?? "Produção") : null');
     expect(expedition).toContain('sql`${adminAccounts.expeditionPinHash} IS NOT NULL`');
     expect(expedition).toContain('eq(adminAccounts.role, "production")');
-    expect(adminOperators).toContain('id="create-operator-pin"');
+    expect(adminOperators).not.toContain('id="create-operator-pin"');
+    expect(adminOperators).toContain("listAdminOperatorsWithPermissions");
+    expect(mobileOperators).toContain('id="mobile-pin"');
+    expect(mobileOperators).toContain('trpc.expedition.listMobileOperators.useQuery');
+    expect(mobileOperators).toContain('role: "production"');
     expect(expeditionSettings).toContain('id="new-operator-pin"');
     expect(expeditionSettings).toContain('id="new-operator-sector"');
     expect(expeditionSettings).not.toContain('id="new-operator-email"');
+    expect(app).toContain('{ path: "/admin/operadores-mobile", component: AdminOperadoresMobile }');
   });
 
   it("deixa o operador de produção abrir o detalhe operacional vinculado ao fluxo", () => {

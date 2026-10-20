@@ -389,15 +389,16 @@ export const adminAuthRouter = router({
         expeditionPinHash: input.pin ? await hashPassword(input.pin) : null,
         expeditionSector: input.role === "production" ? (input.sector ?? "Produção") : null,
       });
+      const createdId = Number((result as any).insertId ?? (result as any)[0]?.insertId);
       await logAudit({
         adminId: adminUser.adminId,
         adminName: adminUser.name,
         action: "create_operator",
         entity: "adminAccounts",
-        entityId: String((result as any).insertId),
+        entityId: String(createdId),
         after: { name: input.name, email, role: input.role, accountScope: "operator" },
       });
-      return { success: true, id: Number((result as any).insertId) };
+      return { success: true, id: createdId };
     }),
 
   /**
@@ -827,14 +828,14 @@ export const adminAuthRouter = router({
     }));
   }),
 
-  listOperatorsWithPermissions: adminOrManusAuthProcedure.query(async ({ ctx }) => {
+  listAdminOperatorsWithPermissions: adminOrManusAuthProcedure.query(async ({ ctx }) => {
     requireBackofficeAccess(ctx);
     const db = (await getDb())!;
     const result = await (db as any).query.adminAccounts.findMany({
-      where: eq(adminAccounts.accountScope, "operator"),
+      where: and(eq(adminAccounts.accountScope, "operator"), eq(adminAccounts.role, "admin")),
       orderBy: (t: any, { desc }: any) => desc(t.createdAt),
     });
-    return result.filter((a: any) => a.role !== "seller").map((a: any) => ({
+    return result.map((a: any) => ({
       id: a.id,
       name: a.name,
       email: a.email,

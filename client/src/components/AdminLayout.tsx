@@ -474,7 +474,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         label: "GESTÃO DE ACESSOS",
         icon: <Settings className="w-4 h-4" />,
         children: [
-          { label: "Operadores", href: "/admin/operadores" },
+          { label: "Operador Admin", href: "/admin/operadores" },
+          { label: "Operador Mobile", href: "/admin/operadores-mobile" },
           { label: "Pedidos Excluídos", href: "/admin/pedidos-excluídos" },
         ],
       },

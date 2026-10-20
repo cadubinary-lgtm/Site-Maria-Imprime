@@ -9,20 +9,23 @@ describe("diretórios de acesso por responsabilidade", () => {
   it("mantém Gestão de Acessos com Operadores e remove Usuários do menu", () => {
     const layout = read("client/src/components/AdminLayout.tsx");
     expect(layout).toContain('label: "GESTÃO DE ACESSOS"');
-    expect(layout).toContain('{ label: "Operadores", href: "/admin/operadores" }');
+    expect(layout).toContain('{ label: "Operador Admin", href: "/admin/operadores" }');
+    expect(layout).toContain('{ label: "Operador Mobile", href: "/admin/operadores-mobile" }');
     expect(layout).not.toContain('{ label: "Usuários", href: "/admin/usuarios" }');
   });
 
   it("registra uma rota e uma página visual própria para Operadores", () => {
     const app = read("client/src/App.tsx");
     const operators = read("client/src/pages/admin/AdminOperadores.tsx");
+    const mobileOperators = read("client/src/pages/admin/AdminOperadoresMobile.tsx");
     expect(app).toContain('import AdminOperadores from "./pages/admin/AdminOperadores";');
     expect(app).toContain('{ path: "/admin/operadores", component: AdminOperadores }');
-    expect(operators).toContain('listOperatorsWithPermissions.useQuery');
+    expect(operators).toContain('listAdminOperatorsWithPermissions.useQuery');
+    expect(mobileOperators).toContain('trpc.expedition.listMobileOperators.useQuery');
     expect(operators).toContain("Novo Operador");
     expect(operators).not.toContain('<SelectItem value="superadmin">');
-    expect(operators).toContain('<SelectItem value="production">');
     expect(operators).toContain('<SelectItem value="admin">');
+    expect(mobileOperators).toContain('id="mobile-pin"');
   });
 
   it("separa os perfis no schema, migração e consultas do backend", () => {
@@ -33,8 +36,8 @@ describe("diretórios de acesso por responsabilidade", () => {
     expect(migration).toContain("ADD COLUMN `accountScope`");
     expect(migration).toContain("SET `accountScope` = 'operator'");
     expect(router).toContain('where: eq(adminAccounts.accountScope, "administrator")');
-    expect(router).toContain('listOperatorsWithPermissions');
-    expect(router).toContain('where: eq(adminAccounts.accountScope, "operator")');
+    expect(router).toContain('listAdminOperatorsWithPermissions');
+    expect(router).toContain('eq(adminAccounts.accountScope, "operator")');
     expect(router).toContain('createOperator: superAdminProcedure');
     expect(router).toContain('role: z.enum(["production", "admin"]).default("production")');
   });
