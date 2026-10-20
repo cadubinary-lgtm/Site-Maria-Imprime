@@ -8,6 +8,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import { useAdminAuth } from "./hooks/useAdminAuth";
 import { useAuth } from "./_core/hooks/useAuth";
 import { getLoginUrl } from "./const";
+import { trpc } from "@/lib/trpc";
 import Header from "@/components/layout/Header";
 import { FloatingWhatsAppButton } from "@/components/layout/FloatingWhatsAppButton";
 import { CartSidePanel } from "./components/CartSidePanel";
@@ -450,8 +451,13 @@ function AdminProtectedRoutes() {
   // Rotas específicas do domínio oficial
   const { adminUser, isLoading } = useAdminAuth();
   const [location] = useLocation();
+  const { data: myPermissions, isLoading: permissionsLoading } = trpc.adminAuth.myPermissions.useQuery(undefined, {
+    enabled: Boolean(adminUser && adminUser.role !== "superadmin" && adminUser.role !== "seller" && adminUser.role !== "production"),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
 
-  if (isLoading) {
+  if (isLoading || permissionsLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-950">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
@@ -482,6 +488,65 @@ function AdminProtectedRoutes() {
     const allowed = productionRoutes.some((route) => location === route || location.startsWith(`${route}/`)) || isProductionOrderDetail;
     if (!allowed) {
       window.location.replace("/admin/pre-impressao");
+      return null;
+    }
+  }
+
+  // Contas Admin com permissões parciais continuam entrando no painel, mas
+  // nunca devem cair no Dashboard geral nem abrir uma rota fora do seu escopo.
+  // O primeiro destino autorizado funciona como a home operacional do perfil.
+  if (adminUser.role === "admin" && Array.isArray(myPermissions)) {
+    const permissionRoutes = [
+      { permission: "VENDAS", path: "/admin" },
+      { permission: "LINHA_PRODUCAO", path: "/producao" },
+      { permission: "FINANCEIRO", path: "/admin/financeiro" },
+      { permission: "LOGISTICA", path: "/admin/logistica" },
+      { permission: "API_PAGAMENTOS", path: "/admin/pagamentos/mercadopago" },
+      { permission: "PRODUTOS", path: "/admin/produtos/dashboard" },
+      { permission: "CRM", path: "/admin/clientes" },
+      { permission: "RELATORIOS", path: "/admin/relatorios" },
+      { permission: "SISTEMA", path: "/admin/operadores" },
+      { permission: "BACKOFFICE", path: "/admin/perfil" },
+    ];
+    const firstAllowedPath = permissionRoutes.find((route) => myPermissions.includes(route.permission))?.path;
+    const permissionPrefixes: Record<string, string[]> = {
+      VENDAS: ["/admin/pedidos", "/admin/os", "/admin/orcamentos", "/admin/vendedores", "/admin/comissoes"],
+      LINHA_PRODUCAO: ["/producao", "/admin/pre-impressao", "/admin/status-producao", "/admin/producao"],
+      FINANCEIRO: ["/admin/financeiro", "/admin/financeiro-dashboard", "/admin/gerenciador-financeiro"],
+      LOGISTICA: ["/admin/logistica"],
+      API_PAGAMENTOS: ["/admin/pagamentos"],
+      PRODUTOS: ["/admin/produtos", "/admin/novo-produto", "/admin/variacoes", "/admin/vincular-atributos", "/admin/regras", "/admin/segmentos"],
+      CRM: ["/admin/clientes"],
+      RELATORIOS: ["/admin/relatorios", "/admin/erp", "/admin/automacao", "/admin/financeiro/relatorio-entregas"],
+      SISTEMA: ["/admin/operadores", "/admin/operadores-mobile", "/admin/pedidos-excluídos"],
+      BACKOFFICE: ["/admin/perfil", "/admin/administradores", "/admin/auditoria"],
+    };
+    const productionRoutes = [
+      "/producao",
+      "/admin/pre-impressao",
+      "/admin/status-producao",
+      "/admin/producao/kanban",
+      "/admin/logistica",
+      "/admin/logistica/expedicao",
+      "/admin/logistica/expedicao-interna",
+      "/admin/logistica/rastreamento",
+    ];
+    const isProductionDetail = location.startsWith("/admin/pedidos/")
+      && new URLSearchParams(location.split("?")[1] ?? "").get("view") === "production";
+    const canOpenProduction = myPermissions.includes("LINHA_PRODUCAO") && (
+      productionRoutes.some((route) => location === route || location.startsWith(`${route}/`)) || isProductionDetail
+    );
+    const canOpenDashboard = location === "/admin" && myPermissions.includes("VENDAS");
+    const canOpenByPermission = Object.entries(permissionPrefixes).some(([permission, prefixes]) => (
+      myPermissions.includes(permission) && prefixes.some((prefix) => location === prefix || location.startsWith(`${prefix}/`) || location.startsWith(`${prefix}?`))
+    ));
+
+    if (!firstAllowedPath) {
+      window.location.replace("/admin/login");
+      return null;
+    }
+    if (location === "/admin/dashboard" || (!canOpenDashboard && !canOpenByPermission && !canOpenProduction)) {
+      window.location.replace(firstAllowedPath);
       return null;
     }
   }

@@ -508,6 +508,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   ];
 
   const productionAllowedHrefs = [
+    "/producao",
     "/admin/pre-impressao",
     "/admin/status-producao",
     "/admin/producao/kanban",

@@ -94,3 +94,11 @@
 - [x] Manter a senha obrigatória apenas para perfis administrativos.
 - [x] Preservar hash aleatório interno para operadores Mobile sem criar credencial utilizável.
 - [x] Validar criação sem senha, aparição no QR Code, PIN e build de produção.
+
+# Entrada do Operador Admin com permissões restritas
+
+- [x] Redirecionar /admin e /admin/dashboard para a primeira tela autorizada.
+- [x] Bloquear rotas administrativas fora dos módulos selecionados no perfil Admin.
+- [x] Criar regressão para perfil com apenas LINHA_PRODUCAO.
+- [x] Validar TypeScript, testes e build.
+- [in_progress] Salvar checkpoint publicável.
