@@ -35,7 +35,7 @@ function getOperator(ctx: any) {
 }
 
 function requireExpeditionSettingsAdmin(ctx: any) {
-  if (ctx.adminUser?.role !== "admin" && ctx.adminUser?.role !== "superadmin") {
+  if ((ctx.adminUser?.role !== "admin" && ctx.adminUser?.role !== "superadmin") || ctx.adminUser?.accountScope !== "administrator") {
     throw new TRPCError({ code: "FORBIDDEN", message: "Apenas administradores podem alterar a segurança da expedição." });
   }
 }

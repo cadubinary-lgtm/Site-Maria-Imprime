@@ -28,6 +28,7 @@ export type AdminSessionPayload = {
   adminId: number;
   email: string;
   role: "superadmin" | "admin" | "production" | "seller";
+  accountScope: "administrator" | "operator";
   name: string;
 };
 
@@ -111,6 +112,7 @@ export async function consumeSellerStoreHandoff(token: string): Promise<{ token:
     id: adminAccounts.id,
     email: adminAccounts.email,
     role: adminAccounts.role,
+    accountScope: adminAccounts.accountScope,
     name: adminAccounts.name,
   }).from(adminAccounts).innerJoin(sellers, eq(sellers.adminAccountId, adminAccounts.id)).where(and(
     eq(adminAccounts.id, payload.adminId),
@@ -118,7 +120,7 @@ export async function consumeSellerStoreHandoff(token: string): Promise<{ token:
     eq(sellers.status, "active"),
   )).limit(1);
   if (!seller || seller.role !== "seller") return null;
-  const admin: AdminSessionPayload = { adminId: seller.id, email: seller.email, role: seller.role, name: seller.name };
+  const admin: AdminSessionPayload = { adminId: seller.id, email: seller.email, role: seller.role, accountScope: seller.accountScope, name: seller.name };
   const sessionToken = await generateAdminToken(admin);
   await db.insert(adminSessions).values({ adminId: admin.adminId, token: sessionToken, expiresAt: now + SESSION_TTL_MS, createdAt: now });
   return { token: sessionToken, admin };
@@ -133,13 +135,17 @@ export async function loginAdmin(params: {
   ipAddress?: string;
   userAgent?: string;
   sellerOnly?: boolean;
+  accountScope?: "administrator" | "operator";
 }): Promise<{ token: string; admin: AdminSessionPayload }> {
   const db = (await getDb())!;
   const now = Date.now();
 
   // Buscar admin pelo email
   const admin = await (db as any).query.adminAccounts.findFirst({
-    where: eq(adminAccounts.email, params.email.toLowerCase().trim()),
+    where: and(
+      eq(adminAccounts.email, params.email.toLowerCase().trim()),
+      eq(adminAccounts.accountScope, params.accountScope ?? "administrator"),
+    ),
   });
 
   if (!admin) {
@@ -203,6 +209,7 @@ export async function loginAdmin(params: {
     adminId: admin.id,
     email: admin.email,
     role: admin.role,
+    accountScope: admin.accountScope,
     name: admin.name,
   };
   const token = await generateAdminToken(sessionPayload);
@@ -276,6 +283,7 @@ export async function authenticateAdminRequest(req: Request): Promise<AdminSessi
       adminId: admin.id,
       email: admin.email,
       role: admin.role,
+      accountScope: admin.accountScope,
       name: admin.name,
     };
   } catch {

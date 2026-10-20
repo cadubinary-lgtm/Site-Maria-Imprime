@@ -474,7 +474,9 @@ function AdminProtectedRoutes() {
       "/admin/producao",
       "/admin/logistica",
     ];
-    const allowed = productionRoutes.some((route) => location === route || location.startsWith(`${route}/`));
+    const isProductionOrderDetail = location.startsWith("/admin/pedidos/")
+      && new URLSearchParams(location.split("?")[1] ?? "").get("view") === "production";
+    const allowed = productionRoutes.some((route) => location === route || location.startsWith(`${route}/`)) || isProductionOrderDetail;
     if (!allowed) {
       window.location.replace("/admin/pre-impressao");
       return null;

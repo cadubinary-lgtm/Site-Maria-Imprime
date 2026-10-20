@@ -133,7 +133,10 @@ export const sellersRouter = router({
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível." });
         const email = input.email.toLowerCase();
-        const [existing] = await db.select({ id: adminAccounts.id, role: adminAccounts.role }).from(adminAccounts).where(eq(adminAccounts.email, email)).limit(1);
+        const [existing] = await db.select({ id: adminAccounts.id, role: adminAccounts.role }).from(adminAccounts).where(and(
+          eq(adminAccounts.email, email),
+          eq(adminAccounts.accountScope, "operator"),
+        )).limit(1);
         if (!existing && !input.password) {
           throw new TRPCError({ code: "BAD_REQUEST", message: "Informe uma senha inicial de pelo menos 8 caracteres para criar uma nova conta." });
         }
@@ -157,6 +160,7 @@ export const sellersRouter = router({
               email,
               passwordHash: await hashPassword(input.password!),
               role: "seller",
+              accountScope: "operator",
               status: "active",
               createdBy: adminUser.adminId,
               createdAt: now,
@@ -220,7 +224,10 @@ export const sellersRouter = router({
         if (input.name !== undefined) accountUpdate.name = input.name;
         if (input.email !== undefined) {
           const [sameEmail] = await db.select({ id: adminAccounts.id }).from(adminAccounts)
-            .where(eq(adminAccounts.email, input.email.toLowerCase())).limit(1);
+            .where(and(
+              eq(adminAccounts.email, input.email.toLowerCase()),
+              eq(adminAccounts.accountScope, "operator"),
+            )).limit(1);
           if (sameEmail && sameEmail.id !== existing.adminAccountId) {
             throw new TRPCError({ code: "CONFLICT", message: "Já existe uma conta cadastrada com este e-mail." });
           }

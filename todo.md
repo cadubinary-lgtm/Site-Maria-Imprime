@@ -70,3 +70,12 @@
 - [x] Isolar auditoria de expedição para QR Code e ações de fábrica; manter logs web em BACKOFFICE > Logs de Auditoria.
 - [x] Executar migração, TypeScript, regressões, diff check e build de produção.
 - [x] Salvar checkpoint publicável.
+
+# Correção de autenticação e Expedição Mobile
+
+- [x] Separar a unicidade de e-mail por escopo de conta sem misturar administradores e operadores.
+- [x] Fazer o login identificar o escopo correto e carregar accountScope na sessão.
+- [x] Garantir que operadores de produção com PIN apareçam e sejam aceitos na Expedição.
+- [x] Permitir definir PIN no cadastro de operador e manter produção/acabamento/expedição acessíveis ao mobile.
+- [x] Criar regressões, aplicar migração, validar TypeScript e build.
+- [in_progress] Salvar checkpoint publicável.

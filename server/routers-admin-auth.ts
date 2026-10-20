@@ -23,6 +23,7 @@ import {
 const logAudit = logAuditAction;
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { ENV } from "./_core/env";
+import crypto from "node:crypto";
 
 // ─── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -77,14 +78,14 @@ export const adminOrManusAuthProcedure = publicProcedure.use(async ({ ctx, next 
  * Procedure que requer role superadmin
  */
 const superAdminProcedure = adminAuthProcedure.use(({ ctx, next }) => {
-  if ((ctx as any).adminUser.role !== "superadmin") {
+  if ((ctx as any).adminUser.role !== "superadmin" || (ctx as any).adminUser.accountScope !== "administrator") {
     throw new TRPCError({ code: "FORBIDDEN", message: "Apenas superadmin pode executar esta ação" });
   }
   return next({ ctx });
 });
 
 function requireBackofficeAccess(ctx: any) {
-  if (ctx.adminUser?.role === "seller") {
+  if (ctx.adminUser?.role === "seller" || ctx.adminUser?.accountScope === "operator") {
     throw new TRPCError({ code: "FORBIDDEN", message: "Vendedores não possuem acesso ao backoffice." });
   }
 }
@@ -112,6 +113,7 @@ export const adminAuthRouter = router({
         const { token, admin } = await loginAdmin({
           email: input.email,
           password: input.password,
+          accountScope: "administrator",
           ipAddress,
           userAgent,
         });
@@ -166,6 +168,7 @@ export const adminAuthRouter = router({
         const { token, admin } = await loginAdmin({
           email: input.email,
           password: input.password,
+          accountScope: "operator",
           ipAddress,
           userAgent,
           sellerOnly: true,
@@ -313,7 +316,10 @@ export const adminAuthRouter = router({
 
       // Verificar se email já existe
       const existing = await (db as any).query.adminAccounts.findFirst({
-        where: eq(adminAccounts.email, input.email.toLowerCase().trim()),
+        where: and(
+          eq(adminAccounts.email, input.email.toLowerCase().trim()),
+          eq(adminAccounts.accountScope, "administrator"),
+        ),
       });
       if (existing) {
         throw new TRPCError({ code: "CONFLICT", message: "E-mail já cadastrado" });
@@ -351,17 +357,24 @@ export const adminAuthRouter = router({
   createOperator: superAdminProcedure
     .input(z.object({
       name: z.string().min(2),
-      email: z.string().email(),
+      email: z.string().email().optional(),
       password: z.string().min(8, "Senha deve ter pelo menos 8 caracteres"),
       role: z.enum(["production", "admin"]).default("production"),
+      pin: z.string().regex(/^\d{4}$/, "O PIN deve conter exatamente 4 dígitos").optional(),
+      sector: z.enum(["Produção", "Acabamento", "Expedição"]).default("Produção"),
     }))
     .mutation(async ({ input, ctx }) => {
       const db = (await getDb())!;
       const now = Date.now();
       const adminUser = (ctx as any).adminUser;
-      const email = input.email.toLowerCase().trim();
-      const existing = await (db as any).query.adminAccounts.findFirst({ where: eq(adminAccounts.email, email) });
+      const email = input.email?.toLowerCase().trim() || `operator-${crypto.randomUUID()}@internal.mariaimprime.local`;
+      const existing = input.email ? await (db as any).query.adminAccounts.findFirst({
+        where: and(eq(adminAccounts.email, email), eq(adminAccounts.accountScope, "operator")),
+      }) : null;
       if (existing) throw new TRPCError({ code: "CONFLICT", message: "E-mail já cadastrado" });
+      if (input.role === "production" && !input.pin) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Informe um PIN de 4 dígitos para liberar o acesso mobile." });
+      }
 
       const result = await db.insert(adminAccounts).values({
         name: input.name,
@@ -373,6 +386,8 @@ export const adminAuthRouter = router({
         createdBy: adminUser.adminId,
         createdAt: now,
         updatedAt: now,
+        expeditionPinHash: input.pin ? await hashPassword(input.pin) : null,
+        expeditionSector: input.role === "production" ? (input.sector ?? "Produção") : null,
       });
       await logAudit({
         adminId: adminUser.adminId,
@@ -403,7 +418,7 @@ export const adminAuthRouter = router({
 
       // Buscar estado anterior para auditoria
       const before = await (db as any).query.adminAccounts.findFirst({
-        where: eq(adminAccounts.id, input.id),
+        where: and(eq(adminAccounts.id, input.id), eq(adminAccounts.accountScope, "administrator")),
       });
       if (!before) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Administrador não encontrado" });
@@ -417,7 +432,7 @@ export const adminAuthRouter = router({
 
       await db.update(adminAccounts)
         .set(updateData)
-        .where(eq(adminAccounts.id, input.id));
+        .where(and(eq(adminAccounts.id, input.id), eq(adminAccounts.accountScope, "administrator")));
 
       await logAudit({
         adminId: adminUser.adminId,
@@ -439,6 +454,7 @@ export const adminAuthRouter = router({
       email: z.string().email().optional(),
       role: z.enum(["production", "admin"]).optional(),
       status: z.enum(["active", "inactive"]).optional(),
+      sector: z.enum(["Produção", "Acabamento", "Expedição"]).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const db = (await getDb())!;
@@ -452,6 +468,7 @@ export const adminAuthRouter = router({
       if (input.name !== undefined) updateData.name = input.name;
       if (input.email !== undefined) updateData.email = input.email.toLowerCase().trim();
       if (input.role !== undefined) updateData.role = input.role;
+      if (input.sector !== undefined) updateData.expeditionSector = input.sector;
       if (input.status !== undefined) updateData.status = input.status;
       await db.update(adminAccounts).set(updateData).where(and(eq(adminAccounts.id, input.id), eq(adminAccounts.accountScope, "operator")));
       await logAudit({
@@ -481,7 +498,7 @@ export const adminAuthRouter = router({
       const adminUser = (ctx as any).adminUser;
 
       const admin = await (db as any).query.adminAccounts.findFirst({
-        where: eq(adminAccounts.id, input.id),
+        where: and(eq(adminAccounts.id, input.id), eq(adminAccounts.accountScope, "administrator")),
       });
       if (!admin) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Administrador não encontrado" });
@@ -491,7 +508,7 @@ export const adminAuthRouter = router({
 
       await db.update(adminAccounts)
         .set({ passwordHash, updatedAt: now, loginAttempts: 0, lockedUntil: null })
-        .where(eq(adminAccounts.id, input.id));
+        .where(and(eq(adminAccounts.id, input.id), eq(adminAccounts.accountScope, "administrator")));
 
       // Invalidar todas as sessões ativas do admin
       await db.delete(adminSessions).where(eq(adminSessions.adminId, input.id));
@@ -523,7 +540,7 @@ export const adminAuthRouter = router({
 
       await db.update(adminAccounts)
         .set({ status: input.status, updatedAt: now })
-        .where(eq(adminAccounts.id, input.id));
+        .where(and(eq(adminAccounts.id, input.id), eq(adminAccounts.accountScope, "administrator")));
 
       // Se desativando, invalidar sessões
       if (input.status === "inactive") {
@@ -557,7 +574,7 @@ export const adminAuthRouter = router({
       }
 
       const target = await (db as any).query.adminAccounts.findFirst({
-        where: eq(adminAccounts.id, input.id),
+        where: and(eq(adminAccounts.id, input.id), eq(adminAccounts.accountScope, "administrator")),
       });
       if (!target) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Operador não encontrado." });
@@ -604,7 +621,7 @@ export const adminAuthRouter = router({
           await tx.delete(sellers).where(eq(sellers.id, sellerProfile.id));
         }
         await tx.delete(adminSessions).where(eq(adminSessions.adminId, input.id));
-        await tx.delete(adminAccounts).where(eq(adminAccounts.id, input.id));
+        await tx.delete(adminAccounts).where(and(eq(adminAccounts.id, input.id), eq(adminAccounts.accountScope, "administrator")));
       });
 
       await logAudit({
@@ -846,7 +863,7 @@ export const adminAuthRouter = router({
           permissions: input.permissions ? JSON.stringify(input.permissions) : null,
           updatedAt: Date.now(),
         } as any)
-        .where(eq(adminAccounts.id, input.id));
+        .where(and(eq(adminAccounts.id, input.id), eq(adminAccounts.accountScope, "administrator")));
       await logAudit({
         adminId: adminUser.adminId,
         adminName: adminUser.name,

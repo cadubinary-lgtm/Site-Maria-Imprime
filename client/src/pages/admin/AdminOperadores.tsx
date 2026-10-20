@@ -220,7 +220,7 @@ export default function AdminOperadores() {
 
   // Estados do formulário de criação
   const [createOpen, setCreateOpen] = useState(false);
-  const [createForm, setCreateForm] = useState({ name: "", email: "", password: "", role: "production" as "production" | "admin" });
+  const [createForm, setCreateForm] = useState({ name: "", email: "", password: "", pin: "", role: "production" as "production" | "admin" });
   const [createPermissions, setCreatePermissions] = useState<string[] | null>(null);
 
   // Estados do painel de permissões
@@ -250,7 +250,7 @@ export default function AdminOperadores() {
       toast.success("Operador criado com sucesso!");
       refetch();
       setCreateOpen(false);
-      setCreateForm({ name: "", email: "", password: "", role: "admin" });
+      setCreateForm({ name: "", email: "", password: "", pin: "", role: "production" });
       setCreatePermissions(null);
     },
     onError: (e) => toast.error(e.message),
@@ -523,6 +523,11 @@ export default function AdminOperadores() {
                 <Label htmlFor="create-admin-password" className="text-sm font-medium text-gray-700">Senha <span className="text-gray-400 font-normal">(mín. 8 caracteres)</span></Label>
                 <Input id="create-admin-password" type="password" value={createForm.password} onChange={(e) => setCreateForm((f) => ({ ...f, password: e.target.value }))} placeholder="••••••••" className="mt-1.5 focus:border-pink-400 focus:ring-pink-400" />
               </div>
+              {createForm.role === "production" && <div>
+                <Label htmlFor="create-operator-pin" className="text-sm font-medium text-gray-700">PIN mobile <span className="text-gray-400 font-normal">(4 dígitos)</span></Label>
+                <Input id="create-operator-pin" inputMode="numeric" maxLength={4} value={createForm.pin} onChange={(e) => setCreateForm((f) => ({ ...f, pin: e.target.value.replace(/\D/g, "").slice(0, 4) }))} placeholder="0000" className="mt-1.5 focus:border-pink-400 focus:ring-pink-400" />
+                <p className="mt-1 text-xs text-gray-500">Esse PIN aparecerá na tela de acesso ao QR Code da expedição.</p>
+              </div>}
               <div>
                 <Label className="text-sm font-medium text-gray-700">Perfil de Acesso</Label>
                 <Select value={createForm.role} onValueChange={(v) => {
@@ -556,7 +561,7 @@ export default function AdminOperadores() {
             <Button variant="outline" onClick={() => setCreateOpen(false)}>Cancelar</Button>
             <Button
               className="bg-pink-600 hover:bg-pink-700 text-white"
-              disabled={createOperator.isPending}
+              disabled={createOperator.isPending || (createForm.role === "production" && createForm.pin.length !== 4)}
               onClick={() => createOperator.mutate({ ...createForm })}
               aria-busy={createOperator.isPending}
             >

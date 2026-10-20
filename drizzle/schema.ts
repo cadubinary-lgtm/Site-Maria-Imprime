@@ -1946,7 +1946,7 @@ export type InsertFinanceiroNotificacao = typeof financeiroNotificacoes.$inferIn
 export const adminAccounts = mysqlTable("adminAccounts", {
   id: int("id").autoincrement().primaryKey(),
   name: varchar("name", { length: 150 }).notNull(),
-  email: varchar("email", { length: 255 }).notNull().unique(),
+  email: varchar("email", { length: 255 }).notNull(),
   passwordHash: varchar("passwordHash", { length: 255 }).notNull(),
   role: mysqlEnum("role", ["superadmin", "admin", "production", "seller"]).default("admin").notNull(),
   accountScope: mysqlEnum("accountScope", ["administrator", "operator"]).default("administrator").notNull(),
@@ -1960,7 +1960,9 @@ export const adminAccounts = mysqlTable("adminAccounts", {
   permissions: longtext("permissions"), // JSON array de permissões de menu
   expeditionPinHash: varchar("expeditionPinHash", { length: 255 }),
   expeditionSector: varchar("expeditionSector", { length: 80 }),
-});
+}, (table) => ({
+  emailPerScopeUnique: uniqueIndex("adminAccounts_email_scope_unique").on(table.email, table.accountScope),
+}));
 export type AdminAccount = typeof adminAccounts.$inferSelect;
 export type InsertAdminAccount = typeof adminAccounts.$inferInsert;
 

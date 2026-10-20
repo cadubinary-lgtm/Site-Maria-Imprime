@@ -40,7 +40,7 @@ describe("gestão de usuários administrativos", () => {
     expect(routerSource).toContain("Você não pode excluir sua própria conta.");
     expect(routerSource).toContain("Mantenha pelo menos um Superadmin ativo no sistema.");
     expect(routerSource).toContain("await db.delete(adminSessions).where(eq(adminSessions.adminId, input.id));");
-    expect(routerSource).toContain("await tx.delete(adminAccounts).where(eq(adminAccounts.id, input.id));");
+    expect(routerSource).toContain("await tx.delete(adminAccounts).where(and(eq(adminAccounts.id, input.id), eq(adminAccounts.accountScope, \"administrator\")));");
     expect(routerSource).toContain('action: "delete_admin"');
   });
 });
