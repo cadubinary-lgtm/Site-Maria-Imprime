@@ -17,4 +17,13 @@
 - [x] Exibir a miniatura no painel lateral de Status e ações, como na etiqueta.
 - [x] Manter botão de avanço amplo, legível e sem overflow.
 - [x] Validar regressões, TypeScript, diff check e build.
+- [x] Salvar checkpoint publicável.
+
+
+# Ajuste final de composição do card
+
+- [x] Manter imagem e informações do item lado a lado.
+- [x] Mover o botão para o nível do grid do card e ocupar sua largura total.
+- [x] Evitar quebra caractere a caractere e preservar leitura do rótulo.
+- [x] Validar TypeScript, regressões, diff check, build e screenshot visual.
 - [ ] Salvar checkpoint publicável.

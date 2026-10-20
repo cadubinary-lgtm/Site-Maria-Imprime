@@ -377,7 +377,7 @@ export default function ProductionDashboard() {
                                     const stage = item.preProductionStatus === "em_producao" ? "pendente" : item.preProductionStatus;
                                     const nextStatus = stage === "pendente" ? "impresso" : stage === "impresso" ? "acabamento_finalizado" : null;
                                     return (
-                                      <div key={itemId || `fallback-${index}`} className={previewUrl ? "grid grid-cols-[128px_minmax(0,1fr)] gap-3 rounded-lg border border-gray-200 bg-white p-3" : "rounded-lg border border-gray-200 bg-white p-3"}>
+                                      <div key={itemId || `fallback-${index}`} className={previewUrl ? "grid grid-cols-[128px_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-lg border border-gray-200 bg-white p-3" : "rounded-lg border border-gray-200 bg-white p-3"}>
                                         {previewUrl && (
                                           <button type="button" className="group relative h-24 w-32 overflow-hidden rounded-md border border-gray-200 bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400" onClick={() => setSelectedPreview({ url: previewUrl, productName: item.productName || `Item #${itemId}`, orderNumber: order.orderNumber })} aria-label={`Ampliar prévia aprovada de ${item.productName || `item ${itemId}`}`}>
                                             <img src={previewUrl} alt={`Prévia aprovada de ${item.productName || `item ${itemId}`}`} className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.03]" />
@@ -390,12 +390,12 @@ export default function ProductionDashboard() {
                                             <Badge variant="outline" className="text-[10px]">{stage === "pendente" ? "Pendente" : stage === "impresso" ? "Impresso" : "Acabamento finalizado"}</Badge>
                                           </div>
                                           {previewUrl && <p className="mt-1 text-[10px] font-medium text-gray-500">Prévia aprovada · clique para ampliar</p>}
-                                          {nextStatus && itemId > 0 && (
-                                            <Button size="sm" variant="outline" className="mt-3 min-h-12 w-full min-w-0 whitespace-normal break-words px-4 py-3 text-center text-sm font-semibold leading-5 sm:text-base" disabled={updateProductionMutation.isPending} onClick={() => updateProductionMutation.mutate({ orderId: order.id, orderItemId: itemId, productionStatus: nextStatus })}>
-                                              {stage === "pendente" ? "Marcar item como Impresso" : "Marcar item como Acabamento Finalizado"}
-                                            </Button>
-                                          )}
                                         </div>
+                                        {nextStatus && itemId > 0 && (
+                                          <Button size="sm" variant="outline" className={previewUrl ? "col-span-2 mt-1 min-h-11 w-full min-w-0 whitespace-normal break-words px-3 py-2 text-center text-xs font-semibold leading-4 sm:text-sm" : "mt-3 min-h-11 w-full min-w-0 whitespace-normal break-words px-3 py-2 text-center text-xs font-semibold leading-4 sm:text-sm"} disabled={updateProductionMutation.isPending} onClick={() => updateProductionMutation.mutate({ orderId: order.id, orderItemId: itemId, productionStatus: nextStatus })}>
+                                            {stage === "pendente" ? "Marcar item como Impresso" : "Marcar item como Acabamento Finalizado"}
+                                          </Button>
+                                        )}
                                       </div>
                                     );
                                   })}
