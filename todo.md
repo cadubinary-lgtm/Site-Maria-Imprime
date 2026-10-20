@@ -102,3 +102,11 @@
 - [x] Criar regressão para perfil com apenas LINHA_PRODUCAO.
 - [x] Validar TypeScript, testes e build.
 - [in_progress] Salvar checkpoint publicável.
+
+# Login do Operador Admin
+
+- [x] Permitir autenticação de role admin nos escopos administrativo e operacional.
+- [x] Manter Operador Mobile fora do login web e preservar o login Superadmin.
+- [x] Criar regressão para credenciais do Operador Admin.
+- [x] Validar TypeScript, testes e build.
+- [in_progress] Salvar checkpoint publicável.

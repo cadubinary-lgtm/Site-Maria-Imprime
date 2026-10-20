@@ -7,7 +7,7 @@
 
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
-import { eq, and, gt } from "drizzle-orm";
+import { eq, and, gt, inArray } from "drizzle-orm";
 import { getDb } from "./db";
 import { adminAccounts, adminSessions, auditLogs, sellers } from "../drizzle/schema";
 import type { Request } from "express";
@@ -135,16 +135,23 @@ export async function loginAdmin(params: {
   ipAddress?: string;
   userAgent?: string;
   sellerOnly?: boolean;
-  accountScope?: "administrator" | "operator";
+  accountScope?: "administrator" | "operator" | "any";
 }): Promise<{ token: string; admin: AdminSessionPayload }> {
   const db = (await getDb())!;
   const now = Date.now();
 
   // Buscar admin pelo email
+  const requestedScope = params.accountScope ?? "administrator";
+  const scopeCondition = requestedScope === "any"
+    ? inArray(adminAccounts.accountScope, ["administrator", "operator"])
+    : eq(adminAccounts.accountScope, requestedScope);
   const admin = await (db as any).query.adminAccounts.findFirst({
     where: and(
       eq(adminAccounts.email, params.email.toLowerCase().trim()),
-      eq(adminAccounts.accountScope, params.accountScope ?? "administrator"),
+      scopeCondition,
+      // O login web aceita somente Superadmin e Operador Admin.
+      // Operador Mobile continua exclusivo do QR Code + PIN.
+      inArray(adminAccounts.role, ["superadmin", "admin"]),
     ),
   });
 

@@ -16,7 +16,8 @@ describe("acesso de operadores mobile e escopos de autenticação", () => {
     expect(schema).toContain('emailPerScopeUnique: uniqueIndex("adminAccounts_email_scope_unique").on(table.email, table.accountScope)');
     expect(migration).toContain("DROP INDEX `adminAccounts_email_unique`");
     expect(migration).toContain("(`email`, `accountScope`)");
-    expect(auth).toContain('eq(adminAccounts.accountScope, params.accountScope ?? "administrator")');
+    expect(auth).toContain('accountScope?: "administrator" | "operator" | "any"');
+    expect(auth).toContain('inArray(adminAccounts.accountScope, ["administrator", "operator"])');
     expect(router).toContain('eq(adminAccounts.accountScope, "administrator")');
     expect(router).toContain('eq(adminAccounts.accountScope, "operator")');
   });

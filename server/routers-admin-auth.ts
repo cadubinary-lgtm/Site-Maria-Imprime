@@ -113,7 +113,7 @@ export const adminAuthRouter = router({
         const { token, admin } = await loginAdmin({
           email: input.email,
           password: input.password,
-          accountScope: "administrator",
+          accountScope: "any",
           ipAddress,
           userAgent,
         });
