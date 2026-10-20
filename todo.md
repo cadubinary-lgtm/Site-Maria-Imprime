@@ -14,4 +14,4 @@
 - [x] Trocar “Finalizar item” por “Marcar item como acabamento finalizado” apenas na tela Status de Produção.
 - [x] Preservar a mutação e o fluxo de status existentes.
 - [x] Validar TypeScript, regressão, diff check e build.
-- [ ] Salvar checkpoint publicável.
+- [x] Salvar checkpoint publicável.

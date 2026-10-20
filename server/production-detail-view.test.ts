@@ -108,7 +108,7 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
 
   it("exibe o rótulo explícito para finalizar o acabamento por item", () => {
     const source = read("client/src/pages/admin/AdminStatusProducao.tsx");
-    expect(source).toContain('"Marcar item como acabamento finalizado"');
+    expect(source).toContain('"Marcar item como Acabamento Finalizado"');
     expect(source).not.toContain('"Finalizar item"');
     expect(source).toContain('productionStatus: nextStatus');
   });

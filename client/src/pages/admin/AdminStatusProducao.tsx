@@ -359,7 +359,7 @@ export default function ProductionDashboard() {
                                         </div>
                                         {nextStatus && itemId > 0 && (
                                           <Button size="sm" variant="outline" className="mt-2 w-full" disabled={updateProductionMutation.isPending} onClick={() => updateProductionMutation.mutate({ orderId: order.id, orderItemId: itemId, productionStatus: nextStatus })}>
-                                            {stage === "pendente" ? "Marcar item como Impresso" : "Marcar item como acabamento finalizado"}
+                                            {stage === "pendente" ? "Marcar item como Impresso" : "Marcar item como Acabamento Finalizado"}
                                           </Button>
                                         )}
                                       </div>
