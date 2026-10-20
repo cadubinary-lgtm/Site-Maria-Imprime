@@ -234,6 +234,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     "CRM - CLIENTES": "CRM",
     "RELATÓRIOS": "RELATORIOS",
     "GESTÃO DE ACESSOS": "SISTEMA",
+    "CONFIGURAÇÕES DO SITE": "CONFIGURACOES_SITE",
     "BACKOFFICE": "BACKOFFICE",
   };
 
@@ -250,7 +251,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     if (myPermissions === undefined) return true;
     if (myPermissions === null) return true;
     if (!key) return true;
-    return (myPermissions as string[]).includes(key);
+    return (myPermissions as string[]).some((permission) => permission === key || permission.startsWith(`${key}.`));
   };
 
   // Ao mudar de rota, restaura a posição da sidebar e reinicia o conteúdo no topo.

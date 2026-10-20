@@ -76,6 +76,15 @@ const PERMISSION_TREE = [
     ],
   },
   {
+    key: "CONFIGURACOES_SITE", label: "CONFIGURAÇÕES DO SITE",
+    children: [
+      { key: "CONFIGURACOES_SITE.RODAPE", label: "Informações do rodapé" },
+      { key: "CONFIGURACOES_SITE.NORMAS_ARTE", label: "Normas de arte" },
+      { key: "CONFIGURACOES_SITE.GUIA_MARIA", label: "Guia da Maria" },
+      { key: "CONFIGURACOES_SITE.DADOS_EMPRESA", label: "Dados da Empresa" },
+    ],
+  },
+  {
     key: "BACKOFFICE", label: "BACKOFFICE",
     children: [
       { key: "BACKOFFICE.PERFIL", label: "Meu Perfil" },
@@ -500,13 +509,13 @@ export default function AdminOperadores() {
 
       {/* Dialog: Criar Operador */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="admin-visual-system max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="admin-visual-system flex h-[90vh] max-h-[calc(100vh-2rem)] max-w-2xl flex-col overflow-hidden">
           <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-pink-600">
               <UserPlus className="w-5 h-5" /> Novo Operador
             </DialogTitle>
           </DialogHeader>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-2">
+          <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 overflow-hidden py-2 md:grid-cols-2">
             {/* Coluna esquerda: dados do operador */}
             <div className="space-y-4">
               <div className="pb-2 border-b border-gray-100">
@@ -547,7 +556,9 @@ export default function AdminOperadores() {
               <div className="pb-2 border-b border-gray-100 flex items-center justify-between">
                 <p className="text-xs font-semibold uppercase tracking-widest text-gray-400">Permissões de Menu</p>
               </div>
-              <PermissionsPanel value={createPermissions} onChange={setCreatePermissions} />
+              <div className="h-full min-h-0 [&>div]:h-full [&>div]:max-h-none">
+                <PermissionsPanel value={createPermissions} onChange={setCreatePermissions} />
+              </div>
             </div>
           </div>
           <DialogFooter>
@@ -570,13 +581,13 @@ export default function AdminOperadores() {
 
       {/* Dialog: Editar Operador */}
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent className="admin-visual-system max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="admin-visual-system flex h-[90vh] max-h-[calc(100vh-2rem)] max-w-2xl flex-col overflow-hidden">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-gray-800">
               <Pencil className="w-5 h-5 text-pink-500" /> Editar Operador
             </DialogTitle>
           </DialogHeader>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-2">
+          <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 overflow-hidden py-2 md:grid-cols-2">
             <div className="space-y-4">
               <div className="pb-2 border-b border-gray-100">
                 <p className="text-xs font-semibold uppercase tracking-widest text-gray-400">Dados do Operador</p>
@@ -609,7 +620,9 @@ export default function AdminOperadores() {
               <div className="pb-2 border-b border-gray-100 flex items-center justify-between">
                 <p className="text-xs font-semibold uppercase tracking-widest text-gray-400">Permissões de Menu</p>
               </div>
-              <PermissionsPanel value={editPermissions} onChange={setEditPermissions} />
+              <div className="h-full min-h-0 [&>div]:h-full [&>div]:max-h-none">
+                <PermissionsPanel value={editPermissions} onChange={setEditPermissions} />
+              </div>
             </div>
           </div>
           <DialogFooter>

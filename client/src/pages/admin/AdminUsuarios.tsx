@@ -76,6 +76,15 @@ const PERMISSION_TREE = [
     ],
   },
   {
+    key: "CONFIGURACOES_SITE", label: "CONFIGURAÇÕES DO SITE",
+    children: [
+      { key: "CONFIGURACOES_SITE.RODAPE", label: "Informações do rodapé" },
+      { key: "CONFIGURACOES_SITE.NORMAS_ARTE", label: "Normas de arte" },
+      { key: "CONFIGURACOES_SITE.GUIA_MARIA", label: "Guia da Maria" },
+      { key: "CONFIGURACOES_SITE.DADOS_EMPRESA", label: "Dados da Empresa" },
+    ],
+  },
+  {
     key: "BACKOFFICE", label: "BACKOFFICE",
     children: [
       { key: "BACKOFFICE.PERFIL", label: "Meu Perfil" },

@@ -506,9 +506,11 @@ function AdminProtectedRoutes() {
       { permission: "CRM", path: "/admin/clientes" },
       { permission: "RELATORIOS", path: "/admin/relatorios" },
       { permission: "SISTEMA", path: "/admin/operadores" },
+      { permission: "CONFIGURACOES_SITE", path: "/admin/configuracoes-site/rodape" },
       { permission: "BACKOFFICE", path: "/admin/perfil" },
     ];
-    const firstAllowedPath = permissionRoutes.find((route) => myPermissions.includes(route.permission))?.path;
+    const hasPermission = (permission: string) => myPermissions.includes(permission) || myPermissions.some((item) => item.startsWith(`${permission}.`));
+    const firstAllowedPath = permissionRoutes.find((route) => hasPermission(route.permission))?.path;
     const permissionPrefixes: Record<string, string[]> = {
       VENDAS: ["/admin/pedidos", "/admin/os", "/admin/orcamentos", "/admin/vendedores", "/admin/comissoes"],
       LINHA_PRODUCAO: ["/producao", "/admin/pre-impressao", "/admin/status-producao", "/admin/producao"],
@@ -519,6 +521,7 @@ function AdminProtectedRoutes() {
       CRM: ["/admin/clientes"],
       RELATORIOS: ["/admin/relatorios", "/admin/erp", "/admin/automacao", "/admin/financeiro/relatorio-entregas"],
       SISTEMA: ["/admin/operadores", "/admin/operadores-mobile", "/admin/pedidos-excluídos"],
+      CONFIGURACOES_SITE: ["/admin/configuracoes-site"],
       BACKOFFICE: ["/admin/perfil", "/admin/administradores", "/admin/auditoria"],
     };
     const productionRoutes = [
@@ -533,12 +536,12 @@ function AdminProtectedRoutes() {
     ];
     const isProductionDetail = location.startsWith("/admin/pedidos/")
       && new URLSearchParams(location.split("?")[1] ?? "").get("view") === "production";
-    const canOpenProduction = myPermissions.includes("LINHA_PRODUCAO") && (
+    const canOpenProduction = hasPermission("LINHA_PRODUCAO") && (
       productionRoutes.some((route) => location === route || location.startsWith(`${route}/`)) || isProductionDetail
     );
-    const canOpenDashboard = location === "/admin" && myPermissions.includes("VENDAS");
+    const canOpenDashboard = location === "/admin" && hasPermission("VENDAS");
     const canOpenByPermission = Object.entries(permissionPrefixes).some(([permission, prefixes]) => (
-      myPermissions.includes(permission) && prefixes.some((prefix) => location === prefix || location.startsWith(`${prefix}/`) || location.startsWith(`${prefix}?`))
+      hasPermission(permission) && prefixes.some((prefix) => location === prefix || location.startsWith(`${prefix}/`) || location.startsWith(`${prefix}?`))
     ));
 
     if (!firstAllowedPath) {

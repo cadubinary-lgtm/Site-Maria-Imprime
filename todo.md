@@ -101,7 +101,7 @@
 - [x] Bloquear rotas administrativas fora dos módulos selecionados no perfil Admin.
 - [x] Criar regressão para perfil com apenas LINHA_PRODUCAO.
 - [x] Validar TypeScript, testes e build.
-- [in_progress] Salvar checkpoint publicável.
+- [x] Salvar checkpoint publicável.
 
 # Login do Operador Admin
 
@@ -109,4 +109,13 @@
 - [x] Manter Operador Mobile fora do login web e preservar o login Superadmin.
 - [x] Criar regressão para credenciais do Operador Admin.
 - [x] Validar TypeScript, testes e build.
+- [x] Salvar checkpoint publicável.
+
+
+# Modal de Operadores e Configurações do Site
+
+- [x] Aumentar a altura dos modais Novo Operador e Editar Operador para 90vh, com rolagem interna das permissões.
+- [x] Adicionar Configurações do Site à árvore de permissões do Operador Admin.
+- [x] Conectar a permissão ao menu e ao guard das rotas, aceitando grupo ou subpermissão.
+- [x] Criar regressão, validar TypeScript, testes focados, diff check e build.
 - [in_progress] Salvar checkpoint publicável.
