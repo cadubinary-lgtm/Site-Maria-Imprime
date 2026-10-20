@@ -122,9 +122,13 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
     expect(source).toContain('approvedArtPreviewUrl');
     expect(source).toContain('setSelectedPreview');
     expect(source).toContain('DialogTitle>Prévia aprovada');
-    expect(source).toContain('grid grid-cols-1 gap-3 md:grid-cols-2');
-    expect(source).toContain('col-span-2 mt-1 min-h-11 w-full min-w-0 whitespace-normal break-words');
+    expect(source).toContain('grid grid-cols-1 gap-4 sm:grid-cols-2');
+    expect(source).toContain('mt-3 min-h-12 w-full min-w-0 whitespace-normal');
     expect(source).toContain('getProductionPreviewUrl');
+    expect(source).toContain('h-36 w-full overflow-hidden');
+    expect(source).not.toContain('Status e ações');
+    expect(source).not.toContain('Itens em produção');
+    expect(source).not.toContain('Prévia aprovada · clique para ampliar');
     expect(router).toContain('orderArtPreviews');
     expect(router).toContain('approvedPreviewUrl');
     expect(router).toContain('approvedArtPreviewUrl');

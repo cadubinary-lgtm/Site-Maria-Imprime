@@ -13,7 +13,6 @@ import { getProductionDashboardDateRange, type ProductionDashboardPeriod } from 
 import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Eye, Loader2, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
 import { Link } from "wouter";
 import { toast } from "sonner";
-import { ORDER_STATUS_COLORS } from "@/lib/statusStyles";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ThermalLabelButton } from "@/components/expedition/ThermalLabelButton";
@@ -362,44 +361,35 @@ export default function ProductionDashboard() {
                                 </div>
                               )}
                             </div>
-                            <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-gray-100 bg-gray-50/70 p-3 lg:border-l lg:border-gray-200">
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">Status e ações</span>
-                                <Badge variant="secondary" className={ORDER_STATUS_COLORS[order.status] ?? "bg-gray-100 text-gray-700"}>{STATUS_LABELS[order.status] || order.status}</Badge>
-                              </div>
+                            <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-gray-100 bg-gray-50/70 p-4 lg:border-l lg:border-gray-200">
                               {(productionItems.length > 0 || order.status === "em_producao") && (
-                                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                                  <p className="text-xs font-semibold text-gray-700">Itens em produção</p>
-                                  <div className="md:col-span-2 grid grid-cols-1 gap-3 md:grid-cols-2">
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                   {itemsToRender.map((item: any, index: number) => {
                                     const itemId = Number(item.id ?? item.orderItemId);
                                     const previewUrl = getProductionPreviewUrl(item);
                                     const stage = item.preProductionStatus === "em_producao" ? "pendente" : item.preProductionStatus;
                                     const nextStatus = stage === "pendente" ? "impresso" : stage === "impresso" ? "acabamento_finalizado" : null;
                                     return (
-                                      <div key={itemId || `fallback-${index}`} className={previewUrl ? "grid grid-cols-[128px_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-lg border border-gray-200 bg-white p-3" : "rounded-lg border border-gray-200 bg-white p-3"}>
+                                      <div key={itemId || `fallback-${index}`} className="flex min-w-0 flex-col rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
                                         {previewUrl && (
-                                          <button type="button" className="group relative h-24 w-32 overflow-hidden rounded-md border border-gray-200 bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400" onClick={() => setSelectedPreview({ url: previewUrl, productName: item.productName || `Item #${itemId}`, orderNumber: order.orderNumber })} aria-label={`Ampliar prévia aprovada de ${item.productName || `item ${itemId}`}`}>
+                                          <button type="button" className="group relative block h-36 w-full overflow-hidden rounded-lg border border-gray-200 bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400" onClick={() => setSelectedPreview({ url: previewUrl, productName: item.productName || `Item #${itemId}`, orderNumber: order.orderNumber })} aria-label={`Ampliar prévia aprovada de ${item.productName || `item ${itemId}`}`}>
                                             <img src={previewUrl} alt={`Prévia aprovada de ${item.productName || `item ${itemId}`}`} className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.03]" />
-                                            <span className="absolute bottom-1 right-1 inline-flex items-center gap-1 rounded-md bg-white/95 px-1.5 py-1 text-[10px] font-semibold text-gray-700 shadow-sm"><Eye className="h-3 w-3" />Ver</span>
                                           </button>
                                         )}
-                                        <div className="min-w-0">
-                                          <div className="flex flex-wrap items-center justify-between gap-2">
-                                            <span className="min-w-0 truncate text-xs font-medium text-gray-700">{item.productName || `Item #${itemId}`}</span>
-                                            <Badge variant="outline" className="text-[10px]">{stage === "pendente" ? "Pendente" : stage === "impresso" ? "Impresso" : "Acabamento finalizado"}</Badge>
+                                        <div className="min-w-0 pt-3">
+                                          <div className="flex items-center justify-between gap-2">
+                                            <span className="min-w-0 truncate text-sm font-semibold text-gray-800">{item.productName || `Item #${itemId}`}</span>
+                                            <Badge variant="outline" className="shrink-0 text-[10px]">{stage === "pendente" ? "Pendente" : stage === "impresso" ? "Impresso" : "Acabamento finalizado"}</Badge>
                                           </div>
-                                          {previewUrl && <p className="mt-1 text-[10px] font-medium text-gray-500">Prévia aprovada · clique para ampliar</p>}
                                         </div>
                                         {nextStatus && itemId > 0 && (
-                                          <Button size="sm" variant="outline" className={previewUrl ? "col-span-2 mt-1 min-h-11 w-full min-w-0 whitespace-normal break-words px-3 py-2 text-center text-xs font-semibold leading-4 sm:text-sm" : "mt-3 min-h-11 w-full min-w-0 whitespace-normal break-words px-3 py-2 text-center text-xs font-semibold leading-4 sm:text-sm"} disabled={updateProductionMutation.isPending} onClick={() => updateProductionMutation.mutate({ orderId: order.id, orderItemId: itemId, productionStatus: nextStatus })}>
+                                          <Button size="sm" variant="outline" className="mt-3 min-h-12 w-full min-w-0 whitespace-normal px-3 py-2 text-center text-xs font-semibold leading-4 sm:text-sm" disabled={updateProductionMutation.isPending} onClick={() => updateProductionMutation.mutate({ orderId: order.id, orderItemId: itemId, productionStatus: nextStatus })}>
                                             {stage === "pendente" ? "Marcar item como Impresso" : "Marcar item como Acabamento Finalizado"}
                                           </Button>
                                         )}
                                       </div>
                                     );
                                   })}
-                                  </div>
                                 </div>
                               )}
                               {productionItems.some((item: any) => item.preProductionStatus === "acabamento_finalizado") && (
