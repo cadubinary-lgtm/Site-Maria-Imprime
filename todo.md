@@ -87,3 +87,10 @@
 - [x] Separar queries, mutações e permissões por role, mantendo o histórico de auditoria na Expedição.
 - [x] Executar teste real de criação, listagem no QR Code e entrada na Expedição.
 - [x] Validar TypeScript, regressões, build e checkpoint.
+
+# Cadastro Mobile sem senha redundante
+
+- [x] Remover o campo de senha dos formulários Operador Mobile e Expedição Interna.
+- [x] Manter a senha obrigatória apenas para perfis administrativos.
+- [x] Preservar hash aleatório interno para operadores Mobile sem criar credencial utilizável.
+- [x] Validar criação sem senha, aparição no QR Code, PIN e build de produção.

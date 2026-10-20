@@ -35,17 +35,22 @@ describe("acesso de operadores mobile e escopos de autenticação", () => {
     expect(router).toContain('if (input.role === "production" && !input.pin)');
     expect(router).toContain('expeditionPinHash: input.pin ? await hashPassword(input.pin) : null');
     expect(router).toContain('const createdId = Number((result as any).insertId ?? (result as any)[0]?.insertId)');
+    expect(router).toContain('password: z.string().min(8, "Senha deve ter pelo menos 8 caracteres").optional()');
+    expect(router).toContain('if (input.role !== "production" && !input.password)');
     expect(router).toContain('expeditionSector: input.role === "production" ? (input.sector ?? "Produção") : null');
     expect(expedition).toContain('sql`${adminAccounts.expeditionPinHash} IS NOT NULL`');
     expect(expedition).toContain('eq(adminAccounts.role, "production")');
     expect(adminOperators).not.toContain('id="create-operator-pin"');
     expect(adminOperators).toContain("listAdminOperatorsWithPermissions");
     expect(mobileOperators).toContain('id="mobile-pin"');
+    expect(mobileOperators).not.toContain('mobile-password');
+    expect(mobileOperators).not.toContain('createForm.password');
     expect(mobileOperators).toContain('trpc.expedition.listMobileOperators.useQuery');
     expect(mobileOperators).toContain('role: "production"');
     expect(expeditionSettings).toContain('id="new-operator-pin"');
     expect(expeditionSettings).toContain('id="new-operator-sector"');
     expect(expeditionSettings).not.toContain('id="new-operator-email"');
+    expect(expeditionSettings).not.toContain('new-operator-password');
     expect(app).toContain('{ path: "/admin/operadores-mobile", component: AdminOperadoresMobile }');
   });
 

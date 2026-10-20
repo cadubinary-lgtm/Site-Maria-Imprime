@@ -358,7 +358,7 @@ export const adminAuthRouter = router({
     .input(z.object({
       name: z.string().min(2),
       email: z.string().email().optional(),
-      password: z.string().min(8, "Senha deve ter pelo menos 8 caracteres"),
+      password: z.string().min(8, "Senha deve ter pelo menos 8 caracteres").optional(),
       role: z.enum(["production", "admin"]).default("production"),
       pin: z.string().regex(/^\d{4}$/, "O PIN deve conter exatamente 4 dígitos").optional(),
       sector: z.enum(["Produção", "Acabamento", "Expedição"]).default("Produção"),
@@ -375,11 +375,15 @@ export const adminAuthRouter = router({
       if (input.role === "production" && !input.pin) {
         throw new TRPCError({ code: "BAD_REQUEST", message: "Informe um PIN de 4 dígitos para liberar o acesso mobile." });
       }
+      if (input.role !== "production" && !input.password) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Informe uma senha para o operador administrativo." });
+      }
 
       const result = await db.insert(adminAccounts).values({
         name: input.name,
         email,
-        passwordHash: await hashPassword(input.password),
+        // Operadores Mobile acessam por QR Code + PIN; não recebem uma senha utilizável.
+        passwordHash: await hashPassword(input.password ?? crypto.randomBytes(32).toString("base64url")),
         role: input.role,
         accountScope: "operator",
         status: "active",
