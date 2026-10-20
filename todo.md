@@ -128,3 +128,11 @@
 - [x] Deixar o histórico de cada item recolhido por padrão, expandindo somente por ação explícita.
 - [x] Validar TypeScript, regressões focadas, diff check e build de produção.
 - [x] Salvar checkpoint publicável.
+
+# Sessão do cliente após finalização do checkout
+
+- [x] Revalidar a sessão customer_session após a criação do pedido.
+- [x] Garantir que o cabeçalho mostre o cliente logado na confirmação e nas compras seguintes.
+- [x] Criar regressão para impedir logout visual após checkout.
+- [x] Validar TypeScript, testes, diff check e build.
+- [x] Salvar checkpoint publicável.

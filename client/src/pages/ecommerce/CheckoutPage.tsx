@@ -583,6 +583,14 @@ export default function CheckoutPage() {
       };
 
       const orderResult = await createOrderMutation.mutateAsync(payload);
+      // O checkout pode criar a conta e emitir customer_session nesta mesma
+      // resposta. Como o Header mantém a query de autenticação em cache,
+      // revalidamos as duas queries antes de navegar para a confirmação para
+      // que o cliente continue visivelmente logado após a compra.
+      await Promise.all([
+        trpcUtils.customerAuth.me.invalidate(),
+        trpcUtils.customerAuth.getProfile.invalidate(),
+      ]);
       const orderId = orderResult.orderId;
       setMpOrderId(orderId);
       setMpOrderNumber(orderResult.orderNumber); // salvar orderNumber para redirect correto
