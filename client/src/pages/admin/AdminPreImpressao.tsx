@@ -88,7 +88,7 @@ export default function ProductionDashboard() {
   const [quickCardFilter, setQuickCardFilter] = useState<string | null>(null);
   const dateRange = useMemo(() => getProductionDashboardDateRange(period, new Date(), customFrom, customTo), [period, customFrom, customTo]);
   const prepressOrders = useMemo(
-    () => orders.filter((order: any) => PREPRESS_ORDER_STATUSES.has(order.status) || PREPRESS_ITEM_STATUSES.has(order.preProductionStatus)),
+    () => orders.filter((order: any) => PREPRESS_ORDER_STATUSES.has(order.status) || (order.prepressItems ?? []).some((item: any) => PREPRESS_ITEM_STATUSES.has(item.preProductionStatus))),
     [orders],
   );
   const baseFilteredOrders = useMemo(

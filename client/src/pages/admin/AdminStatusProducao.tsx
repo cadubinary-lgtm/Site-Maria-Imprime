@@ -61,7 +61,7 @@ export default function ProductionDashboard() {
   const [labelPrintFilter, setLabelPrintFilter] = useState<"pending" | "printed">("pending");
   const dateRange = useMemo(() => getProductionDashboardDateRange(period, new Date(), customFrom, customTo), [period, customFrom, customTo]);
   const productionOrders = useMemo(
-    () => orders.filter((order: any) => order.status === PRODUCTION_ORDER_STATUS),
+    () => orders.filter((order: any) => order.status === PRODUCTION_ORDER_STATUS || (order.prepressItems ?? []).some((item: any) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus))),
     [orders],
   );
   const baseFilteredOrders = useMemo(
@@ -75,13 +75,14 @@ export default function ProductionDashboard() {
     if (quickCardFilter === "new_art") return baseFilteredOrders.filter((order: any) => hasPrepressItemInStatus(order, "nova_arte_reenviada") || getEffectivePrepressStatus(order) === "nova_arte_reenviada");
     if (quickCardFilter === "approved") return baseFilteredOrders.filter((order: any) => hasPrepressItemInStatus(order, "arte_final_aprovada") || getEffectivePrepressStatus(order) === "arte_final_aprovada");
     if (quickCardFilter === "attention") return baseFilteredOrders.filter((order: any) => order.status === "com_problemas");
-    if (quickCardFilter === "production") return baseFilteredOrders.filter((order: any) => order.status === "em_producao");
+    if (quickCardFilter === "production") return baseFilteredOrders.filter((order: any) => order.status === "em_producao" || (order.prepressItems ?? []).some((item: any) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus)));
     if (quickCardFilter === "ready") return baseFilteredOrders.filter((order: any) => ["pronto_entrega", "pronto_retirada"].includes(order.status));
     if (["pendente", "impresso", "acabamento_finalizado"].includes(quickCardFilter)) {
       return baseFilteredOrders.filter((order: any) => {
-        if (order.status !== "em_producao") return false;
-        const stage = order.productionStatus === "pending" ? "pendente" : order.productionStatus || "pendente";
-        return stage === quickCardFilter;
+        const itemStages = (order.prepressItems ?? []).map((item: any) => item.preProductionStatus);
+        const macroStage = order.productionStatus === "pending" ? "pendente" : order.productionStatus || "pendente";
+        return itemStages.some((stage: string) => stage === quickCardFilter || (quickCardFilter === "pendente" && stage === "em_producao"))
+          || (itemStages.length === 0 && macroStage === quickCardFilter);
       });
     }
     return baseFilteredOrders;
@@ -103,16 +104,26 @@ export default function ProductionDashboard() {
   const overview = getProductionDashboardOverview(baseFilteredOrders);
   const productionStatusSummary = useMemo(() => {
     const counts = { pendente: 0, impresso: 0, acabamento_finalizado: 0 };
-    baseFilteredOrders.filter((order) => order.status === "em_producao").forEach((order) => {
-      const stage = order.productionStatus === "pending" ? "pendente" : order.productionStatus || "pendente";
-      if (stage in counts) counts[stage as keyof typeof counts] += 1;
+    baseFilteredOrders.forEach((order: any) => {
+      const itemStages = (order.prepressItems ?? []).map((item: any) => item.preProductionStatus);
+      if (itemStages.length > 0) {
+        itemStages.forEach((stage: string) => {
+          const normalized = stage === "em_producao" ? "pendente" : stage;
+          if (normalized in counts) counts[normalized as keyof typeof counts] += 1;
+        });
+        return;
+      }
+      if (order.status === "em_producao") {
+        const stage = order.productionStatus === "pending" ? "pendente" : order.productionStatus || "pendente";
+        if (stage in counts) counts[stage as keyof typeof counts] += 1;
+      }
     });
     return counts;
   }, [baseFilteredOrders]);
   const priorityOrders = filteredOrders.filter((order) => isProductionPriority(order.status));
   const paginatedPriorityOrders = paginateProductionDashboardItems(priorityOrders, priorityPage, PRIORITY_PAGE_SIZE);
   const finishedOrderIds = useMemo(() => new Set(
-    orders.filter((order: any) => order.status === "em_producao" && (order.productionStatus === "acabamento_finalizado")).map((order: any) => order.id),
+    orders.filter((order: any) => order.productionStatus === "acabamento_finalizado" || (order.prepressItems ?? []).some((item: any) => item.preProductionStatus === "acabamento_finalizado")).map((order: any) => order.id),
   ), [orders]);
   const finishedExpeditionItems = useMemo(
     () => expeditionItems.filter((item: any) => finishedOrderIds.has(item.orderId)),
@@ -299,7 +310,8 @@ export default function ProductionDashboard() {
                 ) : (
                   <div className="space-y-3 bg-gray-50/40 p-4">
                     {paginatedPriorityOrders.items.map((order) => {
-                      const currentProductionStatus = normalizeProductionStatus((order as any).productionStatus);
+                      const productionItems = ((order as any).prepressItems ?? []).filter((item: any) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus));
+                      const fallbackStage = normalizeProductionStatus((order as any).productionStatus);
                       const itemsReadyForExpedition = expeditionItemsByOrderId.get(order.id) ?? [];
                       return (
                         <div key={order.id} className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
@@ -332,12 +344,30 @@ export default function ProductionDashboard() {
                                 <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">Status e ações</span>
                                 <Badge variant="secondary" className={ORDER_STATUS_COLORS[order.status] ?? "bg-gray-100 text-gray-700"}>{STATUS_LABELS[order.status] || order.status}</Badge>
                               </div>
-                              {order.status === "em_producao" && currentProductionStatus !== "acabamento_finalizado" && (
-                                <Button size="sm" variant="outline" className="w-full" disabled={updateProductionMutation.isPending} onClick={() => updateProductionMutation.mutate({ orderId: order.id, productionStatus: currentProductionStatus === "pendente" ? "impresso" : "acabamento_finalizado" })}>
-                                  {currentProductionStatus === "pendente" ? "Marcar como Impresso" : "Finalizar Acabamento"}
-                                </Button>
+                              {(productionItems.length > 0 || order.status === "em_producao") && (
+                                <div className="space-y-2">
+                                  <p className="text-xs font-semibold text-gray-700">Itens em produção</p>
+                                  {(productionItems.length > 0 ? productionItems : [{ id: null, orderItemId: null, productName: "Pedido", preProductionStatus: fallbackStage === "pendente" ? "em_producao" : fallbackStage }]).map((item: any, index: number) => {
+                                    const itemId = Number(item.id ?? item.orderItemId);
+                                    const stage = item.preProductionStatus === "em_producao" ? "pendente" : item.preProductionStatus;
+                                    const nextStatus = stage === "pendente" ? "impresso" : stage === "impresso" ? "acabamento_finalizado" : null;
+                                    return (
+                                      <div key={itemId || `fallback-${index}`} className="rounded-lg border border-gray-200 bg-white px-2.5 py-2">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                          <span className="min-w-0 truncate text-xs font-medium text-gray-700">{item.productName || `Item #${itemId}`}</span>
+                                          <Badge variant="outline" className="text-[10px]">{stage === "pendente" ? "Pendente" : stage === "impresso" ? "Impresso" : "Acabamento finalizado"}</Badge>
+                                        </div>
+                                        {nextStatus && itemId > 0 && (
+                                          <Button size="sm" variant="outline" className="mt-2 w-full" disabled={updateProductionMutation.isPending} onClick={() => updateProductionMutation.mutate({ orderId: order.id, orderItemId: itemId, productionStatus: nextStatus })}>
+                                            {stage === "pendente" ? "Marcar item como Impresso" : "Finalizar item"}
+                                          </Button>
+                                        )}
+                                      </div>
+                                    );
+                                  })}
+                                </div>
                               )}
-                              {currentProductionStatus === "acabamento_finalizado" && (
+                              {productionItems.some((item: any) => item.preProductionStatus === "acabamento_finalizado") && (
                                 <div className="space-y-2">
                                   <p className="text-xs font-semibold text-gray-700">Produtos finalizados e etiquetas</p>
                                   {itemsReadyForExpedition.length > 0 ? itemsReadyForExpedition.map((item: any) => (

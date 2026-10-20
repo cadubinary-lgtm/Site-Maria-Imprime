@@ -2269,7 +2269,14 @@ export const appRouter = router({
           ),
         ));
       } else if (input?.workflow === "production") {
-        conditions.push(eq(ordersTable.status, "em_producao"));
+        conditions.push(or(
+          eq(ordersTable.status, "em_producao"),
+          sql`EXISTS (
+            SELECT 1 FROM orderItems production_items
+            WHERE production_items.orderId = ${ordersTable.id}
+              AND production_items.preProductionStatus IN ('em_producao', 'impresso', 'acabamento_finalizado')
+          )`,
+        ));
       }
       if (deletedRows.length) conditions.push(sql`${ordersTable.id} NOT IN (${sql.join(deletedRows.map((row) => sql`${row.orderId}`), sql`, `)})`);
       const orderRows = await db.select().from(ordersTable)

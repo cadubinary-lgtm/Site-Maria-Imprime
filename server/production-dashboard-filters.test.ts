@@ -26,4 +26,18 @@ describe("filtros do dashboard de produção", () => {
     });
     expect(result.map((order) => order.orderNumber)).toEqual(["PD-300"]);
   });
+
+  it("mantém pedido misto na fila quando apenas um item está em produção", () => {
+    const mixed = [{
+      orderNumber: "PD-400",
+      status: "analisando",
+      createdAt: "2026-08-04",
+      totalPrice: "400",
+      prepressItems: [
+        { preProductionStatus: "em_producao" },
+        { preProductionStatus: "liberado_analise" },
+      ],
+    }];
+    expect(filterAndSortProductionOrders(mixed, { query: "", status: "em_producao", sort: "newest" }).map((order) => order.orderNumber)).toEqual(["PD-400"]);
+  });
 });

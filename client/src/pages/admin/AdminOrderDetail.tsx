@@ -682,6 +682,7 @@ function PreImpressaoColumn({
   const utils = trpc.useUtils();
   const { data: whatsappOrder } = trpc.checkout.getOrderById.useQuery({ id: orderId }, { enabled: Boolean(orderId) });
   const customerName = whatsappOrder?.deliveryFullName || whatsappOrder?.customerData?.name || "cliente";
+  const customerPhone = whatsappOrder?.customerData?.addrPhone || whatsappOrder?.customerData?.phone || whatsappOrder?.deliveryPhone || "";
   const [selectedPreviewUrl, setSelectedPreviewUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -756,6 +757,7 @@ function PreImpressaoColumn({
     { orderItemId },
     { refetchOnWindowFocus: false }
   );
+  const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
 
   const correctionMutation = trpc.checkout.saveArtCorrectionAction.useMutation({
     onSuccess: (data) => {
@@ -798,6 +800,11 @@ function PreImpressaoColumn({
       toast.error("Digite uma mensagem antes de enviar pelo WhatsApp.");
       return;
     }
+    const phoneDigits = String(customerPhone).replace(/\D/g, "");
+    if (phoneDigits.length < 10) {
+      toast.error("O cliente não possui um telefone/WhatsApp válido cadastrado.");
+      return;
+    }
     const selectedTemplate = selectedWhatsAppTemplate !== ""
       ? whatsappTemplates[Number(selectedWhatsAppTemplate)]?.name
       : undefined;
@@ -814,7 +821,8 @@ function PreImpressaoColumn({
     } catch {
       toast.error("Não foi possível registrar a exigência no histórico.");
     }
-    window.open(`https://wa.me/?text=${encodeURIComponent(whatsappMessage.trim())}`, "_blank", "noopener,noreferrer");
+    const whatsappNumber = phoneDigits.startsWith("55") ? phoneDigits : `55${phoneDigits}`;
+    window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappMessage.trim())}`, "_blank", "noopener,noreferrer");
     toast.success("Mensagem de WhatsApp preparada para o pedido.");
   };
 
@@ -1135,31 +1143,30 @@ function PreImpressaoColumn({
       {/* Linha do tempo de logs do item */}
       {itemLogs.length > 0 && (
         <div className="order-5 mt-3 pt-3 border-t border-gray-100">
-          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2 flex items-center gap-1">
-            <Clock className="w-3 h-3" /> Histórico
-          </p>
-          <div className="space-y-1.5">
-            {(itemLogs as any[]).map((log: any) => {
-              const d = new Date(log.createdAt);
-              const dateStr = d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
-              const timeStr = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-              return (
-                <div key={log.id} className="flex items-start gap-1.5 text-[10px] text-gray-600">
-                  <span className="mt-0.5 w-1.5 h-1.5 rounded-full bg-orange-400 flex-shrink-0" />
-                  <div>
-                    <span className="font-medium text-gray-400">[{dateStr} - {timeStr}]</span>{" "}
-                    <span className="font-semibold text-gray-700">{log.operatorName ?? "Operador"}</span>{" "}
-                    <span className="text-gray-600">{log.action}</span>
-                    {log.details && (
-                      <p className="mt-1 whitespace-pre-wrap rounded border border-gray-100 bg-gray-50 px-2 py-1 text-[10px] leading-relaxed text-gray-600">
-                        {log.details}
-                      </p>
-                    )}
+          <button type="button" onClick={() => setIsHistoryExpanded((expanded) => !expanded)} className="flex w-full items-center justify-between text-left text-[10px] font-semibold uppercase tracking-wider text-gray-400" aria-expanded={isHistoryExpanded}>
+            <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> Histórico ({itemLogs.length})</span>
+            {isHistoryExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+          </button>
+          {isHistoryExpanded && (
+            <div className="mt-2 space-y-1.5">
+              {(itemLogs as any[]).map((log: any) => {
+                const d = new Date(log.createdAt);
+                const dateStr = d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+                const timeStr = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+                return (
+                  <div key={log.id} className="flex items-start gap-1.5 text-[10px] text-gray-600">
+                    <span className="mt-0.5 w-1.5 h-1.5 rounded-full bg-orange-400 flex-shrink-0" />
+                    <div>
+                      <span className="font-medium text-gray-400">[{dateStr} - {timeStr}]</span>{" "}
+                      <span className="font-semibold text-gray-700">{log.operatorName ?? "Operador"}</span>{" "}
+                      <span className="text-gray-600">{log.action}</span>
+                      {log.details && <p className="mt-1 whitespace-pre-wrap rounded border border-gray-100 bg-gray-50 px-2 py-1 text-[10px] leading-relaxed text-gray-600">{log.details}</p>}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
     </div>

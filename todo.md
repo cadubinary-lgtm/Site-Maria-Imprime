@@ -111,11 +111,20 @@
 - [x] Validar TypeScript, testes e build.
 - [x] Salvar checkpoint publicável.
 
-
 # Modal de Operadores e Configurações do Site
 
 - [x] Aumentar a altura dos modais Novo Operador e Editar Operador para 90vh, com rolagem interna das permissões.
 - [x] Adicionar Configurações do Site à árvore de permissões do Operador Admin.
 - [x] Conectar a permissão ao menu e ao guard das rotas, aceitando grupo ou subpermissão.
 - [x] Criar regressão, validar TypeScript, testes focados, diff check e build.
-- [in_progress] Salvar checkpoint publicável.
+- [x] Salvar checkpoint publicável.
+
+# Fluxo de produção por item e comunicação
+
+- [x] Filtrar Pré-impressão e Status de Produção por itens em seus estágios reais.
+- [x] Manter pedido misto na fila quando apenas um item está em produção.
+- [x] Avançar Pendente, Impresso e Acabamento Finalizado com mutação vinculada ao orderItemId.
+- [x] Direcionar Enviar Prova para o WhatsApp do cliente com telefone real e fallback de validação.
+- [x] Deixar o histórico de cada item recolhido por padrão, expandindo somente por ação explícita.
+- [x] Validar TypeScript, regressões focadas, diff check e build de produção.
+- [x] Salvar checkpoint publicável.

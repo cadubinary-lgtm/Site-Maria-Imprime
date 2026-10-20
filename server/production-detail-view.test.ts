@@ -60,8 +60,8 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
 
   it("mantém aprovação final acima da ação de correção", () => {
     const source = read("client/src/pages/admin/AdminOrderDetail.tsx");
-    const approval = source.indexOf("order-1 space-y-2 pt-2 border-t border-gray-100");
-    const correction = source.indexOf("order-2 bg-blue-50 rounded-lg border border-blue-200");
+    const approval = source.indexOf("checked={arteFinalAprovada}");
+    const correction = source.indexOf("order-2 rounded-lg border border-gray-100 bg-gray-50");
     const communication = source.indexOf("order-3 space-y-2 mt-2");
     const history = source.indexOf("order-5 mt-3 pt-3 border-t border-gray-100");
     expect(approval).toBeGreaterThan(-1);
@@ -70,8 +70,8 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
     expect(history).toBeGreaterThan(-1);
     expect(source).toContain("flex flex-col border-t border-gray-100 pt-3 space-y-2");
     expect(approval).not.toBe(correction);
-    expect(source).toContain('className="order-1 space-y-2 pt-2 border-t border-gray-100 mt-2"');
-    expect(source).toContain('className="order-2 bg-blue-50 rounded-lg border border-blue-200 p-2.5 space-y-2 mt-2"');
+    expect(source).toContain('className="flex items-center justify-between gap-3 border-t border-gray-100 pt-2"');
+    expect(source).toContain('className="order-2 rounded-lg border border-gray-100 bg-gray-50 p-2.5 space-y-2 mt-2"');
     expect(source).toContain('await handleWhatsAppContact();');
     expect(source).not.toContain('Enviar pelo WhatsApp');
     expect(source).toContain('className="order-5 mt-3 pt-3 border-t border-gray-100"');
@@ -88,7 +88,7 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
     expect(source).toContain("aria-label=\"Selecionar prévia da arte\"");
   });
 
-  it("mantém a nomenclatura operacional e concentra a mensagem na caixa verde", () => {
+  it("mantém a nomenclatura operacional e concentra a mensagem na caixa neutra", () => {
     const source = read("client/src/pages/admin/AdminOrderDetail.tsx");
     expect(source).toContain('label: "Analisando"');
     expect(source).toContain('label: "Ajuste Interno (Designer)"');
@@ -99,7 +99,7 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
     expect(templates).toContain('name: "Proporção Errada"');
     expect(templates).toContain("DELETED_WHATSAPP_TEMPLATES_KEY");
     expect(templates).toContain("export function deleteWhatsAppTemplate");
-    expect(source).toContain("bg-green-50/40");
+    expect(source).toContain("bg-gray-50");
     expect(source).toContain("value={whatsappMessage}");
     expect(source).not.toContain("Motivo do ajuste (atalhos rápidos):");
     expect(source).not.toContain("Descreva o problema para o cliente:");

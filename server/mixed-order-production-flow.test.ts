@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const root = process.cwd();
+const statusPage = readFileSync(resolve(root, "client/src/pages/admin/AdminStatusProducao.tsx"), "utf8");
+const detailPage = readFileSync(resolve(root, "client/src/pages/admin/AdminOrderDetail.tsx"), "utf8");
+const prepressPage = readFileSync(resolve(root, "client/src/pages/admin/AdminPreImpressao.tsx"), "utf8");
+const router = readFileSync(resolve(root, "server/routers.ts"), "utf8");
+
+describe("fluxo de pedido com múltiplos itens", () => {
+  it("filtra e avança cada item com seu próprio orderItemId", () => {
+    expect(statusPage).toContain("(order.prepressItems ?? []).some((item: any) => [\"em_producao\", \"impresso\", \"acabamento_finalizado\"]");
+    expect(statusPage).toContain("orderItemId: itemId");
+    expect(router).toContain("orderItemId: z.number().optional()");
+    expect(router).toContain("eq(orderItemsT.id, input.orderItemId)");
+  });
+
+  it("direciona a mensagem para o telefone do cliente e não para um WhatsApp genérico", () => {
+    expect(detailPage).toContain("customerData?.addrPhone");
+    expect(detailPage).toContain("https://wa.me/${whatsappNumber}?text=");
+    expect(detailPage).not.toContain("https://wa.me/?text=");
+  });
+
+  it("mantém o histórico de cada item fechado por padrão", () => {
+    expect(detailPage).toContain("const [isHistoryExpanded, setIsHistoryExpanded] = useState(false)");
+    expect(detailPage).toContain('aria-expanded={isHistoryExpanded}');
+    expect(prepressPage).toContain("(order.prepressItems ?? []).some((item: any) => PREPRESS_ITEM_STATUSES.has(item.preProductionStatus))");
+  });
+});
