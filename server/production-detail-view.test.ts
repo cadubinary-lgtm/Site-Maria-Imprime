@@ -105,4 +105,11 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
     expect(source).not.toContain("Descreva o problema para o cliente:");
     expect(source).toContain("await handleWhatsAppContact();");
   });
+
+  it("exibe o rótulo explícito para finalizar o acabamento por item", () => {
+    const source = read("client/src/pages/admin/AdminStatusProducao.tsx");
+    expect(source).toContain('"Marcar item como acabamento finalizado"');
+    expect(source).not.toContain('"Finalizar item"');
+    expect(source).toContain('productionStatus: nextStatus');
+  });
 });
