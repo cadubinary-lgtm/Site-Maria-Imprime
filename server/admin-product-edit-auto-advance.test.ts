@@ -69,6 +69,14 @@ describe("Editar Produto — moeda brasileira e avanço automático", () => {
     expect(segmentSelectorSource).not.toMatch(/<(?:Input|Textarea|input|textarea)\b/);
   });
 
+  it("permite selecionar os prazos por produto e persiste o estado ativo do vínculo", () => {
+    expect(deliveryOptionsSource).toContain("checked={option.isActive}");
+    expect(deliveryOptionsSource).toContain("Usar prazo ${option.name} neste produto");
+    expect(deliveryOptionsSource).toContain("setOptions((prev) => prev.map");
+    expect(deliveryOptionsSource).toContain("toggleActiveMutation.mutateAsync({ id: option.id, isActive: nextIsActive })");
+    expect(deliveryOptionsSource).toContain("setOptions((prev) => prev.map((item) => (");
+  });
+
   it("preserva o salvamento automático do formulário Editar Produto", () => {
     expect(editProductSource).toContain("await handleSave(true);");
     expect(editProductSource).toContain('setEditAutoSaveState("saved");');

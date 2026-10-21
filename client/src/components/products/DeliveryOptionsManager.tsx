@@ -144,6 +144,8 @@ export function DeliveryOptionsManager({
     onError: (error) => toast.error(`Erro ao atualizar prazo: ${error.message}`),
   });
 
+  const toggleActiveMutation = trpc.deliveryOptions.update.useMutation();
+
   const deleteMutation = trpc.deliveryOptions.delete.useMutation({
     onSuccess: () => {
       toast.success("Prazo removido!");
@@ -205,6 +207,24 @@ export function DeliveryOptionsManager({
     });
     setPriceInput(formatProductPriceInput(String(option.pricePerM2)));
     setIsOpen(true);
+  };
+
+  const handleActiveToggle = async (option: DeliveryOptionData) => {
+    const nextIsActive = !option.isActive;
+    setOptions((prev) => prev.map((item) => (
+      item.id === option.id ? { ...item, isActive: nextIsActive } : item
+    )));
+
+    if (isOfflineMode || !option.id || option.id < 0) return;
+
+    try {
+      await toggleActiveMutation.mutateAsync({ id: option.id, isActive: nextIsActive });
+    } catch (error: any) {
+      setOptions((prev) => prev.map((item) => (
+        item.id === option.id ? { ...item, isActive: option.isActive } : item
+      )));
+      toast.error(`Erro ao atualizar seleção do prazo: ${error?.message ?? "tente novamente"}`);
+    }
   };
 
   const handleConfirmDelete = () => {
@@ -385,6 +405,12 @@ export function DeliveryOptionsManager({
                   </div>
                 </div>
                 <div className="flex gap-1 flex-shrink-0">
+                  <Checkbox
+                    checked={option.isActive}
+                    onCheckedChange={() => void handleActiveToggle(option)}
+                    aria-label={`Usar prazo ${option.name} neste produto`}
+                    title={option.isActive ? "Prazo aplicado ao produto" : "Prazo não aplicado ao produto"}
+                  />
                   <Button
                     size="sm"
                     variant="ghost"

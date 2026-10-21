@@ -63,3 +63,9 @@ Diagnóstico: `adminVariations` usava `adminProcedure` (somente Manus OAuth), en
 - [x] Remover somente o card visual da aba de logística.
 - [x] Preservar consulta, estado, seleção e envio de `allowedCarrierIds` no payload.
 - [x] Atualizar regressão; TypeScript, 10 testes focados, diff check e build aprovados.
+
+# Seleção de Prazos de Produção por produto
+- [x] Reutilizar o componente compartilhado em Novo Produto e Editar Produto.
+- [x] Adicionar checkbox por prazo e persistir o estado ativo/inativo no vínculo do produto.
+- [x] Inicializar a edição com os vínculos já salvos via `productDeliveryOptions.isActive`.
+- [x] Criar regressão; TypeScript, 40 testes focados, diff check e build aprovados.
