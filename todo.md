@@ -28,3 +28,8 @@
 - [x] Expandir a altura automaticamente conforme o conteúdo.
 - [x] Preservar `spec.label` e as quebras de linha `\\n` sem alterar a lógica pública.
 - [in_progress] Validar TypeScript, regressão, build e checkpoint.
+# Especificações Técnicas no cadastro de Novo Produto
+- [x] Aplicar textarea autoexpansível também ao formulário de criação.
+- [x] Preservar quebras de linha e lógica de renderização pública.
+- [x] Validar TypeScript, regressão e build.
+- [in_progress] Salvar checkpoint publicável.
