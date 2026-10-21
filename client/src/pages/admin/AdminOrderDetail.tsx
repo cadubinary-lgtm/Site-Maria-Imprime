@@ -1381,6 +1381,7 @@ export function OrderDetailContent({
 
   const [newStatus, setNewStatus] = useState<string>("");
   const [deliveryDialogOpen, setDeliveryDialogOpen] = useState(false);
+  const [manualStatusConfirmationOpen, setManualStatusConfirmationOpen] = useState(false);
   const [statusNotes, setStatusNotes] = useState("");
   const [isUpdating, setIsUpdating] = useState(false);
   const [isReceiveDialogOpen, setIsReceiveDialogOpen] = useState(false);
@@ -1512,6 +1513,12 @@ export function OrderDetailContent({
       setDeliveryDialogOpen(true);
       return;
     }
+    setManualStatusConfirmationOpen(true);
+  };
+
+  const confirmManualStatusUpdate = async () => {
+    if (!newStatus || !orderId) return;
+    setManualStatusConfirmationOpen(false);
     setIsUpdating(true);
     try {
       await updateMutation.mutateAsync({ orderId, newStatus: newStatus as any, notes: statusNotes || undefined });
@@ -2360,6 +2367,22 @@ export function OrderDetailContent({
         onOpenChange={setDeliveryDialogOpen}
         onConfirm={confirmDelivery}
       />
+      <AlertDialog open={manualStatusConfirmationOpen} onOpenChange={setManualStatusConfirmationOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar mudança de status?</AlertDialogTitle>
+            <AlertDialogDescription>
+              O pedido <strong>{o.orderNumber}</strong> será alterado manualmente para <strong>{STATUS_OPTIONS.find((option) => option.value === newStatus)?.label ?? newStatus}</strong>. Deseja continuar?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isUpdating}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={(event) => { event.preventDefault(); void confirmManualStatusUpdate(); }} disabled={isUpdating}>
+              {isUpdating ? "Atualizando..." : "Confirmar mudança"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {/* Lightbox */}
       <Dialog open={!!lightboxUrl} onOpenChange={() => setLightboxUrl(null)}>
         <DialogContent className="max-w-4xl p-2 bg-black/95" aria-describedby={undefined}>

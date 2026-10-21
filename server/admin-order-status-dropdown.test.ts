@@ -21,6 +21,13 @@ describe("dropdown de status do detalhe do pedido", () => {
     expect(source).toContain("updateMutation.mutateAsync");
   });
 
+  it("exige confirmação antes de alterar manualmente o status", () => {
+    expect(source).toContain("manualStatusConfirmationOpen");
+    expect(source).toContain("Confirmar mudança de status?");
+    expect(source).toContain("confirmManualStatusUpdate");
+    expect(source).toContain("setManualStatusConfirmationOpen(true)");
+  });
+
   it("oferece o gatilho Liberado para análise sem poluir o dropdown", () => {
     expect(source).toContain('{ value: "liberado_para_analise", label: "Liberado para análise" }');
     expect(routersSource).toContain('"liberado_para_analise", "analisando"');

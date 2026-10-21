@@ -82,3 +82,10 @@ Diagnóstico: `adminVariations` usava `adminProcedure` (somente Manus OAuth), en
 - [x] Aplicar nos modais Novo Operador, Novo Administrador e redefinição de senha usada por Editar Operador/Administrador.
 - [x] Validar campos obrigatórios antes das mutations e informar os nomes ausentes; senha exige mínimo de 8 caracteres.
 - [x] Criar regressões; TypeScript, 14 testes focados, diff check e build aprovados.
+
+# Confirmação de mudanças manuais de status
+- [x] Alterar o estado selecionado dos filtros dos dois Kanbans para cinza escuro, mantendo rosa nos demais elementos de navegação.
+- [x] Exigir confirmação antes de mudanças manuais no Kanban, inclusive drag-and-drop.
+- [x] Exigir confirmação no seletor manual do detalhe acessado por Novos Pedidos e Todos os Pedidos.
+- [x] Preservar o modal específico da entrega/protocolo e as automações existentes.
+- [x] Validar regressões; TypeScript, 18 testes focados, diff check e build aprovados.

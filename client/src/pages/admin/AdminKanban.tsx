@@ -6,6 +6,10 @@ import { Link, useLocation } from "wouter";
 import { toast } from "sonner";
 import { OrderDetailContent } from "./AdminOrderDetail";
 import { DeliveryConfirmationDialog, type DeliveryProtocol } from "@/components/orders/DeliveryConfirmationDialog";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { PRODUCTION_STATUS_COLORS } from "@/lib/statusStyles";
 import { ORDER_STATUS_COLORS } from "@/lib/statusStyles";
 
@@ -219,6 +223,11 @@ export default function AdminKanban() {
   const [sortBy, setSortBy] = useState<"date" | "priority" | "deadline">("date");
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
   const [deliveryOrder, setDeliveryOrder] = useState<Order | null>(null);
+  const [manualStatusChange, setManualStatusChange] = useState<{
+    order: Order;
+    nextStatus: string;
+    optimistic: boolean;
+  } | null>(null);
 
   // Estado local para atualização otimista: sobrescreve o status localmente antes da API responder
   const [optimisticOverrides, setOptimisticOverrides] = useState<Record<number, string>>({});
@@ -259,21 +268,43 @@ export default function AdminKanban() {
     { enabled: comProblemasIds.length > 0 }
   );
 
-  const handleAdvance = async (orderId: number, nextStatus: string) => {
+  const handleAdvance = (orderId: number, nextStatus: string) => {
     if (nextStatus === "entregue") {
       setDeliveryOrder(orders.find((order) => order.id === orderId) ?? null);
       return;
     }
-    setUpdatingId(orderId);
+    const order = orders.find((item) => item.id === orderId);
+    if (!order) return;
+    setManualStatusChange({ order, nextStatus, optimistic: false });
+  };
+
+  const confirmManualStatusChange = async () => {
+    if (!manualStatusChange) return;
+    const { order, nextStatus, optimistic } = manualStatusChange;
+    setManualStatusChange(null);
+    if (optimistic) {
+      setOptimisticOverrides(prev => ({ ...prev, [order.id]: nextStatus }));
+    }
+    setUpdatingId(order.id);
     try {
-      await updateStatusMutation.mutateAsync({ orderId, newStatus: nextStatus as any });
-      toast.success("Status atualizado!");
+      await updateStatusMutation.mutateAsync({ orderId: order.id, newStatus: nextStatus as any });
+      if (optimistic) {
+        setOptimisticOverrides(prev => { const next = { ...prev }; delete next[order.id]; return next; });
+      }
+      toast.success("Status atualizado com sucesso.");
       refetch();
     } catch {
+      if (optimistic) {
+        setOptimisticOverrides(prev => { const next = { ...prev }; delete next[order.id]; return next; });
+      }
       toast.error("Erro ao atualizar status");
     } finally {
       setUpdatingId(null);
     }
+  };
+
+  const handleManualDrop = (order: Order, nextStatus: string) => {
+    setManualStatusChange({ order, nextStatus, optimistic: true });
   };
 
   const confirmDelivery = async (protocol: DeliveryProtocol) => {
@@ -313,7 +344,7 @@ export default function AdminKanban() {
     setDragOverColId(colId);
   };
 
-  const handleDrop = async (e: React.DragEvent, colId: string) => {
+  const handleDrop = (e: React.DragEvent, colId: string) => {
     e.preventDefault();
     setDragOverColId(null);
     if (draggedOrderId === null) return;
@@ -324,20 +355,8 @@ export default function AdminKanban() {
       setDraggedOrderId(null);
       return;
     }
-    // Atualização otimista: muda o status localmente de imediato
-    const previousStatus = order.status;
-    setOptimisticOverrides(prev => ({ ...prev, [draggedOrderId]: colId }));
     setDraggedOrderId(null);
-    try {
-      await updateStatusMutation.mutateAsync({ orderId: draggedOrderId, newStatus: colId as any });
-      // Após confirmação da API, remove o override e sincroniza com o servidor
-      setOptimisticOverrides(prev => { const next = { ...prev }; delete next[draggedOrderId]; return next; });
-      refetch();
-    } catch {
-      // Rollback: reverte para o status anterior em caso de erro
-      setOptimisticOverrides(prev => { const next = { ...prev }; delete next[draggedOrderId]; return next; });
-      toast.error("Erro ao mover pedido");
-    }
+    handleManualDrop(order, colId);
   };
 
   const handleDragEnd = () => {
@@ -471,7 +490,7 @@ export default function AdminKanban() {
           aria-label="Mostrar todas as colunas"
           className={`text-xs px-3 py-1.5 rounded-md border font-medium transition-colors ${
             hiddenCols.size === 0
-              ? "bg-pink-600 text-white border-pink-600 hover:bg-pink-700"
+              ? "bg-gray-700 text-white border-gray-700 hover:bg-gray-800"
               : "bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200"
           }`}
         >
@@ -487,7 +506,7 @@ export default function AdminKanban() {
             className={`text-xs px-3 py-1.5 rounded-md border font-medium transition-colors ${
               hiddenCols.has(col.id)
                 ? "bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200"
-                : "bg-pink-600 text-white border-pink-600 hover:bg-pink-700"
+                : "bg-gray-700 text-white border-gray-700 hover:bg-gray-800"
             }`}
           >
             <span className="inline-flex items-center gap-1.5">
@@ -615,6 +634,22 @@ export default function AdminKanban() {
       onOpenChange={(open) => { if (!open) setDeliveryOrder(null); }}
       onConfirm={confirmDelivery}
     />
+    <AlertDialog open={Boolean(manualStatusChange)} onOpenChange={(open) => { if (!open) setManualStatusChange(null); }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Confirmar mudança de status?</AlertDialogTitle>
+          <AlertDialogDescription>
+            O pedido <strong>{manualStatusChange?.order.orderNumber}</strong> será movido manualmente para <strong>{KANBAN_COLUMNS.find((column) => column.id === manualStatusChange?.nextStatus)?.label ?? manualStatusChange?.nextStatus}</strong>. Confirme para continuar.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={updatingId !== null}>Cancelar</AlertDialogCancel>
+          <AlertDialogAction onClick={(event) => { event.preventDefault(); void confirmManualStatusChange(); }} disabled={updatingId !== null}>
+            {updatingId !== null ? "Atualizando..." : "Confirmar mudança"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
     </AdminLayout>
   );
 }

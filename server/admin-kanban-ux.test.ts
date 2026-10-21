@@ -19,10 +19,17 @@ describe("Kanban de produção administrativo", () => {
     expect(source).toContain('aria-label="Detalhes do pedido selecionado"');
   });
 
-  it("mantém os principais controles operacionais na identidade rosa", () => {
+  it("mantém busca e navegação na identidade rosa, mas usa cinza escuro no filtro selecionado", () => {
     expect(source).toContain("focus:ring-pink-300");
-    expect(source).toContain("bg-pink-600 text-white border-pink-600 hover:bg-pink-700");
+    expect(source).toContain("bg-gray-700 text-white border-gray-700 hover:bg-gray-800");
     expect(source).toContain("text-pink-600 hover:text-pink-700 underline");
+  });
+
+  it("confirma mudanças manuais de status antes de persistir", () => {
+    expect(source).toContain("manualStatusChange");
+    expect(source).toContain("Confirmar mudança de status?");
+    expect(source).toContain("confirmManualStatusChange");
+    expect(source).toContain("handleManualDrop");
   });
 
   it("exibe toda etapa operacional no Kanban sem depender da quitação financeira", () => {
@@ -36,7 +43,7 @@ describe("Kanban de produção administrativo", () => {
     expect(source).toContain('>\n          Todos\n        </button>');
     expect(source).not.toContain('Mostrar/ocultar:');
     expect(source).toContain('rounded-md border font-medium transition-colors');
-    expect(source).toContain('bg-pink-600 text-white border-pink-600 hover:bg-pink-700');
+    expect(source).toContain('bg-gray-700 text-white border-gray-700 hover:bg-gray-800');
     expect(source).not.toContain('<strong className="font-black">{byStatus[col.id].length}</strong>');
     expect(source).not.toContain('({byStatus[col.id].length})');
     expect(source).not.toContain('inline-block h-2 w-2 rounded-full');
