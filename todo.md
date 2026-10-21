@@ -58,3 +58,8 @@ Diagnóstico: `adminVariations` usava `adminProcedure` (somente Manus OAuth), en
 - [x] Definir 18% como valor inicial apenas no formulário de criação.
 - [x] Preservar a lógica existente de edição, Enter e salvamento da taxa global.
 - [x] Validar regressão, TypeScript, 10 testes, diff check e build; pronto para checkpoint.
+
+# Ocultar Transportadoras Permitidas na logística
+- [x] Remover somente o card visual da aba de logística.
+- [x] Preservar consulta, estado, seleção e envio de `allowedCarrierIds` no payload.
+- [x] Atualizar regressão; TypeScript, 10 testes focados, diff check e build aprovados.

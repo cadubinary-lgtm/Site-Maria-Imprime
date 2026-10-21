@@ -144,33 +144,6 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
         </CardContent>
       </Card>
 
-      {/* Transportadoras Permitidas */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Transportadoras Permitidas</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {allCarriers.length > 0 ? (
-            <div className="space-y-2">
-              {allCarriers.map((carrier: any) => (
-                <div key={carrier.id} className="flex items-center gap-2">
-                  <Checkbox
-                    id={`carrier-${carrier.id}`}
-                    checked={selectedCarriers.includes(carrier.id)}
-                    onCheckedChange={() => handleCarrierToggle(carrier.id)}
-                  />
-                  <Label htmlFor={`carrier-${carrier.id}`} className="font-normal cursor-pointer">
-                    {carrier.name}
-                  </Label>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-gray-500">Nenhuma transportadora cadastrada</p>
-          )}
-        </CardContent>
-      </Card>
-
       {/* Botão Salvar */}
       <Button
         onClick={handleSave}

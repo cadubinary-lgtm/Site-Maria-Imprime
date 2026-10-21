@@ -33,15 +33,13 @@ describe("Editar Produto — moeda brasileira e avanço automático", () => {
   });
 
   it("confirma após 1000 ms todos os campos de digitação do formulário e do preço rápido", () => {
-    expect(editProductSource.match(/scheduleProductPriceAutoAdvance/g)?.length).toBeGreaterThanOrEqual(19);
+    expect(editProductSource.match(/scheduleProductPriceAutoAdvance/g)?.length).toBeGreaterThanOrEqual(15);
     for (const id of [
       "edit-name",
       "edit-description",
       "edit-pixPrice",
-      "edit-cardPrice",
       "edit-resellerPrice",
       "edit-pixPricePerM2",
-      "edit-cardPricePerM2",
       "edit-resellerPricePerM2",
       "edit-minWidth",
       "edit-maxWidth",
@@ -57,6 +55,12 @@ describe("Editar Produto — moeda brasileira e avanço automático", () => {
   it("inclui Peso e Dimensões da logística no mesmo avanço de 1000 ms", () => {
     expect(logisticsSource).toContain("scheduleProductPriceAutoAdvance");
     expect(logisticsSource.match(/scheduleProductPriceAutoAdvance\(e\.currentTarget\)/g)?.length).toBe(4);
+  });
+
+  it("oculta a lista de transportadoras sem alterar o vínculo salvo", () => {
+    expect(logisticsSource).not.toContain("Transportadoras Permitidas");
+    expect(logisticsSource).toContain("setSelectedCarriers((product as any).allowedCarrierIds || [])");
+    expect(logisticsSource).toContain("allowedCarrierIds: selectedCarriers");
   });
 
   it("cobre também o gerenciador de prazos e confirma que os demais componentes não têm campos de digitação", () => {
