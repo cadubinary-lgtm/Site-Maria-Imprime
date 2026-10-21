@@ -23,3 +23,8 @@
 - [x] Preservar estado, payload, cálculo e backend existentes.
 - [x] Criar regressão, validar TypeScript, diff check e build de produção.
 - [in_progress] Salvar checkpoint publicável.
+# Especificações Técnicas — textarea autoexpansível
+- [x] Substituir o input por textarea no painel administrativo.
+- [x] Expandir a altura automaticamente conforme o conteúdo.
+- [x] Preservar `spec.label` e as quebras de linha `\\n` sem alterar a lógica pública.
+- [in_progress] Validar TypeScript, regressão, build e checkpoint.

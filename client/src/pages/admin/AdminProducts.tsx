@@ -1050,16 +1050,19 @@ export default function AdminProducts() {
                             )}
                             {((editForm as any).specifications || []).map((spec: any, idx: number) => (
                               <div key={idx} className="flex gap-2 items-center mb-2">
-                                <Input
+                                <textarea
                                   placeholder="Ex: Lona 440g impermeável, costura dupla, ilhós a cada 50cm..."
                                   value={spec.label}
                                   onChange={(e) => {
                                     const updated = [...((editForm as any).specifications || [])];
                                     updated[idx] = { ...updated[idx], label: e.target.value, value: "" };
                                     setEditForm((prev) => ({ ...prev, specifications: updated } as any));
-                                    scheduleProductPriceAutoAdvance(e.currentTarget);
+                                    e.currentTarget.style.height = "auto";
+                                    e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`;
                                   }}
-                                  className="flex-1"
+                                  rows={1}
+                                  aria-label={`Especificação técnica ${idx + 1}`}
+                                  className="flex-1 min-h-10 resize-none overflow-hidden rounded-md border border-input bg-background px-3 py-2 text-sm leading-5 shadow-sm outline-none transition-[height] focus-visible:ring-2 focus-visible:ring-ring"
                                 />
                                 <Button
                                   type="button"
