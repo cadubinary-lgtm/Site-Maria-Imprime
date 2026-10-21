@@ -643,27 +643,34 @@ export default function AdminNewProduct() {
 	                    </div>
 	                </div>
 	              )}
-	              {/* Limites de medidas disponíveis para todos os tipos de cobrança. */}
-	              <div className={EDIT_PRODUCT_MODAL_LAYOUT.measureFields}>
-	                  <div className="grid grid-cols-2 gap-3 sm:col-span-2 xl:col-span-6 xl:grid-cols-4">
-	                    <div>
-	                      <Label htmlFor="create-minWidth">Largura Mínima (m)</Label>
-	                      <Input id="create-minWidth" type="number" step="0.01" value={createForm.minWidth} onChange={(e) => { setCreateForm({ ...createForm, minWidth: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} placeholder="0.10" />
-	                    </div>
-	                    <div>
-	                      <Label htmlFor="create-minHeight">Altura Mínima (m)</Label>
-	                      <Input id="create-minHeight" type="number" step="0.01" value={createForm.minHeight} onChange={(e) => { setCreateForm({ ...createForm, minHeight: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} placeholder="0.10" />
-	                    </div>
-	                    <div>
-	                      <Label htmlFor="create-maxWidth">Largura Máxima (m)</Label>
-	                      <Input id="create-maxWidth" type="number" step="0.01" value={createForm.maxWidth} onChange={(e) => { setCreateForm({ ...createForm, maxWidth: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} placeholder="5.00" />
-	                    </div>
-	                    <div>
-	                      <Label htmlFor="create-maxHeight">Altura Máxima (m)</Label>
-	                      <Input id="create-maxHeight" type="number" step="0.01" value={createForm.maxHeight} onChange={(e) => { setCreateForm({ ...createForm, maxHeight: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} placeholder="5.00" />
-	                    </div>
-	                  </div>
-	              </div>
+              {/* Limites de medidas: Unidade e m² usam as quatro dimensões;
+                  Metro Linear usa somente a largura mínima; Pacote não usa dimensões. */}
+              {createForm.calculationType !== "pacote" && (
+                <div className={EDIT_PRODUCT_MODAL_LAYOUT.measureFields}>
+                  <div className="grid grid-cols-2 gap-3 sm:col-span-2 xl:col-span-6 xl:grid-cols-4">
+                    <div>
+                      <Label htmlFor="create-minWidth">Largura Mínima (m)</Label>
+                      <Input id="create-minWidth" type="number" step="0.01" value={createForm.minWidth} onChange={(e) => { setCreateForm({ ...createForm, minWidth: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} placeholder="0.10" />
+                    </div>
+                    {createForm.calculationType !== "metro_linear" && (
+                      <>
+                        <div>
+                          <Label htmlFor="create-minHeight">Altura Mínima (m)</Label>
+                          <Input id="create-minHeight" type="number" step="0.01" value={createForm.minHeight} onChange={(e) => { setCreateForm({ ...createForm, minHeight: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} placeholder="0.10" />
+                        </div>
+                        <div>
+                          <Label htmlFor="create-maxWidth">Largura Máxima (m)</Label>
+                          <Input id="create-maxWidth" type="number" step="0.01" value={createForm.maxWidth} onChange={(e) => { setCreateForm({ ...createForm, maxWidth: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} placeholder="5.00" />
+                        </div>
+                        <div>
+                          <Label htmlFor="create-maxHeight">Altura Máxima (m)</Label>
+                          <Input id="create-maxHeight" type="number" step="0.01" value={createForm.maxHeight} onChange={(e) => { setCreateForm({ ...createForm, maxHeight: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} placeholder="5.00" />
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
               <div className={EDIT_PRODUCT_MODAL_LAYOUT.secondary}>
                 <div className="space-y-4">
                  {/* Fotos + Segmentos lado a lado */}

@@ -16,3 +16,10 @@
 - [x] Criar regressão para vendedor válido e manter Operador Mobile bloqueado no login web.
 - [x] Validar TypeScript, testes, diff check e build.
 - [in_progress] Salvar checkpoint publicável.
+# Novo Produto — Dimensões por tipo de cobrança
+- [x] Exibir quatro dimensões em Unidade e m².
+- [x] Exibir somente Largura Mínima em Metro Linear.
+- [x] Ocultar todas as dimensões em Pacote.
+- [x] Preservar estado, payload, cálculo e backend existentes.
+- [x] Criar regressão, validar TypeScript, diff check e build de produção.
+- [in_progress] Salvar checkpoint publicável.
