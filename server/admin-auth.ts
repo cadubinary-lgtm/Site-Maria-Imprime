@@ -145,13 +145,15 @@ export async function loginAdmin(params: {
   const scopeCondition = requestedScope === "any"
     ? inArray(adminAccounts.accountScope, ["administrator", "operator"])
     : eq(adminAccounts.accountScope, requestedScope);
+  const allowedRoles = params.sellerOnly ? ["seller"] : ["superadmin", "admin"];
   const admin = await (db as any).query.adminAccounts.findFirst({
     where: and(
       eq(adminAccounts.email, params.email.toLowerCase().trim()),
       scopeCondition,
-      // O login web aceita somente Superadmin e Operador Admin.
-      // Operador Mobile continua exclusivo do QR Code + PIN.
-      inArray(adminAccounts.role, ["superadmin", "admin"]),
+      // O login comercial aceita somente vendedores; o login web aceita
+      // Superadmin e Operador Admin. Operador Mobile continua exclusivo
+      // do QR Code + PIN.
+      inArray(adminAccounts.role, allowedRoles as any),
     ),
   });
 

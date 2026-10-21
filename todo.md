@@ -1,7 +1,4 @@
-
-
 # Refinamento visual dos cards de Status de Produção
-
 - [x] Remover cabeçalhos, tag macro e texto redundante da prévia.
 - [x] Ampliar cada card e posicionar o nome do produto abaixo da imagem.
 - [x] Manter o botão de avanço amplo e legível sem alterar o fluxo.
@@ -9,8 +6,13 @@
 - [x] Salvar checkpoint publicável.
 
 # Ordem dos cards por estágio de produção
-
 - [x] Ordenar os itens de cada pedido por Pendente, Impresso e Acabamento Finalizado.
 - [x] Criar regressão estrutural da ordem sem alterar as mutações.
 - [x] Validar TypeScript, testes e build.
+- [x] Salvar checkpoint publicável.
+
+# Correção do Acesso do Vendedor
+- [x] Corrigir a seleção de role no login comercial para aceitar contas seller ativas.
+- [x] Criar regressão para vendedor válido e manter Operador Mobile bloqueado no login web.
+- [x] Validar TypeScript, testes, diff check e build.
 - [in_progress] Salvar checkpoint publicável.
