@@ -26,8 +26,17 @@ describe("Acréscimo Cartão global", () => {
   it("usa o mesmo campo editável em novo produto, edição e preço rápido", () => {
     expect(newProductSource).toContain('id="create-card-surcharge"');
     expect(newProductSource).toContain('id="create-card-surcharge-measure"');
+    expect(newProductSource).toContain('initialPercentage={18}');
+    expect(newProductSource).toContain('initialPercentage={18} />');
     expect(productsSource).toContain('id="edit-card-surcharge"');
     expect(productsSource).toContain('id="edit-card-surcharge-measure"');
     expect(productsSource).toContain('id={`quick-card-surcharge-${product.id}`}');
+  });
+
+  it("permite um valor inicial específico sem alterar a lógica editável", () => {
+    expect(fieldSource).toContain("initialPercentage?: number");
+    expect(fieldSource).toContain("if (initialPercentage !== undefined)");
+    expect(fieldSource).toContain("onChange={(event) => setPercentage(event.target.value)}");
+    expect(fieldSource).toContain("disabled={isLoading || updateCardPricingMutation.isPending}");
   });
 });

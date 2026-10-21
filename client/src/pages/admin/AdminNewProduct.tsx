@@ -623,7 +623,7 @@ export default function AdminNewProduct() {
                   </div>
                 )}
                 {(createForm.calculationType === "unidade" || createForm.calculationType === "pacote") && (
-                  <GlobalCardSurchargeField id="create-card-surcharge" className={EDIT_PRODUCT_MODAL_LAYOUT.price} />
+                  <GlobalCardSurchargeField id="create-card-surcharge" className={EDIT_PRODUCT_MODAL_LAYOUT.price} initialPercentage={18} />
                 )}
                 {(createForm.calculationType === "unidade" || createForm.calculationType === "pacote") && (
                   <div className={EDIT_PRODUCT_MODAL_LAYOUT.price}>
@@ -647,7 +647,7 @@ export default function AdminNewProduct() {
                       </Label>
                       <Input id="create-pixPricePerM2" type="text" inputMode="decimal" value={createForm.pixPricePerM2} onChange={(e) => { setCreateForm({ ...createForm, pixPricePerM2: e.target.value, pricePerM2: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} onBlur={() => finalizeCreatePrice("pixPricePerM2", true)} />
                     </div>
-                    <GlobalCardSurchargeField id="create-card-surcharge-measure" className="sm:col-span-1 xl:col-span-2" />
+                    <GlobalCardSurchargeField id="create-card-surcharge-measure" className="sm:col-span-1 xl:col-span-2" initialPercentage={18} />
 	                    <div className="sm:col-span-1 xl:col-span-2">
 	                      <Label htmlFor="create-resellerPricePerM2">
 	                        {createForm.calculationType === "metro_linear" ? "Preço Revendedor por Metro Linear (R$)" : "Preço Revendedor por m² (R$)"}

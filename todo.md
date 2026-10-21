@@ -53,3 +53,8 @@ Diagnóstico: `adminVariations` usava `adminProcedure` (somente Manus OAuth), en
 - [x] Limpar os campos ao selecionar Unidade, m², Metro Linear ou Pacote.
 - [x] Remover placeholders numéricos ativos dos campos do configurador.
 - [x] Atualizar regressões; TypeScript, 16 testes, diff check e build aprovados.
+
+# Acréscimo Cartão no Novo Produto
+- [x] Definir 18% como valor inicial apenas no formulário de criação.
+- [x] Preservar a lógica existente de edição, Enter e salvamento da taxa global.
+- [x] Validar regressão, TypeScript, 10 testes, diff check e build; pronto para checkpoint.

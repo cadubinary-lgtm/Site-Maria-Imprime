@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 type GlobalCardSurchargeFieldProps = {
   id: string;
   className?: string;
+  initialPercentage?: number;
 };
 
 /**
@@ -17,6 +18,7 @@ type GlobalCardSurchargeFieldProps = {
 export function GlobalCardSurchargeField({
   id,
   className = "",
+  initialPercentage,
 }: GlobalCardSurchargeFieldProps) {
   const utils = trpc.useUtils();
   const { data: cardPricing, isLoading } = trpc.cardPricing.getAdmin.useQuery();
@@ -24,10 +26,14 @@ export function GlobalCardSurchargeField({
   const updateCardPricingMutation = trpc.cardPricing.update.useMutation();
 
   useEffect(() => {
+    if (initialPercentage !== undefined) {
+      setPercentage(String(initialPercentage).replace(".", ","));
+      return;
+    }
     if (cardPricing) {
       setPercentage(String(cardPricing.cardFeePercentage ?? 0).replace(".", ","));
     }
-  }, [cardPricing]);
+  }, [cardPricing, initialPercentage]);
 
   const handleSave = async () => {
     const value = Number(percentage.replace(",", "."));
