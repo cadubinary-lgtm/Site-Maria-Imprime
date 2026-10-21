@@ -49,17 +49,17 @@ const getInitialCreateLogistics = () => ({
 const getInitialCreateForm = () => ({
   name: "",
   description: "",
-  price: DEFAULT_BRL_PRICE,
-  pixPrice: DEFAULT_BRL_PRICE,
-  resellerPrice: DEFAULT_BRL_PRICE,
+  price: "",
+  pixPrice: "",
+  resellerPrice: "",
   segment: "",
   imageUrl: "",
   imageKey: "",
   galleryUrls: [] as string[],
   calculationType: "unidade",
-  pricePerM2: DEFAULT_BRL_PRICE,
-  pixPricePerM2: DEFAULT_BRL_PRICE,
-  resellerPricePerM2: DEFAULT_BRL_PRICE,
+  pricePerM2: "",
+  pixPricePerM2: "",
+  resellerPricePerM2: "",
   minWidth: "",
   maxWidth: "",
   minHeight: "",
@@ -578,7 +578,21 @@ export default function AdminNewProduct() {
                   <Label htmlFor="create-calculationType">Tipo de Cobrança *</Label>
                   <Select
                     value={createForm.calculationType}
-                    onValueChange={(value) => setCreateForm({ ...createForm, calculationType: value })}
+                    onValueChange={(value) => setCreateForm({
+                      ...createForm,
+                      calculationType: value,
+                      price: "",
+                      pixPrice: "",
+                      resellerPrice: "",
+                      pricePerM2: "",
+                      pixPricePerM2: "",
+                      resellerPricePerM2: "",
+                      minWidth: "",
+                      maxWidth: "",
+                      minHeight: "",
+                      maxHeight: "",
+                      priceTiers: [],
+                    })}
                   >
                     <SelectTrigger id="create-calculationType">
                       <SelectValue />
@@ -604,7 +618,6 @@ export default function AdminNewProduct() {
                         scheduleProductPriceAutoAdvance(e.currentTarget);
                       }}
                       onBlur={() => finalizeCreatePrice("pixPrice", true)}
-                      placeholder="0,00"
                       required
                     />
                   </div>
@@ -615,7 +628,7 @@ export default function AdminNewProduct() {
                 {(createForm.calculationType === "unidade" || createForm.calculationType === "pacote") && (
                   <div className={EDIT_PRODUCT_MODAL_LAYOUT.price}>
                     <Label htmlFor="create-resellerPrice">Preço Revendedor (R$)</Label>
-                    <Input id="create-resellerPrice" type="text" inputMode="decimal" value={createForm.resellerPrice} onChange={(e) => { setCreateForm({ ...createForm, resellerPrice: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} onBlur={() => finalizeCreatePrice("resellerPrice")} placeholder="0,00" />
+                    <Input id="create-resellerPrice" type="text" inputMode="decimal" value={createForm.resellerPrice} onChange={(e) => { setCreateForm({ ...createForm, resellerPrice: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} onBlur={() => finalizeCreatePrice("resellerPrice")} />
                   </div>
                 )}
               </div>
@@ -632,14 +645,14 @@ export default function AdminNewProduct() {
                       <Label htmlFor="create-pixPricePerM2">
                         {createForm.calculationType === "metro_linear" ? "Preço via Pix por Metro Linear (R$)" : "Preço via Pix por m² (R$)"}
                       </Label>
-                      <Input id="create-pixPricePerM2" type="text" inputMode="decimal" value={createForm.pixPricePerM2} onChange={(e) => { setCreateForm({ ...createForm, pixPricePerM2: e.target.value, pricePerM2: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} onBlur={() => finalizeCreatePrice("pixPricePerM2", true)} placeholder="0,00" />
+                      <Input id="create-pixPricePerM2" type="text" inputMode="decimal" value={createForm.pixPricePerM2} onChange={(e) => { setCreateForm({ ...createForm, pixPricePerM2: e.target.value, pricePerM2: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} onBlur={() => finalizeCreatePrice("pixPricePerM2", true)} />
                     </div>
                     <GlobalCardSurchargeField id="create-card-surcharge-measure" className="sm:col-span-1 xl:col-span-2" />
 	                    <div className="sm:col-span-1 xl:col-span-2">
 	                      <Label htmlFor="create-resellerPricePerM2">
 	                        {createForm.calculationType === "metro_linear" ? "Preço Revendedor por Metro Linear (R$)" : "Preço Revendedor por m² (R$)"}
 	                      </Label>
-	                      <Input id="create-resellerPricePerM2" type="text" inputMode="decimal" value={createForm.resellerPricePerM2} onChange={(e) => { setCreateForm({ ...createForm, resellerPricePerM2: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} onBlur={() => finalizeCreatePrice("resellerPricePerM2")} placeholder="0,00" />
+                      <Input id="create-resellerPricePerM2" type="text" inputMode="decimal" value={createForm.resellerPricePerM2} onChange={(e) => { setCreateForm({ ...createForm, resellerPricePerM2: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} onBlur={() => finalizeCreatePrice("resellerPricePerM2")} />
 	                    </div>
 	                </div>
 	              )}
@@ -650,21 +663,21 @@ export default function AdminNewProduct() {
                   <div className="grid grid-cols-2 gap-3 sm:col-span-2 xl:col-span-6 xl:grid-cols-4">
                     <div>
                       <Label htmlFor="create-minWidth">Largura Mínima (m)</Label>
-                      <Input id="create-minWidth" type="number" step="0.01" value={createForm.minWidth} onChange={(e) => { setCreateForm({ ...createForm, minWidth: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} placeholder="0.10" />
+                      <Input id="create-minWidth" type="number" step="0.01" value={createForm.minWidth} onChange={(e) => { setCreateForm({ ...createForm, minWidth: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} />
                     </div>
                     {createForm.calculationType !== "metro_linear" && (
                       <>
                         <div>
                           <Label htmlFor="create-minHeight">Altura Mínima (m)</Label>
-                          <Input id="create-minHeight" type="number" step="0.01" value={createForm.minHeight} onChange={(e) => { setCreateForm({ ...createForm, minHeight: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} placeholder="0.10" />
+                          <Input id="create-minHeight" type="number" step="0.01" value={createForm.minHeight} onChange={(e) => { setCreateForm({ ...createForm, minHeight: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} />
                         </div>
                         <div>
                           <Label htmlFor="create-maxWidth">Largura Máxima (m)</Label>
-                          <Input id="create-maxWidth" type="number" step="0.01" value={createForm.maxWidth} onChange={(e) => { setCreateForm({ ...createForm, maxWidth: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} placeholder="5.00" />
+                          <Input id="create-maxWidth" type="number" step="0.01" value={createForm.maxWidth} onChange={(e) => { setCreateForm({ ...createForm, maxWidth: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} />
                         </div>
                         <div>
                           <Label htmlFor="create-maxHeight">Altura Máxima (m)</Label>
-                          <Input id="create-maxHeight" type="number" step="0.01" value={createForm.maxHeight} onChange={(e) => { setCreateForm({ ...createForm, maxHeight: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} placeholder="5.00" />
+                          <Input id="create-maxHeight" type="number" step="0.01" value={createForm.maxHeight} onChange={(e) => { setCreateForm({ ...createForm, maxHeight: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} />
                         </div>
                       </>
                     )}

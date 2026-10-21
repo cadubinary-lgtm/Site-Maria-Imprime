@@ -13,13 +13,14 @@ describe("páginas oficiais de produto", () => {
     expect(newProduct).toContain("finalizeCreatePrice");
     expect(newProduct).toContain("normalizeProductPriceInput(createForm.pixPrice)");
     expect(newProduct).toContain('inputMode="decimal"');
-    expect(newProduct).toContain('placeholder="0,00"');
+    expect(newProduct).toContain('pixPrice: "",');
+    expect(newProduct).not.toContain('placeholder="0,00"');
   });
 
   it("usa o mesmo formato brasileiro na edição rápida de Todos os Produtos", () => {
-    expect(products).toContain("setQuickPixPrice(formatProductPriceInput");
+    expect(products).toContain("setQuickPixPrice(toBrazilianEditPrice");
     expect(products).toContain("const normalizePrice = (value: string) => normalizeProductPriceInput(value);");
-    expect(products).toContain("setQuickCardPrice(formatProductPriceInput(quickCardPrice))");
+    expect(products).toContain("setQuickResellerPrice(toBrazilianEditPrice");
     expect(products).toContain('inputMode="decimal"');
   });
 

@@ -81,7 +81,7 @@ describe("ordem dos campos de medidas de produto", () => {
     const createConditionalPrices = newProductSource.indexOf(
       '{(createForm.calculationType === "m2" || createForm.calculationType === "metro_linear") && ('
     );
-    const createMeasureRow = newProductSource.indexOf("/* Limites de medidas disponíveis para todos os tipos de cobrança. */");
+    const createMeasureRow = newProductSource.indexOf("/* Limites de medidas: Unidade e m² usam as quatro dimensões;");
     const editConditionalPrices = editProductSource.indexOf(
       '{((editForm as any).calculationType === "m2" || (editForm as any).calculationType === "metro_linear") && ('
     );

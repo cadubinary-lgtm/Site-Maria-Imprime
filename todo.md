@@ -47,3 +47,9 @@ Diagnóstico: `adminVariations` usava `adminProcedure` (somente Manus OAuth), en
 - [x] Centralizar compressão client-side com preservação de proporção e conversão segura para JPEG.
 - [x] Aplicar o mesmo fluxo de otimização antes do upload nas duas telas e nos drops da foto principal/galeria.
 - [x] Criar regressão, validar TypeScript, testes, build e checkpoint.
+
+# Campos do Novo Produto sem valores padrão
+- [x] Remover defaults de preços, acréscimos e dimensões do estado inicial.
+- [x] Limpar os campos ao selecionar Unidade, m², Metro Linear ou Pacote.
+- [x] Remover placeholders numéricos ativos dos campos do configurador.
+- [x] Atualizar regressões; TypeScript, 16 testes, diff check e build aprovados.
