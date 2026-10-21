@@ -1127,7 +1127,7 @@ export const appRouter = router({
 
   // Admin - Gerenciar variações
   adminVariations: router({
-    createType: adminProcedure
+    createType: adminAnyProcedure
       .input(z.object({
         productId: z.number().nullable(),
         type: z.enum(["material", "acabamento"]),
@@ -1142,7 +1142,7 @@ export const appRouter = router({
           isRequired: input.isRequired,
         });
       }),
-    createOption: adminProcedure
+    createOption: adminAnyProcedure
       .input(z.object({
         variationTypeId: z.number(),
         name: z.string(),
@@ -1159,7 +1159,7 @@ export const appRouter = router({
           calculationType: input.calculationType,
         });
       }),
-    updateType: adminProcedure
+    updateType: adminAnyProcedure
       .input(z.object({
         id: z.number(),
         name: z.string().optional(),
@@ -1175,17 +1175,17 @@ export const appRouter = router({
         const { id, ...data } = input;
         return await updateVariationType(id, data as any);
       }),
-    deleteType: adminProcedure
+    deleteType: adminAnyProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         return await deleteVariationType(input.id);
       }),
-    deleteOption: adminProcedure
+    deleteOption: adminAnyProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         return await deleteVariationOption(input.id);
       }),
-    updateOption: adminProcedure
+    updateOption: adminAnyProcedure
       .input(z.object({
         id: z.number(),
         name: z.string().optional(),
@@ -1197,7 +1197,7 @@ export const appRouter = router({
         const { id, ...data } = input;
         return await updateVariationOption(id, data);
       }),
-    reorderTypes: adminProcedure
+    reorderTypes: adminAnyProcedure
       .input(z.object({
         updates: z.array(z.object({
           id: z.number(),
@@ -1207,7 +1207,7 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         return await reorderVariationTypes(input.updates);
       }),
-    reorderOptions: adminProcedure
+    reorderOptions: adminAnyProcedure
       .input(z.object({
         updates: z.array(z.object({
           id: z.number(),
@@ -1217,7 +1217,7 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         return await reorderVariationOptions(input.updates);
       }),
-    reorderProductGroups: adminProcedure
+    reorderProductGroups: adminAnyProcedure
       .input(z.object({
         productId: z.number().int().positive(),
         variationTypeIds: z.array(z.number().int().positive()).max(1000),
@@ -1225,7 +1225,7 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         return await reorderProductVariationGroups(input.productId, input.variationTypeIds);
       }),
-    reorderProductOptions: adminProcedure
+    reorderProductOptions: adminAnyProcedure
       .input(z.object({
         productId: z.number().int().positive(),
         variationTypeId: z.number().int().positive(),
@@ -1234,12 +1234,12 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         return await reorderProductVariationOptions(input.productId, input.variationTypeId, input.optionIds);
       }),
-    getProductOptionLinks: adminProcedure
+    getProductOptionLinks: adminAnyProcedure
       .input(z.object({ productId: z.number() }))
       .query(async ({ input }) => {
         return await getProductVariationOptionIds(input.productId);
       }),
-    getProductEditorData: adminProcedure
+    getProductEditorData: adminAnyProcedure
       .input(z.object({ productId: z.number().int().positive() }))
       .query(async ({ input }) => {
         const [optionIds, configuration] = await Promise.all([
@@ -1248,7 +1248,7 @@ export const appRouter = router({
         ]);
         return { optionIds, configuration };
       }),
-    removeProductOptionLink: adminProcedure
+    removeProductOptionLink: adminAnyProcedure
       .input(z.object({
         productId: z.number().int().positive(),
         variationTypeId: z.number().int().positive(),
@@ -1257,7 +1257,7 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         return await removeProductVariationOptionLink(input.productId, input.variationTypeId, input.optionId);
       }),
-    setProductOptionLink: adminProcedure
+    setProductOptionLink: adminAnyProcedure
       .input(z.object({
         productId: z.number().int().positive(),
         variationTypeId: z.number().int().positive(),
@@ -1267,7 +1267,7 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         return await setProductVariationOptionLink(input.productId, input.variationTypeId, input.optionId, input.checked);
       }),
-    saveProductOptionLinks: adminProcedure
+    saveProductOptionLinks: adminAnyProcedure
       .input(z.object({
         productId: z.number(),
         optionIds: z.array(z.number().int().positive()).max(1000),
@@ -1275,7 +1275,7 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         return await replaceProductVariationOptionLinks(input.productId, input.optionIds);
       }),
-    copyProductOptionLinks: adminProcedure
+    copyProductOptionLinks: adminAnyProcedure
       .input(z.object({
         sourceProductId: z.number().int().positive(),
         targetProductIds: z.array(z.number().int().positive()).min(1).max(500),
@@ -1283,7 +1283,7 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         return await copyProductVariationOptionLinks(input.sourceProductId, input.targetProductIds);
       }),
-    linkGlobal: adminProcedure
+    linkGlobal: adminAnyProcedure
       .input(z.object({
         globalVariationId: z.number(),
         productId: z.number(),
@@ -1291,14 +1291,14 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         return await linkGlobalVariationToProduct(input.globalVariationId, input.productId);
       }),
-    syncGlobalOptions: adminProcedure
+    syncGlobalOptions: adminAnyProcedure
       .input(z.object({
         globalVariationId: z.number(),
       }))
       .mutation(async ({ input }) => {
         return await syncGlobalVariationOptions(input.globalVariationId);
       }),
-    syncGlobalName: adminProcedure
+    syncGlobalName: adminAnyProcedure
       .input(z.object({
         globalVariationId: z.number(),
         newName: z.string(),

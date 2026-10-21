@@ -83,14 +83,26 @@ export function ProductVariationManager() {
     { segmentId: selectedSegmentId ?? 0 },
     { enabled: selectedSegmentId !== null },
   );
-  const { data: globalVariationTypes = [], isLoading: globalsLoading } = trpc.variations.getGlobal.useQuery(undefined, {
+  const {
+    data: globalVariationTypes = [],
+    isLoading: globalsLoading,
+    isError: globalsError,
+    refetch: refetchGlobals,
+  } = trpc.variations.getGlobal.useQuery(undefined, {
     staleTime: 60_000,
+    retry: false,
   });
-  const { data: selectedProductEditorData, isLoading: selectedOptionsLoading } = trpc.adminVariations.getProductEditorData.useQuery(
+  const {
+    data: selectedProductEditorData,
+    isLoading: selectedOptionsLoading,
+    isError: selectedOptionsError,
+    refetch: refetchSelectedOptions,
+  } = trpc.adminVariations.getProductEditorData.useQuery(
     { productId: selectedProductId ?? 0 },
     {
       enabled: selectedProductId !== null,
       staleTime: 30_000,
+      retry: false,
     },
   );
   const loadedOptionIds = selectedProductEditorData?.optionIds;
@@ -461,6 +473,19 @@ export function ProductVariationManager() {
             <div className="flex min-h-36 items-center justify-center rounded-lg border border-dashed border-gray-200 bg-gray-50 px-4 text-center text-sm text-gray-500">
               Selecione um produto para marcar as opções deste grupo.
             </div>
+          ) : globalsError || selectedOptionsError ? (
+            <div className="flex min-h-36 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-red-200 bg-red-50 px-4 text-center text-sm text-red-700">
+              <span>Não foi possível carregar as opções deste produto.</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="border-red-200 bg-white text-red-700 hover:bg-red-100"
+                onClick={() => void Promise.all([refetchGlobals(), refetchSelectedOptions()])}
+              >
+                Tentar novamente
+              </Button>
+            </div>
           ) : globalsLoading || selectedOptionsLoading ? (
             <div className="flex min-h-36 items-center justify-center gap-2 text-sm text-gray-500">
               <Loader2 className="h-4 w-4 animate-spin" /> Carregando opções...
@@ -517,6 +542,19 @@ export function ProductVariationManager() {
         {!selectedProduct ? (
           <div className="flex min-h-36 items-center justify-center rounded-lg border border-dashed border-gray-200 bg-gray-50 px-4 text-center text-sm text-gray-500">
             Selecione um produto ao lado.
+          </div>
+        ) : globalsError || selectedOptionsError ? (
+          <div className="flex min-h-36 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-red-200 bg-red-50 px-4 text-center text-sm text-red-700">
+            <span>Não foi possível atualizar o resumo deste produto.</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="border-red-200 bg-white text-red-700 hover:bg-red-100"
+              onClick={() => void Promise.all([refetchGlobals(), refetchSelectedOptions()])}
+            >
+              Tentar novamente
+            </Button>
           </div>
         ) : globalsLoading || selectedOptionsLoading ? (
           <div className="flex min-h-36 items-center justify-center gap-2 text-sm text-gray-500">

@@ -51,7 +51,7 @@ describe("vínculo individual de opções globais por produto", () => {
     expect(db).toContain("eq(productVariationOptionLinks.variationOptionId, optionId)");
     expect(db).toContain("await tx.delete(productVariationOptionLinks).where(eq(productVariationOptionLinks.id, link.id))");
     expect(db).toContain("remainingOptionIds: remainingLinks.map");
-    expect(router).toContain("removeProductOptionLink: adminProcedure");
+    expect(router).toContain("removeProductOptionLink: adminAnyProcedure");
     expect(router).toContain("variationTypeId: z.number().int().positive()");
   });
 
@@ -64,8 +64,8 @@ describe("vínculo individual de opções globais por produto", () => {
   });
 
   it("expõe seleção e salvamento de opções no contrato administrativo", () => {
-    expect(router).toContain("getProductOptionLinks: adminProcedure");
-    expect(router).toContain("saveProductOptionLinks: adminProcedure");
+    expect(router).toContain("getProductOptionLinks: adminAnyProcedure");
+    expect(router).toContain("saveProductOptionLinks: adminAnyProcedure");
     expect(router).toContain("replaceProductVariationOptionLinks(input.productId, input.optionIds)");
   });
 
@@ -84,7 +84,7 @@ describe("vínculo individual de opções globais por produto", () => {
 		expect(db).toContain("export async function setProductVariationOptionLink(productId: number, variationTypeId: number, optionId: number, checked: boolean)");
 		expect(db).toContain("if (checked && !existingLink)");
 		expect(db).toContain("else if (!checked && existingLink)");
-		expect(router).toContain("setProductOptionLink: adminProcedure");
+		expect(router).toContain("setProductOptionLink: adminAnyProcedure");
 		expect(router).toContain("checked: z.boolean()");
 		expect(manager).toContain('setAutoSaveStatus("saving")');
 		expect(manager).toContain('role="status"');
@@ -100,8 +100,8 @@ describe("vínculo individual de opções globais por produto", () => {
 		expect(db).toContain("export async function reorderProductVariationGroups(productId: number, variationTypeIds: number[])");
 		expect(db).toContain("export async function reorderProductVariationOptions(productId: number, variationTypeId: number, optionIds: number[])");
 		expect(db).toContain("A ordem recebida não corresponde às opções ativas do produto.");
-		expect(router).toContain("reorderProductGroups: adminProcedure");
-		expect(router).toContain("reorderProductOptions: adminProcedure");
+		expect(router).toContain("reorderProductGroups: adminAnyProcedure");
+		expect(router).toContain("reorderProductOptions: adminAnyProcedure");
 	});
 
   it("migra somente configurações associadas a produtos ainda existentes", () => {

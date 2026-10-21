@@ -33,3 +33,11 @@
 - [x] Preservar quebras de linha e lógica de renderização pública.
 - [x] Validar TypeScript, regressão e build.
 - [in_progress] Salvar checkpoint publicável.
+
+# Sincronização de Gerenciar Variações em produção
+- [x] Comparar versão publicada, sessão administrativa, chamadas tRPC e estados de carregamento.
+- [x] Verificar schema/migrações e dados das tabelas de variações no banco principal.
+- [x] Corrigir o gate de autenticação sem alterar o layout ou a lógica de vínculos.
+- [x] Criar regressão, validar TypeScript/testes/build e salvar checkpoint.
+
+Diagnóstico: `adminVariations` usava `adminProcedure` (somente Manus OAuth), enquanto o site oficial autentica o painel pelo cookie próprio `admin_session`. As consultas administrativas retornavam 401 no domínio publicado. O router agora usa `adminAnyProcedure`, já adotado pelas demais rotas do painel, aceitando a sessão própria e preservando o fallback OAuth; o componente também exibe erro e retry em vez de permanecer em loading.
