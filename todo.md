@@ -76,3 +76,9 @@ Diagnóstico: `adminVariations` usava `adminProcedure` (somente Manus OAuth), en
 - [x] Preservar o registro do administrador responsável na auditoria (`deletedByAdminName` e `permanentlyDeletedByAdminName`).
 - [x] Adicionar botão explícito `Confirmar exclusão definitiva`.
 - [x] Criar regressão; TypeScript, 12 testes focados, diff check e build aprovados.
+
+# Senhas e validação nos modais de acesso
+- [x] Criar campo compartilhado com olho para exibir/ocultar senha; a máscara nativa mantém os caracteres anteriores ocultos enquanto novos dígitos são digitados.
+- [x] Aplicar nos modais Novo Operador, Novo Administrador e redefinição de senha usada por Editar Operador/Administrador.
+- [x] Validar campos obrigatórios antes das mutations e informar os nomes ausentes; senha exige mínimo de 8 caracteres.
+- [x] Criar regressões; TypeScript, 14 testes focados, diff check e build aprovados.

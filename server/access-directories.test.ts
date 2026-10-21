@@ -23,6 +23,9 @@ describe("diretórios de acesso por responsabilidade", () => {
     expect(operators).toContain('listAdminOperatorsWithPermissions.useQuery');
     expect(mobileOperators).toContain('trpc.expedition.listMobileOperators.useQuery');
     expect(operators).toContain("Novo Operador");
+    expect(operators).toContain("PasswordVisibilityField");
+    expect(operators).toContain("handleCreateOperator");
+    expect(operators).toContain("Preencha os campos obrigatórios:");
     expect(operators).not.toContain('<SelectItem value="superadmin">');
     expect(operators).toContain('<SelectItem value="admin">');
     expect(mobileOperators).toContain('id="mobile-pin"');

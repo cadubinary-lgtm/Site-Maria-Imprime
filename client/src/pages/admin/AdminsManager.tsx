@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import AdminLayout from "@/components/AdminLayout";
+import { PasswordVisibilityField } from "@/components/admin/PasswordVisibilityField";
 
 type AdminRow = {
   id: number;
@@ -75,6 +76,15 @@ export default function AdminsManager() {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setCreateError(null);
+    const missing = [["Nome", createForm.name], ["E-mail", createForm.email], ["Senha", createForm.password]].filter(([, value]) => !value.trim()).map(([label]) => label);
+    if (missing.length > 0) {
+      setCreateError(`Preencha os campos obrigatórios: ${missing.join(", ")}.`);
+      return;
+    }
+    if (createForm.password.length < 8) {
+      setCreateError("A Senha deve ter pelo menos 8 caracteres.");
+      return;
+    }
     try {
       await createMutation.mutateAsync(createForm);
       toast.success("Administrador criado com sucesso!");
@@ -89,6 +99,11 @@ export default function AdminsManager() {
   const handleEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!showEdit) return;
+    const missing = [["Nome", editForm.name], ["E-mail", editForm.email]].filter(([, value]) => !value.trim()).map(([label]) => label);
+    if (missing.length > 0) {
+      toast.error(`Preencha os campos obrigatórios: ${missing.join(", ")}.`);
+      return;
+    }
     try {
       await updateMutation.mutateAsync({ id: showEdit.id, ...editForm });
       toast.success("Administrador atualizado!");
@@ -312,10 +327,9 @@ export default function AdminsManager() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="create-admin-password" className="text-slate-300">Senha (mín. 8 caracteres)</Label>
-              <Input
-                id="create-admin-password"
-                type="password"
-                value={createForm.password}
+                <PasswordVisibilityField
+                  id="create-admin-password"
+                  value={createForm.password}
                 onChange={e => setCreateForm(f => ({ ...f, password: e.target.value }))}
                 className="bg-slate-800 border-slate-700 text-white"
                 required
@@ -413,9 +427,8 @@ export default function AdminsManager() {
           <form onSubmit={handleResetPassword} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="reset-admin-password" className="text-slate-300">Nova senha</Label>
-              <Input
+              <PasswordVisibilityField
                 id="reset-admin-password"
-                type="password"
                 value={newPassword}
                 onChange={e => setNewPassword(e.target.value)}
                 className="bg-slate-800 border-slate-700 text-white"
@@ -426,9 +439,8 @@ export default function AdminsManager() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="reset-admin-password-confirmation" className="text-slate-300">Confirmar nova senha</Label>
-              <Input
+              <PasswordVisibilityField
                 id="reset-admin-password-confirmation"
-                type="password"
                 value={confirmNewPassword}
                 onChange={e => setConfirmNewPassword(e.target.value)}
                 className="bg-slate-800 border-slate-700 text-white"

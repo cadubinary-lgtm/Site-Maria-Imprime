@@ -19,6 +19,13 @@ describe("gestão de usuários administrativos", () => {
     expect(source).toContain('id="reset-admin-password"');
   });
 
+  it("usa o campo compartilhado com olho e bloqueia criação incompleta", () => {
+    expect(source).toContain("PasswordVisibilityField");
+    expect(source).toContain("handleCreateAdmin");
+    expect(source).toContain("Preencha os campos obrigatórios:");
+    expect(source).toContain("A Senha deve ter pelo menos 8 caracteres.");
+  });
+
   it("expõe o estado do acordeão de permissões", () => {
     expect(source).toContain("aria-expanded={isOpen}");
     expect(source).toContain("aria-controls={`permissions-${group.key}`}");

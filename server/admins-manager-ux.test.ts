@@ -18,6 +18,12 @@ describe("gerenciador alternativo de administradores", () => {
     expect(source).toContain("minLength={8}");
   });
 
+  it("usa olho de senha e informa campos obrigatórios ausentes", () => {
+    expect(source).toContain("PasswordVisibilityField");
+    expect(source).toContain("Preencha os campos obrigatórios:");
+    expect(source).toContain("A Senha deve ter pelo menos 8 caracteres.");
+  });
+
   it("nomeia as ações por administrador e comunica processamento", () => {
     expect(source).toContain('aria-label={`Editar ${admin.name}`}');
     expect(source).toContain('aria-label={`Redefinir senha de ${admin.name}`}');

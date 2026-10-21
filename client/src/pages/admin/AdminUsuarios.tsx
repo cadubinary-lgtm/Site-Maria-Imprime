@@ -29,6 +29,7 @@ import {
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
+import { PasswordVisibilityField } from "@/components/admin/PasswordVisibilityField";
 
 // ─── Definição da árvore de permissões (espelha o AdminLayout) ────────────────
 const PERMISSION_TREE = [
@@ -247,6 +248,41 @@ export default function AdminUsuarios() {
   const [editOpen, setEditOpen] = useState(false);
   const [editForm, setEditForm] = useState({ id: 0, name: "", email: "", role: "admin" as "superadmin" | "admin" });
   const [editPermissions, setEditPermissions] = useState<string[] | null>(null);
+
+  const showMissingFields = (fields: Array<[string, string]>) => {
+    const missing = fields.filter(([, value]) => !value.trim()).map(([label]) => label);
+    if (missing.length > 0) {
+      toast.error(`Preencha os campos obrigatórios: ${missing.join(", ")}.`);
+      return true;
+    }
+    return false;
+  };
+
+  const handleCreateAdmin = () => {
+    if (showMissingFields([["Nome completo", createForm.name], ["E-mail", createForm.email], ["Senha", createForm.password]])) return;
+    if (createForm.password.length < 8) {
+      toast.error("A Senha deve ter pelo menos 8 caracteres.");
+      return;
+    }
+    createAdmin.mutate({ ...createForm });
+  };
+
+  const handleUpdateAdmin = () => {
+    if (showMissingFields([["Nome completo", editForm.name], ["E-mail", editForm.email]])) return;
+    updateAdmin.mutate({ id: editForm.id, name: editForm.name, email: editForm.email, role: editForm.role });
+  };
+
+  const handleResetPassword = () => {
+    if (!newPassword.trim()) {
+      toast.error("Preencha o campo Nova senha para prosseguir.");
+      return;
+    }
+    if (newPassword.length < 8) {
+      toast.error("A Nova senha deve ter pelo menos 8 caracteres.");
+      return;
+    }
+    if (resetTarget) resetPassword.mutate({ id: resetTarget.id, newPassword });
+  };
 
   const createAdmin = trpc.adminAuth.createAdmin.useMutation({
     onSuccess: async (data: any) => {
@@ -530,7 +566,7 @@ export default function AdminUsuarios() {
               </div>
               <div>
                 <Label htmlFor="create-admin-password" className="text-sm font-medium text-gray-700">Senha <span className="text-gray-400 font-normal">(mín. 8 caracteres)</span></Label>
-                <Input id="create-admin-password" type="password" value={createForm.password} onChange={(e) => setCreateForm((f) => ({ ...f, password: e.target.value }))} placeholder="••••••••" className="mt-1.5 focus:border-pink-400 focus:ring-pink-400" />
+                <PasswordVisibilityField id="create-admin-password" value={createForm.password} onChange={(e) => setCreateForm((f) => ({ ...f, password: e.target.value }))} placeholder="••••••••" className="mt-1.5 focus:border-pink-400 focus:ring-pink-400" />
               </div>
               <div>
                 <Label className="text-sm font-medium text-gray-700">Perfil de Acesso</Label>
@@ -576,7 +612,7 @@ export default function AdminUsuarios() {
             <Button
               className="bg-pink-600 hover:bg-pink-700 text-white"
               disabled={createAdmin.isPending}
-              onClick={() => createAdmin.mutate({ ...createForm })}
+              onClick={handleCreateAdmin}
               aria-busy={createAdmin.isPending}
             >
               {createAdmin.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
@@ -647,7 +683,7 @@ export default function AdminUsuarios() {
             <Button
               className="bg-pink-600 hover:bg-pink-700 text-white"
               disabled={updateAdmin.isPending}
-              onClick={() => updateAdmin.mutate({ id: editForm.id, name: editForm.name, email: editForm.email, role: editForm.role })}
+              onClick={handleUpdateAdmin}
               aria-busy={updateAdmin.isPending}
             >
               {updateAdmin.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
@@ -691,14 +727,14 @@ export default function AdminUsuarios() {
           </DialogHeader>
           <div className="py-2">
             <Label htmlFor="reset-admin-password">Nova senha (mín. 8 caracteres)</Label>
-            <Input id="reset-admin-password" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="••••••••" className="mt-1" />
+            <PasswordVisibilityField id="reset-admin-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="••••••••" className="mt-1" />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setResetOpen(false)}>Cancelar</Button>
             <Button
               className="bg-blue-600 hover:bg-blue-700 text-white"
               disabled={resetPassword.isPending || newPassword.length < 8}
-              onClick={() => resetTarget && resetPassword.mutate({ id: resetTarget.id, newPassword })}
+              onClick={handleResetPassword}
             >
               {resetPassword.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
               Salvar Senha
