@@ -69,3 +69,10 @@ Diagnóstico: `adminVariations` usava `adminProcedure` (somente Manus OAuth), en
 - [x] Adicionar checkbox por prazo e persistir o estado ativo/inativo no vínculo do produto.
 - [x] Inicializar a edição com os vínculos já salvos via `productDeliveryOptions.isActive`.
 - [x] Criar regressão; TypeScript, 40 testes focados, diff check e build aprovados.
+
+# Exclusão definitiva de Pedidos Excluídos
+- [x] Remover a exigência do PIN Mobile da interface e do contrato tRPC.
+- [x] Restringir a operação e a consulta da lixeira à sessão de Admin/Superadmin de backoffice.
+- [x] Preservar o registro do administrador responsável na auditoria (`deletedByAdminName` e `permanentlyDeletedByAdminName`).
+- [x] Adicionar botão explícito `Confirmar exclusão definitiva`.
+- [x] Criar regressão; TypeScript, 12 testes focados, diff check e build aprovados.

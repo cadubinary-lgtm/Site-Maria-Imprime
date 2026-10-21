@@ -1,6 +1,5 @@
 import { TRPCError } from "@trpc/server";
 import { and, desc, eq, gte, lte, inArray, like, or } from "drizzle-orm";
-import bcrypt from "bcryptjs";
 import { z } from "zod";
 import {
   automationLogs,
@@ -333,8 +332,11 @@ async function permanentlyDeleteOrder(db: any, orderId: number) {
 
 function requireAdmin(ctx: any) {
   const adminUser = ctx.adminUser;
-  if (!adminUser) {
-    throw new TRPCError({ code: "FORBIDDEN", message: "É necessário estar autenticado como administrador para acessar a lixeira de pedidos." });
+  const isBackofficeAdmin = Boolean(adminUser)
+    && (adminUser.role === "admin" || adminUser.role === "superadmin")
+    && (!adminUser.accountScope || adminUser.accountScope === "administrator");
+  if (!isBackofficeAdmin) {
+    throw new TRPCError({ code: "FORBIDDEN", message: "Apenas Admin ou Superadmin podem acessar a lixeira de pedidos." });
   }
   return adminUser;
 }
@@ -556,17 +558,11 @@ export const ordersTrashRouter = router({
     .input(z.object({
       auditId: z.number().int().positive().optional(),
       orderId: z.number().int().positive().optional(),
-      pin: z.string().regex(/^\d{4}$/, "Informe o PIN de 4 dígitos."),
     }).refine((value) => Boolean(value.auditId || value.orderId), "Informe o registro que será apagado."))
     .mutation(async ({ ctx, input }) => {
       const adminUser = requireAdmin(ctx);
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível." });
-      const [operator] = await db.select({ pinHash: adminAccounts.expeditionPinHash })
-        .from(adminAccounts).where(or(eq(adminAccounts.id, adminUser.adminId), eq(adminAccounts.email, adminUser.email ?? ""))).limit(1);
-      if (!operator?.pinHash || !(await bcrypt.compare(input.pin, operator.pinHash))) {
-        throw new TRPCError({ code: "UNAUTHORIZED", message: "PIN inválido. A exclusão definitiva foi bloqueada." });
-      }
       if (input.orderId) {
         const [trashItem] = await db.select().from(deletedOrders).where(eq(deletedOrders.orderId, input.orderId)).limit(1);
         if (!trashItem) throw new TRPCError({ code: "NOT_FOUND", message: "Apenas pedidos na lixeira podem ser excluídos permanentemente." });

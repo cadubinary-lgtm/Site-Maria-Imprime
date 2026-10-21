@@ -10,15 +10,17 @@ const schemaPath = resolve(process.cwd(), "drizzle/schema.ts");
 const financialRecordsMigrationPath = resolve(process.cwd(), "drizzle/0077_ensure_financial_records.sql");
 
 describe("lixeira de Todos os Pedidos", () => {
-  it("restaura a lixeira reversível e protege a exclusão definitiva por PIN", () => {
+  it("restaura a lixeira reversível e protege a exclusão definitiva por sessão administrativa", () => {
     const source = readFileSync(routerPath, "utf8");
     const schema = readFileSync(schemaPath, "utf8");
 
     expect(schema).toContain('mysqlTable("deletedOrders"');
     expect(schema).toContain('mysqlTable("deletedOrderAudits"');
     expect(source).toContain("function requireAdmin(ctx: any)");
-    expect(source).toContain('bcrypt.compare(input.pin, operator.pinHash)');
-    expect(source).toContain('message: "PIN inválido. A exclusão definitiva foi bloqueada."');
+    expect(source).toContain('adminUser.role === "admin" || adminUser.role === "superadmin"');
+    expect(source).toContain('adminUser.accountScope === "administrator"');
+    expect(source).not.toContain("bcrypt.compare(input.pin, operator.pinHash)");
+    expect(source).not.toContain('pin: z.string().regex(/^\\d{4}$/');
     expect(source).toContain("moveToTrash: adminOrManusAuthProcedure");
     expect(source).toContain("restore: adminOrManusAuthProcedure");
     expect(source).toContain("permanentlyDelete: adminOrManusAuthProcedure");
@@ -31,12 +33,12 @@ describe("lixeira de Todos os Pedidos", () => {
     expect(source).toContain('action: "permanently_delete_order_from_trash"');
   });
 
-  it("reexibe no painel a lixeira reversível e preserva a exclusão definitiva protegida", () => {
+  it("reexibe no painel a lixeira reversível e preserva a exclusão definitiva por sessão", () => {
     const source = readFileSync(pagePath, "utf8");
 
     expect(source).toContain("Lixeira de Todos os Pedidos");
     expect(source).toContain("const canManageTrash = Boolean(adminUser);");
-    expect(source).toContain("const canPermanentlyDelete = Boolean(adminUser);");
+    expect(source).toContain('const canPermanentlyDelete = Boolean(adminUser && (adminUser.role === "admin" || adminUser.role === "superadmin")');
     expect(source).toContain("Por que você está excluindo este pedido?");
     expect(source).toContain("Confirmar restauração");
     expect(source).toContain("Excluir pedido permanentemente?");
@@ -44,6 +46,8 @@ describe("lixeira de Todos os Pedidos", () => {
     expect(source).toContain("Por que você está excluindo este pedido?");
     expect(source).toContain("todos os seus itens, pagamentos, arquivos");
     expect(source).toContain("ordersTrash.permanentlyDelete.useMutation");
+    expect(source).toContain("Confirmar exclusão definitiva");
+    expect(source).not.toContain("permanentDeletePin");
   });
 
   it("remove dependências de produção com segurança quando o armazenamento legado não está disponível", () => {

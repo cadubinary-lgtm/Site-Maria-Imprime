@@ -69,7 +69,6 @@ export default function AdminDeletedOrders() {
   const [dateTo, setDateTo] = useState("");
   const [exportingPdf, setExportingPdf] = useState(false);
   const [auditToPermanentlyDelete, setAuditToPermanentlyDelete] = useState<DeletedAudit | null>(null);
-  const [destructionPin, setDestructionPin] = useState("");
   const utils = trpc.useUtils();
   const queryInput = useMemo(() => ({
     orderNumber: orderNumber.trim() || undefined,
@@ -100,7 +99,6 @@ export default function AdminDeletedOrders() {
     onSuccess: async (result) => {
       await utils.ordersTrash.listAudits.invalidate();
       setAuditToPermanentlyDelete(null);
-      setDestructionPin("");
       toast.success("Registro apagado definitivamente", { description: `${result.orderNumber} foi limpo e não poderá ser restaurado.`, position: "top-right", duration: 3500, id: `order-audit-permanent-delete-${result.orderNumber}` });
     },
     onError: (error) => toast.error("Não foi possível apagar definitivamente", { description: error.message }),
@@ -109,7 +107,6 @@ export default function AdminDeletedOrders() {
     onSuccess: async (result) => {
       await utils.ordersTrash.listAudits.invalidate();
       setAuditToPermanentlyDelete(null);
-      setDestructionPin("");
       toast.success("Registro apagado definitivamente", { description: `${result.orderNumber} foi limpo e não poderá ser restaurado.` });
     },
     onError: (error) => toast.error("Não foi possível apagar definitivamente", { description: error.message }),
@@ -400,20 +397,16 @@ export default function AdminDeletedOrders() {
           </div>
         </div>
       </div>
-      <Dialog open={Boolean(auditToPermanentlyDelete)} onOpenChange={(open) => { if (!open && !permanentlyDeleteAudit.isPending) { setAuditToPermanentlyDelete(null); setDestructionPin(""); } }}>
+      <Dialog open={Boolean(auditToPermanentlyDelete)} onOpenChange={(open) => { if (!open && !permanentlyDeleteAudit.isPending && !permanentlyDeleteTrash.isPending) setAuditToPermanentlyDelete(null); }}>
         <DialogContent className="border-red-200 sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-red-700"><Trash2 className="h-5 w-5" aria-hidden="true" />Excluir registro definitivamente</DialogTitle>
             <DialogDescription className="text-slate-600">O snapshot JSON do pedido <strong>{auditToPermanentlyDelete?.orderNumber}</strong> será apagado fisicamente. Esta ação não pode ser desfeita e o pedido não poderá ser restaurado.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-2 rounded-lg border border-red-200 bg-red-50 p-4">
-            <label htmlFor="destruction-pin" className="text-sm font-semibold text-red-800">Digite seu PIN de 4 dígitos para confirmar</label>
-            <Input id="destruction-pin" type="password" inputMode="numeric" maxLength={4} autoComplete="one-time-code" value={destructionPin} onChange={(event) => setDestructionPin(event.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="••••" className="border-red-300 bg-white text-center text-lg tracking-[0.5em]" />
-            <p className="text-xs text-red-700">Use o mesmo PIN individual configurado para a Expedição Mobile.</p>
-          </div>
+          <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">Sua sessão de Admin/Superadmin já autenticada será usada para registrar esta exclusão na auditoria.</p>
           <DialogFooter>
-            <Button variant="outline" disabled={permanentlyDeleteAudit.isPending} onClick={() => { setAuditToPermanentlyDelete(null); setDestructionPin(""); }}>Cancelar</Button>
-            <Button variant="destructive" disabled={destructionPin.length !== 4 || permanentlyDeleteAudit.isPending || permanentlyDeleteTrash.isPending} onClick={() => { if (auditToPermanentlyDelete) { if (auditToPermanentlyDelete.recordType === "trash") permanentlyDeleteTrash.mutate({ orderId: auditToPermanentlyDelete.orderId, pin: destructionPin }); else permanentlyDeleteAudit.mutate({ auditId: auditToPermanentlyDelete.id, pin: destructionPin }); } }}>{permanentlyDeleteAudit.isPending || permanentlyDeleteTrash.isPending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Apagando...</> : "Confirmar exclusão definitiva"}</Button>
+            <Button variant="outline" disabled={permanentlyDeleteAudit.isPending || permanentlyDeleteTrash.isPending} onClick={() => setAuditToPermanentlyDelete(null)}>Cancelar</Button>
+            <Button variant="destructive" disabled={permanentlyDeleteAudit.isPending || permanentlyDeleteTrash.isPending} onClick={() => { if (auditToPermanentlyDelete) { if (auditToPermanentlyDelete.recordType === "trash") permanentlyDeleteTrash.mutate({ orderId: auditToPermanentlyDelete.orderId }); else permanentlyDeleteAudit.mutate({ auditId: auditToPermanentlyDelete.id }); } }}>{permanentlyDeleteAudit.isPending || permanentlyDeleteTrash.isPending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Apagando...</> : "Confirmar exclusão definitiva"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

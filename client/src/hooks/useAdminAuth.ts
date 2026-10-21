@@ -13,6 +13,7 @@ export type AdminUser = {
   name: string;
   email: string;
   role: "superadmin" | "admin" | "production" | "seller";
+  accountScope?: "administrator" | "operator";
 };
 
 export function useAdminAuth() {
@@ -35,6 +36,7 @@ export function useAdminAuth() {
         name: manusUser.name || "Administrador",
         email: manusUser.email || "",
         role: manusRole === "superadmin" ? "superadmin" : "admin",
+        accountScope: "administrator",
       }
     : null;
   const effectiveAdminUser = adminUser ?? manusAdminUser;

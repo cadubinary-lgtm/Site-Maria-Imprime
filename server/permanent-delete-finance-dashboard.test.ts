@@ -5,17 +5,19 @@ import { resolve } from "node:path";
 const read = (file: string) => readFileSync(resolve(process.cwd(), file), "utf8");
 
 describe("exclusão definitiva e dashboard financeiro", () => {
-  it("protege a destruição do snapshot com PIN individual da expedição", () => {
+  it("protege a destruição do snapshot com a sessão administrativa", () => {
     const router = read("server/ordersTrashRouter.ts");
     const schema = read("drizzle/schema.ts");
     const page = read("client/src/pages/admin/AdminDeletedOrders.tsx");
-    expect(router).toContain('pin: z.string().regex(/^\\d{4}$/');
-    expect(router).toContain("bcrypt.compare(input.pin, operator.pinHash)");
+    expect(router).toContain('adminUser.role === "admin" || adminUser.role === "superadmin"');
+    expect(router).toContain('adminUser.accountScope === "administrator"');
+    expect(router).not.toContain("bcrypt.compare(input.pin, operator.pinHash)");
     expect(router).toContain("snapshotJson: null");
     expect(router).toContain("permanentlyDeletedAt");
     expect(schema).toContain('permanentlyDeletedByAdminName: varchar("permanentlyDeletedByAdminName"');
     expect(page).toContain("APAGADO DEFINITIVO");
-    expect(page).toContain("Use o mesmo PIN individual configurado para a Expedição Mobile.");
+    expect(page).toContain("Confirmar exclusão definitiva");
+    expect(page).not.toContain("destructionPin");
     expect(page).toContain("auditId: auditToPermanentlyDelete.id");
   });
 
@@ -31,9 +33,9 @@ describe("exclusão definitiva e dashboard financeiro", () => {
   it("calcula formas de pagamento líquidas, taxa do cartão e ranking de produtos", () => {
     const router = read("server/routers-financeiro.ts");
     expect(router).toContain("cardFeePercentage");
-    expect(router).toContain("const cardFees = paidOrders.reduce");
-    expect(router).toContain("pagamentos[group].valor += isCardPayment(m)");
-    expect(router).toContain('const group = isCardPayment(m) ? "cartao" : "pix_dinheiro"');
+    expect(router).toContain("const cardFees = paymentLines.reduce");
+    expect(router).toContain("pagamentos[group].valor += isCardPayment(line.paymentMethod)");
+    expect(router).toContain('const group = isCardPayment(line.paymentMethod) ? "cartao" : "pix_dinheiro"');
     expect(router).toContain("produtosMaisVendidos");
     expect(router).toContain("categoriasMaisFaturadas");
     expect(router).toContain("priceAtOrder");

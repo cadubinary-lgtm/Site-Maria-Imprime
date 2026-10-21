@@ -203,6 +203,7 @@ export const adminAuthRouter = router({
         name: manusAdminUser.name,
         email: manusAdminUser.email,
         role: manusAdminUser.role,
+        accountScope: undefined,
         lastLogin: null,
       };
     }
@@ -216,6 +217,7 @@ export const adminAuthRouter = router({
       name: adminUser.name,
       email: adminUser.email,
       role: adminUser.role,
+      accountScope: adminUser.accountScope,
       lastLogin: adminRow?.lastLogin ?? null,
     };
   }),
