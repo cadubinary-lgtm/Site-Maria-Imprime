@@ -41,3 +41,9 @@
 - [x] Criar regressão, validar TypeScript/testes/build e salvar checkpoint.
 
 Diagnóstico: `adminVariations` usava `adminProcedure` (somente Manus OAuth), enquanto o site oficial autentica o painel pelo cookie próprio `admin_session`. As consultas administrativas retornavam 401 no domínio publicado. O router agora usa `adminAnyProcedure`, já adotado pelas demais rotas do painel, aceitando a sessão própria e preservando o fallback OAuth; o componente também exibe erro e retry em vez de permanecer em loading.
+
+# Compressão automática de imagens no cadastro de produtos
+- [x] Localizar os uploads de Novo Produto e Editar Produto e o limite atual de 2MB.
+- [x] Centralizar compressão client-side com preservação de proporção e conversão segura para JPEG.
+- [x] Aplicar o mesmo fluxo de otimização antes do upload nas duas telas e nos drops da foto principal/galeria.
+- [x] Criar regressão, validar TypeScript, testes, build e checkpoint.

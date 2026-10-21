@@ -9,8 +9,8 @@ import { getPreviewImageLabel, getPreviewImages } from "@/lib/product-image-prev
 import { getAvailableGallerySlots, placeGalleryImages } from "@/lib/product-gallery-drop";
 import { PRODUCT_IMAGE_LAYOUT } from "@/lib/product-image-layout";
 import { canExecuteConfirmedDelete } from "@/lib/admin-delete-confirmation";
+import { optimizeProductImage, PRODUCT_IMAGE_MAX_BYTES } from "@/lib/product-image-compression";
 
-const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const ACCEPT_STRING = "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp";
 
@@ -57,19 +57,19 @@ export function ProductImageUploader({
     if (!ALLOWED_TYPES.includes(file.type)) {
       return "Formato inválido. Use JPG, PNG ou WEBP.";
     }
-    if (file.size > MAX_FILE_SIZE) {
-      const sizeMB = (file.size / 1024 / 1024).toFixed(1);
-      return `Arquivo muito grande (${sizeMB}MB). O limite é 2MB.`;
-    }
     return null;
   };
 
   const uploadImage = async (file: File): Promise<{ url: string; key?: string }> => {
     const error = validateFile(file);
     if (error) throw new Error(error);
+    const optimizedFile = await optimizeProductImage(file);
+    if (optimizedFile.size > PRODUCT_IMAGE_MAX_BYTES) {
+      throw new Error("Não foi possível reduzir a imagem para menos de 2MB.");
+    }
 
     const formData = new FormData();
-    formData.append("file", file);
+    formData.append("file", optimizedFile);
     const res = await fetch("/api/upload", { method: "POST", body: formData });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
@@ -166,9 +166,26 @@ export function ProductImageUploader({
     setIsMainDragOver(false);
   };
 
-  const handleDropOnMainImage = (event: React.DragEvent) => {
+  const handleDropOnMainImage = async (event: React.DragEvent) => {
     event.preventDefault();
+    event.stopPropagation();
     setIsMainDragOver(false);
+
+    const droppedFile = event.dataTransfer.files?.[0];
+    if (droppedFile) {
+      setUploadingMain(true);
+      try {
+        const { url, key } = await uploadImage(droppedFile);
+        onMainImageChange(url, key);
+        toast.success("Foto principal otimizada e enviada!");
+      } catch (error: any) {
+        toast.error(error?.message || "Erro ao enviar foto principal");
+      } finally {
+        setUploadingMain(false);
+      }
+      return;
+    }
+
     if (dragIndex === null || !galleryUrls[dragIndex] || !mainImageUrl) return;
 
     const nextGallery = [...galleryUrls];
@@ -221,7 +238,7 @@ export function ProductImageUploader({
       <div className="space-y-1">
         <Label className="text-sm font-semibold text-gray-700">Fotos do Produto</Label>
         <p className="text-xs leading-5 text-gray-500">
-          1 foto principal + até 6 fotos adicionais · JPG, PNG, WEBP · <span className="font-medium text-pink-600">máx. 2MB cada</span>
+          1 foto principal + até 6 fotos adicionais · JPG, PNG, WEBP · <span className="font-medium text-pink-600">máx. 2MB cada, com otimização automática</span>
         </p>
       </div>
       <div className={compact ? PRODUCT_IMAGE_LAYOUT.compactColumns : "grid gap-5 sm:grid-cols-[180px_minmax(0,1fr)]"}>
@@ -237,7 +254,7 @@ export function ProductImageUploader({
               aria-label={mainImageUrl ? "Ampliar foto principal" : "Adicionar foto principal"}
               title={mainImageUrl ? "Clique para ampliar" : "Adicionar foto principal"}
             onDragOver={(event) => {
-              if (dragIndex !== null) {
+              if (event.dataTransfer.types.includes("Files") || dragIndex !== null) {
                 event.preventDefault();
                 setIsMainDragOver(true);
               }
