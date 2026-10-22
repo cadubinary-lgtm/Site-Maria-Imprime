@@ -6,6 +6,10 @@ const editProductSource = readFileSync(
   resolve(import.meta.dirname, "../client/src/pages/admin/AdminProducts.tsx"),
   "utf8",
 );
+const newProductSource = readFileSync(
+  resolve(import.meta.dirname, "../client/src/pages/admin/AdminNewProduct.tsx"),
+  "utf8",
+);
 const logisticsSource = readFileSync(
   resolve(import.meta.dirname, "../client/src/components/products/ProductLogisticsTab.tsx"),
   "utf8",
@@ -61,6 +65,13 @@ describe("Editar Produto — moeda brasileira e avanço automático", () => {
     expect(logisticsSource).not.toContain("Transportadoras Permitidas");
     expect(logisticsSource).toContain("setSelectedCarriers((product as any).allowedCarrierIds || [])");
     expect(logisticsSource).toContain("allowedCarrierIds: selectedCarriers");
+  });
+
+  it("oculta também o bloco visual de transportadoras no Novo Produto sem remover o payload", () => {
+    expect(newProductSource).not.toContain("Transportadoras Permitidas");
+    expect(newProductSource).toContain("allowedCarrierIds: [] as number[]");
+    expect(newProductSource).toContain("allowedCarrierIds: createLogistics.allowedCarrierIds");
+    expect(newProductSource).toContain("sourceAllowedCarrierIds");
   });
 
   it("cobre também o gerenciador de prazos e confirma que os demais componentes não têm campos de digitação", () => {

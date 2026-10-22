@@ -864,34 +864,6 @@ export default function AdminNewProduct() {
                     </div>
                   </div>
                 </div>
-                <div className={PRODUCT_FORM_PANEL.inner}>
-                  <p className="text-sm font-medium text-gray-700">Transportadoras Permitidas</p>
-                  {carriersData && (carriersData as any[]).length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {(carriersData as any[]).map((carrier: any) => (
-                        <div key={carrier.id} className="flex items-center gap-2">
-                          <Checkbox
-                            id={`create-carrier-${carrier.id}`}
-                            checked={createLogistics.allowedCarrierIds.includes(carrier.id)}
-                            onCheckedChange={(checked) => {
-                              setCreateLogistics((prev) => ({
-                                ...prev,
-                                allowedCarrierIds: checked
-                                  ? [...prev.allowedCarrierIds, carrier.id]
-                                  : prev.allowedCarrierIds.filter((id) => id !== carrier.id),
-                              }));
-                            }}
-                          />
-                          <Label htmlFor={`create-carrier-${carrier.id}`} className="font-normal cursor-pointer">
-                            {carrier.name}
-                          </Label>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-gray-400">Nenhuma transportadora cadastrada</p>
-                  )}
-                </div>
                 </CardContent>
               </Card>
               {/* Especificações Técnicas */}

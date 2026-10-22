@@ -89,3 +89,8 @@ Diagnóstico: `adminVariations` usava `adminProcedure` (somente Manus OAuth), en
 - [x] Exigir confirmação no seletor manual do detalhe acessado por Novos Pedidos e Todos os Pedidos.
 - [x] Preservar o modal específico da entrega/protocolo e as automações existentes.
 - [x] Validar regressões; TypeScript, 18 testes focados, diff check e build aprovados.
+
+# Ocultar Transportadoras Permitidas também no Novo Produto
+- [x] Remover somente o bloco visual da tela de criação.
+- [x] Preservar `allowedCarrierIds`, autosave, duplicação e payload de criação.
+- [x] Criar regressão; TypeScript, 12 testes focados, diff check e build aprovados.
