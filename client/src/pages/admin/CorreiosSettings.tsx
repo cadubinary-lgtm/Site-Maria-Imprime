@@ -229,26 +229,35 @@ export default function CorreiosSettings() {
                 </AlertDescription>
               </Alert>
             )}
-            <div className="space-y-2">
-              <Label htmlFor="token">Token de Acesso</Label>
-              <Input
-                id="token"
-                type="password"
-                placeholder={settings?.hasToken ? '••••••••••••••••••••••• (salvo)' : 'Cole seu Bearer Token aqui'}
-                value={form.accessToken}
-                onChange={set('accessToken')}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="email">E-mail da Conta Melhor Envio</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="seu@email.com"
-                value={form.email}
-                onChange={set('email')}
-              />
-            </div>
+            <form id="logistics-credentials" autoComplete="off" onSubmit={(event) => event.preventDefault()} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="logistics-access-token">Token de Acesso</Label>
+                <Input
+                  id="logistics-access-token"
+                  name="logistics-access-token"
+                  type="password"
+                  autoComplete="new-password"
+                  data-form-type="other"
+                  data-lpignore="true"
+                  data-1p-ignore="true"
+                  placeholder={settings?.hasToken ? '••••••••••••••••••••••• (salvo)' : 'Cole seu Bearer Token aqui'}
+                  value={form.accessToken}
+                  onChange={set('accessToken')}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="logistics-account-email">E-mail da Conta Melhor Envio</Label>
+                <Input
+                  id="logistics-account-email"
+                  name="logistics-account-email"
+                  type="email"
+                  autoComplete="section-logistics email"
+                  placeholder="seu@email.com"
+                  value={form.email}
+                  onChange={set('email')}
+                />
+              </div>
+            </form>
             <Button
               variant="outline"
               onClick={handleTest}

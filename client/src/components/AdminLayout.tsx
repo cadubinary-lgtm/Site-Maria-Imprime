@@ -21,6 +21,7 @@ import { ADMIN_DASHBOARD_LINKS } from "@/lib/admin-dashboard-links";
 import { getAdminMenuIndicators } from "@/lib/admin-menu-indicators";
 import { ADMIN_VISUAL_SYSTEM } from "@/lib/admin-visual-system";
 import { getPrepressIndicators } from "@/lib/prepressIndicators";
+import { normalizeAdminMenuSearch } from "@/lib/admin-menu-search";
 import { toast } from "sonner";
 
 const SIDEBAR_SCROLL_KEY = "admin_sidebar_scroll";
@@ -214,6 +215,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const navRef = useRef<HTMLElement>(null);
   const [location, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
+  const [menuSearchFocused, setMenuSearchFocused] = useState(false);
   const returnTarget = getAdminMenuParentTarget(location);
   const shouldShowReturn = location !== "/admin";
 
@@ -525,6 +527,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     return children.length > 0 ? { ...item, children } : null;
   };
 
+  const hasSearchResults = navItems.some(({ item }) => {
+    if (!item || !hasPermission(item.label)) return false;
+    const visibleItem = filterNavByRole(item);
+    return visibleItem !== null && matchesSearch(visibleItem, searchQuery);
+  });
+
   return (
     <SidebarScrollContext.Provider value={{ navRef, searchQuery }}>
       <div
@@ -548,23 +556,45 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
           {/* Search */}
           <div className="px-3 py-3 border-b border-gray-800">
-            <div className="relative">
+            <form role="search" aria-label="Busca do menu administrativo" autoComplete="off" onSubmit={(event) => event.preventDefault()} className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
               <input
                 type="search"
                 name="admin-menu-search"
+                aria-label="Buscar menu"
                 placeholder="Buscar menu..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                readOnly={!menuSearchFocused}
+                onFocus={(event) => {
+                  // A busca não é um campo de usuário: descartar autofill silencioso.
+                  event.currentTarget.value = searchQuery;
+                  setMenuSearchFocused(true);
+                }}
+                onBlur={(event) => {
+                  event.currentTarget.value = searchQuery;
+                  setMenuSearchFocused(false);
+                }}
+                onChange={(event) => {
+                  const nextQuery = normalizeAdminMenuSearch(event.target.value);
+                  event.currentTarget.value = nextQuery;
+                  setSearchQuery(nextQuery);
+                }}
                 autoComplete="off"
                 autoCorrect="off"
                 autoCapitalize="none"
                 spellCheck={false}
                 inputMode="search"
                 data-form-type="other"
-                className="w-full bg-gray-800 text-white text-sm rounded-lg pl-9 pr-3 py-2 focus:outline-none focus:ring-1 focus:ring-orange-500 placeholder-gray-500"
+                data-lpignore="true"
+                data-1p-ignore="true"
+                className="w-full bg-gray-800 text-white text-sm rounded-lg pl-9 pr-9 py-2 focus:outline-none focus:ring-1 focus:ring-orange-500 placeholder-gray-500"
               />
-            </div>
+              {searchQuery && (
+                <button type="button" onClick={() => setSearchQuery("")} aria-label="Limpar busca do menu" className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-gray-400 hover:text-white focus-visible:ring-2 focus-visible:ring-pink-300">
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </form>
           </div>
 
           {/* Navigation */}
@@ -589,6 +619,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 />
               );
             })}
+            {searchQuery && !hasSearchResults && (
+              <div role="status" className="px-3 py-4 text-sm text-gray-400">
+                <p>Nenhum menu encontrado.</p>
+                <button type="button" onClick={() => setSearchQuery("")} className="mt-2 text-pink-400 hover:underline">Limpar busca</button>
+              </div>
+            )}
           </nav>
 
           {/* Footer */}

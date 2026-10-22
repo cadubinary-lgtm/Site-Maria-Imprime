@@ -110,3 +110,14 @@ Diagnóstico: `adminVariations` usava `adminProcedure` (somente Manus OAuth), en
 - [x] Aplicar aos cards isolados o mesmo padrão final do dashboard geral: altura de 120px e padding p-3.
 - [x] Remover apenas compactações/truncamentos visuais sem alterar filtros, indicadores ou status.
 - [x] Validar regressão da página, TypeScript, 13 testes focados, diff check, build e inspeção visual.
+
+# Barra lateral em Logística > Configurações com admin_session
+- [x] Verificar sessão, rota, permissões e preenchimento automático da busca do menu.
+- [x] Impedir que credenciais preenchidas automaticamente filtrem o menu e isolar o formulário de token logístico.
+- [x] Manter as permissões e as configurações/frete sem alterações; adicionar limpeza e feedback de busca vazia.
+- [x] Validar 21 testes focados, TypeScript, build e capturas das duas páginas logísticas.
+- [ ] Salvar checkpoint publicável.
+
+Diagnóstico: a referência mostra a estrutura da sidebar presente, porém sua busca preenchida com um e-mail. `NavLink` oculta todos os itens ao buscar esse e-mail. A página já usava `AdminLayout` no loading e no conteúdo; o campo de token usava `type=password` sem isolamento de autocomplete. A busca agora descarta e-mails, fica somente-leitura até receber foco, tem formulário próprio e instruções para gerenciadores de senha. Os campos de token/e-mail do Melhor Envio ficam em formulário separado com nomes específicos. As regras de autenticação/permissão e as mutations logísticas não foram alteradas.
+
+Validação: 21 testes passaram, TypeScript e build aprovados; capturas do preview mostram sidebar e Configurações/Dashboard logísticos corretamente. O navegador da produção não tinha sessão autenticada (redirecionou ao login); nenhuma configuração foi salva e nenhum teste de conexão foi disparado. A confirmação no domínio oficial depende de publicar o checkpoint e abrir com a sessão do usuário.
