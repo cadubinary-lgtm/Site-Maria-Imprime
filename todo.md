@@ -106,3 +106,7 @@ Diagnóstico: `adminVariations` usava `adminProcedure` (somente Manus OAuth), en
 - [x] Preservar larguras, dados, filtros e comportamento dos cards.
 - [x] Remover truncamento de texto e usar altura compartilhada de 120px nas duas fileiras.
 - [x] Validar visualmente, TypeScript, 13 testes focados, diff check e build.
+# Padronização da página Pré-impressão
+- [x] Aplicar aos cards isolados o mesmo padrão final do dashboard geral: altura de 120px e padding p-3.
+- [x] Remover apenas compactações/truncamentos visuais sem alterar filtros, indicadores ou status.
+- [x] Validar regressão da página, TypeScript, 13 testes focados, diff check, build e inspeção visual.

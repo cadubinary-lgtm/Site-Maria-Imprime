@@ -241,11 +241,11 @@ export default function ProductionDashboard() {
                   { label: "Total de itens", filter: "total", value: overview.total, detail: "No período selecionado" },
                 ].map(({ label, filter, value, detail }) => (
                   <button key={label} type="button" onClick={() => toggleQuickCardFilter(filter)} aria-pressed={quickCardFilter === filter || (filter === "total" && !quickCardFilter)} className="rounded-xl text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300">
-                    <Card className={`h-full border-gray-200 ${quickCardFilter === filter ? "border-2 border-pink-600 bg-pink-600 text-white shadow-md ring-2 ring-pink-100" : "bg-gray-100 text-gray-700"}`}>
-                      <CardContent className="p-4">
+                    <Card className={`h-[120px] border-gray-200 ${quickCardFilter === filter ? "border-2 border-pink-600 bg-pink-600 text-white shadow-md ring-2 ring-pink-100" : "bg-gray-100 text-gray-700"}`}>
+                      <CardContent className="p-3">
                         <p className={`text-2xl font-bold leading-none ${quickCardFilter === filter ? "text-white" : "text-gray-900"}`}>{value}</p>
-                        <p className={`mt-2 text-sm font-semibold ${quickCardFilter === filter ? "text-white" : "text-gray-800"}`}>{label}</p>
-                        <p className={`mt-1 text-xs leading-5 ${quickCardFilter === filter ? "text-white/80" : "text-gray-600"}`}>{detail}</p>
+                        <p className={`mt-1 text-xs font-semibold leading-4 ${quickCardFilter === filter ? "text-white" : "text-gray-800"}`}>{label}</p>
+                        <p className={`mt-0.5 text-[10px] leading-3 ${quickCardFilter === filter ? "text-white/80" : "text-gray-600"}`}>{detail}</p>
                       </CardContent>
                     </Card>
                   </button>

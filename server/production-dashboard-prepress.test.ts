@@ -82,6 +82,9 @@ describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
   it("espelha a fileira de oito cards e a barra de filtros sem trazer Status de Produção", () => {
     expect(prepressSource).toContain('aria-label="Pré-Impressão"');
     expect(prepressSource).toContain("md:grid-cols-4 xl:grid-cols-8");
+    expect(prepressSource).toContain('className={`h-[120px] border-gray-200');
+    expect(prepressSource).toContain('<CardContent className="p-3">');
+    expect(prepressSource).not.toContain('<CardContent className="p-4">');
     expect(prepressSource).toContain("bg-gray-100 text-gray-700");
     expect(prepressSource).toContain("text-2xl font-bold leading-none");
     expect(prepressSource).toContain("CalendarDays");
