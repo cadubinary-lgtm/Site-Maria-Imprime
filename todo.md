@@ -101,3 +101,8 @@ Diagnóstico: `adminVariations` usava `adminProcedure` (somente Manus OAuth), en
 - [x] Remover apenas o botão visual “Salvar Informações Logísticas”.
 - [x] Preservar a persistência da edição com autosave após a remoção do botão e manter zero sem medida em branco.
 - [x] Criar regressão; TypeScript, 17 testes focados, diff check e build aprovados.
+# Altura dos cards do Dashboard de Produção
+- [x] Igualar o padding dos cards de Pré-Impressão ao padding dos cards de Status de Produção.
+- [x] Preservar larguras, dados, filtros e comportamento dos cards.
+- [x] Remover truncamento de texto e usar altura compartilhada de 120px nas duas fileiras.
+- [x] Validar visualmente, TypeScript, 13 testes focados, diff check e build.

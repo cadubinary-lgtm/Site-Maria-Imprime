@@ -58,6 +58,18 @@ describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
     expect(source).toContain("quickCardFilter === filter || (filter === \"total\" && !quickCardFilter)");
   });
 
+  it("iguala a altura dos cards de Pré-Impressão ao padding de Status de Produção", () => {
+    expect(source).toContain('className={`h-[120px] border-gray-200');
+    expect(source).toContain('<CardContent className="p-3">');
+    expect(source).toContain('className={`h-[120px] rounded-xl border border-gray-200 bg-gray-100 p-3');
+    expect(source).not.toContain('h-[110px]');
+    expect(source).not.toContain('line-clamp-2');
+    expect(source).not.toContain('<CardContent className="p-4">');
+    expect(source).toContain('bg-gray-100 p-3 text-left text-gray-700');
+    expect(source).toContain('md:grid-cols-4 xl:grid-cols-8');
+    expect(source).toContain('sm:grid-cols-3');
+  });
+
   it("exibe o resumo de Status de Produção abaixo da fila principal", () => {
     expect(source).toContain("PRODUCTION_STATUS_STAGES");
     expect(source).toContain('aria-label="Status de Produção"');
@@ -83,8 +95,8 @@ describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
     expect(productionStatusSource).toContain('aria-label="Status de Produção"');
     expect(productionStatusSource).toContain("PRODUCTION_STATUS_STAGES");
     expect(productionStatusSource).not.toContain('aria-label="Pré-Impressão"');
-    expect(productionStatusSource).toContain("Marcar como Impresso");
-    expect(productionStatusSource).toContain("Finalizar Acabamento");
+    expect(productionStatusSource).toContain("Marcar item como Impresso");
+    expect(productionStatusSource).toContain("Marcar item como Acabamento Finalizado");
     expect(productionStatusSource).toContain("Controle de impressão de etiquetas");
     expect(productionStatusSource).toContain("Pendentes de Etiqueta");
     expect(productionStatusSource).toContain("Já Impressos");
