@@ -61,6 +61,25 @@ describe("Editar Produto — moeda brasileira e avanço automático", () => {
     expect(logisticsSource.match(/scheduleProductPriceAutoAdvance\(e\.currentTarget\)/g)?.length).toBe(4);
   });
 
+  it("exibe dimensões em metros na edição e converte para centímetros no payload", () => {
+    expect(logisticsSource).toContain("const toMetersInput = (value: unknown)");
+    expect(logisticsSource).toContain("return centimeters > 0 ? (centimeters / 100).toFixed(2) : ''");
+    expect(logisticsSource).toContain("Largura (m)");
+    expect(logisticsSource).toContain("Altura (m)");
+    expect(logisticsSource).toContain("Comprimento (m)");
+    expect(logisticsSource).toContain("parseFloat(width) * 100");
+    expect(logisticsSource).toContain("parseFloat(height) * 100");
+    expect(logisticsSource).toContain("parseFloat(length) * 100");
+    expect(logisticsSource).not.toContain("Salvar Informações Logísticas");
+  });
+
+  it("mantém a persistência da edição por autosave após remover o botão", () => {
+    expect(logisticsSource).toContain("hasHydratedProductRef.current = true");
+    expect(logisticsSource).toContain("saveTimerRef.current = window.setTimeout");
+    expect(logisticsSource).toContain("void handleSave()");
+    expect(logisticsSource).toContain("[weight, width, height, length, selectedCarriers]");
+  });
+
   it("oculta a lista de transportadoras sem alterar o vínculo salvo", () => {
     expect(logisticsSource).not.toContain("Transportadoras Permitidas");
     expect(logisticsSource).toContain("setSelectedCarriers((product as any).allowedCarrierIds || [])");
@@ -72,6 +91,19 @@ describe("Editar Produto — moeda brasileira e avanço automático", () => {
     expect(newProductSource).toContain("allowedCarrierIds: [] as number[]");
     expect(newProductSource).toContain("allowedCarrierIds: createLogistics.allowedCarrierIds");
     expect(newProductSource).toContain("sourceAllowedCarrierIds");
+  });
+
+  it("exibe dimensões em metros no Novo Produto e mantém o payload interno em centímetros", () => {
+    expect(newProductSource).toContain("toMetersInputValue");
+    expect(newProductSource).toContain("width: toMetersInputValue(source.width)");
+    expect(newProductSource).toContain("height: toMetersInputValue(source.height)");
+    expect(newProductSource).toContain("length: toMetersInputValue(source.length)");
+    expect(newProductSource).toContain("parseFloat(createLogistics.width) * 100");
+    expect(newProductSource).toContain("parseFloat(createLogistics.height) * 100");
+    expect(newProductSource).toContain("parseFloat(createLogistics.length) * 100");
+    expect(newProductSource).toContain("Largura (m)");
+    expect(newProductSource).toContain("Altura (m)");
+    expect(newProductSource).toContain("Comprimento (m)");
   });
 
   it("cobre também o gerenciador de prazos e confirma que os demais componentes não têm campos de digitação", () => {

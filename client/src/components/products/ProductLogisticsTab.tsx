@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { trpc } from '@/lib/trpc';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,6 +25,8 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
   const [length, setLength] = useState('');
   const [selectedCarriers, setSelectedCarriers] = useState<number[]>([]);
   const [isSaving, setIsSaving] = useState(false);
+  const hasHydratedProductRef = useRef(false);
+  const saveTimerRef = useRef<number | null>(null);
 
   const updateProductMutation = trpc.admin.updateProduct.useMutation();
 
@@ -32,10 +34,15 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
   useEffect(() => {
     if (product) {
       setWeight((product as any).weight?.toString() || '');
-      setWidth((product as any).width?.toString() || '');
-      setHeight((product as any).height?.toString() || '');
-      setLength((product as any).length?.toString() || '');
+      const toMetersInput = (value: unknown) => {
+        const centimeters = Number(value || 0);
+        return centimeters > 0 ? (centimeters / 100).toFixed(2) : '';
+      };
+      setWidth(toMetersInput((product as any).width));
+      setHeight(toMetersInput((product as any).height));
+      setLength(toMetersInput((product as any).length));
       setSelectedCarriers((product as any).allowedCarrierIds || []);
+      hasHydratedProductRef.current = true;
     }
   }, [product]);
 
@@ -50,9 +57,10 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
         segment: (product as any)?.segment ?? '',
         // Campos de logística
         weight: weight ? parseFloat(weight) : undefined,
-        logisticsWidth: width ? parseFloat(width) : undefined,
-        logisticsHeight: height ? parseFloat(height) : undefined,
-        logisticsLength: length ? parseFloat(length) : undefined,
+        // A interface usa metros; o banco e o cálculo de frete continuam em centímetros.
+        logisticsWidth: width ? parseFloat(width) * 100 : undefined,
+        logisticsHeight: height ? parseFloat(height) * 100 : undefined,
+        logisticsLength: length ? parseFloat(length) * 100 : undefined,
         allowedCarrierIds: selectedCarriers,
       } as any);
       toast.success('Informações logísticas salvas com sucesso!');
@@ -63,6 +71,17 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
       setIsSaving(false);
     }
   };
+
+  useEffect(() => {
+    if (!hasHydratedProductRef.current) return;
+    if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = window.setTimeout(() => {
+      void handleSave();
+    }, 900);
+    return () => {
+      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+    };
+  }, [weight, width, height, length, selectedCarriers]);
 
   const handleCarrierToggle = (carrierId: number) => {
     setSelectedCarriers((prev) =>
@@ -106,12 +125,12 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
               />
             </div>
             <div>
-              <Label htmlFor="width">Largura (cm)</Label>
+              <Label htmlFor="width">Largura (m)</Label>
               <Input
                 id="width"
                 type="number"
-                step="0.1"
-                placeholder="Ex: 20"
+                step="0.01"
+                placeholder="Ex: 0,20"
                 value={width}
                 onChange={(e) => { setWidth(e.target.value); scheduleProductPriceAutoAdvance(e.currentTarget); }}
               />
@@ -119,23 +138,23 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="height">Altura (cm)</Label>
+              <Label htmlFor="height">Altura (m)</Label>
               <Input
                 id="height"
                 type="number"
-                step="0.1"
-                placeholder="Ex: 30"
+                step="0.01"
+                placeholder="Ex: 0,30"
                 value={height}
                 onChange={(e) => { setHeight(e.target.value); scheduleProductPriceAutoAdvance(e.currentTarget); }}
               />
             </div>
             <div>
-              <Label htmlFor="length">Comprimento (cm)</Label>
+              <Label htmlFor="length">Comprimento (m)</Label>
               <Input
                 id="length"
                 type="number"
-                step="0.1"
-                placeholder="Ex: 10"
+                step="0.01"
+                placeholder="Ex: 1,00"
                 value={length}
                 onChange={(e) => { setLength(e.target.value); scheduleProductPriceAutoAdvance(e.currentTarget); }}
               />
@@ -144,21 +163,6 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
         </CardContent>
       </Card>
 
-      {/* Botão Salvar */}
-      <Button
-        onClick={handleSave}
-        disabled={isSaving}
-        className="w-full bg-orange-500 hover:bg-orange-600"
-      >
-        {isSaving ? (
-          <>
-            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-            Salvando...
-          </>
-        ) : (
-          'Salvar Informações Logísticas'
-        )}
-      </Button>
     </div>
   );
 }

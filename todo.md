@@ -94,3 +94,10 @@ Diagnóstico: `adminVariations` usava `adminProcedure` (somente Manus OAuth), en
 - [x] Remover somente o bloco visual da tela de criação.
 - [x] Preservar `allowedCarrierIds`, autosave, duplicação e payload de criação.
 - [x] Criar regressão; TypeScript, 12 testes focados, diff check e build aprovados.
+
+# Dimensões logísticas em metros
+- [x] Exibir Largura, Altura e Comprimento em metros no Novo Produto e Editar Produto.
+- [x] Converter metros para centímetros somente no payload interno, preservando frete, banco e cálculos.
+- [x] Remover apenas o botão visual “Salvar Informações Logísticas”.
+- [x] Preservar a persistência da edição com autosave após a remoção do botão e manter zero sem medida em branco.
+- [x] Criar regressão; TypeScript, 17 testes focados, diff check e build aprovados.

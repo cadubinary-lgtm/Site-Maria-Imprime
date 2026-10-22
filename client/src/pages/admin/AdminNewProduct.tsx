@@ -171,6 +171,10 @@ export default function AdminNewProduct() {
       }
     };
     const toInputValue = (value: unknown) => value === null || value === undefined ? "" : String(value);
+    const toMetersInputValue = (value: unknown) => {
+      if (value === null || value === undefined || value === "") return "";
+      return (Number(value) / 100).toFixed(2);
+    };
     const source = duplicateSourceProduct as any;
     const sourceSegmentIds = (duplicateSourceSegments || []).map((segment: any) => segment.id);
     const sourceDeliveryOptions = (duplicateSourceDeliveryOptions || []).map((option: any, index: number) => ({
@@ -211,9 +215,9 @@ export default function AdminNewProduct() {
     };
     const duplicatedLogistics = {
       weight: toInputValue(source.weight),
-      width: toInputValue(source.width),
-      height: toInputValue(source.height),
-      length: toInputValue(source.length),
+      width: toMetersInputValue(source.width),
+      height: toMetersInputValue(source.height),
+      length: toMetersInputValue(source.length),
       allowedCarrierIds: sourceAllowedCarrierIds,
     };
 
@@ -295,9 +299,10 @@ export default function AdminNewProduct() {
       minHeight: isMeasureBased ? createForm.minHeight : undefined,
       maxHeight: isMeasureBased ? createForm.maxHeight : undefined,
       weight: createLogistics.weight ? parseFloat(createLogistics.weight) : undefined,
-      logisticsWidth: createLogistics.width ? parseFloat(createLogistics.width) : undefined,
-      logisticsHeight: createLogistics.height ? parseFloat(createLogistics.height) : undefined,
-      logisticsLength: createLogistics.length ? parseFloat(createLogistics.length) : undefined,
+      // A interface usa metros; o banco e o cálculo de frete continuam em centímetros.
+      logisticsWidth: createLogistics.width ? parseFloat(createLogistics.width) * 100 : undefined,
+      logisticsHeight: createLogistics.height ? parseFloat(createLogistics.height) * 100 : undefined,
+      logisticsLength: createLogistics.length ? parseFloat(createLogistics.length) * 100 : undefined,
       allowedCarrierIds: createLogistics.allowedCarrierIds,
       specifications: createForm.specifications.length > 0 ? JSON.stringify(createForm.specifications) : undefined,
       tags: createForm.tags.length > 0 ? JSON.stringify(createForm.tags) : undefined,
@@ -851,16 +856,16 @@ export default function AdminNewProduct() {
                       <Input id="create-weight" type="number" step="0.01" placeholder="Ex: 0.5" value={createLogistics.weight} onChange={(e) => { setCreateLogistics((prev) => ({ ...prev, weight: e.target.value })); scheduleProductPriceAutoAdvance(e.currentTarget); }} />
                     </div>
                     <div>
-                      <Label htmlFor="create-log-width">Largura (cm)</Label>
-                      <Input id="create-log-width" type="number" step="0.1" placeholder="Ex: 20" value={createLogistics.width} onChange={(e) => { setCreateLogistics((prev) => ({ ...prev, width: e.target.value })); scheduleProductPriceAutoAdvance(e.currentTarget); }} />
+                      <Label htmlFor="create-log-width">Largura (m)</Label>
+                      <Input id="create-log-width" type="number" step="0.01" placeholder="Ex: 0,20" value={createLogistics.width} onChange={(e) => { setCreateLogistics((prev) => ({ ...prev, width: e.target.value })); scheduleProductPriceAutoAdvance(e.currentTarget); }} />
                     </div>
                     <div>
-                      <Label htmlFor="create-log-height">Altura (cm)</Label>
-                      <Input id="create-log-height" type="number" step="0.1" placeholder="Ex: 30" value={createLogistics.height} onChange={(e) => { setCreateLogistics((prev) => ({ ...prev, height: e.target.value })); scheduleProductPriceAutoAdvance(e.currentTarget); }} />
+                      <Label htmlFor="create-log-height">Altura (m)</Label>
+                      <Input id="create-log-height" type="number" step="0.01" placeholder="Ex: 0,30" value={createLogistics.height} onChange={(e) => { setCreateLogistics((prev) => ({ ...prev, height: e.target.value })); scheduleProductPriceAutoAdvance(e.currentTarget); }} />
                     </div>
                     <div>
-                      <Label htmlFor="create-log-length">Comprimento (cm)</Label>
-                      <Input id="create-log-length" type="number" step="0.1" placeholder="Ex: 10" value={createLogistics.length} onChange={(e) => { setCreateLogistics((prev) => ({ ...prev, length: e.target.value })); scheduleProductPriceAutoAdvance(e.currentTarget); }} />
+                      <Label htmlFor="create-log-length">Comprimento (m)</Label>
+                      <Input id="create-log-length" type="number" step="0.01" placeholder="Ex: 1,00" value={createLogistics.length} onChange={(e) => { setCreateLogistics((prev) => ({ ...prev, length: e.target.value })); scheduleProductPriceAutoAdvance(e.currentTarget); }} />
                     </div>
                   </div>
                 </div>
