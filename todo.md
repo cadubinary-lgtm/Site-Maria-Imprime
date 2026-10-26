@@ -127,3 +127,8 @@ Validação: 21 testes passaram, TypeScript e build aprovados; capturas do previ
 - [x] Preservar autosave, conversão metros/centímetros, transportadoras e erros de salvamento.
 - [x] Expandir as especificações ao abrir/receber texto salvo, ao digitar e ao variar largura, mantendo `spec.label` e quebras de linha.
 - [x] Validar 22 regressões focadas, TypeScript, diff check e build de produção; pronto para checkpoint.
+# Galeria do produto — expansão Desktop
+- [x] Ampliar a coluna esquerda no breakpoint `xl` e manter a imagem principal em largura total.
+- [x] Remover setas e scroll horizontal das miniaturas somente no Desktop, distribuindo até seis miniaturas lado a lado.
+- [x] Liberar a descrição no Desktop com altura natural, mantendo o `line-clamp-5` no Mobile/tablet.
+- [x] Validar TypeScript, 9 regressões pertinentes, diff check, build e screenshots Desktop/Mobile.

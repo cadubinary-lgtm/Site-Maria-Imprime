@@ -1058,7 +1058,7 @@ export default function ProductDetail() {
           <span className="text-gray-800 font-medium">{product.name}</span>
         </nav>
 
-        <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[240px_minmax(0,1fr)] xl:gap-6">
+        <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(360px,1fr)_minmax(0,1.6fr)] xl:gap-6">
 
           {/* ═══════════════════════════════════════════════════════════════
               COLUNA ESQUERDA — Galeria + Info
@@ -1079,13 +1079,13 @@ export default function ProductDetail() {
                       <>
                         <button
                           onClick={() => setCurrentImageIndex(p => (p - 1 + galleryImages.length) % galleryImages.length)}
-                          className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white p-1.5 rounded-full shadow-md"
+                          className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white p-1.5 rounded-full shadow-md xl:hidden"
                         >
                           <ChevronLeft className="w-4 h-4 text-gray-700" />
                         </button>
                         <button
                           onClick={() => setCurrentImageIndex(p => (p + 1) % galleryImages.length)}
-                          className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white p-1.5 rounded-full shadow-md"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white p-1.5 rounded-full shadow-md xl:hidden"
                         >
                           <ChevronRight className="w-4 h-4 text-gray-700" />
                         </button>
@@ -1101,13 +1101,13 @@ export default function ProductDetail() {
 
               {/* Miniaturas */}
               {galleryImages.length > 1 && (
-                <div ref={thumbnailsContainerRef} className="flex gap-2 p-3 overflow-x-auto">
+                <div ref={thumbnailsContainerRef} className="flex gap-2 p-3 overflow-x-auto xl:overflow-visible xl:flex-nowrap">
                   {galleryImages.map((img, idx) => (
                     <button
                       key={idx}
                       ref={(element) => { thumbnailRefs.current[idx] = element; }}
                       onClick={() => setCurrentImageIndex(idx)}
-                      className={`flex-shrink-0 w-14 h-14 rounded-lg overflow-hidden border-2 transition-all ${
+                      className={`flex-shrink-0 w-14 h-14 rounded-lg overflow-hidden border-2 transition-all xl:flex-1 xl:shrink xl:min-w-0 xl:w-auto ${
                         idx === currentImageIndex
                           ? "border-orange-500"
                           : "border-gray-200 hover:border-orange-300"
@@ -1150,7 +1150,7 @@ export default function ProductDetail() {
                 </div>
               )}
               {product.description && (
-                <p className="text-sm text-gray-600 leading-relaxed lg:line-clamp-5">{product.description}</p>
+                <p className="text-sm text-gray-600 leading-relaxed lg:line-clamp-5 xl:line-clamp-none">{product.description}</p>
               )}
 
               {productTemplate && (
