@@ -132,3 +132,11 @@ Validação: 21 testes passaram, TypeScript e build aprovados; capturas do previ
 - [x] Remover setas e scroll horizontal das miniaturas somente no Desktop, distribuindo até seis miniaturas lado a lado.
 - [x] Liberar a descrição no Desktop com altura natural, mantendo o `line-clamp-5` no Mobile/tablet.
 - [x] Validar TypeScript, 9 regressões pertinentes, diff check, build e screenshots Desktop/Mobile.
+
+# Regressão de produção por item em pedidos com múltiplos itens
+- [x] Corrigir a query `workflow: production` para incluir pedidos ainda `analisando` quando algum item já foi enviado à produção.
+- [x] Garantir que o Status de Produção liste os itens individuais e que a fila global só avance quando todos os itens estiverem em produção.
+- [x] Preservar o avanço global existente: `em_producao` somente quando todos os itens estão em `em_producao`, `impresso` ou `acabamento_finalizado`.
+- [x] Criar regressão de pedido com múltiplos itens; TypeScript, 20 testes focados, diff check e build aprovados.
+
+Diagnóstico inicial: `server/db.ts:getAllOrders({ workflow: "production" })` filtra apenas `orders.status = "em_producao"`. Porém `triggerProductionStart` corretamente mantém o pedido como `analisando` enquanto ainda existe item fora da produção. Assim, o item enviado é salvo, mas o pedido inteiro é excluído da query do Status de Produção.

@@ -7,6 +7,7 @@ const statusPage = readFileSync(resolve(root, "client/src/pages/admin/AdminStatu
 const detailPage = readFileSync(resolve(root, "client/src/pages/admin/AdminOrderDetail.tsx"), "utf8");
 const prepressPage = readFileSync(resolve(root, "client/src/pages/admin/AdminPreImpressao.tsx"), "utf8");
 const router = readFileSync(resolve(root, "server/routers.ts"), "utf8");
+const database = readFileSync(resolve(root, "server/db.ts"), "utf8");
 
 describe("fluxo de pedido com múltiplos itens", () => {
   it("filtra e avança cada item com seu próprio orderItemId", () => {
@@ -25,6 +26,14 @@ describe("fluxo de pedido com múltiplos itens", () => {
   it("mantém o histórico de cada item fechado por padrão", () => {
     expect(detailPage).toContain("const [isHistoryExpanded, setIsHistoryExpanded] = useState(false)");
     expect(detailPage).toContain('aria-expanded={isHistoryExpanded}');
-    expect(prepressPage).toContain("(order.prepressItems ?? []).some((item: any) => PREPRESS_ITEM_STATUSES.has(item.preProductionStatus))");
+    expect(prepressPage).toContain("(order.prepressItems ?? []).some((item: any) => PREPRESS_ITEM_STATUSES.has(item.preProductionStatus)");
+  });
+
+  it("mantém no Status de Produção um pedido analisando quando qualquer item já entrou na produção", () => {
+    expect(database).toContain('options?.workflow === "production"');
+    expect(database).toContain("EXISTS (\n              SELECT 1 FROM orderItems production_items");
+    expect(database).toContain("production_items.preProductionStatus IN ('em_producao', 'impresso', 'acabamento_finalizado')");
+    expect(router).toContain("allItemsInProduction = productionStages.length > 0 && productionStages.every");
+    expect(router).toContain('set({ status: allItemsInProduction ? "em_producao" : "analisando", productionStatus }');
   });
 });

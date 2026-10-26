@@ -348,7 +348,17 @@ export async function getAllOrders(options?: { sellerId?: number; directSite?: b
         ),
       )
     : options?.workflow === "production"
-      ? eq(orders.status, "em_producao")
+      ? and(
+          sql`${orders.status} NOT IN ('pronto_entrega', 'pronto_retirada', 'saiu_entrega', 'em_transporte', 'entregue', 'cancelado')`,
+          or(
+            eq(orders.status, "em_producao"),
+            sql`EXISTS (
+              SELECT 1 FROM orderItems production_items
+              WHERE production_items.orderId = ${orders.id}
+                AND production_items.preProductionStatus IN ('em_producao', 'impresso', 'acabamento_finalizado')
+            )`,
+          ),
+        )
       : undefined;
 
   const [result, workflowItems] = await Promise.all([
