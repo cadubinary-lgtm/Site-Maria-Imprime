@@ -4,16 +4,19 @@ import { describe, expect, it } from "vitest";
 
 const editSource = readFileSync(resolve(process.cwd(), "client/src/pages/admin/AdminProducts.tsx"), "utf8");
 const createSource = readFileSync(resolve(process.cwd(), "client/src/pages/admin/AdminNewProduct.tsx"), "utf8");
+const sharedSource = readFileSync(resolve(process.cwd(), "client/src/components/products/AutoExpandingSpecificationTextarea.tsx"), "utf8");
 const sources = [editSource, createSource];
 
 describe("especificações técnicas no painel", () => {
-  it("usa textarea autoexpansível para textos longos", () => {
+  it("usa o textarea compartilhado e autoexpansível para textos longos", () => {
     for (const source of sources) {
-      expect(source).toContain("<textarea");
-      expect(source).toContain("rows={1}");
-      expect(source).toContain('e.currentTarget.style.height = "auto"');
-      expect(source).toContain("e.currentTarget.scrollHeight");
+      expect(source).toContain("<AutoExpandingSpecificationTextarea");
     }
+    expect(sharedSource).toContain("rows={1}");
+    expect(sharedSource).toContain('element.style.height = "auto"');
+    expect(sharedSource).toContain("element.scrollHeight");
+    expect(sharedSource).toContain("useLayoutEffect");
+    expect(sharedSource).toContain("ResizeObserver");
   });
 
   it("mantém o texto no mesmo campo de estado, preservando quebras de linha", () => {
@@ -22,5 +25,6 @@ describe("especificações técnicas no painel", () => {
       expect(source).toContain("label: e.target.value");
       expect(source).not.toContain("split(\"\\n\")");
     }
+    expect(sharedSource).toContain("value={value}");
   });
 });

@@ -121,3 +121,9 @@ Diagnóstico: `adminVariations` usava `adminProcedure` (somente Manus OAuth), en
 Diagnóstico: a referência mostra a estrutura da sidebar presente, porém sua busca preenchida com um e-mail. `NavLink` oculta todos os itens ao buscar esse e-mail. A página já usava `AdminLayout` no loading e no conteúdo; o campo de token usava `type=password` sem isolamento de autocomplete. A busca agora descarta e-mails, fica somente-leitura até receber foco, tem formulário próprio e instruções para gerenciadores de senha. Os campos de token/e-mail do Melhor Envio ficam em formulário separado com nomes específicos. As regras de autenticação/permissão e as mutations logísticas não foram alteradas.
 
 Validação: 21 testes passaram, TypeScript e build aprovados; capturas do preview mostram sidebar e Configurações/Dashboard logísticos corretamente. O navegador da produção não tinha sessão autenticada (redirecionou ao login); nenhuma configuração foi salva e nenhum teste de conexão foi disparado. A confirmação no domínio oficial depende de publicar o checkpoint e abrir com a sessão do usuário.
+
+# Edição de produto — autosave logístico e texto completo das especificações
+- [x] Impedir salvamento/toast ao hidratar o produto; salvar apenas diferenças originadas por edição do usuário.
+- [x] Preservar autosave, conversão metros/centímetros, transportadoras e erros de salvamento.
+- [x] Expandir as especificações ao abrir/receber texto salvo, ao digitar e ao variar largura, mantendo `spec.label` e quebras de linha.
+- [x] Validar 22 regressões focadas, TypeScript, diff check e build de produção; pronto para checkpoint.

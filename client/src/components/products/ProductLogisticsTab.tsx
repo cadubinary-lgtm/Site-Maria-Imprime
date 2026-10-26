@@ -2,14 +2,13 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { trpc } from '@/lib/trpc';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Loader2, Package } from 'lucide-react';
 import { toast } from 'sonner';
 import { scheduleProductPriceAutoAdvance } from '@/lib/product-price-auto-advance';
+import { createProductLogisticsSignature, shouldAutoSaveProductLogistics } from '@/lib/product-logistics-autosave';
 
 interface ProductLogisticsTabProps {
   productId: number;
@@ -17,36 +16,51 @@ interface ProductLogisticsTabProps {
 
 export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
   const { data: product, isLoading: productLoading } = trpc.products.getById.useQuery({ id: productId });
-  const { data: carriers, isLoading: carriersLoading } = trpc.logistics.carriers.list.useQuery();
-  
+  const { isLoading: carriersLoading } = trpc.logistics.carriers.list.useQuery();
+  const utils = trpc.useUtils();
+
   const [weight, setWeight] = useState('');
   const [width, setWidth] = useState('');
   const [height, setHeight] = useState('');
   const [length, setLength] = useState('');
   const [selectedCarriers, setSelectedCarriers] = useState<number[]>([]);
   const [isSaving, setIsSaving] = useState(false);
-  const hasHydratedProductRef = useRef(false);
+  const hydratedProductIdRef = useRef<number | null>(null);
+  const hasUserEditedRef = useRef(false);
+  const savedSignatureRef = useRef<string | null>(null);
   const saveTimerRef = useRef<number | null>(null);
 
   const updateProductMutation = trpc.admin.updateProduct.useMutation();
 
-  // Sincronizar dados do produto
+  // Carregar dados não é uma edição. Refetches não devem sobrescrever o rascunho.
   useEffect(() => {
-    if (product) {
-      setWeight((product as any).weight?.toString() || '');
-      const toMetersInput = (value: unknown) => {
-        const centimeters = Number(value || 0);
-        return centimeters > 0 ? (centimeters / 100).toFixed(2) : '';
-      };
-      setWidth(toMetersInput((product as any).width));
-      setHeight(toMetersInput((product as any).height));
-      setLength(toMetersInput((product as any).length));
-      setSelectedCarriers((product as any).allowedCarrierIds || []);
-      hasHydratedProductRef.current = true;
-    }
-  }, [product]);
+    if (!product || product.id !== productId || hydratedProductIdRef.current === productId) return;
+    const toMetersInput = (value: unknown) => {
+      const centimeters = Number(value || 0);
+      return centimeters > 0 ? (centimeters / 100).toFixed(2) : '';
+    };
+    const initialDraft = {
+      weight: (product as any).weight?.toString() || '',
+      width: toMetersInput((product as any).width),
+      height: toMetersInput((product as any).height),
+      length: toMetersInput((product as any).length),
+      selectedCarriers: (product as any).allowedCarrierIds || [],
+    };
+    hasUserEditedRef.current = false;
+    savedSignatureRef.current = createProductLogisticsSignature(initialDraft);
+    hydratedProductIdRef.current = productId;
+    setWeight(initialDraft.weight);
+    setWidth(initialDraft.width);
+    setHeight(initialDraft.height);
+    setLength(initialDraft.length);
+    setSelectedCarriers(initialDraft.selectedCarriers);
+  }, [product, productId]);
 
   const handleSave = async () => {
+    const draft = { weight, width, height, length, selectedCarriers };
+    if (!product || product.id !== productId || hydratedProductIdRef.current !== productId || isSaving ||
+      !shouldAutoSaveProductLogistics(hasUserEditedRef.current, savedSignatureRef.current, draft)) return;
+    const submittedSignature = createProductLogisticsSignature(draft);
     setIsSaving(true);
     try {
       await updateProductMutation.mutateAsync({
@@ -63,9 +77,19 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
         logisticsLength: length ? parseFloat(length) * 100 : undefined,
         allowedCarrierIds: selectedCarriers,
       } as any);
-      toast.success('Informações logísticas salvas com sucesso!');
+      if (hydratedProductIdRef.current === productId) {
+        savedSignatureRef.current = submittedSignature;
+      }
+      // Invalidar não deve disparar outra gravação nem substituir edições em andamento.
+      void utils.products.getById.invalidate({ id: productId });
+      toast.success('Informações logísticas salvas com sucesso!', {
+        id: `product-logistics-saved-${productId}`,
+        duration: 3500,
+      });
     } catch (error) {
-      toast.error('Erro ao salvar informações logísticas');
+      // Evitar retry em loop; a próxima edição do usuário permite tentar novamente.
+      hasUserEditedRef.current = false;
+      toast.error('Erro ao salvar informações logísticas', { id: `product-logistics-error-${productId}` });
       console.error(error);
     } finally {
       setIsSaving(false);
@@ -73,23 +97,17 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
   };
 
   useEffect(() => {
-    if (!hasHydratedProductRef.current) return;
-    if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+    if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
+    const draft = { weight, width, height, length, selectedCarriers };
+    if (hydratedProductIdRef.current !== productId || isSaving ||
+      !shouldAutoSaveProductLogistics(hasUserEditedRef.current, savedSignatureRef.current, draft)) return;
     saveTimerRef.current = window.setTimeout(() => {
       void handleSave();
     }, 900);
     return () => {
-      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+      if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
     };
-  }, [weight, width, height, length, selectedCarriers]);
-
-  const handleCarrierToggle = (carrierId: number) => {
-    setSelectedCarriers((prev) =>
-      prev.includes(carrierId)
-        ? prev.filter((id) => id !== carrierId)
-        : [...prev, carrierId]
-    );
-  };
+  }, [weight, width, height, length, selectedCarriers, productId, isSaving]);
 
   if (productLoading || carriersLoading) {
     return (
@@ -99,11 +117,8 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
     );
   }
 
-  const allCarriers = (carriers ?? []) as any[];
-
   return (
     <div className="space-y-6">
-      {/* Dimensões */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -121,7 +136,7 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
                 step="0.01"
                 placeholder="Ex: 0.5"
                 value={weight}
-                onChange={(e) => { setWeight(e.target.value); scheduleProductPriceAutoAdvance(e.currentTarget); }}
+                onChange={(e) => { hasUserEditedRef.current = true; setWeight(e.target.value); scheduleProductPriceAutoAdvance(e.currentTarget); }}
               />
             </div>
             <div>
@@ -132,7 +147,7 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
                 step="0.01"
                 placeholder="Ex: 0,20"
                 value={width}
-                onChange={(e) => { setWidth(e.target.value); scheduleProductPriceAutoAdvance(e.currentTarget); }}
+                onChange={(e) => { hasUserEditedRef.current = true; setWidth(e.target.value); scheduleProductPriceAutoAdvance(e.currentTarget); }}
               />
             </div>
           </div>
@@ -145,7 +160,7 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
                 step="0.01"
                 placeholder="Ex: 0,30"
                 value={height}
-                onChange={(e) => { setHeight(e.target.value); scheduleProductPriceAutoAdvance(e.currentTarget); }}
+                onChange={(e) => { hasUserEditedRef.current = true; setHeight(e.target.value); scheduleProductPriceAutoAdvance(e.currentTarget); }}
               />
             </div>
             <div>
@@ -156,13 +171,12 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
                 step="0.01"
                 placeholder="Ex: 1,00"
                 value={length}
-                onChange={(e) => { setLength(e.target.value); scheduleProductPriceAutoAdvance(e.currentTarget); }}
+                onChange={(e) => { hasUserEditedRef.current = true; setLength(e.target.value); scheduleProductPriceAutoAdvance(e.currentTarget); }}
               />
             </div>
           </div>
         </CardContent>
       </Card>
-
     </div>
   );
 }

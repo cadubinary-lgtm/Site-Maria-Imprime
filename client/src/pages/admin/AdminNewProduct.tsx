@@ -14,6 +14,7 @@ import { useLocation } from "wouter";
 import MultiSegmentSelector from "@/components/MultiSegmentSelector";
 import { DeliveryOptionsManager, type DeliveryOptionData } from "@/components/products/DeliveryOptionsManager";
 import { ProductImageUploader } from "@/components/products/ProductImageUploader";
+import { AutoExpandingSpecificationTextarea } from "@/components/products/AutoExpandingSpecificationTextarea";
 import { GlobalCardSurchargeField } from "@/components/products/GlobalCardSurchargeField";
 import { EDIT_PRODUCT_MODAL_LAYOUT, NEW_PRODUCT_FIELD_LAYOUT, PRODUCT_FORM_PANEL } from "@/lib/new-product-layout";
 import { getLegacySegmentFromSelection } from "@/lib/new-product-segment";
@@ -889,19 +890,15 @@ export default function AdminNewProduct() {
                 )}
                 {createForm.specifications.map((spec, idx) => (
                   <div key={idx} className="flex gap-2 items-center">
-                    <textarea
+                    <AutoExpandingSpecificationTextarea
                       placeholder="Ex: Lona 440g impermeável, costura dupla, ilhós a cada 50cm..."
                       value={spec.label}
                       onChange={(e) => {
                         const updated = [...createForm.specifications];
                         updated[idx] = { ...updated[idx], label: e.target.value, value: "" };
                         setCreateForm((prev) => ({ ...prev, specifications: updated }));
-                        e.currentTarget.style.height = "auto";
-                        e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`;
                       }}
-                      rows={1}
                       aria-label={`Especificação técnica ${idx + 1}`}
-                      className="flex-1 min-h-10 resize-none overflow-hidden rounded-md border border-input bg-background px-3 py-2 text-sm leading-5 shadow-sm outline-none transition-[height] focus-visible:ring-2 focus-visible:ring-ring"
                     />
                     <Button
                       type="button"

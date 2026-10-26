@@ -74,15 +74,17 @@ describe("Editar Produto — moeda brasileira e avanço automático", () => {
   });
 
   it("mantém a persistência da edição por autosave após remover o botão", () => {
-    expect(logisticsSource).toContain("hasHydratedProductRef.current = true");
+    expect(logisticsSource).toContain("hydratedProductIdRef.current = productId");
+    expect(logisticsSource).toContain("hasUserEditedRef.current = true");
+    expect(logisticsSource).toContain("shouldAutoSaveProductLogistics");
     expect(logisticsSource).toContain("saveTimerRef.current = window.setTimeout");
     expect(logisticsSource).toContain("void handleSave()");
-    expect(logisticsSource).toContain("[weight, width, height, length, selectedCarriers]");
+    expect(logisticsSource).toContain("[weight, width, height, length, selectedCarriers, productId, isSaving]");
   });
 
   it("oculta a lista de transportadoras sem alterar o vínculo salvo", () => {
     expect(logisticsSource).not.toContain("Transportadoras Permitidas");
-    expect(logisticsSource).toContain("setSelectedCarriers((product as any).allowedCarrierIds || [])");
+    expect(logisticsSource).toContain("selectedCarriers: (product as any).allowedCarrierIds || []");
     expect(logisticsSource).toContain("allowedCarrierIds: selectedCarriers");
   });
 
