@@ -469,14 +469,20 @@ export async function updateOrderStatus(orderId: number, status: string, notes?:
   if (!db) throw new Error("Database not available");
   // "Liberado para análise" é somente um gatilho de interface; o status
   // persistido e todo o fluxo posterior devem usar o status canônico.
-  const persistedStatus = status === "liberado_para_analise" ? "analisando" : status;
-  if (persistedStatus === "entregue" && (!deliveryProtocol || !deliveryProtocol.responsibleName?.trim() || !deliveryProtocol.cpf?.trim() || (deliveryProtocol.pickupType === "terceiros" && !deliveryProtocol.relationship?.trim()))) {
-    throw new Error("A confirmação de entrega exige tipo de retirada, nome, CPF e relação quando for retirada por terceiros.");
-  }
+  const requestedStatus = status === "liberado_para_analise" ? "analisando" : status;
   // Buscar status atual + dados do pedido para notificação
   const currentOrderRows = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
   const currentOrder = currentOrderRows[0] ?? null;
   const previousStatus = currentOrder?.status ?? null;
+  const productionItemRows = await db.select({ preProductionStatus: orderItems.preProductionStatus })
+    .from(orderItems)
+    .where(eq(orderItems.orderId, orderId));
+  const hasItemOutsideProduction = productionItemRows.some((item) => !["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus ?? ""));
+  const blockedProductionTransition = requestedStatus === "em_producao" && hasItemOutsideProduction;
+  const persistedStatus = blockedProductionTransition ? "analisando" : requestedStatus;
+  if (persistedStatus === "entregue" && (!deliveryProtocol || !deliveryProtocol.responsibleName?.trim() || !deliveryProtocol.cpf?.trim() || (deliveryProtocol.pickupType === "terceiros" && !deliveryProtocol.relationship?.trim()))) {
+    throw new Error("A confirmação de entrega exige tipo de retirada, nome, CPF e relação quando for retirada por terceiros.");
+  }
   const enteredProduction = persistedStatus === "em_producao" && previousStatus !== "em_producao";
   const exitedProduction = Boolean(previousStatus === "em_producao" && PRODUCTION_TERMINAL_ORDER_STATUSES.has(persistedStatus));
   const isNewOrderStatus = persistedStatus === "pagamento_aprovado" || persistedStatus === "pagamento_retirada";
@@ -496,7 +502,7 @@ export async function updateOrderStatus(orderId: number, status: string, notes?:
     await db.update(orderItems)
       .set({ preProductionStatus: "aguardando_liberacao_comercial" } as any)
       .where(eq(orderItems.orderId, orderId));
-  } else if (persistedStatus === "analisando" && previousStatus !== "analisando") {
+  } else if (persistedStatus === "analisando" && previousStatus !== "analisando" && !blockedProductionTransition) {
     // A Pré-Impressão só pode ser liberada quando o pedido está em Analisando.
     await db.update(orderItems)
       .set({ preProductionStatus: "liberado_analise" } as any)

@@ -140,3 +140,9 @@ Validação: 21 testes passaram, TypeScript e build aprovados; capturas do previ
 - [x] Criar regressão de pedido com múltiplos itens; TypeScript, 20 testes focados, diff check e build aprovados.
 
 Diagnóstico inicial: `server/db.ts:getAllOrders({ workflow: "production" })` filtra apenas `orders.status = "em_producao"`. Porém `triggerProductionStart` corretamente mantém o pedido como `analisando` enquanto ainda existe item fora da produção. Assim, o item enviado é salvo, mas o pedido inteiro é excluído da query do Status de Produção.
+
+# Trava global e etiquetas por item
+- [x] Impedir no backend qualquer mudança manual para `em_producao` enquanto houver item fora da produção; manter `analisando` sem resetar itens já enviados.
+- [x] Remover o bloco inferior “Produtos finalizados e etiquetas”.
+- [x] Colocar checkbox, indicador de impressão e botão de etiqueta dentro do card correspondente, usando o `orderItemId` do item.
+- [x] Validar TypeScript, 18 testes focados, diff check e build de produção.

@@ -36,4 +36,17 @@ describe("fluxo de pedido com múltiplos itens", () => {
     expect(router).toContain("allItemsInProduction = productionStages.length > 0 && productionStages.every");
     expect(router).toContain('set({ status: allItemsInProduction ? "em_producao" : "analisando", productionStatus }');
   });
+
+  it("bloqueia uma mudança global para Em Produção enquanto existir item fora da produção", () => {
+    expect(database).toContain('const blockedProductionTransition = requestedStatus === "em_producao" && hasItemOutsideProduction;');
+    expect(database).toContain('const persistedStatus = blockedProductionTransition ? "analisando" : requestedStatus;');
+    expect(database).toContain('&& !blockedProductionTransition');
+  });
+
+  it("mantém cada etiqueta e checkbox dentro do card do item finalizado", () => {
+    expect(statusPage).toContain("const expeditionItem = itemsReadyForExpedition.find");
+    expect(statusPage).toContain("Etiqueta deste item");
+    expect(statusPage).toContain("<ThermalLabelButton item={expeditionItem} compact />");
+    expect(statusPage).not.toContain("Produtos finalizados e etiquetas");
+  });
 });

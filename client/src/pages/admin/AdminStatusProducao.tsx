@@ -378,6 +378,7 @@ export default function ProductionDashboard() {
                                   {itemsToRender.map((item: any, index: number) => {
                                     const itemId = Number(item.id ?? item.orderItemId);
                                     const previewUrl = getProductionPreviewUrl(item);
+                                    const expeditionItem = itemsReadyForExpedition.find((readyItem: any) => Number(readyItem.orderItemId) === itemId);
                                     const stage = item.preProductionStatus === "em_producao" ? "pendente" : item.preProductionStatus;
                                     const nextStatus = stage === "pendente" ? "impresso" : stage === "impresso" ? "acabamento_finalizado" : null;
                                     return (
@@ -398,22 +399,24 @@ export default function ProductionDashboard() {
                                             {stage === "pendente" ? "Marcar item como Impresso" : "Marcar item como Acabamento Finalizado"}
                                           </Button>
                                         )}
+                                        {stage === "acabamento_finalizado" && expeditionItem && (
+                                          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-2">
+                                            <Checkbox
+                                              id={`production-label-${expeditionItem.orderItemId}`}
+                                              checked={selectedExpeditionItemIds.has(expeditionItem.orderItemId)}
+                                              onCheckedChange={(checked) => toggleExpeditionItem(expeditionItem.orderItemId, Boolean(checked))}
+                                              aria-label={`Selecionar etiqueta de ${item.productName || `item ${itemId}`}`}
+                                            />
+                                            <label htmlFor={`production-label-${expeditionItem.orderItemId}`} className="min-w-0 flex-1 cursor-pointer text-xs font-medium text-gray-700">
+                                              Etiqueta deste item
+                                            </label>
+                                            {expeditionItem.etiquetaImpressa && <Badge variant="outline" className="text-[10px] text-gray-600">Impressa · {expeditionItem.labelPrintCount ?? 0}x</Badge>}
+                                            <ThermalLabelButton item={expeditionItem} compact />
+                                          </div>
+                                        )}
                                       </div>
                                     );
                                   })}
-                                </div>
-                              )}
-                              {productionItems.some((item: any) => item.preProductionStatus === "acabamento_finalizado") && (
-                                <div className="space-y-2">
-                                  <p className="text-xs font-semibold text-gray-700">Produtos finalizados e etiquetas</p>
-                                  {itemsReadyForExpedition.length > 0 ? itemsReadyForExpedition.map((item: any) => (
-                                    <div key={item.orderItemId} className="flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 bg-white px-2 py-1.5">
-                                      <Checkbox id={`production-label-${item.orderItemId}`} checked={selectedExpeditionItemIds.has(item.orderItemId)} onCheckedChange={(checked) => toggleExpeditionItem(item.orderItemId, Boolean(checked))} aria-label={`Selecionar etiqueta de ${item.productName || `item ${item.orderItemId}`}`} />
-                                      <label htmlFor={`production-label-${item.orderItemId}`} className="min-w-0 flex-1 cursor-pointer truncate text-xs font-medium text-gray-700">{item.productName || `Item #${item.orderItemId}`}</label>
-                                      {item.etiquetaImpressa && <Badge variant="outline" className="text-[10px] text-gray-600">Impressa · {item.labelPrintCount ?? 0}x</Badge>}
-                                      <ThermalLabelButton item={item} compact />
-                                    </div>
-                                  )) : <span className="text-xs text-gray-500">{isLoadingExpeditionItems ? "Preparando itens de expedição…" : "Nenhum item pronto para etiqueta."}</span>}
                                 </div>
                               )}
                             </div>
