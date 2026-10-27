@@ -151,3 +151,10 @@ Diagnóstico inicial: `server/db.ts:getAllOrders({ workflow: "production" })` fi
 - [x] Derivar a segunda tag somente dos status de pré-impressão, ignorando `acabamento_finalizado` e demais estados de produção.
 - [x] Exibir `Analisando` quando o pedido estiver nessa fase e não houver status de pré-impressão mais específico.
 - [x] Criar regressão; TypeScript, 2 testes focados, diff check e build de produção aprovados.
+
+# Trava visual e status de itens em Pré-impressão e Detalhe do Pedido
+- [x] Mapear os estados por item e a persistência da prévia aprovada.
+- [x] Exibir `Em Produção` para itens já enviados, preservar a prévia aprovada e renomear o botão para `Enviar para Produção`.
+- [x] Bloquear controles após envio, adicionar accordion fechado por padrão na visão operacional e aviso de `Refazendo Material`.
+- [x] Aplicar o mesmo contrato visual nas telas de Pré-impressão e Detalhe/Acompanhamento sem alterar automações existentes.
+- [x] Criar regressões; TypeScript, 12 testes focados, diff check e build de produção aprovados.

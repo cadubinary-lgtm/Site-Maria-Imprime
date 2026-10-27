@@ -431,14 +431,14 @@ function getArtPreviewStatus(status?: string | null) {
 // pendingPreviewFile e pendingPreviewNotes são controlados pelo pai (ItemPreviewSection)
 // para que o botão "Enviar para o Cliente" possa disparar o upload junto com a ação de correção
 function ArtPreviewColumn({
-  orderId, orderItemId, previews, previewsLoading, onLightbox, onRefresh,
+  orderId, orderItemId, previews, previewsLoading, onLightbox, onRefresh, disabled = false,
   pendingFile, pendingNotes, onPendingFileChange, onPendingNotesChange, selectedStatus,
 }: {
   orderId: number; orderItemId: number; previews: any[]; previewsLoading: boolean;
   onLightbox: (url: string) => void; onRefresh: () => void;
   pendingFile: File | null; pendingNotes: string;
   onPendingFileChange: (f: File | null) => void; onPendingNotesChange: (n: string) => void;
-  selectedStatus?: string;
+  selectedStatus?: string; disabled?: boolean;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const dropZoneRef = useRef<HTMLDivElement>(null);
@@ -488,7 +488,7 @@ function ArtPreviewColumn({
 
   return (
     <>
-    <div className="space-y-3">
+    <div className={`space-y-3 ${disabled ? "pointer-events-none opacity-70" : ""}`}>
       {/* Upload — seleção local ou Ctrl+V; envio acontece via "Enviar para o Cliente" */}
       <div
         ref={dropZoneRef}
@@ -641,9 +641,9 @@ function ArtPreviewColumn({
 const PROOF_TERM = `Layout para aprovação! Favor conferir todas as informações contidas no layout. A aprovação do layout é de inteira responsabilidade do cliente a verificação de possíveis erros ortográficos ou de identidade. Cores dos produtos e materiais poderão sofrer variações de 15% para mais ou 15% para menos. Após confirmação, não nos responsabilizamos por erros. Obrigado pela compreensão!`;
 
 function PreImpressaoColumn({
-  orderId, orderItemId, preProductionStatus, pendingPreviewFile, pendingPreviewNotes, onPreviewUploaded, onSelectedStatusChange, orderStatus, totalItems, onCollapseItem,
+  orderId, orderItemId, preProductionStatus, correctionAction, pendingPreviewFile, pendingPreviewNotes, onPreviewUploaded, onSelectedStatusChange, orderStatus, totalItems, onCollapseItem,
 }: {
-  orderId: number; orderItemId: number; preProductionStatus: string;
+  orderId: number; orderItemId: number; preProductionStatus: string; correctionAction?: string | null;
   pendingPreviewFile: File | null; pendingPreviewNotes: string;
   onPreviewUploaded: () => void;
   onSelectedStatusChange?: (s: string) => void;
@@ -653,6 +653,8 @@ function PreImpressaoColumn({
 }) {
   // totalItems: quando > 1, o botão Produzir apenas marca arte_final_aprovada sem mudar status global
   const isCommercialLocked = LOCKED_ORDER_STATUSES.includes(orderStatus ?? "");
+  const isItemSentToProduction = ["em_producao", "impresso", "acabamento_finalizado"].includes(preProductionStatus);
+  const isReworking = ["rework", "refazer", "refazendo_material", "pedido_sendo_refeito"].includes(String(correctionAction ?? "")) || preProductionStatus === "refazendo_material" || orderStatus === "com_problemas";
   // Quando o pedido está bloqueado comercialmente, exibe sempre o status de espera
   const effectiveStatus = isCommercialLocked ? "aguardando_liberacao_comercial" : preProductionStatus;
   const [selected, setSelected] = useState(effectiveStatus);
@@ -879,6 +881,12 @@ function PreImpressaoColumn({
           <Badge className={`${current.color} text-[10px] py-0 px-1.5`}>{current.label}</Badge>
         )}
       </div>
+      {isItemSentToProduction && (
+        <Badge className="w-fit border border-gray-300 bg-gray-200 text-[10px] text-gray-700">Em Produção</Badge>
+      )}
+      {isReworking && (
+        <Badge className="w-fit border border-orange-200 bg-orange-100 text-[10px] text-orange-800">Refazendo Material</Badge>
+      )}
       {/* Banner de bloqueio comercial */}
       {isCommercialLocked && (
         <div className="flex items-center gap-1.5 bg-gray-100 border border-gray-300 rounded px-2 py-1.5 text-[10px] text-gray-600">
@@ -887,7 +895,7 @@ function PreImpressaoColumn({
         </div>
       )}
       <div className="flex gap-1.5">
-        <Select value={selected} onValueChange={handleSelectedChange} disabled={isCommercialLocked}>
+        <Select value={selected} onValueChange={handleSelectedChange} disabled={isCommercialLocked || isItemSentToProduction}>
           <SelectTrigger className={`flex-1 h-7 text-xs bg-white ${isCommercialLocked ? "opacity-50 cursor-not-allowed" : ""}`}>
             <SelectValue />
           </SelectTrigger>
@@ -900,7 +908,7 @@ function PreImpressaoColumn({
       </div>
 
       {/* Ações de Correção — ocultas quando arte está aprovada ou pedido bloqueado comercialmente */}
-      {isCommercialLocked ? null : <div className="order-2 rounded-lg border border-gray-100 bg-gray-50 p-2.5 space-y-2 mt-2">
+      {isCommercialLocked ? null : <div className={`order-2 rounded-lg border border-gray-100 bg-gray-50 p-2.5 space-y-2 mt-2 ${isItemSentToProduction ? "pointer-events-none opacity-70" : ""}`}>
         <p className="text-[10px] font-semibold text-blue-800 uppercase tracking-wide">Ajuste Interno (Designer)</p>
         <div className="space-y-1.5">
           <label className="flex items-start gap-2 cursor-pointer">
@@ -1037,8 +1045,8 @@ function PreImpressaoColumn({
               </label>
               <Button
                 size="sm"
-                className={`h-7 shrink-0 px-2.5 text-xs transition-colors ${arteFinalAprovada ? 'bg-pink-600 hover:bg-pink-700 text-white' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
-                disabled={!arteFinalAprovada || productionMutation.isPending}
+                className={`h-7 shrink-0 px-2.5 text-xs transition-colors ${isItemSentToProduction ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : arteFinalAprovada ? 'bg-pink-600 hover:bg-pink-700 text-white' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
+                disabled={isItemSentToProduction || !arteFinalAprovada || productionMutation.isPending}
                 onClick={() => {
                   // Multi-item: libera somente este item. O comando global do rodapé
                   // continua reservado para concluir a liberação do pedido completo.
@@ -1051,7 +1059,7 @@ function PreImpressaoColumn({
               >
                 {productionMutation.isPending
                   ? <Loader2 className="w-3 h-3 animate-spin mx-auto" />
-                  : (totalItems ?? 1) > 1 ? "▶ Produzir item" : "▶ Produzir"}
+                  : isItemSentToProduction ? "Item já enviado" : "Enviar para Produção"}
               </Button>
             </div>
           )}
@@ -1175,10 +1183,10 @@ function PreImpressaoColumn({
 
 // ─── Wrapper por item: carrega prévias independentes e renderiza Col 3 ─────────────────
 function ItemPreviewSection({
-  orderId, orderItemId, preProductionStatus, onLightbox, orderStatus,
+  orderId, orderItemId, preProductionStatus, onLightbox, orderStatus, disabled = false,
   onExternalFileChange, onExternalNotesChange, externalFile,
 }: {
-  orderId: number; orderItemId: number; preProductionStatus: string;
+  orderId: number; orderItemId: number; preProductionStatus: string; disabled?: boolean;
   onLightbox: (url: string) => void;
   orderStatus?: string;
   onExternalFileChange?: (f: File | null) => void;
@@ -1231,6 +1239,7 @@ function ItemPreviewSection({
         onPendingFileChange={(f) => { setPendingPreviewFile(f); onExternalFileChange?.(f); }}
         onPendingNotesChange={(n) => { setPendingPreviewNotes(n); onExternalNotesChange?.(n); }}
         selectedStatus={selectedStatus}
+        disabled={disabled}
       />
     </div>
   );
@@ -1238,10 +1247,10 @@ function ItemPreviewSection({
 
 // ─── Wrapper por item: Pré-Impressão e Ação de Correção (Col 3) ─────────────────
 function ItemProductionSection({
-  orderId, orderItemId, preProductionStatus, orderStatus, totalItems,
+  orderId, orderItemId, preProductionStatus, correctionAction, orderStatus, totalItems,
   pendingPreviewFile, pendingPreviewNotes, onPreviewUploaded, onCollapseItem,
 }: {
-  orderId: number; orderItemId: number; preProductionStatus: string;
+  orderId: number; orderItemId: number; preProductionStatus: string; correctionAction?: string | null;
   orderStatus?: string;
   totalItems?: number;
   pendingPreviewFile: File | null;
@@ -1261,6 +1270,7 @@ function ItemProductionSection({
         orderId={orderId}
         orderItemId={orderItemId}
         preProductionStatus={preProductionStatus}
+        correctionAction={correctionAction}
         pendingPreviewFile={pendingPreviewFile}
         pendingPreviewNotes={pendingPreviewNotes}
         onPreviewUploaded={onPreviewUploaded}
@@ -1289,6 +1299,9 @@ function ProductionOrderFocusedView({
   onLightbox: (url: string) => void;
 }) {
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const [collapsedFocusedItems, setCollapsedFocusedItems] = useState<Set<number>>(() => new Set(
+    (order.items ?? []).filter((item: any) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus)).map((item: any) => item.id),
+  ));
   const itemStatusConfig: Record<string, { label: string; cls: string }> = {
     liberado_analise: { label: "Analisando", cls: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
     aguardando_liberacao_comercial: { label: "Aguardando Liberação", cls: PRE_PRODUCTION_STATUS_COLORS.aguardando_liberacao_comercial },
@@ -1323,15 +1336,17 @@ function ProductionOrderFocusedView({
             {(order.items ?? []).map((item: any, index: number) => {
               const itemStatus = ["aguardando_pagamento", "pagamento_aprovado", "pagamento_retirada"].includes(order.status ?? "")
                 ? "aguardando_liberacao_comercial"
-                : (item.preProductionStatus ?? "liberado_analise");
+                : (["impresso", "acabamento_finalizado"].includes(item.preProductionStatus) ? "em_producao" : (item.preProductionStatus ?? "liberado_analise"));
               const status = itemStatusConfig[itemStatus] ?? { label: itemStatus, cls: "bg-slate-100 text-slate-700" };
+              const isFocusedExpanded = !collapsedFocusedItems.has(item.id);
+              const isItemSent = ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus);
               return (
                 <div key={item.id ?? index} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-4 py-3">
+                  <button type="button" className="flex w-full flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-4 py-3 text-left" onClick={() => setCollapsedFocusedItems((current) => { const next = new Set(current); next.has(item.id) ? next.delete(item.id) : next.add(item.id); return next; })} aria-expanded={isFocusedExpanded}>
                     <div className="flex items-center gap-2"><Package className="h-4 w-4 text-slate-400" /><span className="font-semibold text-slate-900">{item.productName || item.name || "Item do pedido"}</span><span className="text-xs text-slate-500">Qtd: {item.quantity ?? 1}</span></div>
-                    <Badge className={`border text-[10px] ${status.cls}`}>{status.label}</Badge>
-                  </div>
-                  <div className="grid grid-cols-1 items-start gap-3 bg-gray-50/60 p-3 lg:grid-cols-3">
+                    <div className="flex items-center gap-2"><Badge className={`border text-[10px] ${status.cls}`}>{status.label}</Badge>{isFocusedExpanded ? <ChevronUp className="h-4 w-4 text-slate-400" /> : <ChevronDown className="h-4 w-4 text-slate-400" />}</div>
+                  </button>
+                  {isFocusedExpanded && <div className={`${isItemSent ? "pointer-events-none opacity-70" : ""} grid grid-cols-1 items-start gap-3 bg-gray-50/60 p-3 lg:grid-cols-3`}>
                     <div className="space-y-3">
                       <div className="min-h-[190px] rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                         <p className="mb-3 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400"><Ruler className="h-3 w-3" /> Especificações</p>
@@ -1343,12 +1358,12 @@ function ProductionOrderFocusedView({
                       </div>
                     </div>
                     <div className="min-h-full overflow-hidden rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-                      <ItemPreviewSection orderId={orderId} orderItemId={item.id} preProductionStatus={itemStatus} onLightbox={setLightboxUrl} orderStatus={order.status} onExternalFileChange={(file) => setPendingFile(item.id, file)} onExternalNotesChange={(notes) => setPendingNote(item.id, notes)} externalFile={pendingFiles.get(item.id) ?? null} />
+                      <ItemPreviewSection orderId={orderId} orderItemId={item.id} preProductionStatus={itemStatus} disabled={isItemSent} onLightbox={setLightboxUrl} orderStatus={order.status} onExternalFileChange={(file) => setPendingFile(item.id, file)} onExternalNotesChange={(notes) => setPendingNote(item.id, notes)} externalFile={pendingFiles.get(item.id) ?? null} />
                     </div>
                     <div className="min-h-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-                      <ItemProductionSection orderId={orderId} orderItemId={item.id} preProductionStatus={itemStatus} orderStatus={order.status} totalItems={(order.items ?? []).length} pendingPreviewFile={pendingFiles.get(item.id) ?? null} pendingPreviewNotes={pendingNotes.get(item.id) ?? ""} onPreviewUploaded={() => { setPendingFile(item.id, null); setPendingNote(item.id, ""); }} onCollapseItem={() => undefined} />
+                      <ItemProductionSection orderId={orderId} orderItemId={item.id} preProductionStatus={itemStatus} correctionAction={item.correctionAction} orderStatus={order.status} totalItems={(order.items ?? []).length} pendingPreviewFile={pendingFiles.get(item.id) ?? null} pendingPreviewNotes={pendingNotes.get(item.id) ?? ""} onPreviewUploaded={() => { setPendingFile(item.id, null); setPendingNote(item.id, ""); }} onCollapseItem={() => undefined} />
                     </div>
-                  </div>
+                  </div>}
                 </div>
               );
             })}
@@ -1853,7 +1868,8 @@ export function OrderDetailContent({
                 // Badge de status do item
                 const itemStatus = LOCKED_ORDER_STATUSES.includes(o.status ?? "")
                   ? "aguardando_liberacao_comercial"
-                  : (item.preProductionStatus ?? "liberado_analise");
+                  : (["impresso", "acabamento_finalizado"].includes(item.preProductionStatus) ? "em_producao" : (item.preProductionStatus ?? "liberado_analise"));
+                const isItemSent = ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus);
                 const itemStatusConfig: Record<string, { label: string; cls: string }> = {
                   liberado_analise: { label: "Analisando", cls: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
                   aguardando_liberacao_comercial: { label: "Aguardando Liberação", cls: PRE_PRODUCTION_STATUS_COLORS.aguardando_liberacao_comercial },
@@ -1961,7 +1977,8 @@ export function OrderDetailContent({
                         <ItemPreviewSection
                           orderId={orderId!}
                           orderItemId={item.id}
-                          preProductionStatus={item.preProductionStatus || "liberado_analise"}
+                          preProductionStatus={itemStatus}
+                          disabled={isItemSent}
                           onLightbox={setLightboxUrl}
                           orderStatus={o.status}
                           onExternalFileChange={(f) => setPendingFile(item.id, f)}
@@ -1981,7 +1998,8 @@ export function OrderDetailContent({
                         <ItemProductionSection
                           orderId={orderId!}
                           orderItemId={item.id}
-                          preProductionStatus={item.preProductionStatus || "liberado_analise"}
+                          preProductionStatus={itemStatus}
+                          correctionAction={item.correctionAction}
                           orderStatus={o.status}
                           totalItems={(o.items ?? []).length}
                           pendingPreviewFile={pendingFiles.get(item.id) ?? null}
