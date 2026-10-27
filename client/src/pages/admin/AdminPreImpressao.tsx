@@ -27,6 +27,7 @@ const STATUS_LABELS: Record<string, string> = {
 const PREPRESS_ITEM_STATUS_LABELS: Record<string, string> = {
   aguardando_liberacao_comercial: "Aguardando Liberação Comercial",
   liberado_analise: "Analisar",
+  analisando: "Analisando",
   ajustar_arte: "Ajuste Interno (Designer)",
   aguardando_reenvio_arquivo: "Aguardando Reenvio do Cliente",
   aguardando_aprovacao_cliente: "Aguardando Aprovação do Cliente",
@@ -39,9 +40,12 @@ function getPrepressSpecificationLabel(order: any): string | null {
   const statuses = Array.from(new Set(
     (order.prepressItems ?? [])
       .map((item: any) => item.preProductionStatus)
-      .filter((status: unknown): status is string => Boolean(status)),
+      .filter((status: unknown): status is string => typeof status === "string" && PREPRESS_ITEM_STATUSES.has(status)),
   ));
-  const status = statuses[0] ?? order.preProductionStatus;
+  // A fila de Pré-impressão não deve exibir estados do chão de fábrica
+  // (impresso/acabamento_finalizado). Sem status de arte específico, usa o
+  // status global analisando como a segunda tag operacional.
+  const status = (statuses[0] as string | undefined) ?? (order.status === "analisando" ? "analisando" : order.status === "em_producao" ? "em_producao" : null);
   if (status === "com_problemas" || order.status === "com_problemas") return "Atenção necessária";
   return status ? PREPRESS_ITEM_STATUS_LABELS[status] ?? status : null;
 }

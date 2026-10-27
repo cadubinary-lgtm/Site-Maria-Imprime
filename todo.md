@@ -146,3 +146,8 @@ Diagnóstico inicial: `server/db.ts:getAllOrders({ workflow: "production" })` fi
 - [x] Remover o bloco inferior “Produtos finalizados e etiquetas”.
 - [x] Colocar checkbox, indicador de impressão e botão de etiqueta dentro do card correspondente, usando o `orderItemId` do item.
 - [x] Validar TypeScript, 18 testes focados, diff check e build de produção.
+
+# Tag de status na página Pré-impressão
+- [x] Derivar a segunda tag somente dos status de pré-impressão, ignorando `acabamento_finalizado` e demais estados de produção.
+- [x] Exibir `Analisando` quando o pedido estiver nessa fase e não houver status de pré-impressão mais específico.
+- [x] Criar regressão; TypeScript, 2 testes focados, diff check e build de produção aprovados.
