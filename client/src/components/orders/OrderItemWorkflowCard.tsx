@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ChevronDown, ChevronUp, Package } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { trpc } from "@/lib/trpc";
 
 export const SENT_PRODUCTION_STATUSES = ["em_producao", "impresso", "acabamento_finalizado"] as const;
 
@@ -58,6 +59,19 @@ export function OrderItemWorkflowCard({
   trailing,
   children,
 }: OrderItemWorkflowCardProps) {
+  const { data: itemLogs = [] } = trpc.checkout.getOrderItemLogs.useQuery(
+    { orderItemId: Number(item?.id) },
+    {
+      enabled: Number.isFinite(Number(item?.id)) && Number(item?.id) > 0,
+      staleTime: 5_000,
+      refetchInterval: 5_000,
+      refetchOnWindowFocus: true,
+    },
+  );
+  const productionLog = [...(itemLogs as any[])]
+    .reverse()
+    .find((log) => String(log.action ?? "").toLowerCase().includes("iniciou produção"));
+
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <button
@@ -78,6 +92,13 @@ export function OrderItemWorkflowCard({
           {isExpanded ? <ChevronUp className="h-4 w-4 text-slate-400" /> : <ChevronDown className="h-4 w-4 text-slate-400" />}
         </div>
       </button>
+      {productionLog && (
+        <div className="border-b border-slate-100 bg-emerald-50/60 px-4 py-2 text-xs text-emerald-800" data-testid="production-send-audit">
+          <span className="font-semibold">Enviado para produção por:</span>{" "}
+          {productionLog.operatorName || "Operador"}{" · "}
+          {productionLog.createdAt ? new Date(Number(productionLog.createdAt)).toLocaleString("pt-BR") : "Data não informada"}
+        </div>
+      )}
       {isExpanded && children}
     </div>
   );

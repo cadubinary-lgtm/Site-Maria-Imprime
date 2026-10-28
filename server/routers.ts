@@ -2293,6 +2293,7 @@ export const appRouter = router({
         id: orderItems.id,
         productName: orderItems.productName,
         preProductionStatus: orderItems.preProductionStatus,
+        correctionAction: orderItems.correctionAction,
         artFileUrl: orderItems.artFileUrl,
       }).from(orderItems)
         .where(inArray(orderItems.orderId, orderRows.map((order) => order.id)));

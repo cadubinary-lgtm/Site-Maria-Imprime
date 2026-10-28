@@ -70,6 +70,7 @@ export default function AdminOrders() {
     const status = new URLSearchParams(window.location.search).get("status");
     return FILTER_OPTIONS.some((option) => option.id === status) ? status! : "todos";
   });
+  const [showReworks, setShowReworks] = useState(() => new URLSearchParams(window.location.search).get("rework") === "1");
   const [sellerFilter, setSellerFilter] = useState("todos");
   const [showFilters, setShowFilters] = useState(false);
   const [showTrash, setShowTrash] = useState(false);
@@ -152,6 +153,10 @@ export default function AdminOrders() {
     return (allOrders as any[]).filter((o) => {
       if (filter === "todos" && isNewOrderStatus(o.status)) return false;
       if (filter !== "todos" && o.status !== filter) return false;
+      if (showReworks && !(
+        o.status === "com_problemas" ||
+        (o.prepressItems ?? []).some((item: any) => item.correctionAction === "resend" || item.preProductionStatus === "com_problemas")
+      )) return false;
       if (search) {
         const q = search.toLowerCase();
         return (
@@ -162,7 +167,16 @@ export default function AdminOrders() {
       }
       return true;
     });
-  }, [allOrders, filter, sellerFilter, search]);
+  }, [allOrders, filter, showReworks, sellerFilter, search]);
+
+  const toggleReworks = () => {
+    const nextValue = !showReworks;
+    setShowReworks(nextValue);
+    const params = new URLSearchParams(window.location.search);
+    if (nextValue) params.set("rework", "1");
+    else params.delete("rework");
+    window.history.replaceState({}, "", `${window.location.pathname}${params.toString() ? `?${params}` : ""}`);
+  };
 
   const pendingPixOrderIds = useMemo(() => filtered.filter((order: any) => order.status === "aguardando_pagamento" && order.paymentStatus === "pendente" && order.paymentMethod === "pix").map((order: any) => order.id), [filtered]);
   const pendingPixInput = useMemo(() => ({ orderIds: pendingPixOrderIds }), [pendingPixOrderIds]);
@@ -225,6 +239,15 @@ export default function AdminOrders() {
 
             <div className="flex flex-wrap gap-2">
               <Button
+                variant={showReworks ? "default" : "outline"}
+                size="sm"
+                onClick={toggleReworks}
+                aria-pressed={showReworks}
+                className={showReworks ? "bg-amber-600 text-white hover:bg-amber-700" : "border-amber-200 text-amber-700 hover:bg-amber-50"}
+              >
+                Refazendo material
+              </Button>
+              <Button
                 variant={showFilters ? "default" : "outline"}
                 size="sm"
                 onClick={() => setShowFilters(!showFilters)}
@@ -233,10 +256,10 @@ export default function AdminOrders() {
                 className={showFilters ? "bg-pink-600 text-white hover:bg-pink-700" : ""}
               >
                 <Filter className="w-4 h-4 mr-1" aria-hidden="true" />
-                Filtros {filter !== "todos" && `• ${ORDER_STATUS[filter]?.label}`}
+                Filtros {filter !== "todos" && `• ${ORDER_STATUS[filter]?.label}`}{showReworks && " • Refazendo material"}
               </Button>
-              {filter !== "todos" && (
-                <Button variant="ghost" size="sm" onClick={() => setFilter("todos")}>
+              {(filter !== "todos" || showReworks) && (
+                <Button variant="ghost" size="sm" onClick={() => { setFilter("todos"); if (showReworks) toggleReworks(); }}>
                   <X className="w-4 h-4 mr-1" aria-hidden="true" /> Limpar
                 </Button>
               )}
