@@ -33,6 +33,7 @@ import AdminPageHeader from "@/components/AdminPageHeader";
 import { getAdminMenuParentTarget } from "@/lib/adminNavigation";
 import { getOrderPaymentStage } from "@shared/order-payment-stage";
 import { PRE_PRODUCTION_STATUS_COLORS, PRODUCTION_STATUS_COLORS } from "@/lib/statusStyles";
+import { OrderItemWorkflowCard, getInitiallyCollapsedItemIndexes, getWorkflowItemStatus, isItemSentToProduction } from "@/components/orders/OrderItemWorkflowCard";
 import {
   deleteWhatsAppTemplates as deletePersistedWhatsAppTemplates,
   loadWhatsAppTemplates,
@@ -641,7 +642,7 @@ function ArtPreviewColumn({
 const PROOF_TERM = `Layout para aprovação! Favor conferir todas as informações contidas no layout. A aprovação do layout é de inteira responsabilidade do cliente a verificação de possíveis erros ortográficos ou de identidade. Cores dos produtos e materiais poderão sofrer variações de 15% para mais ou 15% para menos. Após confirmação, não nos responsabilizamos por erros. Obrigado pela compreensão!`;
 
 function PreImpressaoColumn({
-  orderId, orderItemId, preProductionStatus, correctionAction, pendingPreviewFile, pendingPreviewNotes, onPreviewUploaded, onSelectedStatusChange, orderStatus, totalItems, onCollapseItem,
+  orderId, orderItemId, preProductionStatus, correctionAction, pendingPreviewFile, pendingPreviewNotes, onPreviewUploaded, onSelectedStatusChange, orderStatus, totalItems, onCollapseItem, disabled = false,
 }: {
   orderId: number; orderItemId: number; preProductionStatus: string; correctionAction?: string | null;
   pendingPreviewFile: File | null; pendingPreviewNotes: string;
@@ -650,6 +651,7 @@ function PreImpressaoColumn({
   orderStatus?: string;
   totalItems?: number;
   onCollapseItem?: () => void;
+  disabled?: boolean;
 }) {
   // totalItems: quando > 1, o botão Produzir apenas marca arte_final_aprovada sem mudar status global
   const isCommercialLocked = LOCKED_ORDER_STATUSES.includes(orderStatus ?? "");
@@ -895,7 +897,7 @@ function PreImpressaoColumn({
         </div>
       )}
       <div className="flex gap-1.5">
-        <Select value={selected} onValueChange={handleSelectedChange} disabled={isCommercialLocked || isItemSentToProduction}>
+        <Select value={selected} onValueChange={handleSelectedChange} disabled={disabled || isCommercialLocked || isItemSentToProduction}>
           <SelectTrigger className={`flex-1 h-7 text-xs bg-white ${isCommercialLocked ? "opacity-50 cursor-not-allowed" : ""}`}>
             <SelectValue />
           </SelectTrigger>
@@ -908,7 +910,7 @@ function PreImpressaoColumn({
       </div>
 
       {/* Ações de Correção — ocultas quando arte está aprovada ou pedido bloqueado comercialmente */}
-      {isCommercialLocked ? null : <div className={`order-2 rounded-lg border border-gray-100 bg-gray-50 p-2.5 space-y-2 mt-2 ${isItemSentToProduction ? "pointer-events-none opacity-70" : ""}`}>
+      {isCommercialLocked ? null : <div className={`order-2 rounded-lg border border-gray-100 bg-gray-50 p-2.5 space-y-2 mt-2 ${disabled || isItemSentToProduction ? "pointer-events-none opacity-70" : ""}`}>
         <p className="text-[10px] font-semibold text-blue-800 uppercase tracking-wide">Ajuste Interno (Designer)</p>
         <div className="space-y-1.5">
           <label className="flex items-start gap-2 cursor-pointer">
@@ -941,7 +943,7 @@ function PreImpressaoColumn({
 
       {/* Comunicação com o cliente: permanece após a ação de correção */}
       {!isCommercialLocked && (
-        <div className="order-3 space-y-2 mt-2">
+        <div className={`order-3 space-y-2 mt-2 ${disabled || isItemSentToProduction ? "pointer-events-none opacity-70" : ""}`}>
           <textarea
             ref={whatsappMessageRef}
             value={whatsappMessage}
@@ -1033,6 +1035,7 @@ function PreImpressaoColumn({
                 <input
                   type="checkbox"
                   checked={arteFinalAprovada}
+                  disabled={disabled || isItemSentToProduction}
                   onChange={(e) => {
                     setArteFinalAprovada(e.target.checked);
                     if (e.target.checked) {
@@ -1046,7 +1049,7 @@ function PreImpressaoColumn({
               <Button
                 size="sm"
                 className={`h-7 shrink-0 px-2.5 text-xs transition-colors ${isItemSentToProduction ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : arteFinalAprovada ? 'bg-pink-600 hover:bg-pink-700 text-white' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
-                disabled={isItemSentToProduction || !arteFinalAprovada || productionMutation.isPending}
+                disabled={disabled || isItemSentToProduction || !arteFinalAprovada || productionMutation.isPending}
                 onClick={() => {
                   // Multi-item: libera somente este item. O comando global do rodapé
                   // continua reservado para concluir a liberação do pedido completo.
@@ -1248,11 +1251,12 @@ function ItemPreviewSection({
 // ─── Wrapper por item: Pré-Impressão e Ação de Correção (Col 3) ─────────────────
 function ItemProductionSection({
   orderId, orderItemId, preProductionStatus, correctionAction, orderStatus, totalItems,
-  pendingPreviewFile, pendingPreviewNotes, onPreviewUploaded, onCollapseItem,
+  pendingPreviewFile, pendingPreviewNotes, onPreviewUploaded, onCollapseItem, disabled = false,
 }: {
   orderId: number; orderItemId: number; preProductionStatus: string; correctionAction?: string | null;
   orderStatus?: string;
   totalItems?: number;
+  disabled?: boolean;
   pendingPreviewFile: File | null;
   pendingPreviewNotes: string;
   onPreviewUploaded: () => void;
@@ -1278,6 +1282,7 @@ function ItemProductionSection({
         orderStatus={orderStatus}
         totalItems={totalItems}
         onCollapseItem={onCollapseItem}
+        disabled={disabled}
       />
     </div>
   );
@@ -1340,13 +1345,16 @@ function ProductionOrderFocusedView({
               const status = itemStatusConfig[itemStatus] ?? { label: itemStatus, cls: "bg-slate-100 text-slate-700" };
               const isFocusedExpanded = !collapsedFocusedItems.has(item.id);
               const isItemSent = ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus);
-              return (
-                <div key={item.id ?? index} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                  <button type="button" className="flex w-full flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-4 py-3 text-left" onClick={() => setCollapsedFocusedItems((current) => { const next = new Set(current); next.has(item.id) ? next.delete(item.id) : next.add(item.id); return next; })} aria-expanded={isFocusedExpanded}>
-                    <div className="flex items-center gap-2"><Package className="h-4 w-4 text-slate-400" /><span className="font-semibold text-slate-900">{item.productName || item.name || "Item do pedido"}</span><span className="text-xs text-slate-500">Qtd: {item.quantity ?? 1}</span></div>
-                    <div className="flex items-center gap-2"><Badge className={`border text-[10px] ${status.cls}`}>{status.label}</Badge>{isFocusedExpanded ? <ChevronUp className="h-4 w-4 text-slate-400" /> : <ChevronDown className="h-4 w-4 text-slate-400" />}</div>
-                  </button>
-                  {isFocusedExpanded && <div className={`${isItemSent ? "pointer-events-none opacity-70" : ""} grid grid-cols-1 items-start gap-3 bg-gray-50/60 p-3 lg:grid-cols-3`}>
+                return (
+                <OrderItemWorkflowCard
+                  key={item.id ?? index}
+                  item={item}
+                  statusLabel={status.label}
+                  statusClassName={status.cls}
+                  isExpanded={isFocusedExpanded}
+                  onToggle={() => setCollapsedFocusedItems((current) => { const next = new Set(current); next.has(item.id) ? next.delete(item.id) : next.add(item.id); return next; })}
+                >
+                  <div className={`${isItemSent ? "pointer-events-none opacity-70" : ""} grid grid-cols-1 items-start gap-3 bg-gray-50/60 p-3 lg:grid-cols-3`}>
                     <div className="space-y-3">
                       <div className="min-h-[190px] rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                         <p className="mb-3 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400"><Ruler className="h-3 w-3" /> Especificações</p>
@@ -1363,8 +1371,8 @@ function ProductionOrderFocusedView({
                     <div className="min-h-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
                       <ItemProductionSection orderId={orderId} orderItemId={item.id} preProductionStatus={itemStatus} correctionAction={item.correctionAction} orderStatus={order.status} totalItems={(order.items ?? []).length} pendingPreviewFile={pendingFiles.get(item.id) ?? null} pendingPreviewNotes={pendingNotes.get(item.id) ?? ""} onPreviewUploaded={() => { setPendingFile(item.id, null); setPendingNote(item.id, ""); }} onCollapseItem={() => undefined} />
                     </div>
-                  </div>}
-                </div>
+                  </div>
+                </OrderItemWorkflowCard>
               );
             })}
           </CardContent>
@@ -1407,6 +1415,7 @@ export function OrderDetailContent({
   const [showSendToProductionConfirm, setShowSendToProductionConfirm] = useState(false);
   // Accordion dos cards de item: Set de índices expandidos (todos expandidos por padrão)
   const [expandedItems, setExpandedItems] = useState<Set<number>>(new Set());
+  const initializedAccordionOrderRef = useRef<number | null>(null);
   const toggleItemExpanded = (idx: number) => setExpandedItems(prev => {
     const next = new Set(prev);
     if (next.has(idx)) next.delete(idx); else next.add(idx);
@@ -1458,6 +1467,13 @@ export function OrderDetailContent({
   const history = sellerMode ? sellerHistoryQuery.data : adminHistoryQuery.data;
   const histLoading = sellerMode ? sellerHistoryQuery.isLoading : adminHistoryQuery.isLoading;
   const productionHistory = sellerMode ? (sellerProductionHistoryQuery.data ?? []) : (adminProductionHistoryQuery.data ?? []);
+
+  useEffect(() => {
+    if (!order?.id || initializedAccordionOrderRef.current === order.id) return;
+    const items = ((order as any).items ?? []) as any[];
+    setExpandedItems(getInitiallyCollapsedItemIndexes(items));
+    initializedAccordionOrderRef.current = order.id;
+  }, [order]);
   // Prévias são carregadas por item individualmente via ItemPreviewCard
 
   const updateMutation = trpc.checkout.updateOrderStatus.useMutation({
@@ -1883,52 +1899,22 @@ export function OrderDetailContent({
                 const statusBadge = itemStatusConfig[itemStatus] ?? { label: itemStatus, cls: "bg-gray-100 text-gray-700" };
 
                 return (
-                  <Card key={i} className="border border-gray-200 shadow-sm overflow-hidden">
-                    {/* Cabeçalho do item — clicável para expandir/recolher */}
-                    <div
-                      className="bg-gradient-to-r from-gray-50 to-white border-b border-gray-200 px-5 py-3.5 cursor-pointer select-none"
-                      onClick={() => toggleItemExpanded(i)}
-                    >
-                      <div className="flex items-center justify-between gap-4">
-                        <div className="flex items-center gap-3">
-                          {item.productImage ? (
-                            <img src={item.productImage} alt={item.productName}
-                              className="w-10 h-10 rounded-lg object-cover border border-gray-200 flex-shrink-0" />
-                          ) : (
-                            <div className="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center flex-shrink-0">
-                              <Package className="w-5 h-5 text-gray-400" />
-                            </div>
-                          )}
-                          <div>
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <p className="font-bold text-gray-900">{item.productName}</p>
-                              <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${statusBadge.cls}`}>
-                                {statusBadge.label}
-                              </span>
-                            </div>
-                            <p className="text-xs text-gray-500">Qtd: {item.quantity}</p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-3 flex-shrink-0">
-                          {/* Preços: ocultos para Linha de Produção */}
-                          {!isProductionRole && (
-                            <div className="text-right">
-                              <p className="text-xs text-gray-400">Unit. {fmt(parseFloat(item.priceAtOrder))}</p>
-                              <p className="font-bold text-gray-800">Total: {fmt(parseFloat(item.priceAtOrder) * item.quantity)}</p>
-                            </div>
-                          )}
-                          {/* Seta de toggle */}
-                          <div className="text-gray-400 hover:text-gray-600 transition-colors">
-                            {isExpanded
-                              ? <ChevronUp className="w-5 h-5" />
-                              : <ChevronDown className="w-5 h-5" />}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
+                  <OrderItemWorkflowCard
+                    key={i}
+                    item={item}
+                    statusLabel={statusBadge.label}
+                    statusClassName={statusBadge.cls}
+                    isExpanded={isExpanded}
+                    onToggle={() => toggleItemExpanded(i)}
+                    trailing={!isProductionRole ? (
+                      <span className="text-right">
+                        <span className="block text-[10px] text-slate-400">Unit. {fmt(parseFloat(item.priceAtOrder))}</span>
+                        <span className="block text-xs font-bold text-slate-700">Total: {fmt(parseFloat(item.priceAtOrder) * item.quantity)}</span>
+                      </span>
+                    ) : undefined}
+                  >
                     {/* Grid 3 colunas com divisores visuais — colapsável */}
-                    {isExpanded && <div className={`grid grid-cols-1 items-start gap-3 bg-gray-50/60 p-3 ${sellerMode ? "lg:grid-cols-2" : "lg:grid-cols-3"}`}>
+                    <div className={`grid grid-cols-1 items-start gap-3 bg-gray-50/60 p-3 ${sellerMode ? "lg:grid-cols-2" : "lg:grid-cols-3"}`}>
 
                       {/* Col 1 — Especificações + Arquivo do Cliente */}
                       <div className="space-y-3">
@@ -2006,11 +1992,12 @@ export function OrderDetailContent({
                           pendingPreviewNotes={pendingNotes.get(item.id) ?? ""}
                           onPreviewUploaded={() => { setPendingFile(item.id, null); setPendingNote(item.id, ""); }}
                           onCollapseItem={() => collapseItem(i)}
+                          disabled={isItemSent}
                         />
                       </div>}
 
-                    </div>}
-                  </Card>
+                    </div>
+                  </OrderItemWorkflowCard>
                 );
               })
             ) : (

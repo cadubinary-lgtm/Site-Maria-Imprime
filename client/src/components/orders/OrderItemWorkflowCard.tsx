@@ -1,0 +1,84 @@
+import type { ReactNode } from "react";
+import { ChevronDown, ChevronUp, Package } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+
+export const SENT_PRODUCTION_STATUSES = ["em_producao", "impresso", "acabamento_finalizado"] as const;
+
+export function isItemSentToProduction(status?: string | null): boolean {
+  return SENT_PRODUCTION_STATUSES.includes(status as (typeof SENT_PRODUCTION_STATUSES)[number]);
+}
+
+export function getWorkflowItemStatus(item: any, orderStatus?: string | null): string {
+  if (["aguardando_pagamento", "pagamento_aprovado", "pagamento_retirada"].includes(orderStatus ?? "")) {
+    return "aguardando_liberacao_comercial";
+  }
+  return ["impresso", "acabamento_finalizado"].includes(item?.preProductionStatus)
+    ? "em_producao"
+    : (item?.preProductionStatus ?? "liberado_analise");
+}
+
+export function getInitiallyCollapsedItemIds(items: any[] = []): Set<number> {
+  return new Set(
+    items
+      .filter((item) => isItemSentToProduction(item?.preProductionStatus))
+      .map((item) => Number(item.id))
+      .filter((id) => Number.isFinite(id)),
+  );
+}
+
+export function getInitiallyCollapsedItemIndexes(items: any[] = []): Set<number> {
+  return new Set(
+    items
+      .map((item, index) => isItemSentToProduction(item?.preProductionStatus) ? index : -1)
+      .filter((index) => index >= 0),
+  );
+}
+
+type OrderItemWorkflowCardProps = {
+  item: any;
+  statusLabel: string;
+  statusClassName: string;
+  isExpanded: boolean;
+  onToggle: () => void;
+  trailing?: ReactNode;
+  children: ReactNode;
+};
+
+/**
+ * Shell único para itens em Pré-impressão e no detalhe aberto por Todos os Pedidos.
+ * O cabeçalho, status, seta e comportamento de recolhimento não podem divergir
+ * entre os dois caminhos administrativos.
+ */
+export function OrderItemWorkflowCard({
+  item,
+  statusLabel,
+  statusClassName,
+  isExpanded,
+  onToggle,
+  trailing,
+  children,
+}: OrderItemWorkflowCardProps) {
+  return (
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <button
+        type="button"
+        className="flex w-full flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-4 py-3 text-left"
+        onClick={onToggle}
+        aria-expanded={isExpanded}
+        aria-label={`${isExpanded ? "Recolher" : "Expandir"} item ${item?.productName || item?.name || "do pedido"}`}
+      >
+        <div className="flex items-center gap-2">
+          <Package className="h-4 w-4 text-slate-400" />
+          <span className="font-semibold text-slate-900">{item?.productName || item?.name || "Item do pedido"}</span>
+          <span className="text-xs text-slate-500">Qtd: {item?.quantity ?? 1}</span>
+        </div>
+        <div className="flex items-center gap-2">
+          {trailing}
+          <Badge className={`border text-[10px] ${statusClassName}`}>{statusLabel}</Badge>
+          {isExpanded ? <ChevronUp className="h-4 w-4 text-slate-400" /> : <ChevronDown className="h-4 w-4 text-slate-400" />}
+        </div>
+      </button>
+      {isExpanded && children}
+    </div>
+  );
+}

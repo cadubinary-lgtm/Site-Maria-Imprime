@@ -158,3 +158,10 @@ Diagnóstico inicial: `server/db.ts:getAllOrders({ workflow: "production" })` fi
 - [x] Bloquear controles após envio, adicionar accordion fechado por padrão na visão operacional e aviso de `Refazendo Material`.
 - [x] Aplicar o mesmo contrato visual nas telas de Pré-impressão e Detalhe/Acompanhamento sem alterar automações existentes.
 - [x] Criar regressões; TypeScript, 12 testes focados, diff check e build de produção aprovados.
+
+# Unificação do cartão de item no detalhe administrativo
+- [x] Criar `OrderItemWorkflowCard` como shell compartilhado para Pré-impressão, visão operacional e detalhe aberto por Todos os Pedidos.
+- [x] Inicializar itens já enviados recolhidos no detalhe geral e manter expansão manual por seta.
+- [x] Propagar `disabled` ao bloco de Pré-impressão, prévia, upload, checkboxes, comunicação e ação de envio.
+- [x] Preservar refetch periódico de 15s e invalidações após mutations para sincronização entre operador e Admin.
+- [x] Atualizar regressões; TypeScript, 12 testes focados, diff check e build de produção aprovados.
