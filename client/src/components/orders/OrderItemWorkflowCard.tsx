@@ -3,7 +3,16 @@ import { ChevronDown, ChevronUp, Package } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { trpc } from "@/lib/trpc";
 
-export const SENT_PRODUCTION_STATUSES = ["em_producao", "impresso", "acabamento_finalizado"] as const;
+export const SENT_PRODUCTION_STATUSES = [
+  "em_producao",
+  "impresso",
+  "acabamento_finalizado",
+  "pronto_entrega",
+  "pronto_retirada",
+  "saiu_entrega",
+  "em_transporte",
+  "entregue",
+] as const;
 
 export function isItemSentToProduction(status?: string | null): boolean {
   return SENT_PRODUCTION_STATUSES.includes(status as (typeof SENT_PRODUCTION_STATUSES)[number]);
@@ -12,6 +21,9 @@ export function isItemSentToProduction(status?: string | null): boolean {
 export function getWorkflowItemStatus(item: any, orderStatus?: string | null): string {
   if (["aguardando_pagamento", "pagamento_aprovado", "pagamento_retirada"].includes(orderStatus ?? "")) {
     return "aguardando_liberacao_comercial";
+  }
+  if (["pronto_entrega", "pronto_retirada", "saiu_entrega", "em_transporte", "entregue"].includes(orderStatus ?? "")) {
+    return orderStatus as string;
   }
   return ["impresso", "acabamento_finalizado"].includes(item?.preProductionStatus)
     ? "em_producao"

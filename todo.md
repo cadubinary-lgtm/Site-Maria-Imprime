@@ -4,3 +4,15 @@
 - [x] Incluir `correctionAction` no retorno de itens da listagem geral, sem alterar a mutation de produção.
 - [x] Adicionar botão clicável “Refazendo material” em Todos os Pedidos, com filtro por item/status e persistência na URL.
 - [x] TypeScript, 13 testes focados, diff check e build de produção aprovados.
+
+# Sincronização final e permissões por item
+- [x] Derivar o status visual do item a partir do status global final do pedido sem sobrescrever o estado salvo do item.
+- [x] Liberar alteração de status somente para Admin/Superadmin no detalhe de Todos os Pedidos.
+- [x] Manter o campo bloqueado na Pré-impressão e isolar refação ao `orderItemId`.
+- [x] Criar regressões, validar TypeScript, 13 testes focados, diff check e build de produção.
+
+# Sincronização final e permissões por item
+- [x] Status visual acompanha etapas finais do pedido sem resetar itens individualmente.
+- [x] Somente Admin/Superadmin pode editar o status de item enviado no detalhe de Todos os Pedidos; Pré-impressão permanece bloqueada.
+- [x] Refação é enviada com `orderItemId`, mantendo os demais itens intactos.
+- [x] TypeScript, 13 testes focados, diff check e build de produção aprovados.

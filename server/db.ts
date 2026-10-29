@@ -507,6 +507,12 @@ export async function updateOrderStatus(orderId: number, status: string, notes?:
     await db.update(orderItems)
       .set({ preProductionStatus: "liberado_analise" } as any)
       .where(eq(orderItems.orderId, orderId));
+  } else if (["pronto_entrega", "pronto_retirada", "saiu_entrega", "em_transporte", "entregue"].includes(persistedStatus)) {
+    // Etapas finais são do pedido inteiro: os cards individuais precisam refletir
+    // a mesma etapa no detalhe, sem deixar um item congelado em "Em Produção".
+    await db.update(orderItems)
+      .set({ preProductionStatus: persistedStatus } as any)
+      .where(eq(orderItems.orderId, orderId));
   }
   // Registrar no histórico
   await db.insert(orderStatusHistory).values({

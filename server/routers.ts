@@ -769,16 +769,26 @@ export const appRouter = router({
     updatePreProductionStatus: adminAnyProcedure
       .input(z.object({
         orderItemId: z.number(),
-        preProductionStatus: z.enum(["liberado_analise", "ajustar_arte", "aguardando_reenvio_arquivo", "aguardando_aprovacao_cliente", "arte_final_aprovada", "nova_arte_reenviada", "em_producao"]),
+        preProductionStatus: z.enum(["liberado_analise", "ajustar_arte", "aguardando_reenvio_arquivo", "aguardando_aprovacao_cliente", "arte_final_aprovada", "nova_arte_reenviada", "em_producao", "impresso", "acabamento_finalizado", "pronto_entrega", "pronto_retirada", "saiu_entrega", "em_transporte", "entregue", "refazendo_material"]),
+        adminOverride: z.boolean().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
         requireOrderOperationalAccess(ctx);
+        const adminUser = (ctx as any).adminUser;
+        const isAdministrator = adminUser && ["admin", "superadmin"].includes(adminUser.role) && adminUser.accountScope !== "operator";
+        if (input.adminOverride && !isAdministrator) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Somente Admin ou Superadmin pode alterar o status de um item já enviado." });
+        }
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
         const { orderItems: orderItemsT, orders: ordersT } = await import("../drizzle/schema.js");
         // Atualiza o status de pré-impressão do item
         await db.update(orderItemsT)
-          .set({ preProductionStatus: input.preProductionStatus } as any)
+          .set({
+            preProductionStatus: input.preProductionStatus,
+            ...(input.adminOverride && input.preProductionStatus === "refazendo_material" ? { correctionAction: "rework" } : {}),
+            ...(input.adminOverride && input.preProductionStatus !== "refazendo_material" ? { correctionAction: null } : {}),
+          } as any)
           .where(eq(orderItemsT.id, input.orderItemId));
         // A aprovação de arte é estritamente do item. O pedido continua no status
         // comercial/analisando até o operador confirmar "Produzir" (pedido com um

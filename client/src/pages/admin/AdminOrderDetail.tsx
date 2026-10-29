@@ -642,7 +642,7 @@ function ArtPreviewColumn({
 const PROOF_TERM = `Layout para aprovação! Favor conferir todas as informações contidas no layout. A aprovação do layout é de inteira responsabilidade do cliente a verificação de possíveis erros ortográficos ou de identidade. Cores dos produtos e materiais poderão sofrer variações de 15% para mais ou 15% para menos. Após confirmação, não nos responsabilizamos por erros. Obrigado pela compreensão!`;
 
 function PreImpressaoColumn({
-  orderId, orderItemId, preProductionStatus, correctionAction, pendingPreviewFile, pendingPreviewNotes, onPreviewUploaded, onSelectedStatusChange, orderStatus, totalItems, onCollapseItem, disabled = false,
+  orderId, orderItemId, preProductionStatus, correctionAction, pendingPreviewFile, pendingPreviewNotes, onPreviewUploaded, onSelectedStatusChange, orderStatus, totalItems, onCollapseItem, disabled = false, canAdminEditSentStatus = false,
 }: {
   orderId: number; orderItemId: number; preProductionStatus: string; correctionAction?: string | null;
   pendingPreviewFile: File | null; pendingPreviewNotes: string;
@@ -652,10 +652,12 @@ function PreImpressaoColumn({
   totalItems?: number;
   onCollapseItem?: () => void;
   disabled?: boolean;
+  canAdminEditSentStatus?: boolean;
 }) {
   // totalItems: quando > 1, o botão Produzir apenas marca arte_final_aprovada sem mudar status global
   const isCommercialLocked = LOCKED_ORDER_STATUSES.includes(orderStatus ?? "");
-  const isItemSentToProduction = ["em_producao", "impresso", "acabamento_finalizado"].includes(preProductionStatus);
+  const itemIsSentToProduction = isItemSentToProduction(preProductionStatus);
+  const statusControlDisabled = disabled || (itemIsSentToProduction && !canAdminEditSentStatus);
   const isReworking = ["rework", "refazer", "refazendo_material", "pedido_sendo_refeito"].includes(String(correctionAction ?? "")) || preProductionStatus === "refazendo_material" || orderStatus === "com_problemas";
   // Quando o pedido está bloqueado comercialmente, exibe sempre o status de espera
   const effectiveStatus = isCommercialLocked ? "aguardando_liberacao_comercial" : preProductionStatus;
@@ -677,7 +679,13 @@ function PreImpressaoColumn({
   }, [orderStatus, preProductionStatus, isCommercialLocked, onSelectedStatusChange]);
   
   // Notifica o pai quando o status muda (para alerta dinâmico na col de prévia)
-  const handleSelectedChange = (v: string) => { setSelected(v); onSelectedStatusChange?.(v); };
+  const handleSelectedChange = (v: string) => {
+    setSelected(v);
+    onSelectedStatusChange?.(v);
+    if (canAdminEditSentStatus && itemIsSentToProduction) {
+      mutation.mutate({ orderItemId, preProductionStatus: v as any, adminOverride: true });
+    }
+  };
   const [requireResend, setRequireResend] = useState(false);
   const [sendProof, setSendProof] = useState(false);
   const [isSendingToClient, setIsSendingToClient] = useState(false);
@@ -883,7 +891,7 @@ function PreImpressaoColumn({
           <Badge className={`${current.color} text-[10px] py-0 px-1.5`}>{current.label}</Badge>
         )}
       </div>
-      {isItemSentToProduction && (
+      {itemIsSentToProduction && (
         <Badge className="w-fit border border-gray-300 bg-gray-200 text-[10px] text-gray-700">Em Produção</Badge>
       )}
       {isReworking && (
@@ -897,7 +905,7 @@ function PreImpressaoColumn({
         </div>
       )}
       <div className="flex gap-1.5">
-        <Select value={selected} onValueChange={handleSelectedChange} disabled={disabled || isCommercialLocked || isItemSentToProduction}>
+        <Select value={selected} onValueChange={handleSelectedChange} disabled={statusControlDisabled || isCommercialLocked}>
           <SelectTrigger className={`flex-1 h-7 text-xs bg-white ${isCommercialLocked ? "opacity-50 cursor-not-allowed" : ""}`}>
             <SelectValue />
           </SelectTrigger>
@@ -905,12 +913,24 @@ function PreImpressaoColumn({
             {PRE_PRODUCTION_OPTIONS.map(opt => (
               <SelectItem key={opt.value} value={opt.value} className="text-xs">{opt.label}</SelectItem>
             ))}
+            {canAdminEditSentStatus && itemIsSentToProduction && [
+              ["pronto_entrega", "Pronto para envio"],
+              ["pronto_retirada", "Pronto para retirada"],
+              ["saiu_entrega", "Saiu para entrega"],
+              ["em_transporte", "Em transporte"],
+              ["entregue", "Entregue"],
+            ].map(([value, label]) => (
+              <SelectItem key={value} value={value} className="text-xs">{label}</SelectItem>
+            ))}
+            {canAdminEditSentStatus && itemIsSentToProduction && (
+              <SelectItem value="refazendo_material" className="text-xs">Refazendo Material</SelectItem>
+            )}
           </SelectContent>
         </Select>
       </div>
 
       {/* Ações de Correção — ocultas quando arte está aprovada ou pedido bloqueado comercialmente */}
-      {isCommercialLocked ? null : <div className={`order-2 rounded-lg border border-gray-100 bg-gray-50 p-2.5 space-y-2 mt-2 ${disabled || isItemSentToProduction ? "pointer-events-none opacity-70" : ""}`}>
+      {isCommercialLocked ? null : <div className={`order-2 rounded-lg border border-gray-100 bg-gray-50 p-2.5 space-y-2 mt-2 ${disabled || itemIsSentToProduction ? "pointer-events-none opacity-70" : ""}`}>
         <p className="text-[10px] font-semibold text-blue-800 uppercase tracking-wide">Ajuste Interno (Designer)</p>
         <div className="space-y-1.5">
           <label className="flex items-start gap-2 cursor-pointer">
@@ -943,7 +963,7 @@ function PreImpressaoColumn({
 
       {/* Comunicação com o cliente: permanece após a ação de correção */}
       {!isCommercialLocked && (
-        <div className={`order-3 space-y-2 mt-2 ${disabled || isItemSentToProduction ? "pointer-events-none opacity-70" : ""}`}>
+        <div className={`order-3 space-y-2 mt-2 ${disabled || itemIsSentToProduction ? "pointer-events-none opacity-70" : ""}`}>
           <textarea
             ref={whatsappMessageRef}
             value={whatsappMessage}
@@ -1035,7 +1055,7 @@ function PreImpressaoColumn({
                 <input
                   type="checkbox"
                   checked={arteFinalAprovada}
-                  disabled={disabled || isItemSentToProduction}
+                  disabled={disabled || itemIsSentToProduction}
                   onChange={(e) => {
                     setArteFinalAprovada(e.target.checked);
                     if (e.target.checked) {
@@ -1048,8 +1068,8 @@ function PreImpressaoColumn({
               </label>
               <Button
                 size="sm"
-                className={`h-7 shrink-0 px-2.5 text-xs transition-colors ${isItemSentToProduction ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : arteFinalAprovada ? 'bg-pink-600 hover:bg-pink-700 text-white' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
-                disabled={disabled || isItemSentToProduction || !arteFinalAprovada || productionMutation.isPending}
+                className={`h-7 shrink-0 px-2.5 text-xs transition-colors ${itemIsSentToProduction ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : arteFinalAprovada ? 'bg-pink-600 hover:bg-pink-700 text-white' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
+                disabled={disabled || itemIsSentToProduction || !arteFinalAprovada || productionMutation.isPending}
                 onClick={() => {
                   // Multi-item: libera somente este item. O comando global do rodapé
                   // continua reservado para concluir a liberação do pedido completo.
@@ -1062,7 +1082,7 @@ function PreImpressaoColumn({
               >
                 {productionMutation.isPending
                   ? <Loader2 className="w-3 h-3 animate-spin mx-auto" />
-                  : isItemSentToProduction ? "Item já enviado" : "Enviar para Produção"}
+                  : itemIsSentToProduction ? "Item já enviado" : "Enviar para Produção"}
               </Button>
             </div>
           )}
@@ -1251,12 +1271,13 @@ function ItemPreviewSection({
 // ─── Wrapper por item: Pré-Impressão e Ação de Correção (Col 3) ─────────────────
 function ItemProductionSection({
   orderId, orderItemId, preProductionStatus, correctionAction, orderStatus, totalItems,
-  pendingPreviewFile, pendingPreviewNotes, onPreviewUploaded, onCollapseItem, disabled = false,
+  pendingPreviewFile, pendingPreviewNotes, onPreviewUploaded, onCollapseItem, disabled = false, canAdminEditSentStatus = false,
 }: {
   orderId: number; orderItemId: number; preProductionStatus: string; correctionAction?: string | null;
   orderStatus?: string;
   totalItems?: number;
   disabled?: boolean;
+  canAdminEditSentStatus?: boolean;
   pendingPreviewFile: File | null;
   pendingPreviewNotes: string;
   onPreviewUploaded: () => void;
@@ -1283,6 +1304,7 @@ function ItemProductionSection({
         totalItems={totalItems}
         onCollapseItem={onCollapseItem}
         disabled={disabled}
+        canAdminEditSentStatus={canAdminEditSentStatus}
       />
     </div>
   );
@@ -1882,10 +1904,8 @@ export function OrderDetailContent({
                   .map(([k, v]) => ({ name: k, value: String(v) }));
 
                 // Badge de status do item
-                const itemStatus = LOCKED_ORDER_STATUSES.includes(o.status ?? "")
-                  ? "aguardando_liberacao_comercial"
-                  : (["impresso", "acabamento_finalizado"].includes(item.preProductionStatus) ? "em_producao" : (item.preProductionStatus ?? "liberado_analise"));
-                const isItemSent = ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus);
+                const itemStatus = getWorkflowItemStatus(item, o.status);
+                const isItemSent = isItemSentToProduction(itemStatus);
                 const itemStatusConfig: Record<string, { label: string; cls: string }> = {
                   liberado_analise: { label: "Analisando", cls: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
                   aguardando_liberacao_comercial: { label: "Aguardando Liberação", cls: PRE_PRODUCTION_STATUS_COLORS.aguardando_liberacao_comercial },
@@ -1895,6 +1915,12 @@ export function OrderDetailContent({
                   nova_arte_reenviada: { label: "Nova Arte Recebida", cls: PRE_PRODUCTION_STATUS_COLORS.nova_arte_reenviada },
                   arte_final_aprovada: { label: "Arte Final Aprovada", cls: PRE_PRODUCTION_STATUS_COLORS.arte_final_aprovada },
                   em_producao: { label: "Em Produção", cls: PRE_PRODUCTION_STATUS_COLORS.em_producao },
+                  pronto_entrega: { label: "Pronto para envio", cls: "bg-blue-100 text-blue-800" },
+                  pronto_retirada: { label: "Pronto para retirada", cls: "bg-blue-100 text-blue-800" },
+                  saiu_entrega: { label: "Saiu para entrega", cls: "bg-indigo-100 text-indigo-800" },
+                  em_transporte: { label: "Em transporte", cls: "bg-indigo-100 text-indigo-800" },
+                  entregue: { label: "Entregue", cls: "bg-emerald-100 text-emerald-800" },
+                  refazendo_material: { label: "Refazendo Material", cls: "bg-red-100 text-red-800" },
                 };
                 const statusBadge = itemStatusConfig[itemStatus] ?? { label: itemStatus, cls: "bg-gray-100 text-gray-700" };
 
@@ -1993,6 +2019,7 @@ export function OrderDetailContent({
                           onPreviewUploaded={() => { setPendingFile(item.id, null); setPendingNote(item.id, ""); }}
                           onCollapseItem={() => collapseItem(i)}
                           disabled={isItemSent}
+                          canAdminEditSentStatus={!sellerMode && Boolean(adminUser && ["admin", "superadmin"].includes(adminUser.role) && adminUser.accountScope !== "operator")}
                         />
                       </div>}
 

@@ -12,9 +12,9 @@ describe("fluxo operacional por item", () => {
   });
 
   it("bloqueia item enviado e troca o texto da ação", () => {
-    expect(source).toContain("const isItemSentToProduction");
-    expect(source).toContain('isItemSentToProduction ? "Item já enviado" : "Enviar para Produção"');
-    expect(source).toContain("disabled={disabled || isItemSentToProduction || !arteFinalAprovada || productionMutation.isPending}");
+    expect(source).toContain("const itemIsSentToProduction = isItemSentToProduction");
+    expect(source).toContain('itemIsSentToProduction ? "Item já enviado" : "Enviar para Produção"');
+    expect(source).toContain("disabled={disabled || itemIsSentToProduction || !arteFinalAprovada || productionMutation.isPending}");
     expect(source).toContain('disabled={disabled}');
   });
 
