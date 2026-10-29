@@ -10,6 +10,7 @@
 - [x] Liberar alteração de status somente para Admin/Superadmin no detalhe de Todos os Pedidos.
 - [x] Manter o campo bloqueado na Pré-impressão e isolar refação ao `orderItemId`.
 - [x] Criar regressões, validar TypeScript, 13 testes focados, diff check e build de produção.
+- [x] Corrigir o gate visual: o Admin pode editar somente o seletor, enquanto upload, aprovação e comunicação permanecem bloqueados.
 
 # Sincronização final e permissões por item
 - [x] Status visual acompanha etapas finais do pedido sem resetar itens individualmente.

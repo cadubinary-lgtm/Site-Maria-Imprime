@@ -657,7 +657,9 @@ function PreImpressaoColumn({
   // totalItems: quando > 1, o botão Produzir apenas marca arte_final_aprovada sem mudar status global
   const isCommercialLocked = LOCKED_ORDER_STATUSES.includes(orderStatus ?? "");
   const itemIsSentToProduction = isItemSentToProduction(preProductionStatus);
-  const statusControlDisabled = disabled || (itemIsSentToProduction && !canAdminEditSentStatus);
+  // `disabled` bloqueia todo o card na Pré-impressão; no detalhe geral, o Admin
+  // pode reabrir somente este seletor, mantendo upload, aprovação e comunicação bloqueados.
+  const statusControlDisabled = disabled && !canAdminEditSentStatus;
   const isReworking = ["rework", "refazer", "refazendo_material", "pedido_sendo_refeito"].includes(String(correctionAction ?? "")) || preProductionStatus === "refazendo_material" || orderStatus === "com_problemas";
   // Quando o pedido está bloqueado comercialmente, exibe sempre o status de espera
   const effectiveStatus = isCommercialLocked ? "aguardando_liberacao_comercial" : preProductionStatus;
@@ -905,7 +907,7 @@ function PreImpressaoColumn({
         </div>
       )}
       <div className="flex gap-1.5">
-        <Select value={selected} onValueChange={handleSelectedChange} disabled={statusControlDisabled || isCommercialLocked}>
+        <Select value={selected} onValueChange={handleSelectedChange} disabled={statusControlDisabled || (isCommercialLocked && !canAdminEditSentStatus)}>
           <SelectTrigger className={`flex-1 h-7 text-xs bg-white ${isCommercialLocked ? "opacity-50 cursor-not-allowed" : ""}`}>
             <SelectValue />
           </SelectTrigger>
