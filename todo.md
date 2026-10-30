@@ -24,3 +24,10 @@
 - [x] Recolocar o pedido em `Em Produção` sem modificar os demais itens.
 - [x] Incluir itens com refação na fila de Pré-impressão e enviar notificação específica ao cliente.
 - [x] TypeScript, 16 testes focados, diff check e build de produção aprovados.
+
+# Refação: vínculo de item, fila exclusiva e etiqueta
+- [x] Garantir que `orderItemId` permaneça o ID selecionado do início ao fim da mutation.
+- [x] Criar seção exclusiva “Refazer Material / Pronto para iniciar a produção” na Pré-impressão.
+- [x] Reenviar o item refeito para produção como `pendente`, limpando somente o bloqueio desse item.
+- [x] Marcar e imprimir etiqueta “MATERIAL REFEITO” com prévia e especificações do item.
+- [x] Criar regressões; TypeScript, 12 testes focados, diff check e build de produção aprovados.

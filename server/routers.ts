@@ -834,7 +834,7 @@ export const appRouter = router({
                 orderItemId: input.orderItemId,
                 recipientEmail,
                 recipientName,
-                emailType: "material_rework",
+                emailType: "order_status_update",
                 subject,
                 templateName: "sendMaterialReworkEmail",
                 status: result.success ? "sent" : "failed",
@@ -858,14 +858,17 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
         const { orderItems: orderItemsT, orders: ordersT, orderItemLogs: orderItemLogsT } = await import("../drizzle/schema.js");
-        const [targetItemBefore] = await db.select({ id: orderItemsT.id, productName: orderItemsT.productName, preProductionStatus: orderItemsT.preProductionStatus })
+        const [targetItemBefore] = await db.select({ id: orderItemsT.id, productName: orderItemsT.productName, preProductionStatus: orderItemsT.preProductionStatus, correctionAction: orderItemsT.correctionAction })
           .from(orderItemsT).where(and(eq(orderItemsT.id, input.orderItemId), eq(orderItemsT.orderId, input.orderId))).limit(1);
         if (!targetItemBefore) throw new TRPCError({ code: "NOT_FOUND", message: "Item do pedido não encontrado." });
         const isEnteringProduction = targetItemBefore.preProductionStatus !== "em_producao";
         // 1. Produzir Item libera somente o item selecionado para a fila de produção.
         // Os demais itens do mesmo pedido permanecem exatamente em seu estágio atual.
         await db.update(orderItemsT)
-          .set({ preProductionStatus: "em_producao" } as any)
+          .set({
+            preProductionStatus: "em_producao",
+            correctionAction: targetItemBefore.correctionAction === "rework" ? "reworked" : null,
+          } as any)
           .where(eq(orderItemsT.id, input.orderItemId));
         // 2. O status macro só avança quando todos os itens chegaram à produção.
         const allItemsOfOrder = await db.select({ id: orderItemsT.id, preProductionStatus: orderItemsT.preProductionStatus })

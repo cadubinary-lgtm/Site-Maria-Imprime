@@ -98,6 +98,12 @@ export default function ProductionDashboard() {
     () => orders.filter((order: any) => PREPRESS_ORDER_STATUSES.has(order.status) || (order.prepressItems ?? []).some((item: any) => PREPRESS_ITEM_STATUSES.has(item.preProductionStatus) || item.correctionAction === "rework")),
     [orders],
   );
+  const reworkItems = useMemo(
+    () => prepressOrders.flatMap((order: any) => (order.prepressItems ?? [])
+      .filter((item: any) => item.correctionAction === "rework")
+      .map((item: any) => ({ order, item }))),
+    [prepressOrders],
+  );
   const baseFilteredOrders = useMemo(
     () => filterAndSortProductionOrders(prepressOrders, { query, status: statusFilter, sort, ...dateRange }),
     [prepressOrders, query, statusFilter, sort, dateRange]
@@ -258,6 +264,39 @@ export default function ProductionDashboard() {
                   </button>
                 ))}
                 </div>
+              </section>
+
+              <section className="overflow-hidden rounded-xl border border-red-200 bg-white" aria-label="Refazer Material">
+                <div className="flex flex-col gap-2 border-b border-red-100 bg-red-50/50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h2 className="text-sm font-semibold text-red-800">Refazer Material / Pronto para iniciar a produção</h2>
+                    <p className="text-xs text-red-700/80">Itens reabertos pelo administrador. O operador deve revisar a arte e enviar somente este item novamente.</p>
+                  </div>
+                  <Badge variant="secondary" className="w-fit bg-red-100 text-red-800">{reworkItems.length} item{reworkItems.length !== 1 ? "ns" : ""}</Badge>
+                </div>
+                {reworkItems.length === 0 ? (
+                  <div className="px-4 py-5 text-sm text-gray-500">Nenhum material aguardando refação.</div>
+                ) : (
+                  <div className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-3">
+                    {reworkItems.map(({ order, item }: any) => (
+                      <article key={`${order.id}-${item.id}`} className="rounded-lg border border-red-100 bg-red-50/30 p-3">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-gray-900">{item.productName ?? item.product?.name ?? "Item do pedido"}</p>
+                            <p className="mt-1 text-xs text-gray-600">Pedido {order.orderNumber}</p>
+                          </div>
+                          <Badge variant="secondary" className="shrink-0 bg-red-100 text-red-800">Refazendo Material</Badge>
+                        </div>
+                        {(item.approvedPreviewUrl ?? item.approvedArtPreviewUrl) && (
+                          <img src={item.approvedPreviewUrl ?? item.approvedArtPreviewUrl} alt="Prévia aprovada do material" className="mt-3 h-28 w-full rounded-md border border-red-100 bg-white object-contain" />
+                        )}
+                        <Link href={`/admin/pedidos/${order.id}?view=production&from=pre-impressao-rework`} className="mt-3 block">
+                          <Button size="sm" className="w-full bg-red-700 text-white hover:bg-red-800">Abrir item para enviar <ArrowRight className="ml-1 h-3.5 w-3.5" /></Button>
+                        </Link>
+                      </article>
+                    ))}
+                  </div>
+                )}
               </section>
 
               <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">

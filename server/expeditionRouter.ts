@@ -157,6 +157,7 @@ export const expeditionRouter = router({
         orderItemId: orderItems.id,
         productName: orderItems.productName,
         preProductionStatus: orderItems.preProductionStatus,
+        correctionAction: orderItems.correctionAction,
         quantity: orderItems.quantity,
         customDimensions: orderItems.customDimensions,
         selectedAttributes: orderItems.selectedAttributes,

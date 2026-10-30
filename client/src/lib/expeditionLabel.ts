@@ -13,6 +13,7 @@ export type ExpeditionItem = {
   deliveryPhone?: string | null;
   orderItemId: number;
   productName?: string | null;
+  correctionAction?: string | null;
   quantity: number;
   customDimensions?: string | null;
   selectedAttributes?: string | null;
@@ -148,6 +149,13 @@ async function addThermalLabelPage(pdf: jsPDF, item: ExpeditionItem, trackingUrl
   pdf.setTextColor(17, 24, 39);
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(11);
+  if (item.correctionAction === "reworked") {
+    pdf.setTextColor(185, 28, 28);
+    pdf.setFontSize(9);
+    pdf.text("MATERIAL REFEITO", 4, 11);
+    pdf.setTextColor(17, 24, 39);
+    pdf.setFontSize(11);
+  }
   pdf.text(`#${safeText(item.orderNumber)}`, 4, 14);
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(7.5);

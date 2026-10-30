@@ -8,6 +8,8 @@ const db = readFileSync(resolve(root, "server/db.ts"), "utf8");
 const prepress = readFileSync(resolve(root, "client/src/pages/admin/AdminPreImpressao.tsx"), "utf8");
 const detail = readFileSync(resolve(root, "client/src/pages/admin/AdminOrderDetail.tsx"), "utf8");
 const email = readFileSync(resolve(root, "server/emailService.ts"), "utf8");
+const expedition = readFileSync(resolve(root, "server/expeditionRouter.ts"), "utf8");
+const label = readFileSync(resolve(root, "client/src/lib/expeditionLabel.ts"), "utf8");
 
 describe("rework item return flow", () => {
   it("reopens only the selected item and returns it to analysis", () => {
@@ -29,6 +31,19 @@ describe("rework item return flow", () => {
     expect(detail).toContain("Refazer Material");
     expect(email).toContain("sendMaterialReworkEmail");
     expect(email).toContain("O restante dos seus itens segue o fluxo normal de entrega!");
-    expect(router).toContain('emailType: "material_rework"');
+    expect(router).toContain('emailType: "order_status_update"');
+  });
+
+  it("keeps the selected item marked after it is sent again", () => {
+    expect(router).toContain('correctionAction: targetItemBefore.correctionAction === "rework" ? "reworked" : null');
+    expect(expedition).toContain("correctionAction: orderItems.correctionAction");
+    expect(label).toContain('item.correctionAction === "reworked"');
+    expect(label).toContain("MATERIAL REFEITO");
+  });
+
+  it("renders a dedicated prepress section for rework items", () => {
+    expect(prepress).toContain("Refazer Material / Pronto para iniciar a produção");
+    expect(prepress).toContain("Abrir item para enviar");
+    expect(prepress).toContain("reworkItems");
   });
 });
