@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const root = resolve(import.meta.dirname, "..");
+const router = readFileSync(resolve(root, "server/routers.ts"), "utf8");
+const db = readFileSync(resolve(root, "server/db.ts"), "utf8");
+const prepress = readFileSync(resolve(root, "client/src/pages/admin/AdminPreImpressao.tsx"), "utf8");
+const detail = readFileSync(resolve(root, "client/src/pages/admin/AdminOrderDetail.tsx"), "utf8");
+const email = readFileSync(resolve(root, "server/emailService.ts"), "utf8");
+
+describe("rework item return flow", () => {
+  it("reopens only the selected item and returns it to analysis", () => {
+    expect(router).toContain('const isRework = input.preProductionStatus === "refazendo_material"');
+    expect(router).toContain('preProductionStatus: isRework ? "liberado_analise" : input.preProductionStatus');
+    expect(router).toContain('correctionAction: "rework"');
+    expect(router).toContain('status: "em_producao"');
+    expect(router).toContain('where(eq(orderItemsT.id, input.orderItemId))');
+  });
+
+  it("keeps reworked items visible in the prepress workflow and labels them", () => {
+    expect(db).toContain("workflow_items.correctionAction = 'rework'");
+    expect(prepress).toContain('item.correctionAction === "rework"');
+    expect(prepress).toContain('return "Refazendo Material"');
+  });
+
+  it("uses Refazer Material in the admin select and sends the item-specific notice", () => {
+    expect(detail).toContain('value="refazendo_material"');
+    expect(detail).toContain("Refazer Material");
+    expect(email).toContain("sendMaterialReworkEmail");
+    expect(email).toContain("O restante dos seus itens segue o fluxo normal de entrega!");
+    expect(router).toContain('emailType: "material_rework"');
+  });
+});

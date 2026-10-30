@@ -17,3 +17,10 @@
 - [x] Somente Admin/Superadmin pode editar o status de item enviado no detalhe de Todos os Pedidos; Pré-impressão permanece bloqueada.
 - [x] Refação é enviada com `orderItemId`, mantendo os demais itens intactos.
 - [x] TypeScript, 13 testes focados, diff check e build de produção aprovados.
+
+# Retorno de Refazer Material à Pré-impressão
+- [x] Mostrar `Refazer Material` no seletor e manter `Refazendo Material` como tag visual.
+- [x] Reabrir somente o item escolhido com `preProductionStatus: liberado_analise` e `correctionAction: rework`.
+- [x] Recolocar o pedido em `Em Produção` sem modificar os demais itens.
+- [x] Incluir itens com refação na fila de Pré-impressão e enviar notificação específica ao cliente.
+- [x] TypeScript, 16 testes focados, diff check e build de produção aprovados.

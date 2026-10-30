@@ -925,7 +925,7 @@ function PreImpressaoColumn({
               <SelectItem key={value} value={value} className="text-xs">{label}</SelectItem>
             ))}
             {canAdminEditSentStatus && itemIsSentToProduction && (
-              <SelectItem value="refazendo_material" className="text-xs">Refazendo Material</SelectItem>
+              <SelectItem value="refazendo_material" className="text-xs">Refazer Material</SelectItem>
             )}
           </SelectContent>
         </Select>

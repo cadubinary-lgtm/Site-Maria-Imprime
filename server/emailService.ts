@@ -353,7 +353,21 @@ export function templateProductionStarted(firstName: string, orderNumber: string
 export async function sendProductionStartedEmail(to: string, firstName: string, orderNumber: string, productName: string, trackUrl: string): Promise<SendResult> {
   return send(to, "Seu produto entrou em produção! 🚀", templateProductionStarted(firstName, orderNumber, productName, trackUrl));
 }
-
+export function templateMaterialRework(firstName: string, orderNumber: string, productName: string, trackUrl: string): string {
+  return baseTemplate("Item em refação prioritária", `
+    ${h1("Atualização importante do seu pedido")}
+    ${p(`Olá, <strong>${escapeHtml(firstName || "cliente")}</strong>! Identificamos uma pequena divergência de qualidade no item <strong>${escapeHtml(productName)}</strong> do seu pedido <strong>#${escapeHtml(orderNumber)}</strong>.`)}
+    <div style="background:#fff7ed;border:1px solid #fdba74;border-radius:10px;padding:18px;margin:20px 0;color:#9a3412;">
+      <p style="margin:0;line-height:1.6;">Para garantir o padrão ideal da Maria Imprime, nossa equipe já colocou este item específico para ser refeito com prioridade.</p>
+    </div>
+    ${p("O restante dos seus itens segue o fluxo normal de entrega!")}
+    <div style="text-align:center;">${btn("Acompanhar meu pedido", trackUrl)}</div>
+    ${p("Atenciosamente,<br/><strong>Equipe Maria Imprime</strong>")}
+  `);
+}
+export async function sendMaterialReworkEmail(to: string, firstName: string, orderNumber: string, productName: string, trackUrl: string): Promise<SendResult> {
+  return send(to, `Atualização do item ${productName} — Pedido #${orderNumber}`, templateMaterialRework(firstName, orderNumber, productName, trackUrl));
+}
 // ── Template: Pagamento PIX Confirmado (identidade visual rosa) ────────────────────────────────────────
 
 export function templatePixPaymentConfirmed(

@@ -37,6 +37,9 @@ const PREPRESS_ITEM_STATUS_LABELS: Record<string, string> = {
 };
 
 function getPrepressSpecificationLabel(order: any): string | null {
+  if ((order.prepressItems ?? []).some((item: any) => item.correctionAction === "rework")) {
+    return "Refazendo Material";
+  }
   const statuses = Array.from(new Set(
     (order.prepressItems ?? [])
       .map((item: any) => item.preProductionStatus)
@@ -92,7 +95,7 @@ export default function ProductionDashboard() {
   const [quickCardFilter, setQuickCardFilter] = useState<string | null>(null);
   const dateRange = useMemo(() => getProductionDashboardDateRange(period, new Date(), customFrom, customTo), [period, customFrom, customTo]);
   const prepressOrders = useMemo(
-    () => orders.filter((order: any) => PREPRESS_ORDER_STATUSES.has(order.status) || (order.prepressItems ?? []).some((item: any) => PREPRESS_ITEM_STATUSES.has(item.preProductionStatus))),
+    () => orders.filter((order: any) => PREPRESS_ORDER_STATUSES.has(order.status) || (order.prepressItems ?? []).some((item: any) => PREPRESS_ITEM_STATUSES.has(item.preProductionStatus) || item.correctionAction === "rework")),
     [orders],
   );
   const baseFilteredOrders = useMemo(

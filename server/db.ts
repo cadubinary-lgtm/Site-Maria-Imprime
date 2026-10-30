@@ -343,7 +343,7 @@ export async function getAllOrders(options?: { sellerId?: number; directSite?: b
           sql`EXISTS (
             SELECT 1 FROM orderItems workflow_items
             WHERE workflow_items.orderId = ${orders.id}
-              AND workflow_items.preProductionStatus IN ('aguardando_liberacao_comercial', 'liberado_analise', 'nova_arte_reenviada', 'ajustar_arte', 'com_problemas', 'arte_final_aprovada')
+              AND (workflow_items.preProductionStatus IN ('aguardando_liberacao_comercial', 'liberado_analise', 'nova_arte_reenviada', 'ajustar_arte', 'com_problemas', 'arte_final_aprovada') OR workflow_items.correctionAction = 'rework')
           )`,
         ),
       )
@@ -387,6 +387,7 @@ export async function getAllOrders(options?: { sellerId?: number; directSite?: b
         artFileUrls: orderItems.artFileUrls,
         customDimensions: orderItems.customDimensions,
         preProductionStatus: orderItems.preProductionStatus,
+        correctionAction: orderItems.correctionAction,
       })
       .from(orderItems),
   ]);

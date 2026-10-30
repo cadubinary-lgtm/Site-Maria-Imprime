@@ -781,19 +781,71 @@ export const appRouter = router({
         }
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
-        const { orderItems: orderItemsT, orders: ordersT } = await import("../drizzle/schema.js");
-        // Atualiza o status de pré-impressão do item
+        const { orderItems: orderItemsT, orders: ordersT, customerAccounts, users } = await import("../drizzle/schema.js");
+        const isRework = input.preProductionStatus === "refazendo_material";
+        const [targetItem] = await db.select({ id: orderItemsT.id, orderId: orderItemsT.orderId, productName: orderItemsT.productName })
+          .from(orderItemsT)
+          .where(eq(orderItemsT.id, input.orderItemId))
+          .limit(1);
+        if (!targetItem) throw new TRPCError({ code: "NOT_FOUND", message: "Item do pedido não encontrado." });
+
+        // Refação reabre somente este item na fila de Pré-impressão. O estado
+        // operacional permanece liberado_analise e a flag separada mantém a tag
+        // vermelha sem contaminar os demais itens do pedido.
         await db.update(orderItemsT)
           .set({
-            preProductionStatus: input.preProductionStatus,
-            ...(input.adminOverride && input.preProductionStatus === "refazendo_material" ? { correctionAction: "rework" } : {}),
-            ...(input.adminOverride && input.preProductionStatus !== "refazendo_material" ? { correctionAction: null } : {}),
+            preProductionStatus: isRework ? "liberado_analise" : input.preProductionStatus,
+            ...(isRework ? { correctionAction: "rework" } : { correctionAction: null }),
           } as any)
           .where(eq(orderItemsT.id, input.orderItemId));
-        // A aprovação de arte é estritamente do item. O pedido continua no status
-        // comercial/analisando até o operador confirmar "Produzir" (pedido com um
-        // item) ou "Enviar para Produção" após aprovar todos os itens (multi-item).
-        return { success: true };
+
+        if (isRework) {
+          await db.update(ordersT)
+            .set({ status: "em_producao", productionStatus: "pendente", updatedAt: new Date() } as any)
+            .where(eq(ordersT.id, targetItem.orderId));
+
+          try {
+            const [orderRow] = await db.select().from(ordersT).where(eq(ordersT.id, targetItem.orderId)).limit(1);
+            let recipientEmail: string | null = (orderRow as any)?.guestEmail ?? null;
+            let recipientName = String((orderRow as any)?.guestName || "Cliente").split(" ")[0];
+            if (!recipientEmail && (orderRow as any)?.customerId) {
+              const [customer] = await db.select({ email: customerAccounts.email, firstName: customerAccounts.firstName })
+                .from(customerAccounts).where(eq(customerAccounts.id, (orderRow as any).customerId)).limit(1);
+              recipientEmail = customer?.email ?? null;
+              recipientName = customer?.firstName || recipientName;
+            }
+            if (!recipientEmail && (orderRow as any)?.userId) {
+              const [user] = await db.select({ email: users.email, name: users.name })
+                .from(users).where(eq(users.id, (orderRow as any).userId)).limit(1);
+              recipientEmail = user?.email ?? null;
+              recipientName = (user?.name || recipientName).split(" ")[0];
+            }
+            if (recipientEmail && orderRow) {
+              const orderNumber = String((orderRow as any).orderNumber || orderRow.id);
+              const siteUrl = process.env.VITE_SITE_URL || "https://mariaimprime.com.br";
+              const trackUrl = (orderRow as any).guestToken
+                ? `${siteUrl}/pedido/acompanhar/${(orderRow as any).guestToken}`
+                : `${siteUrl}/pedido/${orderRow.id}`;
+              const { sendMaterialReworkEmail } = await import("./emailService.js");
+              const subject = `Atualização do item ${targetItem.productName || "do pedido"} — Pedido #${orderNumber}`;
+              const result = await sendMaterialReworkEmail(recipientEmail, recipientName, orderNumber, String(targetItem.productName || `Item #${input.orderItemId}`), trackUrl);
+              await addEmailToHistory({
+                orderId: targetItem.orderId,
+                orderItemId: input.orderItemId,
+                recipientEmail,
+                recipientName,
+                emailType: "material_rework",
+                subject,
+                templateName: "sendMaterialReworkEmail",
+                status: result.success ? "sent" : "failed",
+                errorMessage: result.success ? null : result.error,
+              });
+            }
+          } catch (notificationError) {
+            console.error("[EMAIL] Erro ao avisar refação do item:", notificationError);
+          }
+        }
+        return { success: true, rework: isRework };
       }),
     // ── Gatilho de Produção: dispara os 3 status de uma vez quando operador clica em Salvar com Arte Final Aprovada ──
     triggerProductionStart: adminAnyProcedure
