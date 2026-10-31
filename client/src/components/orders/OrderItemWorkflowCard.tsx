@@ -49,6 +49,8 @@ export function getInitiallyCollapsedItemIndexes(items: any[] = []): Set<number>
 
 type OrderItemWorkflowCardProps = {
   item: any;
+  itemIndex?: number;
+  totalItems?: number;
   statusLabel: string;
   statusClassName: string;
   isExpanded: boolean;
@@ -64,6 +66,8 @@ type OrderItemWorkflowCardProps = {
  */
 export function OrderItemWorkflowCard({
   item,
+  itemIndex,
+  totalItems,
   statusLabel,
   statusClassName,
   isExpanded,
@@ -95,6 +99,9 @@ export function OrderItemWorkflowCard({
       >
         <div className="flex items-center gap-2">
           <Package className="h-4 w-4 text-slate-400" />
+          {itemIndex && totalItems ? (
+            <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Item {itemIndex}/{totalItems}</span>
+          ) : null}
           <span className="font-semibold text-slate-900">{item?.productName || item?.name || "Item do pedido"}</span>
           <span className="text-xs text-slate-500">Qtd: {item?.quantity ?? 1}</span>
         </div>

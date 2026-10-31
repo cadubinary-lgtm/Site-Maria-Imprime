@@ -1373,6 +1373,8 @@ function ProductionOrderFocusedView({
                 <OrderItemWorkflowCard
                   key={item.id ?? index}
                   item={item}
+                  itemIndex={index + 1}
+                  totalItems={(order.items ?? []).length}
                   statusLabel={status.label}
                   statusClassName={status.cls}
                   isExpanded={isFocusedExpanded}
@@ -1930,6 +1932,8 @@ export function OrderDetailContent({
                   <OrderItemWorkflowCard
                     key={i}
                     item={item}
+                    itemIndex={i + 1}
+                    totalItems={(o.items ?? []).length}
                     statusLabel={statusBadge.label}
                     statusClassName={statusBadge.cls}
                     isExpanded={isExpanded}

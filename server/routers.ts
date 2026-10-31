@@ -851,16 +851,20 @@ export const appRouter = router({
     triggerProductionStart: adminAnyProcedure
       .input(z.object({
         orderItemId: z.number(),
-        orderId: z.number(),
+        orderId: z.number().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
         requireOrderOperationalAccess(ctx);
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
         const { orderItems: orderItemsT, orders: ordersT, orderItemLogs: orderItemLogsT } = await import("../drizzle/schema.js");
-        const [targetItemBefore] = await db.select({ id: orderItemsT.id, productName: orderItemsT.productName, preProductionStatus: orderItemsT.preProductionStatus, correctionAction: orderItemsT.correctionAction })
-          .from(orderItemsT).where(and(eq(orderItemsT.id, input.orderItemId), eq(orderItemsT.orderId, input.orderId))).limit(1);
+        const [targetItemBefore] = await db.select({ id: orderItemsT.id, orderId: orderItemsT.orderId, productName: orderItemsT.productName, preProductionStatus: orderItemsT.preProductionStatus, correctionAction: orderItemsT.correctionAction })
+          .from(orderItemsT).where(eq(orderItemsT.id, input.orderItemId)).limit(1);
         if (!targetItemBefore) throw new TRPCError({ code: "NOT_FOUND", message: "Item do pedido não encontrado." });
+        if (input.orderId !== undefined && targetItemBefore.orderId !== input.orderId) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "O item selecionado não pertence ao pedido informado." });
+        }
+        const targetOrderId = targetItemBefore.orderId;
         const isEnteringProduction = targetItemBefore.preProductionStatus !== "em_producao";
         // 1. Produzir Item libera somente o item selecionado para a fila de produção.
         // Os demais itens do mesmo pedido permanecem exatamente em seu estágio atual.
@@ -873,7 +877,7 @@ export const appRouter = router({
         // 2. O status macro só avança quando todos os itens chegaram à produção.
         const allItemsOfOrder = await db.select({ id: orderItemsT.id, preProductionStatus: orderItemsT.preProductionStatus })
           .from(orderItemsT)
-          .where(eq(orderItemsT.orderId, input.orderId));
+          .where(eq(orderItemsT.orderId, targetOrderId));
         const productionStages = allItemsOfOrder.map((item) => item.preProductionStatus);
         const allItemsInProduction = productionStages.length > 0 && productionStages.every((status) =>
           ["em_producao", "impresso", "acabamento_finalizado"].includes(status ?? ""),
@@ -887,9 +891,9 @@ export const appRouter = router({
           : "pendente";
         await db.update(ordersT)
           .set({ status: allItemsInProduction ? "em_producao" : "analisando", productionStatus } as any)
-          .where(eq(ordersT.id, input.orderId));
+          .where(eq(ordersT.id, targetOrderId));
         await recordProductionStatusHistory(
-          input.orderId,
+          targetOrderId,
           null,
           "pendente",
           { id: (ctx as any).adminUser?.adminId ?? (ctx as any).adminUser?.id, name: (ctx as any).adminUser?.name },
@@ -902,7 +906,7 @@ export const appRouter = router({
           const operatorName = (ctx as any).adminUser?.name ?? "Operador";
           await db.insert(orderItemLogsT).values({
             orderItemId: input.orderItemId,
-            orderId: input.orderId,
+            orderId: targetOrderId,
             action: "Iniciou produção",
             operatorName,
             createdAt: Date.now(),
@@ -916,7 +920,7 @@ export const appRouter = router({
           if (!isEnteringProduction) return { success: true };
           const { customerAccounts, users } = await import("../drizzle/schema.js");
           const { sendProductionStartedEmail } = await import("./emailService.js");
-          const [orderRow] = await db.select().from(ordersT).where(eq(ordersT.id, input.orderId)).limit(1);
+          const [orderRow] = await db.select().from(ordersT).where(eq(ordersT.id, targetOrderId)).limit(1);
           const itemRow = targetItemBefore;
           if (orderRow && itemRow) {
             let recipientEmail: string | null = null;
@@ -942,7 +946,7 @@ export const appRouter = router({
               const subject = "Seu produto entrou em produção! 🚀";
               const result = await sendProductionStartedEmail(recipientEmail, recipientName, orderNumber, String(itemRow.productName || `Item #${input.orderItemId}`), trackUrl);
               await addEmailToHistory({
-                orderId: input.orderId,
+                orderId: targetOrderId,
                 orderItemId: input.orderItemId,
                 recipientEmail,
                 recipientName,

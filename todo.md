@@ -26,8 +26,9 @@
 - [x] TypeScript, 16 testes focados, diff check e build de produção aprovados.
 
 # Refação: vínculo de item, fila exclusiva e etiqueta
-- [x] Garantir que `orderItemId` permaneça o ID selecionado do início ao fim da mutation.
+- [x] Garantir que `orderItemId` permaneça o ID selecionado do início ao fim da mutation, derivando o pedido no backend e rejeitando divergências.
 - [x] Criar seção exclusiva “Refazer Material / Pronto para iniciar a produção” na Pré-impressão.
 - [x] Reenviar o item refeito para produção como `pendente`, limpando somente o bloqueio desse item.
 - [x] Marcar e imprimir etiqueta “MATERIAL REFEITO” com prévia e especificações do item.
-- [x] Criar regressões; TypeScript, 12 testes focados, diff check e build de produção aprovados.
+- [x] Adicionar identificação visual `Item X/Y` nos dois usos do cartão compartilhado.
+- [x] Criar regressão; TypeScript, 17 testes focados, diff check e build de produção aprovados.
