@@ -154,6 +154,15 @@ export const expeditionRouter = router({
         deliveryFullName: orders.deliveryFullName,
         guestName: orders.guestName,
         deliveryPhone: orders.deliveryPhone,
+        deliveryStreet: orders.deliveryStreet,
+        deliveryNumber: orders.deliveryNumber,
+        deliveryComplement: orders.deliveryComplement,
+        deliveryNeighborhood: orders.deliveryNeighborhood,
+        deliveryCity: orders.deliveryCity,
+        deliveryState: orders.deliveryState,
+        deliveryZipCode: orders.deliveryZipCode,
+        paymentMethod: orders.paymentMethod,
+        shippingEstimatedDays: orders.shippingEstimatedDays,
         orderItemId: orderItems.id,
         productName: orderItems.productName,
         preProductionStatus: orderItems.preProductionStatus,
@@ -163,6 +172,12 @@ export const expeditionRouter = router({
         selectedAttributes: orderItems.selectedAttributes,
         variationSnapshot: orderItems.variationSnapshot,
         itemShippingLabel: orderItems.shippingLabel,
+        prazoName: orderItems.prazoName,
+        prazoHours: orderItems.prazoHours,
+        urgencySurcharge: orderItems.urgencySurcharge,
+        notes: orderItems.notes,
+        forecastDate: orderItems.forecastDate,
+        forecastLabel: orderItems.forecastLabel,
       })
       .from(orderItems)
       .innerJoin(orders, eq(orderItems.orderId, orders.id))
@@ -183,7 +198,7 @@ export const expeditionRouter = router({
         .from(orderArtPreviews)
         .where(and(
           inArray(orderArtPreviews.orderItemId, itemIds),
-          eq(orderArtPreviews.status, "arte_final_aprovada"),
+          inArray(orderArtPreviews.status, ["arte_final_aprovada", "arte_final_aprovada_pelo_cliente", "aprovada", "approved"]),
         ))
         .orderBy(desc(orderArtPreviews.createdAt))
       : [];

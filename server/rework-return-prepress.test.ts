@@ -14,7 +14,7 @@ const label = readFileSync(resolve(root, "client/src/lib/expeditionLabel.ts"), "
 describe("rework item return flow", () => {
   it("reopens only the selected item and returns it to analysis", () => {
     expect(router).toContain('const isRework = input.preProductionStatus === "refazendo_material"');
-    expect(router).toContain('preProductionStatus: isRework ? "liberado_analise" : input.preProductionStatus');
+    expect(router).toContain('preProductionStatus: isRework ? "refazendo_material" : input.preProductionStatus');
     expect(router).toContain('correctionAction: "rework"');
     expect(router).toContain('status: "em_producao"');
     expect(router).toContain('where(eq(orderItemsT.id, input.orderItemId))');
@@ -45,5 +45,15 @@ describe("rework item return flow", () => {
     expect(prepress).toContain("Refazer Material / Pronto para iniciar a produção");
     expect(prepress).toContain("Abrir item para enviar");
     expect(prepress).toContain("reworkItems");
+    expect(router).toContain("workflow_items.preProductionStatus IN");
+    expect(router).toContain("refazendo_material");
+  });
+
+  it("asks for explicit confirmation and keeps the approved preview query alive after production", () => {
+    expect(detail).toContain("showReworkConfirm");
+    expect(detail).toContain("Confirmar Refazer Material");
+    expect(detail).toContain('refetchOnMount: "always"');
+    expect(label).toContain("deliveryStreet");
+    expect(label).toContain("Retirada/entrega");
   });
 });

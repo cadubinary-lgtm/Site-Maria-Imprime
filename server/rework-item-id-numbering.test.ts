@@ -31,7 +31,7 @@ describe("refação por item e identificação visual", () => {
   it("mantém a seção dedicada de refação e o estado inicial correto", () => {
     expect(prepress).toContain("Refazer Material / Pronto para iniciar a produção");
     expect(prepress).toContain("reworkItems");
-    expect(router).toContain('preProductionStatus: isRework ? "liberado_analise"');
+    expect(router).toContain('preProductionStatus: isRework ? "refazendo_material"');
     expect(router).toContain('correctionAction: "rework"');
   });
 });

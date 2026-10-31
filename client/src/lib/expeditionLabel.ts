@@ -11,6 +11,17 @@ export type ExpeditionItem = {
   deliveryFullName?: string | null;
   guestName?: string | null;
   deliveryPhone?: string | null;
+  deliveryStreet?: string | null;
+  deliveryNumber?: string | null;
+  deliveryComplement?: string | null;
+  deliveryNeighborhood?: string | null;
+  deliveryCity?: string | null;
+  deliveryState?: string | null;
+  deliveryZipCode?: string | null;
+  paymentMethod?: string | null;
+  shippingEstimatedDays?: number | null;
+  forecastDate?: string | null;
+  forecastLabel?: string | null;
   orderItemId: number;
   productName?: string | null;
   correctionAction?: string | null;
@@ -19,6 +30,10 @@ export type ExpeditionItem = {
   selectedAttributes?: string | null;
   variationSnapshot?: string | null;
   itemShippingLabel?: string | null;
+  prazoName?: string | null;
+  prazoHours?: number | null;
+  urgencySurcharge?: string | number | null;
+  notes?: string | null;
   expeditionStatus?: string | null;
   etiquetaImpressa?: boolean | null;
   labelPrintCount?: number | null;
@@ -63,7 +78,7 @@ function parseRawSpecifications(raw?: string | null): Specification[] {
   return [];
 }
 
-export function getExpeditionSpecifications(item: Pick<ExpeditionItem, "customDimensions" | "selectedAttributes" | "variationSnapshot">) {
+export function getExpeditionSpecifications(item: Pick<ExpeditionItem, "customDimensions" | "selectedAttributes" | "variationSnapshot" | "prazoName" | "prazoHours" | "urgencySurcharge" | "notes">) {
   const specifications = [
     ...parseRawSpecifications(item.selectedAttributes),
     ...parseRawSpecifications(item.variationSnapshot),
@@ -77,7 +92,12 @@ export function getExpeditionSpecifications(item: Pick<ExpeditionItem, "customDi
     .map((entry) => `${entry.name}: ${entry.value}`)
     .filter(Boolean)
     .join(" · ");
-  return { material, finish, measure, details };
+  const extra = [
+    item.prazoName ? `Prazo: ${item.prazoName}${item.prazoHours ? ` (${item.prazoHours}h)` : ""}` : "",
+    item.urgencySurcharge ? `Acréscimo de prazo: R$ ${item.urgencySurcharge}` : "",
+    item.notes ? `Observação: ${item.notes}` : "",
+  ].filter(Boolean).join(" · ");
+  return { material, finish, measure, details: [details, extra].filter(Boolean).join(" · ") };
 }
 
 function safeText(value: unknown, fallback = "Não informado") {
@@ -165,15 +185,22 @@ async function addThermalLabelPage(pdf: jsPDF, item: ExpeditionItem, trackingUrl
   pdf.setFontSize(8);
   pdf.text(fitText(pdf, safeText(item.productName, "Produto personalizado"), 50, 2), 4, 23);
   pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(6.7);
-  pdf.text(`Medidas: ${specs.measure}`, 4, 30);
-  pdf.text(`Material: ${specs.material}`, 4, 34);
-  pdf.text(`Acabamento: ${specs.finish}`, 4, 38);
-  pdf.setFont("helvetica", "bold");
-  pdf.text(`Qtd: ${item.quantity}`, 4, 43);
-  pdf.setFont("helvetica", "normal");
   pdf.setFontSize(5.8);
-  pdf.text(fitText(pdf, item.itemShippingLabel || item.shippingLabel || "Expedição", 64, 1), 4, 47);
+  const technicalLines = [
+    `Medidas: ${specs.measure}`,
+    `Material: ${specs.material}`,
+    `Acabamento: ${specs.finish}`,
+    `Qtd: ${item.quantity}`,
+    specs.details,
+  ].filter(Boolean).flatMap((line) => fitText(pdf, line, 66, 2));
+  technicalLines.slice(0, 5).forEach((line, index) => pdf.text(line, 4, 30 + index * 3.2));
+  const deliveryLines = [
+    `Retirada/entrega: ${item.itemShippingLabel || item.shippingLabel || item.shippingMethod || "Não informado"}`,
+    item.forecastLabel || item.forecastDate ? `Previsão: ${item.forecastLabel || item.forecastDate}` : "",
+    item.deliveryStreet ? `Endereço: ${[item.deliveryStreet, item.deliveryNumber, item.deliveryComplement, item.deliveryNeighborhood, item.deliveryCity, item.deliveryState, item.deliveryZipCode].filter(Boolean).join(", ")}` : "",
+  ].filter(Boolean).flatMap((line) => fitText(pdf, line, 66, 1));
+  pdf.setFontSize(5.2);
+  deliveryLines.slice(0, 2).forEach((line, index) => pdf.text(line, 4, 46 + index * 2.4));
 
   if (artworkThumbnail) {
     pdf.setDrawColor(209, 213, 219);

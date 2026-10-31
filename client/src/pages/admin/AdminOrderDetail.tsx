@@ -640,11 +640,10 @@ function ArtPreviewColumn({
 }
 
 const PROOF_TERM = `Layout para aprovação! Favor conferir todas as informações contidas no layout. A aprovação do layout é de inteira responsabilidade do cliente a verificação de possíveis erros ortográficos ou de identidade. Cores dos produtos e materiais poderão sofrer variações de 15% para mais ou 15% para menos. Após confirmação, não nos responsabilizamos por erros. Obrigado pela compreensão!`;
-
 function PreImpressaoColumn({
-  orderId, orderItemId, preProductionStatus, correctionAction, pendingPreviewFile, pendingPreviewNotes, onPreviewUploaded, onSelectedStatusChange, orderStatus, totalItems, onCollapseItem, disabled = false, canAdminEditSentStatus = false,
+  orderId, orderItemId, productName, preProductionStatus, correctionAction, pendingPreviewFile, pendingPreviewNotes, onPreviewUploaded, onSelectedStatusChange, orderStatus, totalItems, onCollapseItem, disabled = false, canAdminEditSentStatus = false,
 }: {
-  orderId: number; orderItemId: number; preProductionStatus: string; correctionAction?: string | null;
+  orderId: number; orderItemId: number; productName?: string | null; preProductionStatus: string; correctionAction?: string | null;
   pendingPreviewFile: File | null; pendingPreviewNotes: string;
   onPreviewUploaded: () => void;
   onSelectedStatusChange?: (s: string) => void;
@@ -682,9 +681,14 @@ function PreImpressaoColumn({
   
   // Notifica o pai quando o status muda (para alerta dinâmico na col de prévia)
   const handleSelectedChange = (v: string) => {
+    if (v === "refazendo_material" && canAdminEditSentStatus && itemIsSentToProduction) {
+      setPendingReworkStatus(v);
+      setShowReworkConfirm(true);
+      return;
+    }
     setSelected(v);
     onSelectedStatusChange?.(v);
-    if (canAdminEditSentStatus && itemIsSentToProduction) {
+    if (canAdminEditSentStatus && (itemIsSentToProduction || isReworking)) {
       mutation.mutate({ orderItemId, preProductionStatus: v as any, adminOverride: true });
     }
   };
@@ -692,6 +696,8 @@ function PreImpressaoColumn({
   const [sendProof, setSendProof] = useState(false);
   const [isSendingToClient, setIsSendingToClient] = useState(false);
   const [showProductionConfirm, setShowProductionConfirm] = useState(false);
+  const [showReworkConfirm, setShowReworkConfirm] = useState(false);
+  const [pendingReworkStatus, setPendingReworkStatus] = useState<string | null>(null);
   const [arteFinalAprovada, setArteFinalAprovada] = useState(false);
   const utils = trpc.useUtils();
   const { data: whatsappOrder } = trpc.checkout.getOrderById.useQuery({ id: orderId }, { enabled: Boolean(orderId) });
@@ -924,7 +930,7 @@ function PreImpressaoColumn({
             ].map(([value, label]) => (
               <SelectItem key={value} value={value} className="text-xs">{label}</SelectItem>
             ))}
-            {canAdminEditSentStatus && itemIsSentToProduction && (
+            {canAdminEditSentStatus && (itemIsSentToProduction || isReworking) && (
               <SelectItem value="refazendo_material" className="text-xs">Refazer Material</SelectItem>
             )}
           </SelectContent>
@@ -1109,6 +1115,33 @@ function PreImpressaoColumn({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <AlertDialog open={showReworkConfirm} onOpenChange={setShowReworkConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar refação do material?</AlertDialogTitle>
+            <AlertDialogDescription>
+              O item <strong>{productName || "selecionado"}</strong> será reaberto exclusivamente em
+              <strong> Refazer Material / Pronto para iniciar a produção</strong>. Os demais itens deste pedido
+              permanecerão bloqueados e inalterados.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setPendingReworkStatus(null)}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red-600 text-white hover:bg-red-700"
+              onClick={() => {
+                if (!pendingReworkStatus) return;
+                setSelected(pendingReworkStatus);
+                onSelectedStatusChange?.(pendingReworkStatus);
+                mutation.mutate({ orderItemId, preProductionStatus: pendingReworkStatus as any, adminOverride: true });
+                setPendingReworkStatus(null);
+              }}
+            >
+              Confirmar Refazer Material
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {/* Nota visual para pedidos multi-item: o botão Produzir marca apenas este item */}
       {!isCommercialLocked && (totalItems ?? 1) > 1 && arteFinalAprovada && (
         <p className="order-4 text-[10px] text-green-700 italic mt-1">
@@ -1238,7 +1271,12 @@ function ItemPreviewSection({
   }, [externalFile]);
 
   const { data: itemPreviews = [], isLoading: itemPreviewsLoading } =
-    trpc.checkout.getArtPreviews.useQuery({ orderId, orderItemId });
+    trpc.checkout.getArtPreviews.useQuery({ orderId, orderItemId }, {
+      staleTime: 0,
+      refetchOnMount: "always",
+      refetchOnWindowFocus: true,
+      refetchInterval: disabled ? 5_000 : false,
+    });
   const previews = itemPreviews as any[];
 
   const handlePreviewUploaded = () => {
@@ -1272,10 +1310,10 @@ function ItemPreviewSection({
 
 // ─── Wrapper por item: Pré-Impressão e Ação de Correção (Col 3) ─────────────────
 function ItemProductionSection({
-  orderId, orderItemId, preProductionStatus, correctionAction, orderStatus, totalItems,
+  orderId, orderItemId, productName, preProductionStatus, correctionAction, orderStatus, totalItems,
   pendingPreviewFile, pendingPreviewNotes, onPreviewUploaded, onCollapseItem, disabled = false, canAdminEditSentStatus = false,
 }: {
-  orderId: number; orderItemId: number; preProductionStatus: string; correctionAction?: string | null;
+  orderId: number; orderItemId: number; productName?: string | null; preProductionStatus: string; correctionAction?: string | null;
   orderStatus?: string;
   totalItems?: number;
   disabled?: boolean;
@@ -1296,6 +1334,7 @@ function ItemProductionSection({
       <PreImpressaoColumn
         orderId={orderId}
         orderItemId={orderItemId}
+        productName={productName}
         preProductionStatus={preProductionStatus}
         correctionAction={correctionAction}
         pendingPreviewFile={pendingPreviewFile}
@@ -2016,6 +2055,7 @@ export function OrderDetailContent({
                         <ItemProductionSection
                           orderId={orderId!}
                           orderItemId={item.id}
+                          productName={item.productName}
                           preProductionStatus={itemStatus}
                           correctionAction={item.correctionAction}
                           orderStatus={o.status}

@@ -591,18 +591,18 @@ export const appRouter = router({
         .from(orders);
 
       const newArtItemRows = await db
-        .select({ orderId: orderItems.orderId })
+        .select({ orderId: orderItems.orderId, correctionAction: orderItems.correctionAction })
         .from(orderItems)
         .where(eq(orderItems.preProductionStatus, "nova_arte_reenviada"));
       const approvedItemRows = await db
-        .select({ orderId: orderItems.orderId })
+        .select({ orderId: orderItems.orderId, correctionAction: orderItems.correctionAction })
         .from(orderItems)
         .where(or(
           eq(orderItems.preProductionStatus, "arte_final_aprovada"),
           eq(orderItems.preProductionStatus, "em_producao"),
         ));
       const analyzingItemRows = await db
-        .select({ orderId: orderItems.orderId })
+        .select({ orderId: orderItems.orderId, correctionAction: orderItems.correctionAction })
         .from(orderItems)
         .where(eq(orderItems.preProductionStatus, "liberado_analise"));
 
@@ -632,16 +632,19 @@ export const appRouter = router({
       const activePrepressOrderIds = new Set(activePrepressOrders.map((order) => order.orderId));
       const ordersWithNewArt = new Set(
         newArtItemRows
+          .filter((item) => item.correctionAction !== "rework")
           .map((item) => item.orderId)
           .filter((orderId) => activePrepressOrderIds.has(orderId)),
       );
       const ordersWithApprovedItem = new Set(
         approvedItemRows
+          .filter((item) => item.correctionAction !== "rework")
           .map((item) => item.orderId)
           .filter((orderId) => activePrepressOrderIds.has(orderId)),
       );
       const ordersWithAnalyzingItem = new Set(
         analyzingItemRows
+          .filter((item) => item.correctionAction !== "rework")
           .map((item) => item.orderId)
           .filter((orderId) => activePrepressOrderIds.has(orderId)),
       );
@@ -794,7 +797,7 @@ export const appRouter = router({
         // vermelha sem contaminar os demais itens do pedido.
         await db.update(orderItemsT)
           .set({
-            preProductionStatus: isRework ? "liberado_analise" : input.preProductionStatus,
+            preProductionStatus: isRework ? "refazendo_material" : input.preProductionStatus,
             ...(isRework ? { correctionAction: "rework" } : { correctionAction: null }),
           } as any)
           .where(eq(orderItemsT.id, input.orderItemId));
@@ -2333,7 +2336,7 @@ export const appRouter = router({
             sql`EXISTS (
               SELECT 1 FROM orderItems workflow_items
               WHERE workflow_items.orderId = ${ordersTable.id}
-                AND workflow_items.preProductionStatus IN ('aguardando_liberacao_comercial', 'liberado_analise', 'nova_arte_reenviada', 'ajustar_arte', 'com_problemas', 'arte_final_aprovada')
+                AND (workflow_items.preProductionStatus IN ('aguardando_liberacao_comercial', 'liberado_analise', 'nova_arte_reenviada', 'ajustar_arte', 'com_problemas', 'arte_final_aprovada', 'refazendo_material') OR workflow_items.correctionAction = 'rework')
             )`,
           ),
         ));

@@ -57,7 +57,7 @@ describe("módulo de expedição por QR Code", () => {
     const approvalSource = projectFile("server/routers.ts");
     const labelSource = projectFile("client/src/lib/expeditionLabel.ts");
 
-    expect(routerSource).toContain('eq(orderArtPreviews.status, "arte_final_aprovada")');
+    expect(routerSource).toContain('inArray(orderArtPreviews.status, ["arte_final_aprovada", "arte_final_aprovada_pelo_cliente", "aprovada", "approved"])');
     expect(routerSource).toContain("approvedArtPreviewUrl");
     expect(approvalSource).toContain('status: "arte_final_aprovada"');
     expect(approvalSource).toContain('["aguardando_aprovacao", "aguardando_aprovacao_cliente"]');
