@@ -10,6 +10,7 @@ const detail = readFileSync(resolve(root, "client/src/pages/admin/AdminOrderDeta
 const email = readFileSync(resolve(root, "server/emailService.ts"), "utf8");
 const expedition = readFileSync(resolve(root, "server/expeditionRouter.ts"), "utf8");
 const label = readFileSync(resolve(root, "client/src/lib/expeditionLabel.ts"), "utf8");
+const customerDetail = readFileSync(resolve(root, "client/src/pages/cliente/OrderDetailPage.tsx"), "utf8");
 
 describe("rework item return flow", () => {
   it("reopens only the selected item and returns it to analysis", () => {
@@ -55,5 +56,9 @@ describe("rework item return flow", () => {
     expect(detail).toContain('refetchOnMount: "always"');
     expect(label).toContain("deliveryStreet");
     expect(label).toContain("Modo:");
+    expect(detail).toContain("setShowProductionConfirm(true)");
+    expect(router).toContain("Arte final preservada automaticamente no envio para produção.");
+    expect(customerDetail).toContain("item.approvedArtPreviewUrl ?? item.artFileUrl");
+    expect(expedition).toContain("row.artFileUrl ?? null");
   });
 });

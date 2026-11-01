@@ -860,8 +860,8 @@ export const appRouter = router({
         requireOrderOperationalAccess(ctx);
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
-        const { orderItems: orderItemsT, orders: ordersT, orderItemLogs: orderItemLogsT } = await import("../drizzle/schema.js");
-        const [targetItemBefore] = await db.select({ id: orderItemsT.id, orderId: orderItemsT.orderId, productName: orderItemsT.productName, preProductionStatus: orderItemsT.preProductionStatus, correctionAction: orderItemsT.correctionAction })
+        const { orderItems: orderItemsT, orders: ordersT, orderItemLogs: orderItemLogsT, orderArtPreviews: orderArtPreviewsT } = await import("../drizzle/schema.js");
+        const [targetItemBefore] = await db.select({ id: orderItemsT.id, orderId: orderItemsT.orderId, productName: orderItemsT.productName, artFileUrl: orderItemsT.artFileUrl, preProductionStatus: orderItemsT.preProductionStatus, correctionAction: orderItemsT.correctionAction })
           .from(orderItemsT).where(eq(orderItemsT.id, input.orderItemId)).limit(1);
         if (!targetItemBefore) throw new TRPCError({ code: "NOT_FOUND", message: "Item do pedido não encontrado." });
         if (input.orderId !== undefined && targetItemBefore.orderId !== input.orderId) {
@@ -869,6 +869,28 @@ export const appRouter = router({
         }
         const targetOrderId = targetItemBefore.orderId;
         const isEnteringProduction = targetItemBefore.preProductionStatus !== "em_producao";
+        if (isEnteringProduction && targetItemBefore.artFileUrl) {
+          const [existingApprovedPreview] = await db.select({ id: orderArtPreviewsT.id })
+            .from(orderArtPreviewsT)
+            .where(and(
+              eq(orderArtPreviewsT.orderId, targetOrderId),
+              eq(orderArtPreviewsT.orderItemId, input.orderItemId),
+              inArray(orderArtPreviewsT.status, ["arte_final_aprovada", "arte_final_aprovada_pelo_cliente", "aprovada", "approved"]),
+            ))
+            .orderBy(desc(orderArtPreviewsT.createdAt))
+            .limit(1);
+          if (!existingApprovedPreview) {
+            await db.insert(orderArtPreviewsT).values({
+              orderId: targetOrderId,
+              orderItemId: input.orderItemId,
+              imageUrl: targetItemBefore.artFileUrl,
+              imageKey: `legacy-order-item-${input.orderItemId}`,
+              uploadedBy: (ctx as any).adminUser?.adminId ?? (ctx as any).adminUser?.id ?? 0,
+              notes: "Arte final preservada automaticamente no envio para produção.",
+              status: "arte_final_aprovada",
+            } as any);
+          }
+        }
         // 1. Produzir Item libera somente o item selecionado para a fila de produção.
         // Os demais itens do mesmo pedido permanecem exatamente em seu estágio atual.
         await db.update(orderItemsT)

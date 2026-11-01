@@ -681,7 +681,7 @@ function PreImpressaoColumn({
   
   // Notifica o pai quando o status muda (para alerta dinâmico na col de prévia)
   const handleSelectedChange = (v: string) => {
-    if (v === "refazendo_material" && canAdminEditSentStatus && itemIsSentToProduction) {
+    if (v === "refazendo_material" && canAdminEditSentStatus) {
       setPendingReworkStatus(v);
       setShowReworkConfirm(true);
       return;
@@ -1081,10 +1081,6 @@ function PreImpressaoColumn({
                 onClick={() => {
                   // Multi-item: libera somente este item. O comando global do rodapé
                   // continua reservado para concluir a liberação do pedido completo.
-                  if ((totalItems ?? 1) > 1) {
-                    productionMutation.mutate({ orderItemId, orderId });
-                    return;
-                  }
                   setShowProductionConfirm(true);
                 }}
               >
@@ -1158,7 +1154,7 @@ function PreImpressaoColumn({
               Iniciar Produção
             </DialogTitle>
             <DialogDescription id="prod-confirm-desc" className="text-sm text-gray-600 pt-1">
-              Ao confirmar, o pedido será movido para <strong>Em Produção</strong> e o cliente será notificado. Essa ação não pode ser desfeita automaticamente.
+              Ao confirmar, este item será enviado para <strong>Em Produção</strong>, a prévia aprovada será preservada para o cliente e o cliente será notificado. Os demais itens permanecem em suas etapas atuais.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex gap-2 pt-2">

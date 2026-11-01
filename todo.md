@@ -1,6 +1,6 @@
-
-# Correções adicionais encontradas na validação
-- [x] Excluir pedidos com itens em refação da fila prioritária e dos cards normais da Pré-impressão.
-- [x] Exibir a prévia aprovada também nos cards operacionais normais da Pré-impressão.
-- [x] Imprimir todas as especificações e dados logísticos em páginas térmicas de continuação quando necessário.
-- [x] Reexecutar regressões, TypeScript, diff check e build; salvar checkpoint final.
+# Correção de prévia aprovada e confirmação de refação
+- [x] Persistir e expor a prévia aprovada no acompanhamento do cliente após envio para produção.
+- [x] Garantir que o detalhe administrativo carregue a prévia aprovada sem depender do status atual.
+- [x] Fazer a etiqueta buscar/renderizar a arte aprovada correta por `orderItemId`.
+- [x] Confirmar visualmente a ação Refazer Material antes da mutation e preservar o ID do item selecionado.
+- [x] Criar regressões, validar TypeScript, testes e build; salvar checkpoint.

@@ -167,7 +167,8 @@ function ItemApprovedPreview({ item, onLightbox, orderStatus }: { item: any; onL
   const isInProduction = IN_PRODUCTION_STATUSES.includes(orderStatus ?? '');
   const isArteFinalAprovada = (item.preProductionStatus ?? '') === 'arte_final_aprovada';
   const isItemInProduction = (item.preProductionStatus ?? '') === 'em_producao';
-  if (!isInProduction && !isArteFinalAprovada && !isItemInProduction) return null;
+  const hasProductionArtwork = isInProduction && Boolean(item.approvedArtPreviewUrl || item.artFileUrl);
+  if (!isInProduction && !isArteFinalAprovada && !isItemInProduction && !hasProductionArtwork) return null;
 
   const { data: previews = [], isLoading } = trpc.checkout.getArtPreviews.useQuery(
     { orderId: item.orderId, orderItemId: item.id },
@@ -185,11 +186,10 @@ function ItemApprovedPreview({ item, onLightbox, orderStatus }: { item: any; onL
   }
 
   const previewList = previews as any[];
-  if (previewList.length === 0) return null;
-
-  // A query retorna em ordem decrescente (mais recente primeiro) — usar o índice 0
-  const latest = previewList[0];
-  const imageUrl = buildImageUrl(latest.imageUrl ?? "");
+  const approvedStatuses = new Set(["arte_final_aprovada", "arte_final_aprovada_pelo_cliente", "aprovada", "approved"]);
+  const latest = previewList.find((preview: any) => approvedStatuses.has(preview.status)) ?? previewList[0] ?? null;
+  const imageUrl = buildImageUrl(latest?.imageUrl ?? item.approvedArtPreviewUrl ?? item.artFileUrl ?? "");
+  if (!imageUrl) return null;
 
   const handleOpen = () => {
     if (imageUrl) {

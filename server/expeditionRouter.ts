@@ -165,6 +165,7 @@ export const expeditionRouter = router({
         shippingEstimatedDays: orders.shippingEstimatedDays,
         orderItemId: orderItems.id,
         productName: orderItems.productName,
+        artFileUrl: orderItems.artFileUrl,
         preProductionStatus: orderItems.preProductionStatus,
         correctionAction: orderItems.correctionAction,
         quantity: orderItems.quantity,
@@ -210,7 +211,7 @@ export const expeditionRouter = router({
     }
     return rows.map((row) => ({
       ...row,
-      approvedArtPreviewUrl: latestApprovedPreviewByItem.get(row.orderItemId) ?? null,
+      approvedArtPreviewUrl: latestApprovedPreviewByItem.get(row.orderItemId) ?? row.artFileUrl ?? null,
     }));
   }),
 
