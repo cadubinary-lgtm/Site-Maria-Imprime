@@ -37,7 +37,7 @@ const PREPRESS_ITEM_STATUS_LABELS: Record<string, string> = {
 };
 
 function getPrepressSpecificationLabel(order: any): string | null {
-  if ((order.prepressItems ?? []).some((item: any) => item.correctionAction === "rework")) {
+  if ((order.prepressItems ?? []).some((item: any) => item.correctionAction === "rework" || item.preProductionStatus === "refazendo_material")) {
     return "Refazendo Material";
   }
   const statuses = Array.from(new Set(
@@ -59,6 +59,7 @@ const PREPRESS_ORDER_STATUSES = new Set([
   "pagamento_retirada",
   "analisando",
   "com_problemas",
+  "em_producao",
 ]);
 const PREPRESS_ITEM_STATUSES = new Set([
   "aguardando_liberacao_comercial",
@@ -67,6 +68,7 @@ const PREPRESS_ITEM_STATUSES = new Set([
   "ajustar_arte",
   "com_problemas",
   "arte_final_aprovada",
+  "em_producao",
 ]);
 const PRODUCTION_STATUS_STAGES = [
   { key: "pendente", label: "Pendente", description: "Aguardando início da impressão" },
@@ -94,15 +96,19 @@ export default function ProductionDashboard() {
   const [priorityPage, setPriorityPage] = useState(1);
   const [quickCardFilter, setQuickCardFilter] = useState<string | null>(null);
   const dateRange = useMemo(() => getProductionDashboardDateRange(period, new Date(), customFrom, customTo), [period, customFrom, customTo]);
-  const prepressOrders = useMemo(
-    () => orders.filter((order: any) => PREPRESS_ORDER_STATUSES.has(order.status) || (order.prepressItems ?? []).some((item: any) => PREPRESS_ITEM_STATUSES.has(item.preProductionStatus) || item.correctionAction === "rework")),
+  const prepressSourceOrders = useMemo(
+    () => orders.filter((order: any) => PREPRESS_ORDER_STATUSES.has(order.status) || (order.prepressItems ?? []).some((item: any) => PREPRESS_ITEM_STATUSES.has(item.preProductionStatus) || item.correctionAction === "rework" || item.preProductionStatus === "refazendo_material")),
     [orders],
   );
+  const prepressOrders = useMemo(
+    () => prepressSourceOrders.filter((order: any) => !(order.prepressItems ?? []).some((item: any) => item.correctionAction === "rework" || item.preProductionStatus === "refazendo_material")),
+    [prepressSourceOrders],
+  );
   const reworkItems = useMemo(
-    () => prepressOrders.flatMap((order: any) => (order.prepressItems ?? [])
-      .filter((item: any) => item.correctionAction === "rework")
+    () => prepressSourceOrders.flatMap((order: any) => (order.prepressItems ?? [])
+      .filter((item: any) => item.correctionAction === "rework" || item.preProductionStatus === "refazendo_material")
       .map((item: any) => ({ order, item }))),
-    [prepressOrders],
+    [prepressSourceOrders],
   );
   const baseFilteredOrders = useMemo(
     () => filterAndSortProductionOrders(prepressOrders, { query, status: statusFilter, sort, ...dateRange }),
@@ -317,6 +323,14 @@ export default function ProductionDashboard() {
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold text-gray-900">{order.orderNumber}</p>
                           <p className="mt-0.5 text-xs text-gray-500">Criado em {new Date(order.createdAt).toLocaleDateString("pt-BR")} · R$ {Number(order.totalPrice).toFixed(2).replace(".", ",")}</p>
+                          {((order.prepressItems ?? []) as any[]).some((item: any) => item.approvedPreviewUrl ?? item.approvedArtPreviewUrl) && (
+                            <div className="mt-2 flex items-center gap-1.5" aria-label="Prévia aprovada dos itens">
+                              {(order.prepressItems ?? []).filter((item: any) => item.approvedPreviewUrl ?? item.approvedArtPreviewUrl).slice(0, 4).map((item: any) => (
+                                <img key={item.id} src={item.approvedPreviewUrl ?? item.approvedArtPreviewUrl} alt={`Prévia aprovada de ${item.productName ?? "item"}`} className="h-12 w-12 rounded border border-pink-100 bg-white object-contain" />
+                              ))}
+                              {(order.prepressItems ?? []).filter((item: any) => item.approvedPreviewUrl ?? item.approvedArtPreviewUrl).length > 4 && <span className="text-[10px] text-gray-500">+mais</span>}
+                            </div>
+                          )}
                         </div>
                         <div className="flex items-center gap-2">
                           <Badge variant="secondary" className={ORDER_STATUS_COLORS[order.status] ?? "bg-gray-100 text-gray-700"}>{order.status === "analisando" ? "Liberado para análise" : STATUS_LABELS[order.status] || order.status}</Badge>

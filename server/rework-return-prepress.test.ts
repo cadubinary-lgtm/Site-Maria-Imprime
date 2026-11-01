@@ -54,6 +54,6 @@ describe("rework item return flow", () => {
     expect(detail).toContain("Confirmar Refazer Material");
     expect(detail).toContain('refetchOnMount: "always"');
     expect(label).toContain("deliveryStreet");
-    expect(label).toContain("Retirada/entrega");
+    expect(label).toContain("Modo:");
   });
 });

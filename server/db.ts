@@ -337,13 +337,13 @@ export async function getAllOrders(options?: { sellerId?: number; directSite?: b
   if (!db) return [];
   const workflowCondition = options?.workflow === "prepress"
     ? and(
-        sql`${orders.status} NOT IN ('em_producao', 'pronto_entrega', 'pronto_retirada', 'saiu_entrega', 'em_transporte', 'entregue', 'cancelado')`,
+        sql`${orders.status} NOT IN ('pronto_entrega', 'pronto_retirada', 'saiu_entrega', 'em_transporte', 'entregue', 'cancelado')`,
         or(
           inArray(orders.status, ["pagamento_aprovado", "pagamento_retirada", "analisando", "com_problemas"]),
           sql`EXISTS (
             SELECT 1 FROM orderItems workflow_items
             WHERE workflow_items.orderId = ${orders.id}
-              AND (workflow_items.preProductionStatus IN ('aguardando_liberacao_comercial', 'liberado_analise', 'nova_arte_reenviada', 'ajustar_arte', 'com_problemas', 'arte_final_aprovada') OR workflow_items.correctionAction = 'rework')
+              AND (workflow_items.preProductionStatus IN ('aguardando_liberacao_comercial', 'liberado_analise', 'nova_arte_reenviada', 'ajustar_arte', 'com_problemas', 'arte_final_aprovada', 'em_producao', 'refazendo_material') OR workflow_items.correctionAction = 'rework')
           )`,
         ),
       )

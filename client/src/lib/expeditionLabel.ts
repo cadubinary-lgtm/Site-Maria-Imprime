@@ -148,74 +148,92 @@ async function loadArtworkThumbnail(url: string): Promise<string | null> {
   }
 }
 
-async function addThermalLabelPage(pdf: jsPDF, item: ExpeditionItem, trackingUrl: string) {
+function getThermalLabelLines(item: ExpeditionItem) {
+  const specs = getExpeditionSpecifications(item);
+  const rawVariations = [
+    ...parseRawSpecifications(item.selectedAttributes),
+    ...parseRawSpecifications(item.variationSnapshot),
+  ];
+  const technical = [
+    `Medidas: ${specs.measure}`,
+    `Material: ${specs.material}`,
+    `Acabamento: ${specs.finish}`,
+    `Quantidade: ${item.quantity}`,
+    ...rawVariations
+      .filter((entry) => !/material|acabamento|finaliza|medida|tamanho/i.test(entry.name))
+      .map((entry) => `${entry.name}: ${entry.value}`),
+    item.prazoName ? `Prazo de produção: ${item.prazoName}${item.prazoHours ? ` (${item.prazoHours}h)` : ""}` : "",
+    item.urgencySurcharge ? `Acréscimo de prazo: R$ ${item.urgencySurcharge}` : "",
+    item.notes ? `Observação: ${item.notes}` : "",
+  ].filter(Boolean);
+  const delivery = [
+    `Modo: ${item.itemShippingLabel || item.shippingLabel || item.shippingMethod || "Não informado"}`,
+    item.shippingMethod ? `Código do modo: ${item.shippingMethod}` : "",
+    item.shippingEstimatedDays ? `Prazo de transporte: ${item.shippingEstimatedDays} dia(s)` : "",
+    item.forecastLabel || item.forecastDate ? `Previsão: ${item.forecastLabel || item.forecastDate}` : "",
+    item.deliveryFullName ? `Recebedor: ${item.deliveryFullName}` : "",
+    item.deliveryPhone ? `Telefone: ${item.deliveryPhone}` : "",
+    item.deliveryStreet ? `Endereço: ${[item.deliveryStreet, item.deliveryNumber, item.deliveryComplement, item.deliveryNeighborhood, item.deliveryCity, item.deliveryState, item.deliveryZipCode].filter(Boolean).join(", ")}` : "",
+    item.paymentMethod ? `Pagamento: ${item.paymentMethod}` : "",
+  ].filter(Boolean);
+  return { technical, delivery };
+}
+
+async function addThermalLabelPage(pdf: jsPDF, item: ExpeditionItem, trackingUrl: string, continuation = false, startLine = 0) {
   const specs = getExpeditionSpecifications(item);
   const clientName = safeText(item.deliveryFullName || item.guestName, "Cliente não informado");
   const artworkThumbnail = item.approvedArtPreviewUrl ? await loadArtworkThumbnail(item.approvedArtPreviewUrl) : null;
-  const qrCode = await QRCode.toDataURL(trackingUrl, {
-    errorCorrectionLevel: "M",
-    margin: 1,
-    width: 600,
-    color: { dark: "#111827", light: "#FFFFFF" },
+  const qrCode = continuation ? null : await QRCode.toDataURL(trackingUrl, {
+    errorCorrectionLevel: "M", margin: 1, width: 600, color: { dark: "#111827", light: "#FFFFFF" },
   });
+  const { technical, delivery } = getThermalLabelLines(item);
 
   pdf.setFillColor(17, 24, 39);
   pdf.rect(0, 0, 100, 8, "F");
   pdf.setTextColor(255, 255, 255);
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(10);
-  pdf.text("MARIA IMPRIME · EXPEDIÇÃO", 4, 5.35);
-
+  pdf.text(`MARIA IMPRIME · EXPEDIÇÃO${continuation ? " · CONTINUAÇÃO" : ""}`, 4, 5.35);
   pdf.setTextColor(17, 24, 39);
-  pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(11);
-  if (item.correctionAction === "reworked") {
+  pdf.setFontSize(9);
+  if (!continuation && item.correctionAction === "reworked") {
     pdf.setTextColor(185, 28, 28);
-    pdf.setFontSize(9);
     pdf.text("MATERIAL REFEITO", 4, 11);
     pdf.setTextColor(17, 24, 39);
-    pdf.setFontSize(11);
   }
-  pdf.text(`#${safeText(item.orderNumber)}`, 4, 14);
+  pdf.text(`#${safeText(item.orderNumber)}`, 4, continuation ? 13 : 14);
   pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(7.5);
-  pdf.text(fitText(pdf, clientName, 50, 1), 4, 18);
+  pdf.setFontSize(6.5);
+  pdf.text(fitText(pdf, `${clientName} · ${safeText(item.productName, "Produto personalizado")}`, 66, 2), 4, continuation ? 17 : 19);
 
-  pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(8);
-  pdf.text(fitText(pdf, safeText(item.productName, "Produto personalizado"), 50, 2), 4, 23);
-  pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(5.8);
-  const technicalLines = [
-    `Medidas: ${specs.measure}`,
-    `Material: ${specs.material}`,
-    `Acabamento: ${specs.finish}`,
-    `Qtd: ${item.quantity}`,
-    specs.details,
-  ].filter(Boolean).flatMap((line) => fitText(pdf, line, 66, 2));
-  technicalLines.slice(0, 5).forEach((line, index) => pdf.text(line, 4, 30 + index * 3.2));
-  const deliveryLines = [
-    `Retirada/entrega: ${item.itemShippingLabel || item.shippingLabel || item.shippingMethod || "Não informado"}`,
-    item.forecastLabel || item.forecastDate ? `Previsão: ${item.forecastLabel || item.forecastDate}` : "",
-    item.deliveryStreet ? `Endereço: ${[item.deliveryStreet, item.deliveryNumber, item.deliveryComplement, item.deliveryNeighborhood, item.deliveryCity, item.deliveryState, item.deliveryZipCode].filter(Boolean).join(", ")}` : "",
-  ].filter(Boolean).flatMap((line) => fitText(pdf, line, 66, 1));
-  pdf.setFontSize(5.2);
-  deliveryLines.slice(0, 2).forEach((line, index) => pdf.text(line, 4, 46 + index * 2.4));
-
-  if (artworkThumbnail) {
-    pdf.setDrawColor(209, 213, 219);
-    pdf.setLineWidth(0.25);
-    pdf.rect(56, 11, 15, 15);
-    pdf.addImage(artworkThumbnail, "PNG", 56.5, 11.5, 14, 14, undefined, "FAST");
-    pdf.setFontSize(5.2);
-    pdf.setTextColor(75, 85, 99);
-    pdf.text("ARTE", 63.5, 28.5, { align: "center" });
+  const contentLines = [...technical, ...delivery].flatMap((line) => fitText(pdf, line, 66, 20));
+  pdf.setFontSize(5.5);
+  const maxLines = continuation ? 15 : 7;
+  contentLines.slice(startLine, startLine + maxLines).forEach((line, index) => pdf.text(line, 4, (continuation ? 22 : 29) + index * 3.1));
+  if (!continuation && qrCode) {
+    if (artworkThumbnail) {
+      pdf.setDrawColor(209, 213, 219);
+      pdf.rect(56, 11, 15, 15);
+      pdf.addImage(artworkThumbnail, "PNG", 56.5, 11.5, 14, 14, undefined, "FAST");
+      pdf.setFontSize(5.2);
+      pdf.setTextColor(75, 85, 99);
+      pdf.text("ARTE", 63.5, 28.5, { align: "center" });
+    }
+    pdf.addImage(qrCode, "PNG", 74, 11, 22, 22, undefined, "FAST");
+    pdf.setFontSize(5.8);
+    pdf.text("Escaneie para atualizar", 74, 36);
+    pdf.text("a expedição", 74, 39);
   }
-  pdf.addImage(qrCode, "PNG", 74, 11, 22, 22, undefined, "FAST");
-  pdf.setFontSize(5.8);
-  pdf.setTextColor(75, 85, 99);
-  pdf.text("Escaneie para atualizar", 74, 36);
-  pdf.text("a expedição", 74, 39);
+}
+
+async function addCompleteThermalLabel(pdf: jsPDF, item: ExpeditionItem, trackingUrl: string) {
+  const lines = getThermalLabelLines(item);
+  const allLines = [...lines.technical, ...lines.delivery].flatMap((line) => fitText(pdf, line, 66, 20));
+  await addThermalLabelPage(pdf, item, trackingUrl, false, 0);
+  for (let startLine = 7; startLine < allLines.length; startLine += 15) {
+    pdf.addPage([100, 50], "landscape");
+    await addThermalLabelPage(pdf, item, trackingUrl, true, startLine);
+  }
 }
 
 function openPdfPreview(pdf: jsPDF, preview: Window | null) {
@@ -237,7 +255,7 @@ function openPdfPreview(pdf: jsPDF, preview: Window | null) {
 export async function openThermalLabelPdf(item: ExpeditionItem, trackingUrl: string) {
   const preview = window.open("", "_blank");
   const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: [100, 50] });
-  await addThermalLabelPage(pdf, item, trackingUrl);
+  await addCompleteThermalLabel(pdf, item, trackingUrl);
   openPdfPreview(pdf, preview);
 }
 
@@ -261,7 +279,7 @@ export async function openConsolidatedThermalLabelsPdf(
     const item = items[index];
     if (!item) continue;
     if (index > 0) pdf.addPage([100, 50], "landscape");
-    await addThermalLabelPage(pdf, item, getTrackingUrl(item));
+    await addCompleteThermalLabel(pdf, item, getTrackingUrl(item));
   }
 
   openPdfPreview(pdf, preview);
