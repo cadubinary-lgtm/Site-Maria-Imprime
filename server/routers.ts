@@ -597,14 +597,27 @@ export const appRouter = router({
       const approvedItemRows = await db
         .select({ orderId: orderItems.orderId, correctionAction: orderItems.correctionAction })
         .from(orderItems)
-        .where(or(
-          eq(orderItems.preProductionStatus, "arte_final_aprovada"),
-          eq(orderItems.preProductionStatus, "em_producao"),
-        ));
+        .where(eq(orderItems.preProductionStatus, "arte_final_aprovada"));
       const analyzingItemRows = await db
         .select({ orderId: orderItems.orderId, correctionAction: orderItems.correctionAction })
         .from(orderItems)
         .where(eq(orderItems.preProductionStatus, "liberado_analise"));
+      const prepressItemRows = await db
+        .select({ orderId: orderItems.orderId, preProductionStatus: orderItems.preProductionStatus, correctionAction: orderItems.correctionAction })
+        .from(orderItems);
+      const normalPrepressStatuses = new Set([
+        "aguardando_liberacao_comercial",
+        "liberado_analise",
+        "nova_arte_reenviada",
+        "ajustar_arte",
+        "com_problemas",
+        "arte_final_aprovada",
+      ]);
+      const ordersWithNormalPrepressItem = new Set(
+        prepressItemRows
+          .filter((item) => item.correctionAction !== "rework" && item.correctionAction !== "reworked" && item.preProductionStatus !== "refazendo_material" && normalPrepressStatuses.has(item.preProductionStatus ?? ""))
+          .map((item) => item.orderId),
+      );
 
       const completedOrderStatuses = new Set([
         "pronto_entrega",
@@ -615,7 +628,8 @@ export const appRouter = router({
       const activePrepressOrders = orderRows.filter((order) => {
         const isOperationallyReleased = ["analisando", "com_problemas", "em_producao"].includes(order.orderStatus ?? "");
         return (order.paymentStatus === "pago" || isOperationallyReleased)
-          && !completedOrderStatuses.has(order.orderStatus ?? "");
+          && !completedOrderStatuses.has(order.orderStatus ?? "")
+          && ordersWithNormalPrepressItem.has(order.orderId);
       });
 
       const effectiveStatus = (order: typeof orderRows[number]) => {

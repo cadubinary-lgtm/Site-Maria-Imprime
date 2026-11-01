@@ -68,7 +68,6 @@ const PREPRESS_ITEM_STATUSES = new Set([
   "ajustar_arte",
   "com_problemas",
   "arte_final_aprovada",
-  "em_producao",
 ]);
 const PRODUCTION_STATUS_STAGES = [
   { key: "pendente", label: "Pendente", description: "Aguardando início da impressão" },
@@ -101,7 +100,10 @@ export default function ProductionDashboard() {
     [orders],
   );
   const prepressOrders = useMemo(
-    () => prepressSourceOrders.filter((order: any) => !(order.prepressItems ?? []).some((item: any) => item.correctionAction === "rework" || item.preProductionStatus === "refazendo_material")),
+    () => prepressSourceOrders.filter((order: any) => {
+      const normalItems = (order.prepressItems ?? []).filter((item: any) => item.correctionAction !== "rework" && item.correctionAction !== "reworked" && item.preProductionStatus !== "refazendo_material");
+      return normalItems.some((item: any) => PREPRESS_ITEM_STATUSES.has(item.preProductionStatus));
+    }),
     [prepressSourceOrders],
   );
   const reworkItems = useMemo(

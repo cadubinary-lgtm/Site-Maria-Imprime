@@ -1,6 +1,6 @@
-# Correção de prévia aprovada e confirmação de refação
-- [x] Persistir e expor a prévia aprovada no acompanhamento do cliente após envio para produção.
-- [x] Garantir que o detalhe administrativo carregue a prévia aprovada sem depender do status atual.
-- [x] Fazer a etiqueta buscar/renderizar a arte aprovada correta por `orderItemId`.
-- [x] Confirmar visualmente a ação Refazer Material antes da mutation e preservar o ID do item selecionado.
-- [x] Criar regressões, validar TypeScript, testes e build; salvar checkpoint.
+
+## Isolamento final da Pré-impressão — concluído
+- [x] Remover itens em acabamento finalizado/produção da fila normal e dos indicadores de análise.
+- [x] Manter itens reabertos somente em Refazer Material / Pronto para iniciar a produção.
+- [x] Excluir itens com correctionAction rework/reworked da fila normal.
+- [x] Adicionar regressão, validar TypeScript, testes, diff e build.

@@ -50,6 +50,14 @@ describe("rework item return flow", () => {
     expect(router).toContain("refazendo_material");
   });
 
+  it("does not expose finished or reworked items in the normal prepress queue", () => {
+    expect(prepress).not.toMatch(/const PREPRESS_ITEM_STATUSES[\s\S]{0,500}"em_producao"/);
+    expect(prepress).toContain('item.correctionAction !== "reworked"');
+    expect(router).toContain('item.correctionAction !== "reworked"');
+    expect(router).toContain('normalPrepressStatuses');
+    expect(router).not.toContain('eq(orderItems.preProductionStatus, "em_producao"),');
+  });
+
   it("asks for explicit confirmation and keeps the approved preview query alive after production", () => {
     expect(detail).toContain("showReworkConfirm");
     expect(detail).toContain("Confirmar Refazer Material");
