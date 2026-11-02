@@ -244,38 +244,6 @@ export default function ProductionDashboard() {
                 <p className="mt-3 text-xs text-gray-500">{filteredOrders.length} pedido{filteredOrders.length !== 1 ? "s" : ""} encontrado{filteredOrders.length !== 1 ? "s" : ""}.</p>
               </section>
 
-              <section className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4" aria-label="Pré-Impressão">
-                <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-                  <div>
-                    <h2 className="text-sm font-semibold text-gray-900">Pré-Impressão</h2>
-                    <p className="mt-1 text-xs text-gray-500">Acompanhe as artes em análise, aprovadas e os pedidos já encaminhados para produção.</p>
-                  </div>
-                  <Link href="/admin/pre-impressao" className="text-xs font-medium text-pink-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300">Ver Pré-Impressão →</Link>
-                </div>
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
-                {[
-                  { label: "Aguardando liberação", filter: "awaiting_release", value: overview.awaitingRelease, detail: "Aguardando encaminhamento" },
-                  { label: "Liberado para análise", filter: "analysis", value: prepressIndicators?.liberadoParaAnalise ?? 0, detail: "Aguardando análise da arte" },
-                  { label: "Nova Arte Recebida", filter: "new_art", value: prepressIndicators?.novaArteRecebida ?? 0, detail: "Reenvio do cliente para revisar" },
-                  { label: "Atenção necessária", filter: "attention", value: overview.needsAttention, detail: "Pendências e problemas" },
-                  { label: "Arte Final Aprovada", filter: "approved", value: prepressIndicators?.arteFinalAprovada ?? 0, detail: "Pronta para iniciar a produção" },
-                  { label: "Em produção", filter: "production", value: baseFilteredOrders.filter((order) => order.status === "em_producao").length, detail: "Impressão e acabamento" },
-                  { label: "Prontos", filter: "ready", value: overview.ready, detail: "Entrega ou retirada" },
-                  { label: "Total de itens", filter: "total", value: overview.total, detail: "No período selecionado" },
-                ].map(({ label, filter, value, detail }) => (
-                  <button key={label} type="button" onClick={() => toggleQuickCardFilter(filter)} aria-pressed={quickCardFilter === filter || (filter === "total" && !quickCardFilter)} className="rounded-xl text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300">
-                    <Card className={`h-[120px] border-gray-200 ${quickCardFilter === filter ? "border-2 border-pink-600 bg-pink-600 text-white shadow-md ring-2 ring-pink-100" : "bg-gray-100 text-gray-700"}`}>
-                      <CardContent className="p-3">
-                        <p className={`text-2xl font-bold leading-none ${quickCardFilter === filter ? "text-white" : "text-gray-900"}`}>{value}</p>
-                        <p className={`mt-1 text-xs font-semibold leading-4 ${quickCardFilter === filter ? "text-white" : "text-gray-800"}`}>{label}</p>
-                        <p className={`mt-0.5 text-[10px] leading-3 ${quickCardFilter === filter ? "text-white/80" : "text-gray-600"}`}>{detail}</p>
-                      </CardContent>
-                    </Card>
-                  </button>
-                ))}
-                </div>
-              </section>
-
               <section className="overflow-hidden rounded-xl border border-red-200 bg-white" aria-label="Refazer Material">
                 <div className="flex flex-col gap-2 border-b border-red-100 bg-red-50/50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
@@ -308,6 +276,38 @@ export default function ProductionDashboard() {
                   </div>
                 )}
               </section>
+              <section className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4" aria-label="Pré-Impressão">
+                <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-semibold text-gray-900">Pré-Impressão</h2>
+                    <p className="mt-1 text-xs text-gray-500">Acompanhe as artes em análise, aprovadas e os pedidos já encaminhados para produção.</p>
+                  </div>
+                  <Link href="/admin/pre-impressao" className="text-xs font-medium text-pink-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300">Ver Pré-Impressão →</Link>
+                </div>
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
+                {[
+                  { label: "Aguardando liberação", filter: "awaiting_release", value: overview.awaitingRelease, detail: "Aguardando encaminhamento" },
+                  { label: "Liberado para análise", filter: "analysis", value: prepressIndicators?.liberadoParaAnalise ?? 0, detail: "Aguardando análise da arte" },
+                  { label: "Nova Arte Recebida", filter: "new_art", value: prepressIndicators?.novaArteRecebida ?? 0, detail: "Reenvio do cliente para revisar" },
+                  { label: "Atenção necessária", filter: "attention", value: overview.needsAttention, detail: "Pendências e problemas" },
+                  { label: "Arte Final Aprovada", filter: "approved", value: prepressIndicators?.arteFinalAprovada ?? 0, detail: "Pronta para iniciar a produção" },
+                  { label: "Em produção", filter: "production", value: baseFilteredOrders.filter((order) => order.status === "em_producao").length, detail: "Impressão e acabamento" },
+                  { label: "Prontos", filter: "ready", value: overview.ready, detail: "Entrega ou retirada" },
+                  { label: "Total de itens", filter: "total", value: overview.total, detail: "No período selecionado" },
+                ].map(({ label, filter, value, detail }) => (
+                  <button key={label} type="button" onClick={() => toggleQuickCardFilter(filter)} aria-pressed={quickCardFilter === filter || (filter === "total" && !quickCardFilter)} className="rounded-xl text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300">
+                    <Card className={`h-[120px] border-gray-200 ${quickCardFilter === filter ? "border-2 border-pink-600 bg-pink-600 text-white shadow-md ring-2 ring-pink-100" : "bg-gray-100 text-gray-700"}`}>
+                      <CardContent className="p-3">
+                        <p className={`text-2xl font-bold leading-none ${quickCardFilter === filter ? "text-white" : "text-gray-900"}`}>{value}</p>
+                        <p className={`mt-1 text-xs font-semibold leading-4 ${quickCardFilter === filter ? "text-white" : "text-gray-800"}`}>{label}</p>
+                        <p className={`mt-0.5 text-[10px] leading-3 ${quickCardFilter === filter ? "text-white/80" : "text-gray-600"}`}>{detail}</p>
+                      </CardContent>
+                    </Card>
+                  </button>
+                ))}
+                </div>
+              </section>
+
 
               <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
                 <div className="flex flex-col gap-2 border-b border-gray-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
