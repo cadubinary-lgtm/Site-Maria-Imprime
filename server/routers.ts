@@ -618,6 +618,11 @@ export const appRouter = router({
           .filter((item) => item.correctionAction !== "rework" && item.correctionAction !== "reworked" && item.preProductionStatus !== "refazendo_material" && normalPrepressStatuses.has(item.preProductionStatus ?? ""))
           .map((item) => item.orderId),
       );
+      const ordersWithActiveRework = new Set(
+        prepressItemRows
+          .filter((item) => item.correctionAction === "rework" || item.preProductionStatus === "refazendo_material")
+          .map((item) => item.orderId),
+      );
 
       const completedOrderStatuses = new Set([
         "pronto_entrega",
@@ -629,7 +634,8 @@ export const appRouter = router({
         const isOperationallyReleased = ["analisando", "com_problemas", "em_producao"].includes(order.orderStatus ?? "");
         return (order.paymentStatus === "pago" || isOperationallyReleased)
           && !completedOrderStatuses.has(order.orderStatus ?? "")
-          && ordersWithNormalPrepressItem.has(order.orderId);
+          && ordersWithNormalPrepressItem.has(order.orderId)
+          && !ordersWithActiveRework.has(order.orderId);
       });
 
       const effectiveStatus = (order: typeof orderRows[number]) => {
@@ -851,7 +857,7 @@ export const appRouter = router({
                 orderItemId: input.orderItemId,
                 recipientEmail,
                 recipientName,
-                emailType: "order_status_update",
+                emailType: "other",
                 subject,
                 templateName: "sendMaterialReworkEmail",
                 status: result.success ? "sent" : "failed",

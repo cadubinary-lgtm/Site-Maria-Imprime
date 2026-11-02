@@ -32,7 +32,7 @@ describe("rework item return flow", () => {
     expect(detail).toContain("Refazer Material");
     expect(email).toContain("sendMaterialReworkEmail");
     expect(email).toContain("O restante dos seus itens segue o fluxo normal de entrega!");
-    expect(router).toContain('emailType: "order_status_update"');
+    expect(router).toContain('emailType: "other"');
   });
 
   it("keeps the selected item marked after it is sent again", () => {
@@ -55,6 +55,8 @@ describe("rework item return flow", () => {
     expect(prepress).toContain('item.correctionAction !== "reworked"');
     expect(router).toContain('item.correctionAction !== "reworked"');
     expect(router).toContain('normalPrepressStatuses');
+    expect(router).toContain('!ordersWithActiveRework.has(order.orderId)');
+    expect(prepress).toContain('if (hasActiveRework) return false;');
     expect(router).not.toContain('eq(orderItems.preProductionStatus, "em_producao"),');
   });
 
