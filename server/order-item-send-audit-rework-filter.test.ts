@@ -24,9 +24,11 @@ describe("auditoria de envio e filtro de refações", () => {
   });
 
   it("oferece filtro clicável com persistência na URL", () => {
-    expect(ordersPage).toContain("Refazendo material");
+    expect(ordersPage).toContain("Pedidos em Reprodução");
     expect(ordersPage).toContain('params.set("rework", "1")');
     expect(ordersPage).toContain('params.delete("rework")');
     expect(ordersPage).toContain("aria-pressed={showReworks}");
+    expect(ordersPage).toContain('w-[182px] bg-amber-600 text-white');
+    expect(ordersPage).toContain('w-[182px] border-[#d6d6d6] bg-white text-black');
   });
 });

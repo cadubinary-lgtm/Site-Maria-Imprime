@@ -4,3 +4,8 @@
 - [x] Corrigir o filtro do menu para que Comercial/Vendas não apareça quando não estiver selecionado.
 - [x] Preservar o comportamento de Acesso Total e permissões individuais já existentes.
 - [x] Criar regressões, validar TypeScript, testes e build; salvar checkpoint.
+
+## Botão Pedidos em Reprodução — em andamento
+- [x] Consolidar estilos duplicados mantendo o estado ativo/inativo.
+- [x] Confirmar que o filtro, limpar e aria-pressed continuam funcionando.
+- [x] Validar TypeScript, regressão visual, build e salvar checkpoint.

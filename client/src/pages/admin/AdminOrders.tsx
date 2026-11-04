@@ -243,9 +243,9 @@ export default function AdminOrders() {
                 size="sm"
                 onClick={toggleReworks}
                 aria-pressed={showReworks}
-                className={showReworks ? "bg-amber-600 text-white hover:bg-amber-700" : "border-amber-200 text-amber-700 hover:bg-amber-50"}
+                className={showReworks ? "w-[182px] bg-amber-600 text-white hover:bg-amber-700" : "w-[182px] border-[#d6d6d6] bg-white text-black hover:bg-gray-50"}
               >
-                Refazendo material
+                Pedidos em Reprodução
               </Button>
               <Button
                 variant={showFilters ? "default" : "outline"}
