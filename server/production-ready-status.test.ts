@@ -64,4 +64,13 @@ describe("status pronto por item após acabamento", () => {
     expect(productionSource).toContain("A fila padrão mostra os produtos que ainda precisam de etiqueta.");
     expect(productionSource).toContain('aria-label="Estado de impressão das etiquetas"');
   });
+
+  it("persiste e expõe um protocolo de entrega distinto para cada item", () => {
+    expect(routerSource).toContain('deliveryProtocol: JSON.stringify(protocol)');
+    expect(routerSource).toContain('e.delivery_protocol as deliveryProtocol');
+    expect(routerSource).toContain('deliveryProtocol: null');
+    expect(expeditionSource).toContain('deliveryProtocol: orderItemExpeditions.deliveryProtocol');
+    expect(orderDetailSource).toContain("Entrega deste item confirmada");
+    expect(orderDetailSource).toContain("item.deliveryProtocol");
+  });
 });

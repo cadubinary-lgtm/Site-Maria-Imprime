@@ -2203,7 +2203,7 @@ export async function getOrderDetailByUser(orderId: number, userId: number) {
   // Buscar os itens
   const itemRows = await db.execute(
     sql`
-      SELECT oi.*, p.imageUrl as productImage, e.status as expeditionStatus
+      SELECT oi.*, p.imageUrl as productImage, e.status as expeditionStatus, e.delivery_protocol as deliveryProtocol
       FROM orderItems oi
       LEFT JOIN products p ON oi.productId = p.id
       LEFT JOIN orderItemExpeditions e ON e.orderItemId = oi.id

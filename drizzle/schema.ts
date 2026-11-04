@@ -485,6 +485,7 @@ export const orderItemExpeditions = mysqlTable("orderItemExpeditions", {
   etiquetaImpressa: boolean("etiqueta_impressa").default(false).notNull(),
   labelPrintCount: int("labelPrintCount").default(0).notNull(),
   labelLastPrintedAt: timestamp("labelLastPrintedAt"),
+  deliveryProtocol: longtext("delivery_protocol"), // JSON do protocolo de retirada/entrega deste item
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });

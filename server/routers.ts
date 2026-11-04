@@ -692,7 +692,7 @@ export const appRouter = router({
         const order = orderRows[0] ?? null;
         if (!order) throw new TRPCError({ code: "NOT_FOUND", message: "Pedido não encontrado" });
         const itemRows = await db.execute(
-          sqlOp`SELECT oi.*, p.imageUrl as productImage, e.status as expeditionStatus FROM orderItems oi LEFT JOIN products p ON oi.productId = p.id LEFT JOIN orderItemExpeditions e ON e.orderItemId = oi.id WHERE oi.orderId = ${input.orderId}`
+          sqlOp`SELECT oi.*, p.imageUrl as productImage, e.status as expeditionStatus, e.delivery_protocol as deliveryProtocol FROM orderItems oi LEFT JOIN products p ON oi.productId = p.id LEFT JOIN orderItemExpeditions e ON e.orderItemId = oi.id WHERE oi.orderId = ${input.orderId}`
         ) as any;
         const items = (itemRows[0] ?? []) as any[];
         // Buscar dados completos do cliente (customerAccount + endereço padrão)
@@ -833,7 +833,7 @@ export const appRouter = router({
             deliveredBy: (ctx as any).adminUser?.name?.trim() || "Sistema",
           };
           await db.update(orderItemExpeditionsT)
-            .set({ status: "entregue" } as any)
+            .set({ status: "entregue", deliveryProtocol: JSON.stringify(protocol) } as any)
             .where(eq(orderItemExpeditionsT.orderItemId, input.orderItemId));
           await db.insert(orderItemLogsT).values({
             orderItemId: input.orderItemId,
@@ -855,7 +855,7 @@ export const appRouter = router({
 
         if (isRework) {
           await db.update(orderItemExpeditionsT)
-            .set({ status: "aguardando_expedicao", etiquetaImpressa: false, labelPrintCount: 0, labelLastPrintedAt: null } as any)
+            .set({ status: "aguardando_expedicao", etiquetaImpressa: false, labelPrintCount: 0, labelLastPrintedAt: null, deliveryProtocol: null } as any)
             .where(eq(orderItemExpeditionsT.orderItemId, input.orderItemId));
           await db.update(ordersT)
             .set({ status: "em_producao", productionStatus: "pendente", updatedAt: new Date() } as any)
@@ -2279,9 +2279,9 @@ export const appRouter = router({
           order = byIdRows[0] ?? null;
         }
         if (!order) return null;
-        // Fetch items with product image and individual expedition status
+        // Fetch items with product image, individual expedition status and protocol
         const itemRows = await dbInstance.execute(
-          drizzleSql`SELECT oi.*, p.imageUrl as productImage, e.status as expeditionStatus FROM orderItems oi LEFT JOIN products p ON oi.productId = p.id LEFT JOIN orderItemExpeditions e ON e.orderItemId = oi.id WHERE oi.orderId = ${order.id}`
+          drizzleSql`SELECT oi.*, p.imageUrl as productImage, e.status as expeditionStatus, e.delivery_protocol as deliveryProtocol FROM orderItems oi LEFT JOIN products p ON oi.productId = p.id LEFT JOIN orderItemExpeditions e ON e.orderItemId = oi.id WHERE oi.orderId = ${order.id}`
         ) as any;
         const items = (itemRows[0] ?? []) as any[];
         return { order: { ...order, status: deriveCustomerOrderStatus(order.status, items) }, items };
@@ -2298,7 +2298,7 @@ export const appRouter = router({
         const order = orderRows[0] ?? null;
         if (!order) return null;
         const itemRows = await dbInstance.execute(
-          drizzleSql`SELECT oi.*, p.imageUrl as productImage, e.status as expeditionStatus FROM orderItems oi LEFT JOIN products p ON oi.productId = p.id LEFT JOIN orderItemExpeditions e ON e.orderItemId = oi.id WHERE oi.orderId = ${order.id}`
+          drizzleSql`SELECT oi.*, p.imageUrl as productImage, e.status as expeditionStatus, e.delivery_protocol as deliveryProtocol FROM orderItems oi LEFT JOIN products p ON oi.productId = p.id LEFT JOIN orderItemExpeditions e ON e.orderItemId = oi.id WHERE oi.orderId = ${order.id}`
         ) as any;
         const items = (itemRows[0] ?? []) as any[];
         const history = await dbInstance.select().from(orderStatusHistory).where(eq(orderStatusHistory.orderId, order.id));
@@ -2324,7 +2324,8 @@ export const appRouter = router({
             e.status as expeditionStatus,
             e.etiqueta_impressa as etiquetaImpressa,
             e.labelPrintCount as labelPrintCount,
-            e.labelLastPrintedAt as labelLastPrintedAt
+            e.labelLastPrintedAt as labelLastPrintedAt,
+            e.delivery_protocol as deliveryProtocol
             FROM orderItems oi
             LEFT JOIN products p ON oi.productId = p.id
             LEFT JOIN orderItemExpeditions e ON e.orderItemId = oi.id

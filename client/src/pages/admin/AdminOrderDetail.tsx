@@ -1982,6 +1982,10 @@ export function OrderDetailContent({
                 const outrasVariacoes = Object.entries(attrObj)
                   .filter(([k]) => !["peso", "weight", "weightKg", "largura", "altura"].includes(k))
                   .map(([k, v]) => ({ name: k, value: String(v) }));
+                let itemDeliveryProtocol: any = null;
+                if (item.deliveryProtocol) {
+                  try { itemDeliveryProtocol = typeof item.deliveryProtocol === "string" ? JSON.parse(item.deliveryProtocol) : item.deliveryProtocol; } catch { itemDeliveryProtocol = null; }
+                }
 
                 // Badge de status do item
                 const itemStatus = getWorkflowItemStatus(item, o.status);
@@ -2038,6 +2042,14 @@ export function OrderDetailContent({
                             }}
                           />
                         </div>
+                      </div>
+                    )}
+                    {itemDeliveryProtocol?.responsibleName && (
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-100 bg-emerald-50 px-4 py-2 text-xs text-emerald-800">
+                        <span className="font-semibold">Entrega deste item confirmada</span>
+                        <span>Por: {itemDeliveryProtocol.responsibleName}</span>
+                        {itemDeliveryProtocol.pickupType === "terceiros" && itemDeliveryProtocol.relationship && <span>Relação: {itemDeliveryProtocol.relationship}</span>}
+                        {itemDeliveryProtocol.deliveredAt && <span>{new Date(itemDeliveryProtocol.deliveredAt).toLocaleString("pt-BR")}</span>}
                       </div>
                     )}
                     {/* Grid 3 colunas com divisores visuais — colapsável */}
