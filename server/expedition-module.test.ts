@@ -71,9 +71,9 @@ describe("módulo de expedição por QR Code", () => {
     const routerSource = projectFile("server/expeditionRouter.ts");
     const productionScreenSource = projectFile("client/src/pages/admin/AdminStatusProducao.tsx");
 
-    expect(routerSource).toContain('eq(orderItems.preProductionStatus, "acabamento_finalizado")');
+    expect(routerSource).toContain('inArray(orderItems.preProductionStatus, ["acabamento_finalizado", "pronto_retirada", "pronto_entrega"])');
     expect(routerSource).toContain('preProductionStatus: orderItems.preProductionStatus');
-    expect(routerSource).toContain('item.preProductionStatus !== "acabamento_finalizado"');
+    expect(routerSource).toContain('!READY_FOR_EXPEDITION_STATUSES.includes(item.preProductionStatus as typeof READY_FOR_EXPEDITION_STATUSES[number])');
     expect(productionScreenSource).toContain("itemsReadyForExpedition.length > 0");
     expect(productionScreenSource).toContain("expeditionItemsByOrderId");
     expect(productionScreenSource).toContain("visibleExpeditionItems");

@@ -27,7 +27,7 @@ describe("status pronto por item após acabamento", () => {
 
   it("atualiza o item e mantém a fila aberta até entrega ou cancelamento", () => {
     expect(expeditionSource).toContain('notInArray(orders.status, ["entregue", "cancelado"])');
-    expect(expeditionSource).toContain('eq(orderItems.preProductionStatus, "acabamento_finalizado")');
+    expect(expeditionSource).toContain('inArray(orderItems.preProductionStatus, ["acabamento_finalizado", "pronto_retirada", "pronto_entrega"])');
     expect(expeditionSource).toContain('inArray(orderItemExpeditions.status, ACTIVE_EXPEDITION_STATUSES)');
     expect(productionSource).toContain('const getExpeditionItemStatusLabel = (item: any) =>');
     expect(productionSource).toContain('pronto_entrega: "Pronto para envio"');

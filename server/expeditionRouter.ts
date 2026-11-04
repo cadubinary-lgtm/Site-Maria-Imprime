@@ -10,6 +10,7 @@ import { createExpeditionToken, getExpeditionSecuritySettings, isExpeditionToken
 import { hashPassword } from "./admin-auth";
 
 const ACTIVE_EXPEDITION_STATUSES = ["aguardando_expedicao", "pronto_retirada", "em_transporte"] as const;
+const READY_FOR_EXPEDITION_STATUSES = ["acabamento_finalizado", "pronto_retirada", "pronto_entrega"] as const;
 const EXPEDITION_STATUS_BY_ORDER_STATUS = {
   pronto_retirada: "pronto_retirada",
   em_transporte: "em_transporte",
@@ -187,9 +188,9 @@ export const expeditionRouter = router({
       .where(and(
         notInArray(orders.status, ["entregue", "cancelado"]),
         or(
-          // O item fica nesta etapa mesmo quando o pedido macro já está
-          // pronto para envio/retirada, até a etiqueta ser processada.
-          eq(orderItems.preProductionStatus, "acabamento_finalizado"),
+          // O item permanece disponível para etiqueta mesmo quando o status
+          // individual já foi promovido para retirada/envio antes da impressão.
+          inArray(orderItems.preProductionStatus, ["acabamento_finalizado", "pronto_retirada", "pronto_entrega"]),
           inArray(orderItemExpeditions.status, ACTIVE_EXPEDITION_STATUSES),
         ),
       ))
@@ -256,7 +257,7 @@ export const expeditionRouter = router({
         .limit(1);
 
       if (!item) throw new TRPCError({ code: "NOT_FOUND", message: "Item de expedição não encontrado." });
-      const isLegacyReady = item.preProductionStatus === "acabamento_finalizado";
+      const isLegacyReady = READY_FOR_EXPEDITION_STATUSES.includes(item.preProductionStatus as typeof READY_FOR_EXPEDITION_STATUSES[number]);
       if (!item.expeditionId && !isLegacyReady) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Este item não está disponível para expedição." });
       }
@@ -324,7 +325,7 @@ export const expeditionRouter = router({
         .leftJoin(orderItemExpeditions, eq(orderItemExpeditions.orderItemId, orderItems.id))
         .where(eq(orderItems.id, input.orderItemId)).limit(1);
       if (!item) throw new TRPCError({ code: "NOT_FOUND", message: "Item de expedição não encontrado." });
-      if (!item.expeditionId && item.preProductionStatus !== "acabamento_finalizado") {
+      if (!item.expeditionId && !READY_FOR_EXPEDITION_STATUSES.includes(item.preProductionStatus as typeof READY_FOR_EXPEDITION_STATUSES[number])) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Este item ainda não foi liberado para expedição." });
       }
       const origin = new URL(input.origin);
@@ -396,7 +397,7 @@ export const expeditionRouter = router({
         .leftJoin(orderItemExpeditions, eq(orderItemExpeditions.orderItemId, orderItems.id))
         .where(eq(orderItems.id, input.orderItemId)).limit(1);
       if (!item) throw new TRPCError({ code: "NOT_FOUND", message: "Item do pedido não encontrado." });
-      if (!item.expeditionId && item.preProductionStatus !== "acabamento_finalizado") {
+      if (!item.expeditionId && !READY_FOR_EXPEDITION_STATUSES.includes(item.preProductionStatus as typeof READY_FOR_EXPEDITION_STATUSES[number])) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Este item ainda não foi liberado para expedição." });
       }
 
@@ -453,7 +454,7 @@ export const expeditionRouter = router({
       if (items.length !== orderItemIds.length) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Um ou mais itens selecionados não foram encontrados." });
       }
-      const unavailableItem = items.find((item) => !item.expeditionId && item.preProductionStatus !== "acabamento_finalizado");
+      const unavailableItem = items.find((item) => !item.expeditionId && !READY_FOR_EXPEDITION_STATUSES.includes(item.preProductionStatus as typeof READY_FOR_EXPEDITION_STATUSES[number]));
       if (unavailableItem) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Um ou mais itens selecionados não estão disponíveis para expedição." });
       }
@@ -530,7 +531,7 @@ export const expeditionRouter = router({
       if (item.orderStatus === "entregue" || item.orderStatus === "cancelado" || item.expeditionStatus === "entregue") {
         throw new TRPCError({ code: "FORBIDDEN", message: "Este QR Code não está mais ativo porque o pedido já foi entregue ou cancelado." });
       }
-      if (!item.expeditionId && item.preProductionStatus !== "acabamento_finalizado") {
+      if (!item.expeditionId && !READY_FOR_EXPEDITION_STATUSES.includes(item.preProductionStatus as typeof READY_FOR_EXPEDITION_STATUSES[number])) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Este item ainda não foi liberado para expedição." });
       }
 
