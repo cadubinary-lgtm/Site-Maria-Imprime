@@ -245,7 +245,9 @@ export default function AdminOperadores() {
   // Estados do formulário de criação
   const [createOpen, setCreateOpen] = useState(false);
   const [createForm, setCreateForm] = useState({ name: "", email: "", password: "", pin: "", role: "admin" as "admin" | "colaborador" });
-  const [createPermissions, setCreatePermissions] = useState<string[]>([]);
+  // [] começa sem menus; null é reservado para Acesso Total quando o
+  // administrador marca explicitamente essa opção no painel.
+  const [createPermissions, setCreatePermissions] = useState<string[] | null>([]);
 
   // Estados do painel de permissões
   const [permOpen, setPermOpen] = useState(false);
@@ -606,7 +608,7 @@ export default function AdminOperadores() {
                 <p className="text-xs font-semibold uppercase tracking-widest text-gray-400">Permissões de Menu</p>
               </div>
               <div className="h-full min-h-0 [&>div]:h-full [&>div]:max-h-none">
-                <PermissionsPanel value={createPermissions} onChange={(next) => setCreatePermissions(next ?? [])} />
+                <PermissionsPanel value={createPermissions} onChange={setCreatePermissions} />
               </div>
             </div>
           </div>

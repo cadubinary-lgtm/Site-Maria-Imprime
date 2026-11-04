@@ -63,6 +63,9 @@ describe("diretórios de acesso por responsabilidade", () => {
     expect(operatorsPage).toContain('colaborador: { label: "Colaborador"');
     expect(operatorsPage).toContain('key: "VENDAS.DASHBOARD"');
     expect(operatorsPage).toContain('key: "VENDAS.CARRINHO"');
+    expect(operatorsPage).toContain("useState<string[] | null>([])");
+    expect(operatorsPage).toContain("onChange={setCreatePermissions}");
+    expect(operatorsPage).toContain("setCreatePermissions([])");
     expect(operatorsPage).toContain("permissions: createPermissions");
     expect(operatorsPage).toContain("permissions: editPermissions");
 
