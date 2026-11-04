@@ -14,3 +14,5 @@
 - [x] Reconhecer `correctionAction` rework/reworked e `refazendo_material` na listagem.
 - [x] Não confundir reenvio de arte ou problema genérico com refação de material.
 - [x] Validar filtro, TypeScript, build e salvar checkpoint.
+# Busca do cabeçalho público — concluída
+Removido somente o campo de pesquisa do topo em telas desktop. A busca do banner, a busca mobile, categorias, materiais, navegação da logo e toda a lógica de pesquisa permanecem preservadas. TypeScript, testes de cabeçalho/logo, build e diff check aprovados.

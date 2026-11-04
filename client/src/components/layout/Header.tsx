@@ -176,92 +176,6 @@ export default function Header() {
             />
           </div>
 
-          {/* Search Bar */}
-          <div className="flex-1 max-w-md relative" ref={searchRef}>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" aria-hidden="true" />
-              <Input
-                type="search"
-                name="site-search"
-                autoComplete="off"
-                placeholder="Buscar produtos, materiais ou serviços…"
-                value={searchQuery}
-                onChange={handleSearch}
-                onFocus={() => searchQuery && setShowResults(true)}
-                className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-4 focus-visible:ring-pink-500"
-                aria-label="Buscar produtos, materiais ou serviços"
-                aria-controls="header-search-results"
-                aria-expanded={showResults && Boolean(searchQuery)}
-              />
-            </div>
-
-            {/* Search Results Dropdown */}
-            {showResults && searchQuery && (
-              <div id="header-search-results" role="status" aria-live="polite" className="absolute top-full left-0 right-0 z-50 mt-2 max-h-96 overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
-                {isSearching ? (
-                  <div className="p-4 text-center text-gray-500">Buscando...</div>
-                ) : totalResults === 0 ? (
-                  <div className="p-4 text-center text-gray-500">Nenhum resultado encontrado</div>
-                ) : (
-                  <div className="divide-y">
-                    {searchResults?.products && searchResults.products.length > 0 && (
-                      <div>
-                        <div className="px-4 py-2 bg-gray-50 font-semibold text-sm text-gray-700">
-                          Produtos ({searchResults.products.length})
-                        </div>
-                        {searchResults.products.map((product) => (
-                          <button
-                            key={product.id}
-                            onClick={() => handleSelectProduct(product.id)}
-                            className="w-full text-left px-4 py-2 hover:bg-gray-50 transition text-sm"
-                          >
-                            <div className="font-medium text-gray-900">{product.name}</div>
-                            <div className="text-gray-600 text-xs">{formatProductPrice(product, priceAudience)}</div>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    {searchResults?.categories && searchResults.categories.length > 0 && (
-                      <div>
-                        <div className="px-4 py-2 bg-gray-50 font-semibold text-sm text-gray-700">
-                          Categorias ({searchResults.categories.length})
-                        </div>
-                        {searchResults.categories.map((category) => (
-                          <button
-                            key={category.id}
-                            onClick={() => {
-                              navigate(`/catalogo?segmentId=${category.id}`);
-                              setSearchQuery("");
-                              setShowResults(false);
-                            }}
-                            className="w-full text-left px-4 py-2 hover:bg-gray-50 transition text-sm"
-                          >
-                            <div className="font-medium text-gray-900">{category.name}</div>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    {searchResults?.materials && searchResults.materials.length > 0 && (
-                      <div>
-                        <div className="px-4 py-2 bg-gray-50 font-semibold text-sm text-gray-700">
-                          Materiais ({searchResults.materials.length})
-                        </div>
-                        {searchResults.materials.map((material) => (
-                          <div key={material.id} className="px-4 py-2 hover:bg-gray-50 transition text-sm">
-                            <div className="font-medium text-gray-900">{material.name}</div>
-                            {material.description && (
-                              <div className="text-gray-600 text-xs">{material.description}</div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
           {/* User Menu */}
           <div className="flex items-center gap-3">
             {/* Carrinho sempre visível */}
@@ -411,17 +325,37 @@ export default function Header() {
                     <div className="p-4 text-center text-gray-500 text-sm">Nenhum resultado</div>
                   ) : (
                     <div className="divide-y">
-                      {searchResults?.products?.map((product) => (
-                        <button
-                          key={product.id}
-                          onClick={() => handleSelectProduct(product.id)}
+                       {searchResults?.products?.map((product) => (
+                         <button
+                           key={product.id}
+                           onClick={() => handleSelectProduct(product.id)}
                           className="w-full text-left px-4 py-2 hover:bg-gray-50 transition text-sm"
                         >
-                          <div className="font-medium text-gray-900">{product.name}</div>
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                           <div className="font-medium text-gray-900">{product.name}</div>
+                         </button>
+                       ))}
+                       {searchResults?.categories?.map((category) => (
+                         <button
+                           key={`category-${category.id}`}
+                           onClick={() => {
+                             navigate(`/catalogo?segmentId=${category.id}`);
+                             setSearchQuery("");
+                             setShowResults(false);
+                             setMobileMenuOpen(false);
+                           }}
+                           className="w-full text-left px-4 py-2 hover:bg-gray-50 transition text-sm"
+                         >
+                           <div className="font-medium text-gray-900">{category.name}</div>
+                         </button>
+                       ))}
+                       {searchResults?.materials?.map((material) => (
+                         <div key={`material-${material.id}`} className="px-4 py-2 text-sm">
+                           <div className="font-medium text-gray-900">{material.name}</div>
+                           {material.description && <div className="text-gray-600 text-xs">{material.description}</div>}
+                         </div>
+                       ))}
+                     </div>
+                   )}
                 </div>
               )}
             </div>

@@ -14,14 +14,16 @@ describe("cabeçalho público", () => {
     expect(source).not.toContain("bg-orange-500 hover:bg-orange-600");
   });
 
-  it("nomeia carrinho, busca e menu móvel para tecnologias assistivas", () => {
+  it("mantém a busca acessível no menu móvel após removê-la do desktop", () => {
     const source = readFileSync(resolve(root, "client/src/components/layout/Header.tsx"), "utf8");
 
     expect(source).toContain("Abrir carrinho com ${cartCount}");
     expect(source).toContain('aria-label="Buscar produtos, materiais ou serviços"');
+    expect(source).toContain('name="site-search-mobile"');
+    expect(source).not.toContain('name="site-search"');
     expect(source).toContain('aria-controls="mobile-navigation"');
     expect(source).toContain('aria-label={mobileMenuOpen ? "Fechar menu" : "Abrir menu"}');
-    expect(source).toContain('id="header-search-results"');
+    expect(source).toContain('id="mobile-search-results"');
   });
 
   it("leva categorias da busca ao catálogo segmentado existente", () => {
