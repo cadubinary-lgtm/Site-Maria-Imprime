@@ -148,8 +148,6 @@ export default function ProductionDashboard() {
     });
     return counts;
   }, [baseFilteredOrders]);
-  const priorityOrders = filteredOrders.filter((order) => isProductionPriority(order.status));
-  const paginatedPriorityOrders = paginateProductionDashboardItems(priorityOrders, priorityPage, PRIORITY_PAGE_SIZE);
   const finishedExpeditionItems = useMemo(
     () => expeditionItems.filter((item: any) => !["entregue", "cancelado"].includes(item.orderStatus)),
     [expeditionItems],
@@ -165,6 +163,8 @@ export default function ProductionDashboard() {
     visibleExpeditionItems.forEach((item: any) => grouped.set(item.orderId, [...(grouped.get(item.orderId) ?? []), item]));
     return grouped;
   }, [visibleExpeditionItems]);
+  const priorityOrders = filteredOrders.filter((order) => isProductionPriority(order.status) || (labelPrintFilter === "printed" && expeditionItemsByOrderId.has(order.id)));
+  const paginatedPriorityOrders = paginateProductionDashboardItems(priorityOrders, priorityPage, PRIORITY_PAGE_SIZE);
   const selectedExpeditionItems = visibleExpeditionItems.filter((item: any) => selectedExpeditionItemIds.has(item.orderItemId));
   const isAllExpeditionItemsSelected = visibleExpeditionItems.length > 0 && selectedExpeditionItems.length === visibleExpeditionItems.length;
   const isSomeExpeditionItemsSelected = selectedExpeditionItems.length > 0 && !isAllExpeditionItemsSelected;
@@ -321,30 +321,6 @@ export default function ProductionDashboard() {
                   <BulkThermalLabelsButton items={selectedExpeditionItems} />
                 </section>
               )}
-              {labelPrintFilter === "printed" && visibleExpeditionItems.length > 0 && (
-                <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm" aria-label="Itens já impressos">
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h2 className="text-sm font-semibold text-gray-900">Itens já impressos</h2>
-                      <p className="mt-0.5 text-xs text-gray-500">Reimprima a etiqueta individual sem alterar o fluxo do pedido.</p>
-                    </div>
-                    <Badge variant="secondary" className="bg-emerald-50 text-emerald-700">{visibleExpeditionItems.length} item{visibleExpeditionItems.length !== 1 ? "s" : ""}</Badge>
-                  </div>
-                  <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
-                    {visibleExpeditionItems.map((item: any) => (
-                      <div key={`printed-item-${item.orderItemId}`} className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-3">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-gray-800">{item.productName || `Item #${item.orderItemId}`}</p>
-                          <p className="mt-0.5 text-[11px] text-gray-500">{item.orderNumber} · etiqueta impressa {item.labelPrintCount ?? 1}x</p>
-                          <Badge variant="outline" className="mt-1.5 text-[10px]">{getExpeditionItemStatusLabel(item)}</Badge>
-                        </div>
-                        <ThermalLabelButton item={item} compact className="shrink-0" />
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              )}
-
               <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
                 <div className="flex flex-col gap-2 border-b border-gray-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
@@ -391,10 +367,11 @@ export default function ProductionDashboard() {
                                   <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Produtos vinculados</p>
                                   <div className="flex flex-wrap gap-2">
                                     {itemsReadyForExpedition.map((item: any) => (
-                                      <span key={`product-${item.orderItemId}`} className="inline-flex items-center gap-2 rounded-lg bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-700">
+                                      <div key={`product-${item.orderItemId}`} className="inline-flex items-center gap-2 rounded-lg bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-700">
                                         <span>{item.productName || `Item #${item.orderItemId}`}</span>
                                         <Badge variant="outline" className="text-[10px]">{getExpeditionItemStatusLabel(item)}</Badge>
-                                      </span>
+                                        {labelPrintFilter === "printed" && <ThermalLabelButton item={item} compact className="h-7 shrink-0 px-2" />}
+                                      </div>
                                     ))}
                                   </div>
                                 </div>

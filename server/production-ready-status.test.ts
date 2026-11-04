@@ -44,6 +44,8 @@ describe("status pronto por item após acabamento", () => {
   it("renderiza Já Impressos diretamente a partir dos itens de expedição", () => {
     expect(productionSource).toContain('() => expeditionItems.filter((item: any) => !["entregue", "cancelado"].includes(item.orderStatus))');
     expect(productionSource).toContain('labelPrintFilter === "printed"');
-    expect(productionSource).toContain('aria-label="Itens já impressos"');
+    expect(productionSource).toContain('labelPrintFilter === "printed" && expeditionItemsByOrderId.has(order.id)');
+    expect(productionSource).toContain('Produtos vinculados');
+    expect(productionSource).not.toContain('aria-label="Itens já impressos"');
   });
 });
