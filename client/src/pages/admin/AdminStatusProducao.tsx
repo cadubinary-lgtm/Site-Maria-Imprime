@@ -153,9 +153,10 @@ export default function ProductionDashboard() {
     [expeditionItems],
   );
   const pendingLabelCount = finishedExpeditionItems.filter((item: any) => !item.etiquetaImpressa).length;
-  const printedLabelCount = finishedExpeditionItems.filter((item: any) => Boolean(item.etiquetaImpressa)).length;
+  const isFinishedLabelItem = (item: any) => ["acabamento_finalizado", "pronto_entrega", "pronto_retirada"].includes(item.preProductionStatus);
+  const printedLabelCount = finishedExpeditionItems.filter((item: any) => Boolean(item.etiquetaImpressa) && isFinishedLabelItem(item)).length;
   const visibleExpeditionItems = useMemo(
-    () => finishedExpeditionItems.filter((item: any) => labelPrintFilter === "pending" ? !item.etiquetaImpressa : Boolean(item.etiquetaImpressa)),
+    () => finishedExpeditionItems.filter((item: any) => labelPrintFilter === "pending" ? !item.etiquetaImpressa : Boolean(item.etiquetaImpressa) && isFinishedLabelItem(item)),
     [finishedExpeditionItems, labelPrintFilter],
   );
   const expeditionItemsByOrderId = useMemo(() => {
@@ -163,7 +164,7 @@ export default function ProductionDashboard() {
     visibleExpeditionItems.forEach((item: any) => grouped.set(item.orderId, [...(grouped.get(item.orderId) ?? []), item]));
     return grouped;
   }, [visibleExpeditionItems]);
-  const priorityOrders = filteredOrders.filter((order) => isProductionPriority(order.status) || (labelPrintFilter === "printed" && expeditionItemsByOrderId.has(order.id)));
+  const priorityOrders = labelPrintFilter === "printed" ? [] : filteredOrders.filter((order) => isProductionPriority(order.status));
   const paginatedPriorityOrders = paginateProductionDashboardItems(priorityOrders, priorityPage, PRIORITY_PAGE_SIZE);
   const selectedExpeditionItems = visibleExpeditionItems.filter((item: any) => selectedExpeditionItemIds.has(item.orderItemId));
   const isAllExpeditionItemsSelected = visibleExpeditionItems.length > 0 && selectedExpeditionItems.length === visibleExpeditionItems.length;
@@ -321,7 +322,31 @@ export default function ProductionDashboard() {
                   <BulkThermalLabelsButton items={selectedExpeditionItems} />
                 </section>
               )}
-              <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+              {labelPrintFilter === "printed" && (
+                <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm" aria-label="Etiquetas já impressas">
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-sm font-semibold text-gray-900">Já impressos</h2>
+                      <p className="mt-0.5 text-xs text-gray-500">Somente itens com acabamento finalizado e etiqueta já impressa.</p>
+                    </div>
+                    <Badge variant="secondary" className="bg-emerald-50 text-emerald-700">{visibleExpeditionItems.length} item{visibleExpeditionItems.length === 1 ? "" : "s"}</Badge>
+                  </div>
+                  {visibleExpeditionItems.length === 0 ? (
+                    <p className="py-5 text-center text-sm text-gray-500">Nenhuma etiqueta impressa para exibir.</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {visibleExpeditionItems.map((item: any) => (
+                        <div key={`printed-only-${item.orderItemId}`} className="inline-flex items-center gap-2 rounded-lg bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-700">
+                          <span>{item.productName || `Item #${item.orderItemId}`}</span>
+                          <Badge variant="outline" className="text-[10px]">{getExpeditionItemStatusLabel(item)}</Badge>
+                          <ThermalLabelButton item={item} compact className="h-7 shrink-0 px-2" />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )}
+              {labelPrintFilter !== "printed" && <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
                 <div className="flex flex-col gap-2 border-b border-gray-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <h2 className="text-sm font-semibold text-gray-900">Fila prioritária</h2>
@@ -370,7 +395,6 @@ export default function ProductionDashboard() {
                                       <div key={`product-${item.orderItemId}`} className="inline-flex items-center gap-2 rounded-lg bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-700">
                                         <span>{item.productName || `Item #${item.orderItemId}`}</span>
                                         <Badge variant="outline" className="text-[10px]">{getExpeditionItemStatusLabel(item)}</Badge>
-                                        {labelPrintFilter === "printed" && <ThermalLabelButton item={item} compact className="h-7 shrink-0 px-2" />}
                                       </div>
                                     ))}
                                   </div>
@@ -444,7 +468,7 @@ export default function ProductionDashboard() {
                     </div>
                   </div>
                 )}
-              </section>
+              </section>}
             </>
           )}
         </div>
