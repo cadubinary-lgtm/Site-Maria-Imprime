@@ -17,3 +17,6 @@ Administradores Manus OAuth e administradores locais autorizados conseguem carre
 
 ## Perfil Colaborador em Operadores — concluído
 Colaborador foi adicionado aos seletores de criação e edição como rótulo operacional do perfil técnico Admin, sem alterar schema, autenticação, permissões ou fluxo dos demais perfis. TypeScript, 8 testes focados, build e diff check aprovados.
+
+## Mutations de Operadores Admin — concluído
+Criação, edição, permissões, senha, ativação/desativação e exclusão agora usam um gate que aceita OAuth administrativo via Manus ou sessão local de administrador. Operadores e vendedores continuam bloqueados. TypeScript, 9 testes focados, build e diff check aprovados.

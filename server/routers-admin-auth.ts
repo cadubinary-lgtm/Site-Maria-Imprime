@@ -90,6 +90,17 @@ function requireBackofficeAccess(ctx: any) {
   }
 }
 
+/** Operações da tela Operador Admin aceitam as duas sessões administrativas. */
+const operatorAdminProcedure = adminOrManusAuthProcedure.use(({ ctx, next }) => {
+  const adminUser = (ctx as any).adminUser;
+  const isAdminRole = adminUser?.role === "admin" || adminUser?.role === "superadmin";
+  const isAuthorizedScope = (ctx as any).authType === "manus" || adminUser?.accountScope === "administrator";
+  if (!isAdminRole || !isAuthorizedScope) {
+    throw new TRPCError({ code: "FORBIDDEN", message: "Apenas administradores podem gerenciar operadores." });
+  }
+  return next({ ctx });
+});
+
 // ─── Router ───────────────────────────────────────────────────────────────────
 
 export const adminAuthRouter = router({
@@ -356,7 +367,7 @@ export const adminAuthRouter = router({
   /**
    * Criar operador do setor (produção ou admin operacional), separado do backoffice.
    */
-  createOperator: superAdminProcedure
+  createOperator: operatorAdminProcedure
     .input(z.object({
       name: z.string().min(2),
       email: z.string().email().optional(),
@@ -454,7 +465,7 @@ export const adminAuthRouter = router({
       return { success: true };
     }),
 
-  updateOperator: superAdminProcedure
+  updateOperator: operatorAdminProcedure
     .input(z.object({
       id: z.number(),
       name: z.string().min(2).optional(),
@@ -644,7 +655,7 @@ export const adminAuthRouter = router({
       return { success: true };
     }),
 
-  toggleOperatorStatus: superAdminProcedure
+  toggleOperatorStatus: operatorAdminProcedure
     .input(z.object({ id: z.number(), status: z.enum(["active", "inactive"]) }))
     .mutation(async ({ input, ctx }) => {
       const db = (await getDb())!;
@@ -657,7 +668,7 @@ export const adminAuthRouter = router({
       return { success: true };
     }),
 
-  resetOperatorPassword: superAdminProcedure
+  resetOperatorPassword: operatorAdminProcedure
     .input(z.object({ id: z.number(), newPassword: z.string().min(8, "Nova senha deve ter pelo menos 8 caracteres") }))
     .mutation(async ({ input, ctx }) => {
       const db = (await getDb())!;
@@ -670,7 +681,7 @@ export const adminAuthRouter = router({
       return { success: true };
     }),
 
-  deleteOperator: superAdminProcedure
+  deleteOperator: operatorAdminProcedure
     .input(z.object({ id: z.number().int().positive() }))
     .mutation(async ({ input, ctx }) => {
       const db = (await getDb())!;
@@ -882,7 +893,7 @@ export const adminAuthRouter = router({
       return { success: true };
     }),
 
-  updateOperatorPermissions: superAdminProcedure
+  updateOperatorPermissions: operatorAdminProcedure
     .input(z.object({
       id: z.number(),
       permissions: z.array(z.string()).nullable(),
