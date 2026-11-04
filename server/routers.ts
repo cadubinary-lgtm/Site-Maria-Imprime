@@ -1027,8 +1027,11 @@ export const appRouter = router({
         const previousProductionStatus = order?.productionStatus ?? "pendente";
         const isPickupOrder = order?.shippingMethod === "pickup" || order?.shippingMethod === "retirada" || !order?.deliveryStreet;
         const readyItemStatus = isPickupOrder ? "pronto_retirada" : "pronto_entrega";
+        // O item permanece em acabamento_finalizado até a conclusão do pedido.
+        // O status pronto_retirada/pronto_entrega é do pedido, não substitui a
+        // etapa individual, pois a expedição usa essa etapa para liberar a etiqueta.
         const targetItemStatus = input.productionStatus === "acabamento_finalizado"
-          ? readyItemStatus
+          ? "acabamento_finalizado"
           : ({ pendente: "em_producao", impresso: "impresso" }[input.productionStatus]);
         let nextOrderProductionStatus = input.productionStatus;
         let nextOrderStatus = order?.status;
@@ -1041,7 +1044,7 @@ export const appRouter = router({
           const allItemsInProduction = itemStatuses.length > 0 && itemStatuses.every((item) => ["em_producao", "impresso", "acabamento_finalizado", "pronto_entrega", "pronto_retirada"].includes(item.preProductionStatus ?? ""));
           const stageRank: Record<string, number> = { em_producao: 0, impresso: 1, acabamento_finalizado: 2, pronto_entrega: 2, pronto_retirada: 2 };
           const lowestStage = allItemsInProduction ? Math.min(...itemStatuses.map((item) => stageRank[item.preProductionStatus ?? "em_producao"] ?? 0)) : 0;
-          const allItemsReady = itemStatuses.length > 0 && itemStatuses.every((item) => item.preProductionStatus === readyItemStatus);
+          const allItemsReady = itemStatuses.length > 0 && itemStatuses.every((item) => ["acabamento_finalizado", readyItemStatus].includes(item.preProductionStatus ?? ""));
           nextOrderProductionStatus = allItemsInProduction ? (["pendente", "impresso", "acabamento_finalizado"] as const)[lowestStage] : "pendente";
           nextOrderStatus = allItemsReady ? readyItemStatus : allItemsInProduction ? "em_producao" : "analisando";
         }

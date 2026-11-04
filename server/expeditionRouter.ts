@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, gte, inArray, like, lte, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, like, lte, notInArray, or, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { getDb, recordProductionStatusHistory } from "./db";
@@ -183,13 +183,14 @@ export const expeditionRouter = router({
       .from(orderItems)
       .innerJoin(orders, eq(orderItems.orderId, orders.id))
       .leftJoin(orderItemExpeditions, eq(orderItemExpeditions.orderItemId, orderItems.id))
-      .where(or(
-        and(
+      .where(and(
+        notInArray(orders.status, ["entregue", "cancelado"]),
+        or(
+          // O item fica nesta etapa mesmo quando o pedido macro já está
+          // pronto para envio/retirada, até a etiqueta ser processada.
           eq(orderItems.preProductionStatus, "acabamento_finalizado"),
-          eq(orders.status, "em_producao"),
-          eq(orders.productionStatus, "acabamento_finalizado"),
+          inArray(orderItemExpeditions.status, ACTIVE_EXPEDITION_STATUSES),
         ),
-        inArray(orderItemExpeditions.status, ACTIVE_EXPEDITION_STATUSES),
       ))
       .orderBy(desc(orderItemExpeditions.updatedAt), desc(orders.updatedAt));
 
