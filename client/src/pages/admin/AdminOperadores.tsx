@@ -33,7 +33,19 @@ import { PasswordVisibilityField } from "@/components/admin/PasswordVisibilityFi
 
 // ─── Definição da árvore de permissões (espelha o AdminLayout) ────────────────
 const PERMISSION_TREE = [
-  { key: "VENDAS", label: "COMERCIAL / VENDAS", children: [] },
+  {
+    key: "VENDAS", label: "COMERCIAL / VENDAS",
+    children: [
+      { key: "VENDAS.DASHBOARD", label: "Dashboard de Vendas" },
+      { key: "VENDAS.NOVOS_PEDIDOS", label: "Novos Pedidos" },
+      { key: "VENDAS.TODOS_PEDIDOS", label: "Todos os Pedidos" },
+      { key: "VENDAS.PEDIDOS_KANBAN", label: "Pedidos Kanban" },
+      { key: "VENDAS.OS", label: "Ordens de Serviço (O.S.)" },
+      { key: "VENDAS.ORCAMENTOS", label: "Orçamentos" },
+      { key: "VENDAS.PEDIDOS_EXCLUIDOS", label: "Pedidos Excluídos" },
+      { key: "VENDAS.CARRINHO", label: "Carrinho Abandonado" },
+    ],
+  },
   {
     key: "LINHA_PRODUCAO", label: "LINHA DE PRODUÇÃO",
     children: [
@@ -233,7 +245,7 @@ export default function AdminOperadores() {
   // Estados do formulário de criação
   const [createOpen, setCreateOpen] = useState(false);
   const [createForm, setCreateForm] = useState({ name: "", email: "", password: "", pin: "", role: "admin" as "admin" | "colaborador" });
-  const [createPermissions, setCreatePermissions] = useState<string[] | null>(null);
+  const [createPermissions, setCreatePermissions] = useState<string[]>([]);
 
   // Estados do painel de permissões
   const [permOpen, setPermOpen] = useState(false);
@@ -288,17 +300,16 @@ export default function AdminOperadores() {
 
   const createOperator = trpc.adminAuth.createOperator.useMutation({
     onSuccess: async (data: any) => {
-      // Se não é superadmin e há permissões definidas, salvar
-      if (createPermissions !== null) {
-        try {
-          await updatePermissions.mutateAsync({ id: data?.id ?? 0, permissions: createPermissions });
-        } catch (_) {}
-      }
+      // Sempre persistir a escolha: [] = nenhum menu; null só é produzido ao
+      // marcar explicitamente Acesso Total.
+      try {
+        await updatePermissions.mutateAsync({ id: data?.id ?? 0, permissions: createPermissions });
+      } catch (_) {}
       toast.success("Operador criado com sucesso!");
       refetch();
       setCreateOpen(false);
       setCreateForm({ name: "", email: "", password: "", pin: "", role: "admin" });
-      setCreatePermissions(null);
+      setCreatePermissions([]);
     },
     onError: (e) => toast.error(e.message),
   });
@@ -310,9 +321,7 @@ export default function AdminOperadores() {
 
   const updateOperator = trpc.adminAuth.updateOperator.useMutation({
     onSuccess: async () => {
-      if (editPermissions !== null) {
-        try { await updatePermissions.mutateAsync({ id: editForm.id, permissions: editPermissions }); } catch (_) {}
-      }
+      try { await updatePermissions.mutateAsync({ id: editForm.id, permissions: editPermissions }); } catch (_) {}
       toast.success("Operador atualizado com sucesso!");
       refetch();
       setEditOpen(false);
@@ -322,7 +331,7 @@ export default function AdminOperadores() {
 
   const openEdit = (admin: any) => {
     setEditForm({ id: admin.id, name: admin.name, email: admin.email, role: admin.role });
-    setEditPermissions(admin.permissions ?? null);
+    setEditPermissions(admin.permissions ?? []);
     setEditOpen(true);
   };
 
@@ -597,7 +606,7 @@ export default function AdminOperadores() {
                 <p className="text-xs font-semibold uppercase tracking-widest text-gray-400">Permissões de Menu</p>
               </div>
               <div className="h-full min-h-0 [&>div]:h-full [&>div]:max-h-none">
-                <PermissionsPanel value={createPermissions} onChange={setCreatePermissions} />
+                <PermissionsPanel value={createPermissions} onChange={(next) => setCreatePermissions(next ?? [])} />
               </div>
             </div>
           </div>

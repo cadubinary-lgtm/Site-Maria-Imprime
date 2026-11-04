@@ -1,8 +1,6 @@
-
-## Perfil Colaborador — concluído
-- [x] O formulário de criação envia `colaborador` em vez de forçar `admin`.
-- [x] O formulário de edição preserva e envia o perfil selecionado.
-- [x] Backend aceita e lista operadores `admin` e `colaborador` no diretório correto.
-- [x] Banco atualizado com enum não destrutivo e migration `0109_add_collaborator_operator_role.sql`.
-- [x] Login próprio aceita Colaborador, mantendo permissões de menu independentes do papel.
-- [x] TypeScript, 9 testes focados, build e diff check aprovados.
+# Correção de permissões Comercial / Vendas
+- [ ] Revisar a definição da árvore de menus e o motivo de Comercial/Vendas não ter seta.
+- [ ] Corrigir a renderização do grupo no modal de criação/edição com o mesmo comportamento expansível dos demais.
+- [ ] Corrigir o filtro do menu para que Comercial/Vendas não apareça quando não estiver selecionado.
+- [ ] Preservar o comportamento de Acesso Total e permissões individuais já existentes.
+- [ ] Criar regressões, validar TypeScript, testes e build; salvar checkpoint.

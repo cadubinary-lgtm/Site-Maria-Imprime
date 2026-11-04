@@ -61,6 +61,15 @@ describe("diretórios de acesso por responsabilidade", () => {
     expect(operatorsPage).toContain("role: createForm.role");
     expect(operatorsPage).toContain("role: editForm.role");
     expect(operatorsPage).toContain('colaborador: { label: "Colaborador"');
+    expect(operatorsPage).toContain('key: "VENDAS.DASHBOARD"');
+    expect(operatorsPage).toContain('key: "VENDAS.CARRINHO"');
+    expect(operatorsPage).toContain("permissions: createPermissions");
+    expect(operatorsPage).toContain("permissions: editPermissions");
+
+    const layout = read("client/src/components/AdminLayout.tsx");
+    expect(layout).toContain('"Dashboard de Vendas": "VENDAS.DASHBOARD"');
+    expect(layout).toContain("const filterNavByPermissions");
+    expect(layout).toContain("filterNavByPermissions(roleFilteredItem)");
   });
 
   it("mantém a auditoria da expedição restrita a QR Code e ações de fábrica", () => {

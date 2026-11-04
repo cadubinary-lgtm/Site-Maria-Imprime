@@ -228,6 +228,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   // Mapa: label do menu → chave de permissão
   const MENU_PERMISSION_MAP: Record<string, string> = {
     "VENDAS": "VENDAS",
+    "Dashboard de Vendas": "VENDAS.DASHBOARD",
+    "Novos Pedidos": "VENDAS.NOVOS_PEDIDOS",
+    "Todos os Pedidos": "VENDAS.TODOS_PEDIDOS",
+    "Pedidos Kanban": "VENDAS.PEDIDOS_KANBAN",
+    "Ordens de Serviço (O.S.)": "VENDAS.OS",
+    "Orçamentos": "VENDAS.ORCAMENTOS",
+    "Pedidos Excluídos": "VENDAS.PEDIDOS_EXCLUIDOS",
+    "Carrinho Abandonado": "VENDAS.CARRINHO",
     "LINHA DE PRODUÇÃO": "LINHA_PRODUCAO",
     "FINANCEIRO": "FINANCEIRO",
     "LOGÍSTICA": "LOGISTICA",
@@ -245,7 +253,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   };
 
   // null = acesso total, array = lista de chaves permitidas
-  const hasPermission = (label: string): boolean => {
+  const hasPermission = (label: string, inheritedParentKey?: string): boolean => {
     if (user?.role === "seller") return false;
     const key = MENU_PERMISSION_MAP[label];
     const roleDefaults = user?.role ? ROLE_DEFAULT_PERMISSIONS[user.role] : undefined;
@@ -253,7 +261,25 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     if (myPermissions === undefined) return true;
     if (myPermissions === null) return true;
     if (!key) return true;
-    return (myPermissions as string[]).some((permission) => permission === key || permission.startsWith(`${key}.`));
+    return (myPermissions as string[]).some((permission) =>
+      permission === key ||
+      permission.startsWith(`${key}.`) ||
+      (inheritedParentKey ? permission === inheritedParentKey : false),
+    );
+  };
+
+  // Filtra grupos e subitens com a mesma árvore usada no modal de operadores.
+  // A seleção do grupo-pai continua liberando seus filhos; a ausência de seleção
+  // não concede acesso implícito ao módulo.
+  const filterNavByPermissions = (item: NavItem, inheritedParentKey?: string): NavItem | null => {
+    if (item.href) return hasPermission(item.label, inheritedParentKey) ? item : null;
+    if (!hasPermission(item.label, inheritedParentKey)) return null;
+    if (!item.children) return item;
+    const parentKey = MENU_PERMISSION_MAP[item.label] ?? inheritedParentKey;
+    const children = item.children
+      .map((child) => filterNavByPermissions(child, parentKey))
+      .filter((child): child is NavItem => child !== null);
+    return children.length > 0 ? { ...item, children } : null;
   };
 
   // Ao mudar de rota, restaura a posição da sidebar e reinicia o conteúdo no topo.
@@ -529,7 +555,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const hasSearchResults = navItems.some(({ item }) => {
     if (!item || !hasPermission(item.label)) return false;
-    const visibleItem = filterNavByRole(item);
+    const visibleItem = filterNavByPermissions(filterNavByRole(item) ?? item);
     return visibleItem !== null && matchesSearch(visibleItem, searchQuery);
   });
 
@@ -609,7 +635,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               }
               // Filtrar menus principais com base nas permissões do operador
               if (item.item && !hasPermission(item.item.label)) return null;
-              const filteredItem = item.item ? filterNavByRole(item.item) : null;
+              const roleFilteredItem = item.item ? filterNavByRole(item.item) : null;
+              const filteredItem = roleFilteredItem ? filterNavByPermissions(roleFilteredItem) : null;
               if (!filteredItem) return null;
               return (
                 <NavLink
