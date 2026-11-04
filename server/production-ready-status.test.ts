@@ -27,7 +27,7 @@ describe("status pronto por item após acabamento", () => {
     expect(expeditionSource).toContain('notInArray(orders.status, ["entregue", "cancelado"])');
     expect(expeditionSource).toContain('eq(orderItems.preProductionStatus, "acabamento_finalizado")');
     expect(expeditionSource).toContain('inArray(orderItemExpeditions.status, ACTIVE_EXPEDITION_STATUSES)');
-    expect(productionSource).toContain('["acabamento_finalizado", "pronto_entrega", "pronto_retirada"].includes(item.preProductionStatus)');
+    expect(productionSource).toContain('const getExpeditionItemStatusLabel = (item: any) =>');
     expect(productionSource).toContain('pronto_entrega: "Pronto para envio"');
     expect(customerSource).toContain('pronto_entrega: "Pronto para envio"');
     expect(orderDetailSource).toContain('["pronto_entrega", "Pronto para envio"]');
@@ -39,5 +39,11 @@ describe("status pronto por item após acabamento", () => {
     expect(expeditionSource).toContain('labelPrintCount: sql`${orderItemExpeditions.labelPrintCount} + 1`');
     expect(orderDetailSource).toContain("Etiqueta deste item");
     expect(orderDetailSource).toContain("<ThermalLabelButton");
+  });
+
+  it("renderiza Já Impressos diretamente a partir dos itens de expedição", () => {
+    expect(productionSource).toContain('() => expeditionItems.filter((item: any) => !["entregue", "cancelado"].includes(item.orderStatus))');
+    expect(productionSource).toContain('labelPrintFilter === "printed"');
+    expect(productionSource).toContain('aria-label="Itens já impressos"');
   });
 });
