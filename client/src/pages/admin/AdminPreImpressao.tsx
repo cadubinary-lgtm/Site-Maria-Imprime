@@ -243,8 +243,8 @@ export default function ProductionDashboard() {
               <section className="overflow-hidden rounded-xl border border-red-200 bg-white" aria-label="Refazer Material">
                 <div className="flex flex-col gap-2 border-b border-red-100 bg-red-50/50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between" style={{backgroundColor: '#ffffff'}}>
                   <div>
-                    <h2 className="text-sm font-semibold text-red-800">Refazer Material / Pronto para iniciar a produção</h2>
-                    <p className="text-xs text-red-700/80">Itens reabertos pelo administrador. O operador deve revisar a arte e enviar somente este item novamente.</p>
+                    <h2 className="text-sm font-semibold text-red-800" style={{color: '#000000'}}>Refazer Material / Pronto para iniciar a produção</h2>
+                    <p className="text-xs text-red-700/80" style={{color: '#000000'}}>Itens reabertos pelo administrador. O operador deve revisar a arte e enviar somente este item novamente.</p>
                   </div>
                   <Badge variant="secondary" className="w-fit bg-red-100 text-red-800">{reworkItems.length} item{reworkItems.length !== 1 ? "ns" : ""}</Badge>
                 </div>
@@ -266,7 +266,7 @@ export default function ProductionDashboard() {
                               width: "110px",
                               height: "17px",
                               paddingTop: "4px",
-                              backgroundColor: "#981b1b",
+                              backgroundColor: "#981b57",
                               color: "#ffffff",
                               fontSize: "10px",
                             }}
