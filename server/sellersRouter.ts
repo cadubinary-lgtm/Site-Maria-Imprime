@@ -53,6 +53,24 @@ const sellerProcedure = publicProcedure.use(async ({ ctx, next }) => {
   return next({ ctx: { ...ctx, adminUser, seller } });
 });
 
+// A barra de vendedor também é montada na Home pública. A consulta de identidade
+// deve ser silenciosa para administradores/clientes; as ações de vendedor continuam
+// usando sellerProcedure e permanecem totalmente protegidas.
+const sellerIdentityProcedure = publicProcedure.query(async ({ ctx }) => {
+  const adminUser = await authenticateAdminRequest(ctx.req);
+  if (!adminUser) return null;
+  const db = await getDb();
+  if (!db) return null;
+  const [seller] = await db
+    .select({ id: sellers.id, status: sellers.status, commissionRate: sellers.commissionRate, allowStorePickupPayment: sellers.allowStorePickupPayment, name: adminAccounts.name, email: adminAccounts.email })
+    .from(sellers)
+    .innerJoin(adminAccounts, eq(sellers.adminAccountId, adminAccounts.id))
+    .where(eq(sellers.adminAccountId, adminUser.adminId))
+    .limit(1);
+  if (!seller || seller.status !== "active") return null;
+  return seller;
+});
+
 const quotationItemInput = z.object({
   productId: z.number().int().positive().nullable(),
   productName: z.string().trim().min(1).max(255),
@@ -415,7 +433,7 @@ export const sellersRouter = router({
   }),
 
   seller: router({
-    me: sellerProcedure.query(({ ctx }) => (ctx as any).seller),
+    me: sellerIdentityProcedure,
 
     clients: sellerProcedure.query(async () => {
       const db = await getDb();

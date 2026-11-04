@@ -50,7 +50,16 @@ describe("modo Vendas Loja", () => {
     expect(server).toContain("Path=/; HttpOnly; SameSite=Lax");
     const auth = source("server/admin-auth.ts");
     expect(auth).toContain("seller_store_handoff");
-    expect(auth).toContain("SELLER_HANDOFF_TTL_MS");
+    expect(auth).toContain("consumeSellerStoreHandoff");
+  });
+
+  it("mantém seller.me silencioso fora de uma sessão de vendedor sem abrir as ações protegidas", () => {
+    const router = source("server/sellersRouter.ts");
+    expect(router).toContain("const sellerIdentityProcedure = publicProcedure.query");
+    expect(router).toContain("if (!adminUser) return null;");
+    expect(router).toContain("me: sellerIdentityProcedure");
+    expect(router).toContain("const sellerProcedure = publicProcedure.use");
+    expect(router).toContain("Acesso exclusivo ao painel do vendedor.");
   });
 
   it("exibe vendedor responsável nos dados administrativos, com fallback de venda direta", () => {
