@@ -106,4 +106,12 @@ describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
     expect(productionStatusSource).toContain("ThermalLabelButton");
     expect(productionStatusSource).toContain("BulkThermalLabelsButton");
   });
+
+  it("mantém a prévia ampliada e mostra as especificações do item selecionado", () => {
+    expect(productionStatusSource).toContain("selectedPreview.item");
+    expect(productionStatusSource).toContain("<OrderItemSpecs");
+    expect(productionStatusSource).toContain("customDimensions={selectedPreview.item.customDimensions}");
+    expect(productionStatusSource).toContain("variationSnapshot={selectedPreview.item.variationSnapshot}");
+    expect(productionStatusSource).toContain('aria-label={`Especificações de ${selectedPreview.productName}`}');
+  });
 });

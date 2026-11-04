@@ -17,6 +17,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ThermalLabelButton } from "@/components/expedition/ThermalLabelButton";
 import { BulkThermalLabelsButton } from "@/components/expedition/BulkThermalLabelsButton";
+import { OrderItemSpecs } from "@/components/OrderItemSpecs";
 
 const STATUS_LABELS: Record<string, string> = {
   analisando: "Analisando",
@@ -80,7 +81,7 @@ export default function ProductionDashboard() {
   const [customTo, setCustomTo] = useState("");
   const [priorityPage, setPriorityPage] = useState(1);
   const [quickCardFilter, setQuickCardFilter] = useState<string | null>(null);
-  const [selectedPreview, setSelectedPreview] = useState<{ url: string; productName: string; orderNumber: string } | null>(null);
+  const [selectedPreview, setSelectedPreview] = useState<{ url: string; productName: string; orderNumber: string; item: any; order: any } | null>(null);
   const [selectedExpeditionItemIds, setSelectedExpeditionItemIds] = useState<Set<number>>(() => new Set());
   const [labelPrintFilter, setLabelPrintFilter] = useState<"pending" | "printed">("pending");
   const dateRange = useMemo(() => getProductionDashboardDateRange(period, new Date(), customFrom, customTo), [period, customFrom, customTo]);
@@ -413,7 +414,7 @@ export default function ProductionDashboard() {
                                     return (
                                       <div key={itemId || `fallback-${index}`} className="flex min-w-0 flex-col rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
                                         {previewUrl && (
-                                          <button type="button" className="group relative block h-36 w-full overflow-hidden rounded-lg border border-gray-200 bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400" onClick={() => setSelectedPreview({ url: previewUrl, productName: item.productName || `Item #${itemId}`, orderNumber: order.orderNumber })} aria-label={`Ampliar prévia aprovada de ${item.productName || `item ${itemId}`}`}>
+                                          <button type="button" className="group relative block h-36 w-full overflow-hidden rounded-lg border border-gray-200 bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400" onClick={() => setSelectedPreview({ url: previewUrl, productName: item.productName || `Item #${itemId}`, orderNumber: order.orderNumber, item, order })} aria-label={`Ampliar prévia aprovada de ${item.productName || `item ${itemId}`}`}>
                                             <img src={previewUrl} alt={`Prévia aprovada de ${item.productName || `item ${itemId}`}`} className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.03]" />
                                           </button>
                                         )}
@@ -478,7 +479,30 @@ export default function ProductionDashboard() {
               <DialogTitle>Prévia aprovada</DialogTitle>
               <DialogDescription>{selectedPreview ? `${selectedPreview.orderNumber} · ${selectedPreview.productName}` : ""}</DialogDescription>
             </DialogHeader>
-            {selectedPreview && <img src={selectedPreview.url} alt={`Prévia aprovada de ${selectedPreview.productName}`} className="max-h-[72vh] w-full rounded-lg border border-gray-200 bg-gray-50 object-contain" />}
+            {selectedPreview && (
+              <div className="space-y-4">
+                <img src={selectedPreview.url} alt={`Prévia aprovada de ${selectedPreview.productName}`} className="max-h-[62vh] w-full rounded-lg border border-gray-200 bg-gray-50 object-contain" />
+                <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm" aria-label={`Especificações de ${selectedPreview.productName}`}>
+                  <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">Especificações do item</p>
+                  <OrderItemSpecs
+                    customDimensions={selectedPreview.item.customDimensions}
+                    variationSnapshot={selectedPreview.item.variationSnapshot}
+                    selectedAttributes={selectedPreview.item.selectedAttributes}
+                    artFileUrl={selectedPreview.item.artFileUrl}
+                    notes={selectedPreview.item.notes}
+                    prazoName={selectedPreview.item.prazoName}
+                    forecastLabel={selectedPreview.item.forecastLabel}
+                    shippingLabel={selectedPreview.item.shippingLabel ?? selectedPreview.order.shippingLabel}
+                    shippingPrice={selectedPreview.item.shippingPrice ?? selectedPreview.order.shippingPrice}
+                    urgencyRate={selectedPreview.item.urgencyRate}
+                    urgencyMultiplier={selectedPreview.item.urgencyMultiplier}
+                    urgencyUnit={selectedPreview.item.urgencyUnit}
+                    urgencySurcharge={selectedPreview.item.urgencySurcharge}
+                    quantity={selectedPreview.item.quantity}
+                  />
+                </div>
+              </div>
+            )}
           </DialogContent>
         </Dialog>
       </div>
