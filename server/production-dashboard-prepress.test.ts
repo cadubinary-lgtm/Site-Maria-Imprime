@@ -106,4 +106,12 @@ describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
     expect(productionStatusSource).toContain("ThermalLabelButton");
     expect(productionStatusSource).toContain("BulkThermalLabelsButton");
   });
+
+  it("abre somente o item clicado com prévia e especificações, sem movimento no hover", () => {
+    expect(productionStatusSource).toContain("expandedProductionItemId");
+    expect(productionStatusSource).toContain('"Abrir item"');
+    expect(productionStatusSource).toContain("<OrderItemSpecs");
+    expect(productionStatusSource).toContain("customDimensions={item.customDimensions}");
+    expect(productionStatusSource).not.toContain("group-hover:scale-[1.03]");
+  });
 });
