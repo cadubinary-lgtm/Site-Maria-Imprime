@@ -1949,7 +1949,7 @@ export const adminAccounts = mysqlTable("adminAccounts", {
   name: varchar("name", { length: 150 }).notNull(),
   email: varchar("email", { length: 255 }).notNull(),
   passwordHash: varchar("passwordHash", { length: 255 }).notNull(),
-  role: mysqlEnum("role", ["superadmin", "admin", "production", "seller"]).default("admin").notNull(),
+  role: mysqlEnum("role", ["superadmin", "admin", "colaborador", "production", "seller"]).default("admin").notNull(),
   accountScope: mysqlEnum("accountScope", ["administrator", "operator"]).default("administrator").notNull(),
   status: mysqlEnum("status", ["active", "inactive"]).default("active").notNull(),
   lastLogin: bigint("lastLogin", { mode: "number" }),

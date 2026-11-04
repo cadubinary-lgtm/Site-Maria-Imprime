@@ -27,7 +27,7 @@ const LOCK_DURATION_MS = 15 * 60 * 1000; // 15 minutos
 export type AdminSessionPayload = {
   adminId: number;
   email: string;
-  role: "superadmin" | "admin" | "production" | "seller";
+  role: "superadmin" | "admin" | "colaborador" | "production" | "seller";
   accountScope: "administrator" | "operator";
   name: string;
 };
@@ -145,7 +145,7 @@ export async function loginAdmin(params: {
   const scopeCondition = requestedScope === "any"
     ? inArray(adminAccounts.accountScope, ["administrator", "operator"])
     : eq(adminAccounts.accountScope, requestedScope);
-  const allowedRoles = params.sellerOnly ? ["seller"] : ["superadmin", "admin"];
+  const allowedRoles = params.sellerOnly ? ["seller"] : ["superadmin", "admin", "colaborador"];
   const admin = await (db as any).query.adminAccounts.findFirst({
     where: and(
       eq(adminAccounts.email, params.email.toLowerCase().trim()),

@@ -372,7 +372,7 @@ export const adminAuthRouter = router({
       name: z.string().min(2),
       email: z.string().email().optional(),
       password: z.string().min(8, "Senha deve ter pelo menos 8 caracteres").optional(),
-      role: z.enum(["production", "admin"]).default("production"),
+      role: z.enum(["production", "admin", "colaborador"]).default("production"),
       pin: z.string().regex(/^\d{4}$/, "O PIN deve conter exatamente 4 dígitos").optional(),
       sector: z.enum(["Produção", "Acabamento", "Expedição"]).default("Produção"),
     }))
@@ -470,7 +470,7 @@ export const adminAuthRouter = router({
       id: z.number(),
       name: z.string().min(2).optional(),
       email: z.string().email().optional(),
-      role: z.enum(["production", "admin"]).optional(),
+      role: z.enum(["production", "admin", "colaborador"]).optional(),
       status: z.enum(["active", "inactive"]).optional(),
       sector: z.enum(["Produção", "Acabamento", "Expedição"]).optional(),
     }))
@@ -849,7 +849,7 @@ export const adminAuthRouter = router({
     requireBackofficeAccess(ctx);
     const db = (await getDb())!;
     const result = await (db as any).query.adminAccounts.findMany({
-      where: and(eq(adminAccounts.accountScope, "operator"), eq(adminAccounts.role, "admin")),
+      where: and(eq(adminAccounts.accountScope, "operator"), sql`${adminAccounts.role} in ('admin', 'colaborador')`),
       orderBy: (t: any, { desc }: any) => desc(t.createdAt),
     });
     return result.map((a: any) => ({

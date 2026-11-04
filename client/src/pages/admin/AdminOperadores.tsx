@@ -99,6 +99,7 @@ const roleLabels: Record<string, { label: string; icon: React.ReactNode; color: 
   production: { label: "Produção", icon: <Wrench className="h-3 w-3" />, color: "bg-gray-100 text-gray-700 border-gray-200" },
   superadmin: { label: "Superadmin", icon: <ShieldCheck className="h-3 w-3" aria-hidden="true" />, color: "bg-pink-100 text-pink-700 border-pink-200" },
   admin: { label: "Admin", icon: <Shield className="h-3 w-3" />, color: "bg-blue-100 text-blue-700 border-blue-200" },
+  colaborador: { label: "Colaborador", icon: <Users className="h-3 w-3" />, color: "bg-gray-100 text-gray-700 border-gray-200" },
 };
 
 // ─── Componente de Checkboxes de Permissões ───────────────────────────────────
@@ -265,14 +266,12 @@ export default function AdminOperadores() {
       toast.error("A Senha deve ter pelo menos 8 caracteres.");
       return;
     }
-    // Colaborador é o rótulo operacional do mesmo perfil técnico Admin;
-    // preservamos o contrato e as permissões existentes sem criar uma role nova.
-    createOperator.mutate({ name: createForm.name, email: createForm.email, password: createForm.password, role: "admin" });
+    createOperator.mutate({ name: createForm.name, email: createForm.email, password: createForm.password, role: createForm.role });
   };
 
   const handleUpdateOperator = () => {
     if (showMissingFields([["Nome completo", editForm.name], ["E-mail", editForm.email]])) return;
-    updateOperator.mutate({ id: editForm.id, name: editForm.name, email: editForm.email, role: "admin" });
+    updateOperator.mutate({ id: editForm.id, name: editForm.name, email: editForm.email, role: editForm.role });
   };
 
   const handleResetPassword = () => {

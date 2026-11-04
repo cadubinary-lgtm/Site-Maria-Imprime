@@ -44,7 +44,9 @@ describe("diretórios de acesso por responsabilidade", () => {
     expect(router).toContain('listAdminOperatorsWithPermissions');
     expect(router).toContain('eq(adminAccounts.accountScope, "operator")');
     expect(router).toContain('createOperator: operatorAdminProcedure');
-    expect(router).toContain('role: z.enum(["production", "admin"]).default("production")');
+    expect(router).toContain('role: z.enum(["production", "admin", "colaborador"]).default("production")');
+    expect(router).toContain('role: z.enum(["production", "admin", "colaborador"]).optional()');
+    expect(router).toContain("sql`${adminAccounts.role} in ('admin', 'colaborador')`");
   });
 
   it("usa o mesmo gate administrativo nas mutations da tela de operadores", () => {
@@ -54,6 +56,11 @@ describe("diretórios de acesso por responsabilidade", () => {
     expect(router).toContain("createOperator: operatorAdminProcedure");
     expect(router).toContain("updateOperatorPermissions: operatorAdminProcedure");
     expect(router).not.toContain("createOperator: superAdminProcedure");
+
+    const operatorsPage = read("client/src/pages/admin/AdminOperadores.tsx");
+    expect(operatorsPage).toContain("role: createForm.role");
+    expect(operatorsPage).toContain("role: editForm.role");
+    expect(operatorsPage).toContain('colaborador: { label: "Colaborador"');
   });
 
   it("mantém a auditoria da expedição restrita a QR Code e ações de fábrica", () => {

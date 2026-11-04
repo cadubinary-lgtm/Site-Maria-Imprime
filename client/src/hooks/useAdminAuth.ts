@@ -12,7 +12,7 @@ export type AdminUser = {
   id: number;
   name: string;
   email: string;
-  role: "superadmin" | "admin" | "production" | "seller";
+  role: "superadmin" | "admin" | "colaborador" | "production" | "seller";
   accountScope?: "administrator" | "operator";
 };
 
