@@ -38,6 +38,8 @@ describe("status pronto por item após acabamento", () => {
   it("mantém itens em acabamento na consulta de Status de Produção mesmo após o status macro avançar", () => {
     expect(productionWorkflowSource).toContain("sql`${orders.status} NOT IN ('entregue', 'cancelado')`");
     expect(productionWorkflowSource).toContain("production_items.preProductionStatus IN ('em_producao', 'impresso', 'acabamento_finalizado')");
+    expect(productionWorkflowSource).toContain("production_items.preProductionStatus IN ('pronto_retirada', 'pronto_entrega')");
+    expect(productionWorkflowSource).toContain("production_expedition.etiqueta_impressa = 1");
     expect(productionWorkflowSource).not.toContain("sql`${orders.status} NOT IN ('pronto_entrega', 'pronto_retirada', 'saiu_entrega', 'em_transporte', 'entregue', 'cancelado')`");
   });
 

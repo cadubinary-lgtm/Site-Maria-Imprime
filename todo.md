@@ -1,5 +1,5 @@
-# Correção da etiqueta do item 2/2
-- [x] Incluir na fila itens em acabamento_finalizado, pronto_retirada e pronto_entrega quando ainda não foram impressos.
-- [x] Permitir impressão individual, impressão em lote e QR Code nesses estados sem registro prévio de expedição.
-- [x] Preservar a remoção visual da tag Em Produção e os fluxos existentes.
-- [x] TypeScript, 22 testes focados, build e diff check aprovados.
+# Correção definitiva do item 2/2
+
+A fila de produção agora inclui itens em `pronto_retirada` ou `pronto_entrega` enquanto a etiqueta ainda não foi impressa, normalizando-os visualmente como `Acabamento Finalizado` para permitir a primeira impressão. A query compartilhada traz os campos de impressão por item, e pedidos com etiquetas pendentes continuam na Fila prioritária mesmo quando o status macro já avançou.
+
+O detalhe administrativo continua mostrando a reimpressão vinculada ao `orderItemId` individual quando a primeira etiqueta já foi impressa. TypeScript, 34 testes focados, build e diff check foram aprovados.

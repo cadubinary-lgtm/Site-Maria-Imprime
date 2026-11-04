@@ -358,7 +358,17 @@ export async function getAllOrders(options?: { sellerId?: number; directSite?: b
             sql`EXISTS (
               SELECT 1 FROM orderItems production_items
               WHERE production_items.orderId = ${orders.id}
-                AND production_items.preProductionStatus IN ('em_producao', 'impresso', 'acabamento_finalizado')
+                AND (
+                  production_items.preProductionStatus IN ('em_producao', 'impresso', 'acabamento_finalizado')
+                  OR (
+                    production_items.preProductionStatus IN ('pronto_retirada', 'pronto_entrega')
+                    AND NOT EXISTS (
+                      SELECT 1 FROM orderItemExpeditions production_expedition
+                      WHERE production_expedition.orderItemId = production_items.id
+                        AND production_expedition.etiqueta_impressa = 1
+                    )
+                  )
+                )
             )`,
           ),
         )
@@ -404,6 +414,8 @@ export async function getAllOrders(options?: { sellerId?: number; directSite?: b
         preProductionStatus: orderItems.preProductionStatus,
         correctionAction: orderItems.correctionAction,
         expeditionStatus: orderItemExpeditions.status,
+        etiquetaImpressa: orderItemExpeditions.etiquetaImpressa,
+        labelPrintCount: orderItemExpeditions.labelPrintCount,
       })
       .from(orderItems)
       .leftJoin(orderItemExpeditions, eq(orderItemExpeditions.orderItemId, orderItems.id)),

@@ -52,6 +52,12 @@ describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
     expect(productionStatusSource).toContain('const [quickCardFilter, setQuickCardFilter] = useState<string | null>("pendente");');
   });
 
+  it("mantém itens prontos sem etiqueta na fila de acabamento até a primeira impressão", () => {
+    expect(productionStatusSource).toContain('const isUnprintedReadyItem = (item: any) => isReadyForExpedition(item) && !item?.etiquetaImpressa;');
+    expect(productionStatusSource).toContain('getProductionStage(item.preProductionStatus)');
+    expect(productionStatusSource).toContain('|| isUnprintedReadyItem(item)');
+  });
+
   it("mantém os 8 cards neutros e pinta o card inteiro somente quando selecionado", () => {
     expect(source).toContain('className="rounded-xl text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300"');
     expect(source).toContain("bg-gray-100 text-gray-700");

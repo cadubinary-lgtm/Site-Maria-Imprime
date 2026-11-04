@@ -32,6 +32,9 @@ const STATUS_LABELS: Record<string, string> = {
 const PRIORITY_PAGE_SIZE = 8;
 const normalizeProductionStatus = (status?: string | null) => status === "pending" ? "pendente" : status || "pendente";
 const PRODUCTION_ORDER_STATUS = "em_producao";
+const isReadyForExpedition = (item: any) => ["pronto_retirada", "pronto_entrega"].includes(item?.preProductionStatus);
+const isUnprintedReadyItem = (item: any) => isReadyForExpedition(item) && !item?.etiquetaImpressa;
+const getProductionStage = (status?: string | null) => isReadyForExpedition({ preProductionStatus: status }) ? "acabamento_finalizado" : status;
 const getProductionPreviewUrl = (item: any) => {
   const candidates = [
     item?.approvedPreviewUrl,
@@ -86,7 +89,7 @@ export default function ProductionDashboard() {
   const [labelPrintFilter, setLabelPrintFilter] = useState<"pending" | "printed">("pending");
   const dateRange = useMemo(() => getProductionDashboardDateRange(period, new Date(), customFrom, customTo), [period, customFrom, customTo]);
   const productionOrders = useMemo(
-    () => orders.filter((order: any) => order.status === PRODUCTION_ORDER_STATUS || (order.prepressItems ?? []).some((item: any) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus))),
+    () => orders.filter((order: any) => order.status === PRODUCTION_ORDER_STATUS || (order.prepressItems ?? []).some((item: any) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus) || isUnprintedReadyItem(item))),
     [orders],
   );
   const baseFilteredOrders = useMemo(
@@ -100,11 +103,11 @@ export default function ProductionDashboard() {
     if (quickCardFilter === "new_art") return baseFilteredOrders.filter((order: any) => hasPrepressItemInStatus(order, "nova_arte_reenviada") || getEffectivePrepressStatus(order) === "nova_arte_reenviada");
     if (quickCardFilter === "approved") return baseFilteredOrders.filter((order: any) => hasPrepressItemInStatus(order, "arte_final_aprovada") || getEffectivePrepressStatus(order) === "arte_final_aprovada");
     if (quickCardFilter === "attention") return baseFilteredOrders.filter((order: any) => order.status === "com_problemas");
-    if (quickCardFilter === "production") return baseFilteredOrders.filter((order: any) => order.status === "em_producao" || (order.prepressItems ?? []).some((item: any) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus)));
+    if (quickCardFilter === "production") return baseFilteredOrders.filter((order: any) => order.status === "em_producao" || (order.prepressItems ?? []).some((item: any) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus) || isUnprintedReadyItem(item)));
     if (quickCardFilter === "ready") return baseFilteredOrders.filter((order: any) => ["pronto_entrega", "pronto_retirada"].includes(order.status));
     if (["pendente", "impresso", "acabamento_finalizado"].includes(quickCardFilter)) {
       return baseFilteredOrders.filter((order: any) => {
-        const itemStages = (order.prepressItems ?? []).map((item: any) => item.preProductionStatus);
+        const itemStages = (order.prepressItems ?? []).map((item: any) => getProductionStage(item.preProductionStatus));
         const macroStage = order.productionStatus === "pending" ? "pendente" : order.productionStatus || "pendente";
         return itemStages.some((stage: string) => stage === quickCardFilter || (quickCardFilter === "pendente" && stage === "em_producao"))
           || (itemStages.length === 0 && macroStage === quickCardFilter);
@@ -134,7 +137,7 @@ export default function ProductionDashboard() {
   const productionStatusSummary = useMemo(() => {
     const counts = { pendente: 0, impresso: 0, acabamento_finalizado: 0 };
     baseFilteredOrders.forEach((order: any) => {
-      const itemStages = (order.prepressItems ?? []).map((item: any) => item.preProductionStatus);
+          const itemStages = (order.prepressItems ?? []).map((item: any) => getProductionStage(item.preProductionStatus));
       if (itemStages.length > 0) {
         itemStages.forEach((stage: string) => {
           const normalized = stage === "em_producao" ? "pendente" : stage;
@@ -165,7 +168,10 @@ export default function ProductionDashboard() {
     visibleExpeditionItems.forEach((item: any) => grouped.set(item.orderId, [...(grouped.get(item.orderId) ?? []), item]));
     return grouped;
   }, [visibleExpeditionItems]);
-  const priorityOrders = labelPrintFilter === "printed" ? [] : filteredOrders.filter((order) => isProductionPriority(order.status));
+  const priorityOrders = labelPrintFilter === "printed" ? [] : filteredOrders.filter((order) => (
+    isProductionPriority(order.status)
+    || finishedExpeditionItems.some((item: any) => item.orderId === order.id && !item.etiquetaImpressa)
+  ));
   const paginatedPriorityOrders = paginateProductionDashboardItems(priorityOrders, priorityPage, PRIORITY_PAGE_SIZE);
   const selectedExpeditionItems = visibleExpeditionItems.filter((item: any) => selectedExpeditionItemIds.has(item.orderItemId));
   const isAllExpeditionItemsSelected = visibleExpeditionItems.length > 0 && selectedExpeditionItems.length === visibleExpeditionItems.length;
@@ -363,11 +369,11 @@ export default function ProductionDashboard() {
                 ) : (
                   <div className="space-y-3 bg-gray-50/40 p-4">
                     {paginatedPriorityOrders.items.map((order) => {
-                      const productionItems = ((order as any).prepressItems ?? []).filter((item: any) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus));
+                      const productionItems = ((order as any).prepressItems ?? []).filter((item: any) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus) || isUnprintedReadyItem(item));
                       const fallbackStage = normalizeProductionStatus((order as any).productionStatus);
                       const itemsReadyForExpedition = expeditionItemsByOrderId.get(order.id) ?? [];
                       const visibleProductionItems = (activeProductionStage
-                        ? productionItems.filter((item: any) => (item.preProductionStatus === "em_producao" ? "pendente" : item.preProductionStatus) === activeProductionStage)
+                        ? productionItems.filter((item: any) => (item.preProductionStatus === "em_producao" ? "pendente" : getProductionStage(item.preProductionStatus)) === activeProductionStage)
                         : productionItems
                       ).slice().sort((a: any, b: any) => {
                         const stageA = PRODUCTION_STAGE_ORDER[a.preProductionStatus] ?? 99;
@@ -411,7 +417,7 @@ export default function ProductionDashboard() {
                                     const itemId = Number(item.id ?? item.orderItemId);
                                     const previewUrl = getProductionPreviewUrl(item);
                                     const expeditionItem = itemsReadyForExpedition.find((readyItem: any) => Number(readyItem.orderItemId) === itemId);
-                                    const stage = item.preProductionStatus === "em_producao" ? "pendente" : item.preProductionStatus;
+                        const stage = item.preProductionStatus === "em_producao" ? "pendente" : getProductionStage(item.preProductionStatus);
                                     const nextStatus = stage === "pendente" ? "impresso" : stage === "impresso" ? "acabamento_finalizado" : null;
                                     return (
                                       <div key={itemId || `fallback-${index}`} className="flex min-w-0 flex-col rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
