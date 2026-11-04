@@ -1,5 +1,6 @@
 
-## Título de etiquetas somente em Já Impressos
-- [x] Ocultar o título e a descrição de Etiquetas de expedição nas filas não impressas.
-- [x] Preservar as abas de navegação e toda a lógica de impressão.
-- [x] Validar e salvar checkpoint.
+## Confirmação de entrega por item
+- [ ] Reutilizar a janela de confirmação de entrega ao selecionar Entregue em um item.
+- [ ] Persistir o protocolo e manter a seleção vinculada ao orderItemId.
+- [ ] Atualizar expedição/histórico sem alterar o fluxo global existente.
+- [ ] Validar e salvar checkpoint.

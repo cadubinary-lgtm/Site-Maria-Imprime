@@ -687,6 +687,10 @@ function PreImpressaoColumn({
       setShowReworkConfirm(true);
       return;
     }
+    if (v === "entregue" && canAdminEditSentStatus) {
+      setShowDeliveryConfirm(true);
+      return;
+    }
     setSelected(v);
     onSelectedStatusChange?.(v);
     if (canAdminEditSentStatus && (itemIsSentToProduction || isReworking)) {
@@ -699,6 +703,7 @@ function PreImpressaoColumn({
   const [showProductionConfirm, setShowProductionConfirm] = useState(false);
   const [showReworkConfirm, setShowReworkConfirm] = useState(false);
   const [pendingReworkStatus, setPendingReworkStatus] = useState<string | null>(null);
+  const [showDeliveryConfirm, setShowDeliveryConfirm] = useState(false);
   const [arteFinalAprovada, setArteFinalAprovada] = useState(false);
   const utils = trpc.useUtils();
   const { data: whatsappOrder } = trpc.checkout.getOrderById.useQuery({ id: orderId }, { enabled: Boolean(orderId) });
@@ -1139,6 +1144,18 @@ function PreImpressaoColumn({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <DeliveryConfirmationDialog
+        open={showDeliveryConfirm}
+        orderLabel={`${orderId} · ${productName || `Item ${orderItemId}`}`}
+        pending={mutation.isPending}
+        onOpenChange={setShowDeliveryConfirm}
+        onConfirm={(deliveryProtocol: DeliveryProtocol) => {
+          setSelected("entregue");
+          onSelectedStatusChange?.("entregue");
+          mutation.mutate({ orderItemId, preProductionStatus: "entregue", adminOverride: true, deliveryProtocol });
+          setShowDeliveryConfirm(false);
+        }}
+      />
       {/* Nota visual para pedidos multi-item: o botão Produzir marca apenas este item */}
       {!isCommercialLocked && (totalItems ?? 1) > 1 && arteFinalAprovada && (
         <p className="order-4 text-[10px] text-green-700 italic mt-1">

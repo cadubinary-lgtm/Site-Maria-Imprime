@@ -794,6 +794,7 @@ export const appRouter = router({
         orderItemId: z.number(),
         preProductionStatus: z.enum(["liberado_analise", "ajustar_arte", "aguardando_reenvio_arquivo", "aguardando_aprovacao_cliente", "arte_final_aprovada", "nova_arte_reenviada", "em_producao", "impresso", "acabamento_finalizado", "pronto_entrega", "pronto_retirada", "saiu_entrega", "em_transporte", "entregue", "refazendo_material"]),
         adminOverride: z.boolean().optional(),
+        deliveryProtocol: z.object({ pickupType: z.enum(["cliente", "terceiros"]), responsibleName: z.string().min(1), cpf: z.string().min(1), relationship: z.string().optional(), deliveredAt: z.string() }).optional(),
       }))
       .mutation(async ({ input, ctx }) => {
         requireOrderOperationalAccess(ctx);
@@ -804,8 +805,11 @@ export const appRouter = router({
         }
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
-        const { orderItems: orderItemsT, orderItemExpeditions: orderItemExpeditionsT, orders: ordersT, customerAccounts, users } = await import("../drizzle/schema.js");
+        const { orderItems: orderItemsT, orderItemExpeditions: orderItemExpeditionsT, orderItemLogs: orderItemLogsT, orders: ordersT, customerAccounts, users } = await import("../drizzle/schema.js");
         const isRework = input.preProductionStatus === "refazendo_material";
+        if (input.preProductionStatus === "entregue" && (!input.deliveryProtocol?.responsibleName?.trim() || !input.deliveryProtocol.cpf?.trim() || (input.deliveryProtocol.pickupType === "terceiros" && !input.deliveryProtocol.relationship?.trim()))) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "A confirmação de entrega exige tipo de retirada, nome, CPF e relação quando for retirada por terceiros." });
+        }
         const [targetItem] = await db.select({ id: orderItemsT.id, orderId: orderItemsT.orderId, productName: orderItemsT.productName })
           .from(orderItemsT)
           .where(eq(orderItemsT.id, input.orderItemId))
@@ -821,6 +825,33 @@ export const appRouter = router({
             ...(isRework ? { correctionAction: "rework" } : { correctionAction: null }),
           } as any)
           .where(eq(orderItemsT.id, input.orderItemId));
+
+        if (input.preProductionStatus === "entregue" && input.deliveryProtocol) {
+          const protocol = {
+            ...input.deliveryProtocol,
+            deliveredAt: new Date().toISOString(),
+            deliveredBy: (ctx as any).adminUser?.name?.trim() || "Sistema",
+          };
+          await db.update(orderItemExpeditionsT)
+            .set({ status: "entregue" } as any)
+            .where(eq(orderItemExpeditionsT.orderItemId, input.orderItemId));
+          await db.insert(orderItemLogsT).values({
+            orderItemId: input.orderItemId,
+            orderId: targetItem.orderId,
+            action: "Entrega do item confirmada",
+            details: JSON.stringify(protocol),
+            operatorName: protocol.deliveredBy,
+            createdAt: Date.now(),
+          } as any);
+          const siblingItems = await db.select({ preProductionStatus: orderItemsT.preProductionStatus })
+            .from(orderItemsT)
+            .where(eq(orderItemsT.orderId, targetItem.orderId));
+          if (siblingItems.length > 0 && siblingItems.every((item) => item.preProductionStatus === "entregue")) {
+            await db.update(ordersT)
+              .set({ status: "entregue", deliveryProtocol: JSON.stringify(protocol), updatedAt: new Date() } as any)
+              .where(eq(ordersT.id, targetItem.orderId));
+          }
+        }
 
         if (isRework) {
           await db.update(orderItemExpeditionsT)
