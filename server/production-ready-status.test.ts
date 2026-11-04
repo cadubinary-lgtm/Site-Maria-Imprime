@@ -57,4 +57,11 @@ describe("status pronto por item após acabamento", () => {
     expect(productionSource).toContain('aria-label="Impressão em lote de etiquetas"');
     expect(productionSource).toContain('id="select-all-production-labels"');
   });
+
+  it("exibe o título Etiquetas de expedição somente em Já Impressos", () => {
+    expect(productionSource).toContain('{labelPrintFilter === "printed" && (');
+    expect(productionSource).toContain("Etiquetas de expedição");
+    expect(productionSource).toContain("A fila padrão mostra os produtos que ainda precisam de etiqueta.");
+    expect(productionSource).toContain('aria-label="Estado de impressão das etiquetas"');
+  });
 });

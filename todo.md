@@ -1,5 +1,5 @@
 
-## Seleção em lote somente em Já Impressos
-- [x] Ocultar a seleção em lote nas filas Pendentes de Etiqueta, Pendente, Impresso e Acabamento Finalizado.
-- [x] Manter seleção individual e o fluxo de impressão sem alterações.
+## Título de etiquetas somente em Já Impressos
+- [x] Ocultar o título e a descrição de Etiquetas de expedição nas filas não impressas.
+- [x] Preservar as abas de navegação e toda a lógica de impressão.
 - [x] Validar e salvar checkpoint.

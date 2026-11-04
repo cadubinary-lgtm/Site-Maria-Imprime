@@ -303,10 +303,12 @@ export default function ProductionDashboard() {
 
               {(finishedExpeditionItems.length > 0 || quickCardFilter === "acabamento_finalizado") && (
                 <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm" aria-label="Controle de impressão de etiquetas">
-                  <div>
-                    <p className="text-sm font-semibold text-gray-900">Etiquetas de expedição</p>
-                    <p className="mt-0.5 text-xs text-gray-500">A fila padrão mostra os produtos que ainda precisam de etiqueta.</p>
-                  </div>
+                  {labelPrintFilter === "printed" && (
+                    <div>
+                      <p className="text-sm font-semibold text-gray-900">Etiquetas de expedição</p>
+                      <p className="mt-0.5 text-xs text-gray-500">A fila padrão mostra os produtos que ainda precisam de etiqueta.</p>
+                    </div>
+                  )}
                   <div className="flex items-center gap-2" role="group" aria-label="Estado de impressão das etiquetas">
                     <Button type="button" size="sm" variant={labelPrintFilter === "pending" ? "default" : "outline"} className={labelPrintFilter === "pending" ? "bg-pink-600 hover:bg-pink-700" : ""} onClick={() => setLabelPrintFilter("pending")} aria-pressed={labelPrintFilter === "pending"}>Pendentes de Etiqueta ({pendingLabelCount})</Button>
                     <Button type="button" size="sm" variant={labelPrintFilter === "printed" ? "default" : "outline"} className={labelPrintFilter === "printed" ? "bg-pink-600 hover:bg-pink-700" : ""} onClick={() => setLabelPrintFilter("printed")} aria-pressed={labelPrintFilter === "printed"}>Já Impressos ({printedLabelCount})</Button>
