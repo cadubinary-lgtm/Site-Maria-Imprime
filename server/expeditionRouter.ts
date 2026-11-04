@@ -386,6 +386,8 @@ export const expeditionRouter = router({
         expeditionId: orderItemExpeditions.id,
         orderStatus: orders.status,
         productionStatus: orders.productionStatus,
+        shippingMethod: orders.shippingMethod,
+        deliveryStreet: orders.deliveryStreet,
         preProductionStatus: orderItems.preProductionStatus,
       }).from(orderItems)
         .innerJoin(orders, eq(orders.id, orderItems.orderId))
@@ -412,6 +414,15 @@ export const expeditionRouter = router({
           updatedAt: now,
         } as any,
       });
+      const readyStatus = item.shippingMethod === "retirada"
+        || item.shippingMethod === "pickup"
+        || item.shippingMethod === "retirar"
+        || !item.deliveryStreet
+        ? "pronto_retirada"
+        : "pronto_entrega";
+      await db.update(orderItems)
+        .set({ preProductionStatus: readyStatus as any, updatedAt: now } as any)
+        .where(eq(orderItems.id, item.id));
       return { success: true };
     }),
 
@@ -429,6 +440,8 @@ export const expeditionRouter = router({
         expeditionId: orderItemExpeditions.id,
         orderStatus: orders.status,
         productionStatus: orders.productionStatus,
+        shippingMethod: orders.shippingMethod,
+        deliveryStreet: orders.deliveryStreet,
         preProductionStatus: orderItems.preProductionStatus,
       }).from(orderItems)
         .innerJoin(orders, eq(orders.id, orderItems.orderId))
@@ -461,6 +474,15 @@ export const expeditionRouter = router({
               updatedAt: now,
             } as any,
           });
+          const readyStatus = item.shippingMethod === "retirada"
+            || item.shippingMethod === "pickup"
+            || item.shippingMethod === "retirar"
+            || !item.deliveryStreet
+            ? "pronto_retirada"
+            : "pronto_entrega";
+          await tx.update(orderItems)
+            .set({ preProductionStatus: readyStatus as any, updatedAt: now } as any)
+            .where(eq(orderItems.id, item.id));
         }
       });
       return { success: true, printedCount: items.length };

@@ -5,3 +5,8 @@
 - [x] O rótulo visível `Pronto para entrega` foi padronizado como `Pronto para envio`, preservando `pronto_entrega` como código interno.
 - [x] A fila de etiquetas continua encontrando os itens prontos, inclusive em pedidos multi-item.
 - [x] TypeScript, 29 testes focados, diff check e build passaram.
+
+## Impressão e reimpressão por item
+- [ ] Ao imprimir a primeira etiqueta, alterar o status individual para pronto para retirada/envio.
+- [ ] Manter o item na lista Já Impressos até o pedido ser entregue ou cancelado.
+- [ ] Disponibilizar reimpressão individual no detalhe administrativo do pedido.

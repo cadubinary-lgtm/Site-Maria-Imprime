@@ -10,7 +10,7 @@ const customerSource = readFileSync(resolve(root, "client/src/pages/cliente/Orde
 const orderDetailSource = readFileSync(resolve(root, "client/src/pages/admin/AdminOrderDetail.tsx"), "utf8");
 
 describe("status pronto por item após acabamento", () => {
-  it("mantém o item em acabamento e deriva retirada ou envio apenas no pedido macro", () => {
+  it("promove o item para retirada ou envio somente depois da impressão da etiqueta", () => {
     expect(routerSource).toContain('const isPickupOrder = order?.shippingMethod === "pickup" || order?.shippingMethod === "retirada" || !order?.deliveryStreet;');
     expect(routerSource).toContain('const readyItemStatus = isPickupOrder ? "pronto_retirada" : "pronto_entrega";');
     expect(routerSource).toContain('const targetItemStatus = input.productionStatus === "acabamento_finalizado"\n          ? "acabamento_finalizado"');
@@ -18,12 +18,21 @@ describe("status pronto por item após acabamento", () => {
     expect(routerSource).toContain('nextOrderStatus = allItemsReady ? readyItemStatus : allItemsInProduction ? "em_producao" : "analisando";');
   });
 
-  it("mantém o item na fila de etiquetas até entrega ou cancelamento", () => {
+  it("atualiza o item e mantém a fila aberta até entrega ou cancelamento", () => {
     expect(expeditionSource).toContain('notInArray(orders.status, ["entregue", "cancelado"])');
     expect(expeditionSource).toContain('eq(orderItems.preProductionStatus, "acabamento_finalizado")');
+    expect(expeditionSource).toContain('inArray(orderItemExpeditions.status, ACTIVE_EXPEDITION_STATUSES)');
     expect(productionSource).toContain('["acabamento_finalizado", "pronto_entrega", "pronto_retirada"].includes(item.preProductionStatus)');
     expect(productionSource).toContain('pronto_entrega: "Pronto para envio"');
     expect(customerSource).toContain('pronto_entrega: "Pronto para envio"');
     expect(orderDetailSource).toContain('["pronto_entrega", "Pronto para envio"]');
+  });
+
+  it("oferece reimpressão individual no detalhe do pedido", () => {
+    expect(expeditionSource).toContain('const readyStatus = item.shippingMethod === "retirada"');
+    expect(expeditionSource).toContain('set({ preProductionStatus: readyStatus as any, updatedAt: now } as any)');
+    expect(expeditionSource).toContain('labelPrintCount: sql`${orderItemExpeditions.labelPrintCount} + 1`');
+    expect(orderDetailSource).toContain("Etiqueta deste item");
+    expect(orderDetailSource).toContain("<ThermalLabelButton");
   });
 });

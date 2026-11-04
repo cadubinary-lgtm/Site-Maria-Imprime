@@ -25,6 +25,7 @@ import {
 import { toast } from "sonner";
 import { ORDER_STATUS } from "./AdminOrders";
 import { OrderItemSpecs } from "@/components/OrderItemSpecs";
+import { ThermalLabelButton } from "@/components/expedition/ThermalLabelButton";
 import { OrderShippingPanel } from "@/components/orders/OrderShippingPanel";
 import { DeliveryConfirmationDialog, type DeliveryProtocol } from "@/components/orders/DeliveryConfirmationDialog";
 import { ShippingLabelViewer } from "@/components/orders/ShippingLabelViewer";
@@ -1419,7 +1420,25 @@ function ProductionOrderFocusedView({
                   isExpanded={isFocusedExpanded}
                   onToggle={() => setCollapsedFocusedItems((current) => { const next = new Set(current); next.has(item.id) ? next.delete(item.id) : next.add(item.id); return next; })}
                 >
-                  <div className={`${isItemSent ? "pointer-events-none opacity-70" : ""} grid grid-cols-1 items-start gap-3 bg-gray-50/60 p-3 lg:grid-cols-3`}>
+                  <div className="bg-gray-50/60 p-3">
+                    {(item.expeditionStatus || ["acabamento_finalizado", "pronto_entrega", "pronto_retirada", "saiu_entrega", "em_transporte", "entregue"].includes(itemStatus)) && (
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
+                        <span className="text-xs font-medium text-slate-600">Etiqueta deste item</span>
+                        <ThermalLabelButton
+                          compact
+                          item={{
+                            ...order,
+                            ...item,
+                            orderId: order.id,
+                            orderNumber: order.orderNumber,
+                            orderStatus: order.status,
+                            productionStatus: order.productionStatus,
+                            orderItemId: item.id,
+                          }}
+                        />
+                      </div>
+                    )}
+                    <div className={`${isItemSent ? "pointer-events-none opacity-70" : ""} grid grid-cols-1 items-start gap-3 lg:grid-cols-3`}>
                     <div className="space-y-3">
                       <div className="min-h-[190px] rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                         <p className="mb-3 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400"><Ruler className="h-3 w-3" /> Especificações</p>
@@ -1435,6 +1454,7 @@ function ProductionOrderFocusedView({
                     </div>
                     <div className="min-h-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
                       <ItemProductionSection orderId={orderId} orderItemId={item.id} preProductionStatus={itemStatus} correctionAction={item.correctionAction} orderStatus={order.status} totalItems={(order.items ?? []).length} pendingPreviewFile={pendingFiles.get(item.id) ?? null} pendingPreviewNotes={pendingNotes.get(item.id) ?? ""} onPreviewUploaded={() => { setPendingFile(item.id, null); setPendingNote(item.id, ""); }} onCollapseItem={() => undefined} />
+                    </div>
                     </div>
                   </div>
                 </OrderItemWorkflowCard>

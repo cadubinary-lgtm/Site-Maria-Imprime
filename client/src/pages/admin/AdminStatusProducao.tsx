@@ -42,6 +42,13 @@ const getProductionPreviewUrl = (item: any) => {
   return candidates.find((value) => typeof value === "string" && value.trim().length > 0 && value !== "NULL") ?? null;
 };
 
+const getExpeditionItemStatusLabel = (item: any) => {
+  if (item?.preProductionStatus === "pronto_retirada") return "Pronto para retirada";
+  if (item?.preProductionStatus === "pronto_entrega") return "Pronto para envio";
+  if (item?.preProductionStatus === "acabamento_finalizado") return "Acabamento finalizado";
+  return item?.preProductionStatus === "em_producao" ? "Pendente" : "Em produção";
+};
+
 const PRODUCTION_STATUS_STAGES = [
   { key: "pendente", label: "Pendente", description: "Aguardando início da impressão" },
   { key: "impresso", label: "Impresso", description: "Aguardando acabamento" },
@@ -364,8 +371,9 @@ export default function ProductionDashboard() {
                                   <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Produtos vinculados</p>
                                   <div className="flex flex-wrap gap-2">
                                     {itemsReadyForExpedition.map((item: any) => (
-                                      <span key={`product-${item.orderItemId}`} className="rounded-lg bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-700">
-                                        {item.productName || `Item #${item.orderItemId}`}
+                                      <span key={`product-${item.orderItemId}`} className="inline-flex items-center gap-2 rounded-lg bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-700">
+                                        <span>{item.productName || `Item #${item.orderItemId}`}</span>
+                                        <Badge variant="outline" className="text-[10px]">{getExpeditionItemStatusLabel(item)}</Badge>
                                       </span>
                                     ))}
                                   </div>

@@ -88,7 +88,7 @@ import {
 } from "./db";
 import { asc, desc, inArray, and, or, eq, isNull } from "drizzle-orm";
 import { nanoid } from "nanoid";
-import { products, orders, orderItems, orderProductionStatusHistory, segments, sellers, adminAccounts, clients, quotations, sellerCommissions, customerAccounts } from "../drizzle/schema";
+import { products, orders, orderItems, orderArtPreviews, orderProductionStatusHistory, segments, sellers, adminAccounts, clients, quotations, sellerCommissions, customerAccounts } from "../drizzle/schema";
 
 const productPriceTiersSchema = z.array(z.object({
   minQuantity: z.number().int().positive(),
@@ -2286,9 +2286,37 @@ export const appRouter = router({
         if (!order) throw new TRPCError({ code: "NOT_FOUND", message: "Pedido não encontrado" });
         const { sql: sqlOp } = await import("drizzle-orm");
         const itemRows = await db.execute(
-          sqlOp`SELECT oi.*, p.imageUrl as productImage, e.status as expeditionStatus FROM orderItems oi LEFT JOIN products p ON oi.productId = p.id LEFT JOIN orderItemExpeditions e ON e.orderItemId = oi.id WHERE oi.orderId = ${input.id}`
+          sqlOp`SELECT oi.*, p.imageUrl as productImage,
+            e.status as expeditionStatus,
+            e.etiquetaImpressa as etiquetaImpressa,
+            e.labelPrintCount as labelPrintCount,
+            e.labelLastPrintedAt as labelLastPrintedAt
+            FROM orderItems oi
+            LEFT JOIN products p ON oi.productId = p.id
+            LEFT JOIN orderItemExpeditions e ON e.orderItemId = oi.id
+            WHERE oi.orderId = ${input.id}`
         ) as any;
         const items = (itemRows[0] ?? []) as any[];
+        const itemIds = items.map((item) => Number(item.id)).filter((id) => Number.isFinite(id) && id > 0);
+        const approvedPreviewRows = itemIds.length > 0
+          ? await db.select({ orderItemId: orderArtPreviews.orderItemId, imageUrl: orderArtPreviews.imageUrl })
+            .from(orderArtPreviews)
+            .where(and(
+              inArray(orderArtPreviews.orderItemId, itemIds),
+              inArray(orderArtPreviews.status, ["arte_final_aprovada", "arte_final_aprovada_pelo_cliente", "aprovada", "approved"]),
+            ))
+            .orderBy(desc(orderArtPreviews.createdAt))
+          : [];
+        const approvedPreviewByItem = new Map<number, string>();
+        for (const preview of approvedPreviewRows) {
+          if (preview.orderItemId != null && preview.imageUrl && !approvedPreviewByItem.has(preview.orderItemId)) {
+            approvedPreviewByItem.set(preview.orderItemId, preview.imageUrl);
+          }
+        }
+        const itemsWithApprovedPreview = items.map((item) => ({
+          ...item,
+          approvedArtPreviewUrl: approvedPreviewByItem.get(Number(item.id)) ?? item.approvedArtPreviewUrl ?? item.artFileUrl ?? null,
+        }));
         // Buscar dados completos do cliente (customerAccount + endereço padrão)
         let customerData: any = null;
         const orderAny = order as any;
@@ -2312,7 +2340,7 @@ export const appRouter = router({
           ) as any;
           customerData = (customerRows[0] ?? [])[0] ?? null;
         }
-        return { ...order, items, customerData };
+        return { ...order, items: itemsWithApprovedPreview, customerData };
       }),
     getOrderHistory: adminAnyProcedure
       .input(z.object({ orderId: z.number() }))
