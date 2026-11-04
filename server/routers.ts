@@ -2438,9 +2438,12 @@ export const appRouter = router({
       requireOrderOperationalAccess(ctx);
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Database not available" });
-      const { orders: ordersTable, deletedOrders: deletedOrdersTable, orderArtPreviews } = await import("../drizzle/schema.js");
+      const { orders: ordersTable, deletedOrders: deletedOrdersTable, deletedOrderAudits: deletedOrderAuditsTable, orderArtPreviews } = await import("../drizzle/schema.js");
       const { desc, sql } = await import("drizzle-orm");
       const deletedRows = await db.select({ orderId: deletedOrdersTable.orderId }).from(deletedOrdersTable);
+      const deletedAuditRows = await db.select({ orderId: deletedOrderAuditsTable.orderId })
+        .from(deletedOrderAuditsTable)
+        .where(isNull(deletedOrderAuditsTable.restoredAt));
       const conditions = [] as any[];
       if (input?.directSite) conditions.push(and(isNull(ordersTable.sellerId), isNull(ordersTable.sellerName)));
       if (input?.sellerId) conditions.push(eq(ordersTable.sellerId, input.sellerId));
@@ -2466,7 +2469,11 @@ export const appRouter = router({
           )`,
         ));
       }
-      if (deletedRows.length) conditions.push(sql`${ordersTable.id} NOT IN (${sql.join(deletedRows.map((row) => sql`${row.orderId}`), sql`, `)})`);
+      const hiddenOrderIds = Array.from(new Set([
+        ...deletedRows.map((row) => row.orderId),
+        ...deletedAuditRows.map((row) => row.orderId),
+      ]));
+      if (hiddenOrderIds.length) conditions.push(sql`${ordersTable.id} NOT IN (${sql.join(hiddenOrderIds.map((orderId) => sql`${orderId}`), sql`, `)})`);
       const orderRows = await db.select().from(ordersTable)
         .where(conditions.length ? and(...conditions) : undefined)
         .orderBy(desc(ordersTable.createdAt));

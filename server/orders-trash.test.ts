@@ -50,6 +50,17 @@ describe("lixeira de Todos os Pedidos", () => {
     expect(source).not.toContain("permanentDeletePin");
   });
 
+  it("oculta da lista ativa pedidos presentes na lixeira ou em auditoria ainda não restaurada", () => {
+    const source = readFileSync(resolve(process.cwd(), "server/routers.ts"), "utf8");
+
+    expect(source).toContain("deletedOrderAudits: deletedOrderAuditsTable");
+    expect(source).toContain("where(isNull(deletedOrderAuditsTable.restoredAt))");
+    expect(source).toContain("const hiddenOrderIds = Array.from(new Set([");
+    expect(source).toContain("...deletedRows.map((row) => row.orderId)");
+    expect(source).toContain("...deletedAuditRows.map((row) => row.orderId)");
+    expect(source).toContain("NOT IN (${sql.join(hiddenOrderIds.map");
+  });
+
   it("remove dependências de produção com segurança quando o armazenamento legado não está disponível", () => {
     const source = readFileSync(routerPath, "utf8");
     const cleanupStart = source.indexOf("async function deleteProductionDependenciesForOrder");

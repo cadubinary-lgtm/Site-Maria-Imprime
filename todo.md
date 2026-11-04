@@ -3,3 +3,8 @@
 A fila de produção agora inclui itens em `pronto_retirada` ou `pronto_entrega` enquanto a etiqueta ainda não foi impressa, normalizando-os visualmente como `Acabamento Finalizado` para permitir a primeira impressão. A query compartilhada traz os campos de impressão por item, e pedidos com etiquetas pendentes continuam na Fila prioritária mesmo quando o status macro já avançou.
 
 O detalhe administrativo continua mostrando a reimpressão vinculada ao `orderItemId` individual quando a primeira etiqueta já foi impressa. TypeScript, 34 testes focados, build e diff check foram aprovados.
+
+## Lixeira de pedidos — concluído
+- Pedidos em `deletedOrders` e auditorias não restauradas ficam ocultos em Todos os Pedidos.
+- Restauração mantém o retorno à lista ativa.
+- TypeScript, 13 testes focados, build e diff check aprovados.
