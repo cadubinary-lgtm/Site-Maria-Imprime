@@ -8,3 +8,6 @@ O detalhe administrativo continua mostrando a reimpressão vinculada ao `orderIt
 - Pedidos em `deletedOrders` e auditorias não restauradas ficam ocultos em Todos os Pedidos.
 - Restauração mantém o retorno à lista ativa.
 - TypeScript, 13 testes focados, build e diff check aprovados.
+
+## Exclusão definitiva idempotente — concluído
+Registros permanentemente apagados são ocultados da lixeira e uma repetição por cache antigo retorna sucesso idempotente, sem erro bloqueante.

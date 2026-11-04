@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, gte, lte, inArray, like, or } from "drizzle-orm";
+import { and, desc, eq, gte, lte, inArray, like, or, isNull } from "drizzle-orm";
 import { z } from "zod";
 import {
   automationLogs,
@@ -385,6 +385,7 @@ export const ordersTrashRouter = router({
       if (input?.adminName) conditions.push(eq(deletedOrderAudits.deletedByAdminName, input.adminName));
       if (input?.dateFrom) conditions.push(gte(deletedOrderAudits.deletedAt, Date.parse(`${input.dateFrom}T00:00:00-03:00`)));
       if (input?.dateTo) conditions.push(lte(deletedOrderAudits.deletedAt, Date.parse(`${input.dateTo}T23:59:59.999-03:00`)));
+      conditions.push(isNull(deletedOrderAudits.permanentlyDeletedAt));
       const trashConditions = [] as any[];
       if (orderSearch) {
         const numericOrderId = Number(orderSearch);
@@ -575,7 +576,9 @@ export const ordersTrashRouter = router({
       const auditId = input.auditId;
       const [audit] = await db.select().from(deletedOrderAudits).where(eq(deletedOrderAudits.id, auditId)).limit(1);
       if (!audit) throw new TRPCError({ code: "NOT_FOUND", message: "Registro de auditoria não encontrado." });
-      if (audit.permanentlyDeletedAt) throw new TRPCError({ code: "CONFLICT", message: "Este registro já foi apagado definitivamente." });
+      if (audit.permanentlyDeletedAt) {
+        return { success: true, alreadyDeleted: true, orderNumber: audit.orderNumber };
+      }
       const permanentlyDeletedAt = Date.now();
       await db.update(deletedOrderAudits).set({
         snapshotJson: null,

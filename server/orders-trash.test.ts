@@ -61,6 +61,15 @@ describe("lixeira de Todos os Pedidos", () => {
     expect(source).toContain("NOT IN (${sql.join(hiddenOrderIds.map");
   });
 
+  it("não exibe auditorias já apagadas e trata uma segunda exclusão como sucesso idempotente", () => {
+    const source = readFileSync(routerPath, "utf8");
+
+    expect(source).toContain("conditions.push(isNull(deletedOrderAudits.permanentlyDeletedAt));");
+    expect(source).toContain("if (audit.permanentlyDeletedAt) {");
+    expect(source).toContain("return { success: true, alreadyDeleted: true, orderNumber: audit.orderNumber };");
+    expect(source).not.toContain('message: "Este registro já foi apagado definitivamente."');
+  });
+
   it("remove dependências de produção com segurança quando o armazenamento legado não está disponível", () => {
     const source = readFileSync(routerPath, "utf8");
     const cleanupStart = source.indexOf("async function deleteProductionDependenciesForOrder");
