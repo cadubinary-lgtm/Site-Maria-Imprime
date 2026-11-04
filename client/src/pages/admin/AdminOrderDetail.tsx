@@ -2004,7 +2004,7 @@ export function OrderDetailContent({
                       </span>
                     ) : undefined}
                   >
-                    {item.etiquetaImpressa && (["acabamento_finalizado", "pronto_entrega", "pronto_retirada"].includes(item.preProductionStatus) || ["acabamento_finalizado", "pronto_entrega", "pronto_retirada"].includes(itemStatus)) && (
+                    {(Boolean(item.etiquetaImpressa) || Number(item.labelPrintCount ?? 0) > 0) && (
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-white px-4 py-2.5">
                         <span className="text-xs font-medium text-slate-600">Etiqueta deste item</span>
                         <div className="flex items-center gap-2">

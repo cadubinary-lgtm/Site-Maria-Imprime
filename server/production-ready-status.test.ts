@@ -39,6 +39,7 @@ describe("status pronto por item após acabamento", () => {
     expect(expeditionSource).toContain('labelPrintCount: sql`${orderItemExpeditions.labelPrintCount} + 1`');
     expect(orderDetailSource).toContain("Etiqueta deste item");
     expect(orderDetailSource).toContain("<ThermalLabelButton");
+    expect(orderDetailSource).toContain("(Boolean(item.etiquetaImpressa) || Number(item.labelPrintCount ?? 0) > 0)");
     expect(orderDetailSource).toContain("Já impressa · {item.labelPrintCount ?? 1}x");
     expect(orderDetailSource).toContain("orderItemId: item.id");
   });
