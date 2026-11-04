@@ -231,7 +231,7 @@ export default function AdminOperadores() {
 
   // Estados do formulário de criação
   const [createOpen, setCreateOpen] = useState(false);
-  const [createForm, setCreateForm] = useState({ name: "", email: "", password: "", pin: "", role: "admin" as "admin" });
+  const [createForm, setCreateForm] = useState({ name: "", email: "", password: "", pin: "", role: "admin" as "admin" | "colaborador" });
   const [createPermissions, setCreatePermissions] = useState<string[] | null>(null);
 
   // Estados do painel de permissões
@@ -247,7 +247,7 @@ export default function AdminOperadores() {
 
   // Estados de edição
   const [editOpen, setEditOpen] = useState(false);
-  const [editForm, setEditForm] = useState({ id: 0, name: "", email: "", role: "admin" as "admin" });
+  const [editForm, setEditForm] = useState({ id: 0, name: "", email: "", role: "admin" as "admin" | "colaborador" });
   const [editPermissions, setEditPermissions] = useState<string[] | null>(null);
 
   const showMissingFields = (fields: Array<[string, string]>) => {
@@ -265,6 +265,8 @@ export default function AdminOperadores() {
       toast.error("A Senha deve ter pelo menos 8 caracteres.");
       return;
     }
+    // Colaborador é o rótulo operacional do mesmo perfil técnico Admin;
+    // preservamos o contrato e as permissões existentes sem criar uma role nova.
     createOperator.mutate({ name: createForm.name, email: createForm.email, password: createForm.password, role: "admin" });
   };
 
@@ -582,6 +584,9 @@ export default function AdminOperadores() {
                     <SelectItem value="admin">
                       <span className="flex items-center gap-2"><Shield className="w-3.5 h-3.5 text-blue-500" /> Admin</span>
                     </SelectItem>
+                    <SelectItem value="colaborador">
+                      <span className="flex items-center gap-2"><Users className="w-3.5 h-3.5 text-gray-500" /> Colaborador</span>
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -645,6 +650,7 @@ export default function AdminOperadores() {
                   <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="admin"><span className="flex items-center gap-2"><Shield className="w-3.5 h-3.5 text-blue-500" /> Admin</span></SelectItem>
+                    <SelectItem value="colaborador"><span className="flex items-center gap-2"><Users className="w-3.5 h-3.5 text-gray-500" /> Colaborador</span></SelectItem>
                   </SelectContent>
                 </Select>
               </div>

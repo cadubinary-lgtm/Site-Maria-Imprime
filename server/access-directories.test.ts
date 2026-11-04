@@ -28,6 +28,8 @@ describe("diretórios de acesso por responsabilidade", () => {
     expect(operators).toContain("Preencha os campos obrigatórios:");
     expect(operators).not.toContain('<SelectItem value="superadmin">');
     expect(operators).toContain('<SelectItem value="admin">');
+    expect(operators).toContain('<SelectItem value="colaborador">');
+    expect(operators).toContain('> Colaborador</span>');
     expect(mobileOperators).toContain('id="mobile-pin"');
   });
 

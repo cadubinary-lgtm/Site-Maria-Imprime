@@ -14,3 +14,6 @@ Registros permanentemente apagados são ocultados da lixeira e uma repetição p
 
 ## Acesso de Operadores Mobile — concluído
 Administradores Manus OAuth e administradores locais autorizados conseguem carregar a página; operadores e vendedores continuam bloqueados. TypeScript, 12 testes focados, build e diff check aprovados.
+
+## Perfil Colaborador em Operadores — concluído
+Colaborador foi adicionado aos seletores de criação e edição como rótulo operacional do perfil técnico Admin, sem alterar schema, autenticação, permissões ou fluxo dos demais perfis. TypeScript, 8 testes focados, build e diff check aprovados.
