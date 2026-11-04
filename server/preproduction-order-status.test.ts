@@ -59,6 +59,11 @@ describe("transição de status da pré-impressão", () => {
     expect(detail).toContain("O comando global do rodapé");
   });
 
+  it("promove o pedido quando o último item é enviado e os demais já avançaram", () => {
+    expect(triggerProduction).toContain('"pronto_entrega", "pronto_retirada", "saiu_entrega", "em_transporte", "entregue"');
+    expect(triggerProduction).toContain('status: allItemsInProduction ? "em_producao" : "analisando"');
+  });
+
   it("mostra o status de cada produto no acompanhamento do cliente", () => {
     expect(customerDetail).toContain("ITEM_STATUS_LABELS");
     expect(customerDetail).toContain("getItemStatus(item, order.status)");

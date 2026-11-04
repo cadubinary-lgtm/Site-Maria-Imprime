@@ -927,8 +927,11 @@ export const appRouter = router({
           .from(orderItemsT)
           .where(eq(orderItemsT.orderId, targetOrderId));
         const productionStages = allItemsOfOrder.map((item) => item.preProductionStatus);
+        // Itens que já avançaram para pronto/entrega continuam contando como
+        // encaminhados. Assim, o último item enviado não mantém o pedido em
+        // "Analisando" apenas porque outro item já estava pronto.
         const allItemsInProduction = productionStages.length > 0 && productionStages.every((status) =>
-          ["em_producao", "impresso", "acabamento_finalizado"].includes(status ?? ""),
+          ["em_producao", "impresso", "acabamento_finalizado", "pronto_entrega", "pronto_retirada", "saiu_entrega", "em_transporte", "entregue"].includes(status ?? ""),
         );
         const productionStageRank: Record<string, number> = { em_producao: 0, impresso: 1, acabamento_finalizado: 2 };
         const lowestStage = allItemsInProduction
