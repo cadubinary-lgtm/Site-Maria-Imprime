@@ -30,7 +30,7 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; 
   analisando:         { label: "Analisando",          color: "text-amber-700",   bg: "bg-amber-100",   dot: "#d97706" },
   com_problemas:      { label: "Com Problemas",       color: "text-red-700",     bg: "bg-red-100",     dot: "#ef4444" },
   em_producao:        { label: "Em Produção",         color: "text-amber-700",   bg: "bg-amber-100",   dot: "#d97706" },
-  pronto_entrega:     { label: "Pronto p/ Entrega",   color: "text-teal-700",    bg: "bg-teal-100",    dot: "#14b8a6" },
+  pronto_entrega:     { label: "Pronto p/ Envio",   color: "text-teal-700",    bg: "bg-teal-100",    dot: "#14b8a6" },
   pronto_retirada:    { label: "Pronto p/ Retirada",  color: "text-cyan-700",    bg: "bg-cyan-100",    dot: "#06b6d4" },
   entregue:           { label: "Entregue",            color: "text-emerald-700", bg: "bg-emerald-100", dot: "#10b981" },
   cancelado:          { label: "Cancelado",           color: "text-gray-700",    bg: "bg-gray-100",    dot: "#6b7280" },
@@ -175,7 +175,7 @@ export default function AdminDashboard() {
     kanban_analisando: "Pedidos em análise",
     kanban_pagamento_aprovado: "Pedidos aprovados",
     kanban_em_producao: "Pedidos em produção",
-    kanban_pronto_entrega: "Pedidos prontos para entrega",
+    kanban_pronto_entrega: "Pedidos prontos para envio",
     kanban_entregue: "Pedidos entregues",
     kanban_com_problemas: "Pedidos com problemas",
   }[selectedOrderFilter];

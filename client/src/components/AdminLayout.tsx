@@ -40,7 +40,7 @@ const STATUS_LABELS: Record<string, string> = {
   analisando: "Analisando",
   com_problemas: "Com Problemas",
   em_producao: "Em Produção",
-  pronto_entrega: "Pronto para Entrega",
+  pronto_entrega: "Pronto para Envio",
   pronto_retirada: "Pronto para Retirada",
   entregue: "Entregue",
   cancelado: "Cancelado",

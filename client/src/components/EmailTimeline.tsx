@@ -34,7 +34,7 @@ const getEmailTypeLabel = (emailType: string): string => {
     'payment_confirmation': 'Confirmação de Pagamento',
     'production_started': 'Produção Iniciada',
     'ready_for_pickup': 'Pronto para Retirada',
-    'ready_for_delivery': 'Pronto para Entrega',
+    'ready_for_delivery': 'Pronto para Envio',
     'shipped': 'Enviado',
     'delivered': 'Entregue',
     'order_cancelled': 'Pedido Cancelado',

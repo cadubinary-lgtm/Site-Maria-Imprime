@@ -22,7 +22,7 @@ const STATUS_LABELS: Record<string, string> = {
   analisando: "Analisando",
   com_problemas: "Com problema",
   em_producao: "Em produção",
-  pronto_entrega: "Pronto para entrega",
+  pronto_entrega: "Pronto para envio",
   pronto_retirada: "Pronto para retirada",
   pagamento_aprovado: "Pagamento aprovado",
   pagamento_retirada: "Pagamento na retirada",
@@ -144,7 +144,7 @@ export default function ProductionDashboard() {
   const priorityOrders = filteredOrders.filter((order) => isProductionPriority(order.status));
   const paginatedPriorityOrders = paginateProductionDashboardItems(priorityOrders, priorityPage, PRIORITY_PAGE_SIZE);
   const finishedOrderIds = useMemo(() => new Set(
-    orders.filter((order: any) => order.productionStatus === "acabamento_finalizado" || (order.prepressItems ?? []).some((item: any) => item.preProductionStatus === "acabamento_finalizado")).map((order: any) => order.id),
+    orders.filter((order: any) => order.productionStatus === "acabamento_finalizado" || (order.prepressItems ?? []).some((item: any) => ["acabamento_finalizado", "pronto_entrega", "pronto_retirada"].includes(item.preProductionStatus))).map((order: any) => order.id),
   ), [orders]);
   const finishedExpeditionItems = useMemo(
     () => expeditionItems.filter((item: any) => finishedOrderIds.has(item.orderId)),

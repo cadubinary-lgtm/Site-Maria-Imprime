@@ -32,7 +32,7 @@ const TYPE_LABELS: Record<string, string> = {
 const ORDER_STATUS_LABELS: Record<string, string> = {
   pagamento_aprovado: "Pag. Aprovado", pagamento_retirada: "Pagar na Retirada",
   analisando: "Analisando", em_producao: "Em Produção",
-  pronto_entrega: "Pronto Entrega", pronto_retirada: "Pronto Retirada",
+  pronto_entrega: "Pronto Envio", pronto_retirada: "Pronto Retirada",
   entregue: "Entregue", cancelado: "Cancelado",
 };
 

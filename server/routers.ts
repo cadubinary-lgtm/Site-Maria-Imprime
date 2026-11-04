@@ -1023,9 +1023,13 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
         const { orders: ordersT, orderItems: orderItemsT, orderItemLogs: orderItemLogsT, orderItemExpeditions: orderItemExpeditionsT } = await import("../drizzle/schema.js");
-        const [order] = await db.select({ productionStatus: ordersT.productionStatus, shippingMethod: ordersT.shippingMethod, status: ordersT.status }).from(ordersT).where(eq(ordersT.id, input.orderId)).limit(1);
+        const [order] = await db.select({ productionStatus: ordersT.productionStatus, shippingMethod: ordersT.shippingMethod, deliveryStreet: ordersT.deliveryStreet, status: ordersT.status }).from(ordersT).where(eq(ordersT.id, input.orderId)).limit(1);
         const previousProductionStatus = order?.productionStatus ?? "pendente";
-        const targetItemStatus = { pendente: "em_producao", impresso: "impresso", acabamento_finalizado: "acabamento_finalizado" }[input.productionStatus];
+        const isPickupOrder = order?.shippingMethod === "pickup" || order?.shippingMethod === "retirada" || !order?.deliveryStreet;
+        const readyItemStatus = isPickupOrder ? "pronto_retirada" : "pronto_entrega";
+        const targetItemStatus = input.productionStatus === "acabamento_finalizado"
+          ? readyItemStatus
+          : ({ pendente: "em_producao", impresso: "impresso" }[input.productionStatus]);
         let nextOrderProductionStatus = input.productionStatus;
         let nextOrderStatus = order?.status;
         if (input.orderItemId) {
@@ -1034,11 +1038,12 @@ export const appRouter = router({
           if (!targetItem) throw new TRPCError({ code: "NOT_FOUND", message: "Item do pedido não encontrado." });
           await db.update(orderItemsT).set({ preProductionStatus: targetItemStatus } as any).where(eq(orderItemsT.id, input.orderItemId));
           const itemStatuses = await db.select({ preProductionStatus: orderItemsT.preProductionStatus }).from(orderItemsT).where(eq(orderItemsT.orderId, input.orderId));
-          const allItemsInProduction = itemStatuses.length > 0 && itemStatuses.every((item) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus ?? ""));
-          const stageRank: Record<string, number> = { em_producao: 0, impresso: 1, acabamento_finalizado: 2 };
+          const allItemsInProduction = itemStatuses.length > 0 && itemStatuses.every((item) => ["em_producao", "impresso", "acabamento_finalizado", "pronto_entrega", "pronto_retirada"].includes(item.preProductionStatus ?? ""));
+          const stageRank: Record<string, number> = { em_producao: 0, impresso: 1, acabamento_finalizado: 2, pronto_entrega: 2, pronto_retirada: 2 };
           const lowestStage = allItemsInProduction ? Math.min(...itemStatuses.map((item) => stageRank[item.preProductionStatus ?? "em_producao"] ?? 0)) : 0;
+          const allItemsReady = itemStatuses.length > 0 && itemStatuses.every((item) => item.preProductionStatus === readyItemStatus);
           nextOrderProductionStatus = allItemsInProduction ? (["pendente", "impresso", "acabamento_finalizado"] as const)[lowestStage] : "pendente";
-          nextOrderStatus = allItemsInProduction ? "em_producao" : "analisando";
+          nextOrderStatus = allItemsReady ? readyItemStatus : allItemsInProduction ? "em_producao" : "analisando";
         }
         await db.update(ordersT)
           .set({ productionStatus: nextOrderProductionStatus, ...(nextOrderStatus ? { status: nextOrderStatus } : {}) } as any)

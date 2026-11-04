@@ -217,10 +217,10 @@ export function ShipmentsManager() {
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base">
               <ClipboardList className="w-5 h-5 text-pink-600" aria-hidden="true" />
-              Fila de Expedição — Pedidos Prontos para Entrega
+              Fila de Expedição — Pedidos Prontos para Envio
             </CardTitle>
             <CardDescription>
-              Pedidos com status "Pronto para Entrega" que ainda não tiveram a etiqueta gerada.
+              Pedidos com status "Pronto para Envio" que ainda não tiveram a etiqueta gerada.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -252,7 +252,7 @@ export function ShipmentsManager() {
                         </p>
                       ) : null}
                     </div>
-                    <Badge className="bg-orange-100 text-orange-700 shrink-0">Pronto para Entrega</Badge>
+                    <Badge className="bg-orange-100 text-orange-700 shrink-0">Pronto para Envio</Badge>
                     <Button
                       size="sm"
                       type="button"

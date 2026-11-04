@@ -20,7 +20,7 @@ const KANBAN_COLUMNS = [
   { id: "analisando",          label: "Analisando",             icon: "🔍", bg: "bg-gray-50", border: "border-t-4 border-purple-500", badge: ORDER_STATUS_COLORS.analisando, header: "bg-white" },
   { id: "com_problemas",       label: "Com Problemas",          icon: "⚠️", bg: "bg-gray-50", border: "border-t-4 border-amber-500", badge: ORDER_STATUS_COLORS.com_problemas, header: "bg-white" },
   { id: "em_producao",         label: "Em Produção",            icon: "⚙️", bg: "bg-gray-50", border: "border-t-4 border-pink-500", badge: ORDER_STATUS_COLORS.em_producao, header: "bg-white" },
-  { id: "pronto_entrega",      label: "Pronto para Entrega",    icon: "🚚", bg: "bg-gray-50", border: "border-t-4 border-cyan-500", badge: ORDER_STATUS_COLORS.pronto_entrega, header: "bg-white" },
+  { id: "pronto_entrega",      label: "Pronto para Envio",    icon: "🚚", bg: "bg-gray-50", border: "border-t-4 border-cyan-500", badge: ORDER_STATUS_COLORS.pronto_entrega, header: "bg-white" },
   { id: "pronto_retirada",     label: "Pronto para Retirada",   icon: "🎁", bg: "bg-gray-50", border: "border-t-4 border-indigo-500", badge: ORDER_STATUS_COLORS.pronto_retirada, header: "bg-white" },
   { id: "entregue",            label: "Entregue",               icon: "✔️", bg: "bg-gray-50", border: "border-t-4 border-emerald-500", badge: ORDER_STATUS_COLORS.entregue, header: "bg-white" },
   { id: "cancelado",           label: "Cancelado",              icon: "❌", bg: "bg-gray-50", border: "border-t-4 border-gray-400", badge: ORDER_STATUS_COLORS.cancelado, header: "bg-white" },

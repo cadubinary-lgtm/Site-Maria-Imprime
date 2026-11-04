@@ -16,7 +16,7 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }
   analisando:         { label: "Analisando",          color: "text-orange-700",  bg: "bg-orange-100" },
   com_problemas:      { label: "Com Problemas",       color: "text-red-700",     bg: "bg-red-100" },
   em_producao:        { label: "Em Produção",         color: "text-orange-700",  bg: "bg-orange-100" },
-  pronto_entrega:     { label: "Pronto p/ Entrega",   color: "text-teal-700",    bg: "bg-teal-100" },
+  pronto_entrega:     { label: "Pronto p/ Envio",   color: "text-teal-700",    bg: "bg-teal-100" },
   pronto_retirada:    { label: "Pronto p/ Retirada",  color: "text-cyan-700",    bg: "bg-cyan-100" },
   entregue:           { label: "Entregue",            color: "text-emerald-700", bg: "bg-emerald-100" },
   cancelado:          { label: "Cancelado",           color: "text-gray-700",    bg: "bg-gray-100" },

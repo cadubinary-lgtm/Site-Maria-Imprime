@@ -13,7 +13,7 @@ const currency = (value: unknown) => Number(value ?? 0).toLocaleString("pt-BR", 
 const commissionLabels: Record<string, string> = { prevista: "Prevista", a_pagar: "A pagar", paga: "Paga", cancelada: "Cancelada" };
 const orderStatusLabels: Record<string, string> = {
   aguardando_pagamento: "Aguardando pagamento", pagamento_aprovado: "Pagamento aprovado", pagamento_retirada: "Pagamento na retirada",
-  analisando: "Analisando", com_problemas: "Com problemas", em_producao: "Em produção", pronto_entrega: "Pronto para entrega",
+  analisando: "Analisando", com_problemas: "Com problemas", em_producao: "Em produção", pronto_entrega: "Pronto para envio",
   pronto_retirada: "Pronto para retirada", saiu_entrega: "Saiu para entrega", em_transporte: "Em transporte", entregue: "Entregue", cancelado: "Cancelado",
 };
 
