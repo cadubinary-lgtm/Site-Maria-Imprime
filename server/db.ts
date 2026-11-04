@@ -349,7 +349,10 @@ export async function getAllOrders(options?: { sellerId?: number; directSite?: b
       )
     : options?.workflow === "production"
       ? and(
-          sql`${orders.status} NOT IN ('pronto_entrega', 'pronto_retirada', 'saiu_entrega', 'em_transporte', 'entregue', 'cancelado')`,
+          // O pedido pode avançar macro para retirada/envio quando um item
+          // termina, mas o item continua na Status de Produção até a
+          // impressão da etiqueta. Só deve sair após Entregue/Cancelado.
+          sql`${orders.status} NOT IN ('entregue', 'cancelado')`,
           or(
             eq(orders.status, "em_producao"),
             sql`EXISTS (

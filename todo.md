@@ -1,6 +1,6 @@
-
-## Confirmação de entrega por item
-- [x] Reutilizar a janela de confirmação de entrega ao selecionar Entregue em um item.
-- [x] Persistir o protocolo em `orderItemExpeditions.delivery_protocol` e manter a seleção vinculada ao `orderItemId`.
-- [x] Expor o protocolo nas consultas administrativas, acompanhamento e expedição; limpar ao reabrir refação.
-- [x] Validar com 20 testes focados, build, diff check e migration controlada.
+# Correção da regressão de acabamento e reimpressão
+- [x] Manter pedidos com itens em `acabamento_finalizado` na tela Status de Produção mesmo quando o status macro estiver Pronto para retirada/envio.
+- [x] Remover o item da tela somente quando o pedido estiver Entregue ou Cancelado.
+- [x] Preservar o botão individual de etiqueta/reimpressão no card de cada item em Itens do Pedido, vinculado ao `orderItemId`.
+- [x] Adicionar regressão específica sem alterar a mutation existente de acabamento nem os comandos de etiqueta.
+- [x] TypeScript, 21 testes focados, build e diff check aprovados.

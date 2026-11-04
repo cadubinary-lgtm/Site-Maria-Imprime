@@ -8,6 +8,8 @@ const expeditionSource = readFileSync(resolve(root, "server/expeditionRouter.ts"
 const productionSource = readFileSync(resolve(root, "client/src/pages/admin/AdminStatusProducao.tsx"), "utf8");
 const customerSource = readFileSync(resolve(root, "client/src/pages/cliente/OrderDetailPage.tsx"), "utf8");
 const orderDetailSource = readFileSync(resolve(root, "client/src/pages/admin/AdminOrderDetail.tsx"), "utf8");
+const dbSource = readFileSync(resolve(root, "server/db.ts"), "utf8");
+const productionWorkflowSource = dbSource.slice(dbSource.indexOf(': options?.workflow === "production"'), dbSource.indexOf(': options?.workflow === "production"') + 1300);
 
 describe("status pronto por item após acabamento", () => {
   it("usa o nome físico correto da coluna de etiqueta no detalhe administrativo", () => {
@@ -31,6 +33,12 @@ describe("status pronto por item após acabamento", () => {
     expect(productionSource).toContain('pronto_entrega: "Pronto para envio"');
     expect(customerSource).toContain('pronto_entrega: "Pronto para envio"');
     expect(orderDetailSource).toContain('["pronto_entrega", "Pronto para envio"]');
+  });
+
+  it("mantém itens em acabamento na consulta de Status de Produção mesmo após o status macro avançar", () => {
+    expect(productionWorkflowSource).toContain("sql`${orders.status} NOT IN ('entregue', 'cancelado')`");
+    expect(productionWorkflowSource).toContain("production_items.preProductionStatus IN ('em_producao', 'impresso', 'acabamento_finalizado')");
+    expect(productionWorkflowSource).not.toContain("sql`${orders.status} NOT IN ('pronto_entrega', 'pronto_retirada', 'saiu_entrega', 'em_transporte', 'entregue', 'cancelado')`");
   });
 
   it("oferece reimpressão individual no detalhe do pedido", () => {
