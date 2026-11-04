@@ -19,8 +19,8 @@ describe("auditoria de envio e filtro de refações", () => {
   it("mantém o estado de refação disponível na listagem geral", () => {
     expect(router).toContain("correctionAction: orderItems.correctionAction");
     expect(ordersPage).toContain('useState(() => new URLSearchParams(window.location.search).get("rework") === "1")');
-    expect(ordersPage).toContain('item.correctionAction === "resend"');
-    expect(ordersPage).toContain('item.preProductionStatus === "com_problemas"');
+    expect(ordersPage).toContain('["rework", "reworked"].includes');
+    expect(ordersPage).toContain('item.preProductionStatus === "refazendo_material"');
   });
 
   it("oferece filtro clicável com persistência na URL", () => {
@@ -30,5 +30,11 @@ describe("auditoria de envio e filtro de refações", () => {
     expect(ordersPage).toContain("aria-pressed={showReworks}");
     expect(ordersPage).toContain('w-[182px] bg-amber-600 text-white');
     expect(ordersPage).toContain('w-[182px] border-[#d6d6d6] bg-white text-black');
+  });
+
+  it("filtra somente refações de material ativas ou já reprocessadas", () => {
+    expect(ordersPage).toContain('["rework", "reworked"].includes');
+    expect(ordersPage).toContain('item.preProductionStatus === "refazendo_material"');
+    expect(ordersPage).not.toContain('item.correctionAction === "resend" || item.preProductionStatus === "com_problemas"');
   });
 });

@@ -153,9 +153,9 @@ export default function AdminOrders() {
     return (allOrders as any[]).filter((o) => {
       if (filter === "todos" && isNewOrderStatus(o.status)) return false;
       if (filter !== "todos" && o.status !== filter) return false;
-      if (showReworks && !(
-        o.status === "com_problemas" ||
-        (o.prepressItems ?? []).some((item: any) => item.correctionAction === "resend" || item.preProductionStatus === "com_problemas")
+      if (showReworks && !(o.prepressItems ?? []).some((item: any) =>
+        ["rework", "reworked"].includes(String(item.correctionAction ?? "")) ||
+        item.preProductionStatus === "refazendo_material"
       )) return false;
       if (search) {
         const q = search.toLowerCase();

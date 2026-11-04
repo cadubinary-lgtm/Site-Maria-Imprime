@@ -9,3 +9,8 @@
 - [x] Consolidar estilos duplicados mantendo o estado ativo/inativo.
 - [x] Confirmar que o filtro, limpar e aria-pressed continuam funcionando.
 - [x] Validar TypeScript, regressão visual, build e salvar checkpoint.
+
+## Filtro de Pedidos em Reprodução — em andamento
+- [x] Reconhecer `correctionAction` rework/reworked e `refazendo_material` na listagem.
+- [x] Não confundir reenvio de arte ou problema genérico com refação de material.
+- [x] Validar filtro, TypeScript, build e salvar checkpoint.
