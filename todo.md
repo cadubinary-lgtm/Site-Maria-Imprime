@@ -7,6 +7,6 @@
 - [x] TypeScript, 29 testes focados, diff check e build passaram.
 
 ## Impressão e reimpressão por item
-- [ ] Ao imprimir a primeira etiqueta, alterar o status individual para pronto para retirada/envio.
-- [ ] Manter o item na lista Já Impressos até o pedido ser entregue ou cancelado.
-- [ ] Disponibilizar reimpressão individual no detalhe administrativo do pedido.
+- [x] Ao imprimir a primeira etiqueta, alterar o status individual para pronto para retirada/envio.
+- [x] Manter o item na lista Já Impressos até o pedido ser entregue ou cancelado.
+- [x] Disponibilizar reimpressão individual no detalhe administrativo do pedido.

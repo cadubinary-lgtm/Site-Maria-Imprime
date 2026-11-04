@@ -10,6 +10,11 @@ const customerSource = readFileSync(resolve(root, "client/src/pages/cliente/Orde
 const orderDetailSource = readFileSync(resolve(root, "client/src/pages/admin/AdminOrderDetail.tsx"), "utf8");
 
 describe("status pronto por item após acabamento", () => {
+  it("usa o nome físico correto da coluna de etiqueta no detalhe administrativo", () => {
+    expect(routerSource).toContain("e.etiqueta_impressa as etiquetaImpressa");
+    expect(routerSource).not.toContain("e.etiquetaImpressa as etiquetaImpressa");
+  });
+
   it("promove o item para retirada ou envio somente depois da impressão da etiqueta", () => {
     expect(routerSource).toContain('const isPickupOrder = order?.shippingMethod === "pickup" || order?.shippingMethod === "retirada" || !order?.deliveryStreet;');
     expect(routerSource).toContain('const readyItemStatus = isPickupOrder ? "pronto_retirada" : "pronto_entrega";');

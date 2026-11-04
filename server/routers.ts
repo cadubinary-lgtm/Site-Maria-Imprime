@@ -2288,7 +2288,7 @@ export const appRouter = router({
         const itemRows = await db.execute(
           sqlOp`SELECT oi.*, p.imageUrl as productImage,
             e.status as expeditionStatus,
-            e.etiquetaImpressa as etiquetaImpressa,
+            e.etiqueta_impressa as etiquetaImpressa,
             e.labelPrintCount as labelPrintCount,
             e.labelLastPrintedAt as labelLastPrintedAt
             FROM orderItems oi
