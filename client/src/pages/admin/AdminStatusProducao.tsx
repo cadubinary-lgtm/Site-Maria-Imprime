@@ -438,7 +438,7 @@ export default function ProductionDashboard() {
                                               aria-label={`Selecionar etiqueta de ${item.productName || `item ${itemId}`}`}
                                             />
                                             <label htmlFor={`production-label-${expeditionItem.orderItemId}`} className="min-w-0 flex-1 cursor-pointer text-xs font-medium text-gray-700">
-                                              Etiqueta deste item
+                                              Selecionar
                                             </label>
                                             {expeditionItem.etiquetaImpressa && <Badge variant="outline" className="text-[10px] text-gray-600">Impressa · {expeditionItem.labelPrintCount ?? 0}x</Badge>}
                                             <ThermalLabelButton item={expeditionItem} compact />
