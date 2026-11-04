@@ -1,5 +1,5 @@
 
-## Filtro inicial Pendente em Status de Produção
-- [x] Iniciar a tela com o card Pendente selecionado ao abrir pelo menu lateral.
-- [x] Preservar a interação dos demais filtros e validar a regressão visual.
-- [x] Salvar checkpoint após validação.
+## Seleção em lote somente em Já Impressos
+- [x] Ocultar a seleção em lote nas filas Pendentes de Etiqueta, Pendente, Impresso e Acabamento Finalizado.
+- [x] Manter seleção individual e o fluxo de impressão sem alterações.
+- [x] Validar e salvar checkpoint.

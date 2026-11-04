@@ -51,4 +51,10 @@ describe("status pronto por item após acabamento", () => {
     expect(productionSource).toContain('Fila prioritária');
     expect(productionSource).not.toContain('labelPrintFilter !== "printed" && <section');
   });
+
+  it("mantém a seleção em lote somente na aba Já Impressos", () => {
+    expect(productionSource).toContain('{labelPrintFilter === "printed" && visibleExpeditionItems.length > 0 && (');
+    expect(productionSource).toContain('aria-label="Impressão em lote de etiquetas"');
+    expect(productionSource).toContain('id="select-all-production-labels"');
+  });
 });

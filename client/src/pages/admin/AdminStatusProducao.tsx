@@ -313,7 +313,7 @@ export default function ProductionDashboard() {
                   </div>
                 </section>
               )}
-              {visibleExpeditionItems.length > 0 && (
+              {labelPrintFilter === "printed" && visibleExpeditionItems.length > 0 && (
                 <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm" aria-label="Impressão em lote de etiquetas">
                   <div className="flex items-center gap-2">
                     <Checkbox id="select-all-production-labels" checked={isAllExpeditionItemsSelected ? true : isSomeExpeditionItemsSelected ? "indeterminate" : false} onCheckedChange={(checked) => toggleAllExpeditionItems(Boolean(checked))} aria-label="Selecionar todas as etiquetas visíveis" />
