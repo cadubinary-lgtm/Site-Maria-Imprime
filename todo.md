@@ -22,3 +22,6 @@ Nos campos públicos Largura e Altura, removidos os spinners nativos com CSS e b
 
 ## Botões de Enviar Arquivo — concluída
 Upload de arquivos e Link da arte agora usam título em linha única e texto de apoio na linha seguinte, com altura vertical reduzida e alinhamento consistente. Cores, ícones, estados, seleção de upload/link e funcionamento foram preservados. TypeScript, teste estrutural, build e diff check aprovados.
+
+## Revisão dos botões de Enviar Arquivo — concluída
+Consolidados os estilos duplicados gerados na edição automática, mantendo os valores visuais finais válidos no botão Upload e preservando o botão Link. O JSX ficou válido sem alterar a lógica de seleção, upload ou link. TypeScript, teste focado, build e diff check aprovados.

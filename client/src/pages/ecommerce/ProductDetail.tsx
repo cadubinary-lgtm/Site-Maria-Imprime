@@ -1423,12 +1423,12 @@ export default function ProductDetail() {
                     fileMode === "upload"
                         ? "border-pink-500 bg-pink-50 text-pink-700"
                         : "border-gray-200 bg-white text-gray-600 hover:border-pink-300"
-                    }`}
+                    }`} style={{ fontSize: "17px" }}
                   >
                     <Upload className="w-4 h-4" />
                     <span className="flex min-w-0 flex-col items-start text-left leading-tight">
-                      <span className="whitespace-nowrap">Upload de arquivos</span>
-                      <span className="text-xs font-normal text-gray-400">Envie um ou mais arquivos do seu dispositivo</span>
+                      <span className="whitespace-nowrap" style={{ fontSize: "16px", height: "19px" }}>Upload de arquivos</span>
+                      <span className="text-xs font-normal text-gray-400" style={{ fontSize: "7.2px", width: "160px" }}>Envie um ou mais arquivos do seu dispositivo</span>
                     </span>
                   </button>
                   <button
@@ -1470,7 +1470,7 @@ export default function ProductDetail() {
                         <Upload className="w-6 h-6 text-gray-400 flex-shrink-0" />
                         <div className="text-left">
                           <p className="text-sm text-gray-600 font-medium">{isArtDropActive ? "Solte os arquivos aqui" : artUploadMode === "single" ? "Clique para selecionar seu arquivo" : "Clique para selecionar ou arraste vários arquivos"}</p>
-                          <p className="text-xs text-gray-400">PDF, PNG, JPG, TIFF, AI, CDR — máx 100MB</p>
+                          <p className="text-xs text-gray-400" style={{ fontSize: "11px" }}>PDF, PNG, JPG, TIFF, AI, CDR — máx 100MB</p>
                         </div>
                         <span className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 border border-gray-300 rounded-lg text-xs text-gray-600 hover:bg-gray-50 transition flex-shrink-0">
                           <FileText className="w-3.5 h-3.5" />
