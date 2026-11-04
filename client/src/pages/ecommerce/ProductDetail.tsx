@@ -1415,7 +1415,7 @@ export default function ProductDetail() {
             >
               <div className="mt-3 space-y-3">
                 {/* Tabs */}
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <button
                     type="button"
                   onClick={() => setFileMode("upload")}
@@ -1466,13 +1466,15 @@ export default function ProductDetail() {
                       onDragLeave={(event) => { event.preventDefault(); setIsArtDropActive(false); }}
                       onDrop={handleArtDrop}
                     >
-                      <div className="flex items-center justify-center gap-3">
-                        <Upload className="w-6 h-6 text-gray-400 flex-shrink-0" />
-                        <div className="text-left">
-                          <p className="text-sm text-gray-600 font-medium">{isArtDropActive ? "Solte os arquivos aqui" : artUploadMode === "single" ? "Clique para selecionar seu arquivo" : "Clique para selecionar ou arraste vários arquivos"}</p>
-                          <p className="text-xs text-gray-400" style={{ fontSize: "11px" }}>PDF, PNG, JPG, TIFF, AI, CDR — máx 100MB</p>
+                      <div className="flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-3">
+                        <div className="flex w-full min-w-0 items-start justify-center gap-3 text-left sm:w-auto sm:items-center">
+                          <Upload className="mt-0.5 h-6 w-6 flex-shrink-0 text-gray-400" />
+                          <div className="min-w-0 flex-1 sm:flex-none">
+                            <p className="break-words text-sm font-medium text-gray-600">{isArtDropActive ? "Solte os arquivos aqui" : artUploadMode === "single" ? "Clique para selecionar seu arquivo" : "Clique para selecionar ou arraste vários arquivos"}</p>
+                            <p className="text-xs text-gray-400" style={{ fontSize: "11px" }}>PDF, PNG, JPG, TIFF, AI, CDR — máx 100MB</p>
+                          </div>
                         </div>
-                        <span className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 border border-gray-300 rounded-lg text-xs text-gray-600 hover:bg-gray-50 transition flex-shrink-0">
+                        <span className="inline-flex w-full flex-shrink-0 items-center justify-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs text-gray-600 transition hover:bg-gray-50 sm:ml-auto sm:w-auto">
                           <FileText className="w-3.5 h-3.5" />
                           Selecionar
                         </span>

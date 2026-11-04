@@ -25,3 +25,6 @@ Upload de arquivos e Link da arte agora usam título em linha única e texto de 
 
 ## Revisão dos botões de Enviar Arquivo — concluída
 Consolidados os estilos duplicados gerados na edição automática, mantendo os valores visuais finais válidos no botão Upload e preservando o botão Link. O JSX ficou válido sem alterar a lógica de seleção, upload ou link. TypeScript, teste focado, build e diff check aprovados.
+
+## Responsividade mobile de Enviar Arquivo — concluída
+No mobile, Upload de arquivos e Link da arte ficam empilhados e ocupam a largura disponível. A caixa de seleção organiza título e formatos no bloco superior e o botão Selecionar em uma linha própria, sem alterar o layout desktop, upload, drag-and-drop ou cálculo. TypeScript, testes focados, build e diff check aprovados.

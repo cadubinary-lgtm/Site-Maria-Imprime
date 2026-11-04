@@ -85,6 +85,15 @@ describe("layout do configurador de produto", () => {
     expect(source).toContain('setFileMode("link")');
   });
 
+  it("empilha os controles de arte no mobile e organiza o seletor em blocos", () => {
+    const source = readFileSync(productDetailPath, "utf8");
+
+    expect(source).toContain('className="grid grid-cols-1 gap-2 sm:grid-cols-2"');
+    expect(source).toContain('className="flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-3"');
+    expect(source).toContain('className="flex w-full min-w-0 items-start justify-center gap-3 text-left sm:w-auto sm:items-center"');
+    expect(source).toContain('className="inline-flex w-full flex-shrink-0 items-center justify-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs text-gray-600 transition hover:bg-gray-50 sm:ml-auto sm:w-auto"');
+  });
+
   it("mantém a miniatura ativa visível quando a imagem muda pelas setas", () => {
     const source = readFileSync(productDetailPath, "utf8");
 
