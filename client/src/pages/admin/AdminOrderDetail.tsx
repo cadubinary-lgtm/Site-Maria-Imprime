@@ -1364,7 +1364,7 @@ function ProductionOrderFocusedView({
 }) {
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [collapsedFocusedItems, setCollapsedFocusedItems] = useState<Set<number>>(() => new Set(
-    (order.items ?? []).filter((item: any) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus)).map((item: any) => item.id),
+    (order.items ?? []).filter((item: any) => isItemSentToProduction(getWorkflowItemStatus(item, order.status))).map((item: any) => item.id),
   ));
   const itemStatusConfig: Record<string, { label: string; cls: string }> = {
     liberado_analise: { label: "Analisando", cls: PRE_PRODUCTION_STATUS_COLORS.liberado_analise },
@@ -1375,6 +1375,12 @@ function ProductionOrderFocusedView({
     nova_arte_reenviada: { label: "Nova Arte Recebida", cls: PRE_PRODUCTION_STATUS_COLORS.nova_arte_reenviada },
     arte_final_aprovada: { label: "Arte Final Aprovada", cls: PRE_PRODUCTION_STATUS_COLORS.arte_final_aprovada },
     em_producao: { label: "Em Produção", cls: PRE_PRODUCTION_STATUS_COLORS.em_producao },
+    pronto_entrega: { label: "Pronto para envio", cls: "bg-blue-100 text-blue-800" },
+    pronto_retirada: { label: "Pronto para retirada", cls: "bg-blue-100 text-blue-800" },
+    saiu_entrega: { label: "Saiu para entrega", cls: "bg-indigo-100 text-indigo-800" },
+    em_transporte: { label: "Em transporte", cls: "bg-indigo-100 text-indigo-800" },
+    entregue: { label: "Entregue", cls: "bg-emerald-100 text-emerald-800" },
+    refazendo_material: { label: "Refazendo Material", cls: "bg-red-100 text-red-800" },
   };
   const currentOrderStatus = ORDER_STATUS[order.status] ?? ORDER_STATUS.analisando;
 
@@ -1398,12 +1404,10 @@ function ProductionOrderFocusedView({
           </CardHeader>
           <CardContent className="space-y-4 p-3 sm:p-4">
             {(order.items ?? []).map((item: any, index: number) => {
-              const itemStatus = ["aguardando_pagamento", "pagamento_aprovado", "pagamento_retirada"].includes(order.status ?? "")
-                ? "aguardando_liberacao_comercial"
-                : (["impresso", "acabamento_finalizado"].includes(item.preProductionStatus) ? "em_producao" : (item.preProductionStatus ?? "liberado_analise"));
+              const itemStatus = getWorkflowItemStatus(item, order.status);
               const status = itemStatusConfig[itemStatus] ?? { label: itemStatus, cls: "bg-slate-100 text-slate-700" };
               const isFocusedExpanded = !collapsedFocusedItems.has(item.id);
-              const isItemSent = ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus);
+              const isItemSent = isItemSentToProduction(itemStatus);
                 return (
                 <OrderItemWorkflowCard
                   key={item.id ?? index}

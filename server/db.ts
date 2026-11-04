@@ -1,6 +1,6 @@
 import { drizzle } from "drizzle-orm/mysql2";
 import * as schema from "../drizzle/schema";
-import { InsertUser, users, products, orders, orderItems, orderStatusHistory, orderProductionStatusHistory, segments, categories, productCategories, variationTypes, variationOptions, productVariationOptionLinks, productVariationTypeOrders, orderItemVariations, fileChecks, customerAccounts } from "../drizzle/schema";
+import { InsertUser, users, products, orders, orderItems, orderItemExpeditions, orderStatusHistory, orderProductionStatusHistory, segments, categories, productCategories, variationTypes, variationOptions, productVariationOptionLinks, productVariationTypeOrders, orderItemVariations, fileChecks, customerAccounts } from "../drizzle/schema";
 import { productSegments } from "../drizzle/schema";
 import type { InsertVariationType, InsertVariationOption, InsertOrderItemVariation, InsertFileCheck } from "../drizzle/schema";
 import type { InsertOrder } from "../drizzle/schema";
@@ -388,8 +388,10 @@ export async function getAllOrders(options?: { sellerId?: number; directSite?: b
         customDimensions: orderItems.customDimensions,
         preProductionStatus: orderItems.preProductionStatus,
         correctionAction: orderItems.correctionAction,
+        expeditionStatus: orderItemExpeditions.status,
       })
-      .from(orderItems),
+      .from(orderItems)
+      .leftJoin(orderItemExpeditions, eq(orderItemExpeditions.orderItemId, orderItems.id)),
   ]);
 
   const newArtByOrder = new Map<number, typeof workflowItems>();
@@ -2161,9 +2163,16 @@ export async function getOrdersByUser(userId: number) {
 }
 
 /** Status macro do cliente: o pedido só avança quando todos os itens chegam à produção. */
-export function deriveCustomerOrderStatus(orderStatus: string | null | undefined, items: Array<{ preProductionStatus?: string | null }>) {
-  if (["cancelado", "entregue", "pronto_entrega", "pronto_retirada"].includes(orderStatus ?? "")) return orderStatus;
+export function deriveCustomerOrderStatus(orderStatus: string | null | undefined, items: Array<{ preProductionStatus?: string | null; expeditionStatus?: string | null; correctionAction?: string | null }>) {
+  if (items.some((item) => item.correctionAction === "rework" || item.preProductionStatus === "refazendo_material")) return "em_producao";
+  const expeditionRank: Record<string, number> = { pronto_retirada: 1, em_transporte: 2, entregue: 3 };
+  const expeditionRanks = items.map((item) => expeditionRank[item.expeditionStatus ?? ""] ?? 0);
+  if (items.length > 0 && expeditionRanks.every((rank) => rank >= 3)) return "entregue";
+  if (items.length > 0 && expeditionRanks.every((rank) => rank >= 2)) return "em_transporte";
+  if (items.length > 0 && expeditionRanks.every((rank) => rank >= 1)) return "pronto_retirada";
+  if (["cancelado"].includes(orderStatus ?? "")) return orderStatus;
   if (items.length > 0 && items.every((item) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus ?? ""))) return "em_producao";
+  if (["entregue", "pronto_entrega", "pronto_retirada"].includes(orderStatus ?? "")) return orderStatus;
   if (items.length > 0 && items.some((item) => item.preProductionStatus)) return "analisando";
   return orderStatus;
 }
@@ -2182,9 +2191,10 @@ export async function getOrderDetailByUser(orderId: number, userId: number) {
   // Buscar os itens
   const itemRows = await db.execute(
     sql`
-      SELECT oi.*, p.imageUrl as productImage
+      SELECT oi.*, p.imageUrl as productImage, e.status as expeditionStatus
       FROM orderItems oi
       LEFT JOIN products p ON oi.productId = p.id
+      LEFT JOIN orderItemExpeditions e ON e.orderItemId = oi.id
       WHERE oi.orderId = ${orderId}
     `
   ) as any;

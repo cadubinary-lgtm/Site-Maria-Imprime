@@ -513,6 +513,25 @@ export const expeditionRouter = router({
         .from(orders).where(eq(orders.id, item.orderId)).limit(1);
       if (!currentOrder) throw new TRPCError({ code: "NOT_FOUND", message: "Pedido não encontrado." });
 
+      // O status macro representa o menor estágio compartilhado pelos itens.
+      // Assim, entregar um item não pode exibir "Entregue" enquanto outro ainda
+      // está em produção/expedição; a evolução global só ocorre quando todos
+      // os itens alcançam a mesma etapa.
+      const orderItemStatuses = await db.select({ itemId: orderItems.id, status: orderItemExpeditions.status })
+        .from(orderItems)
+        .leftJoin(orderItemExpeditions, eq(orderItemExpeditions.orderItemId, orderItems.id))
+        .where(eq(orderItems.orderId, item.orderId));
+      const requestedRank = input.status === "pronto_retirada" ? 1 : input.status === "em_transporte" ? 2 : 3;
+      const itemRanks = orderItemStatuses.map(({ itemId, status }) => {
+        if (itemId === item.id) return requestedRank;
+        if (status === "entregue") return 3;
+        if (status === "em_transporte") return 2;
+        if (status === "pronto_retirada") return 1;
+        return 0;
+      });
+      const allItemsAtRequestedStage = itemRanks.length > 0 && itemRanks.every((rank) => rank >= requestedRank);
+      const nextOrderStatus = allItemsAtRequestedStage ? input.status : currentOrder.status;
+
       const now = new Date();
       await db.transaction(async (tx) => {
         await tx.insert(orderItemExpeditions).values({
@@ -523,11 +542,12 @@ export const expeditionRouter = router({
         } as any).onDuplicateKeyUpdate({
           set: { status: EXPEDITION_STATUS_BY_ORDER_STATUS[input.status], updatedAt: now } as any,
         });
-        await tx.update(orders).set({
-          status: input.status as any,
-          productionStatus: null,
+        const orderUpdate: Record<string, unknown> = {
+          status: nextOrderStatus as any,
           updatedAt: now,
-        } as any).where(eq(orders.id, item.orderId));
+        };
+        if (allItemsAtRequestedStage) orderUpdate.productionStatus = null;
+        await tx.update(orders).set(orderUpdate as any).where(eq(orders.id, item.orderId));
         await tx.insert(orderItemLogs).values({
           orderItemId: item.id,
           orderId: item.orderId,
@@ -545,6 +565,6 @@ export const expeditionRouter = router({
         `Expedição atualizada pelo QR Code para o item ${item.productName ?? input.orderItemId}.`,
       );
       await db.insert(expeditionAuditLogs).values({ operatorId: operator.id, operatorName: operator.name, sector: operator.sector, action: `Status alterado para ${input.status}`, orderId: item.orderId, orderItemId: item.id });
-      return { success: true, status: input.status };
+      return { success: true, status: input.status, orderStatus: nextOrderStatus, allItemsAtRequestedStage };
     }),
 });

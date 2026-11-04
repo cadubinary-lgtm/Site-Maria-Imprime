@@ -37,11 +37,9 @@ const PREPRESS_ITEM_STATUS_LABELS: Record<string, string> = {
 };
 
 function getPrepressSpecificationLabel(order: any): string | null {
-  if ((order.prepressItems ?? []).some((item: any) => item.correctionAction === "rework" || item.preProductionStatus === "refazendo_material")) {
-    return "Refazendo Material";
-  }
+  const normalItems = (order.prepressItems ?? []).filter((item: any) => item.correctionAction !== "rework" && item.correctionAction !== "reworked" && item.preProductionStatus !== "refazendo_material");
   const statuses = Array.from(new Set(
-    (order.prepressItems ?? [])
+    normalItems
       .map((item: any) => item.preProductionStatus)
       .filter((status: unknown): status is string => typeof status === "string" && PREPRESS_ITEM_STATUSES.has(status)),
   ));
@@ -101,8 +99,6 @@ export default function ProductionDashboard() {
   );
   const prepressOrders = useMemo(
     () => prepressSourceOrders.filter((order: any) => {
-      const hasActiveRework = (order.prepressItems ?? []).some((item: any) => item.correctionAction === "rework" || item.preProductionStatus === "refazendo_material");
-      if (hasActiveRework) return false;
       const normalItems = (order.prepressItems ?? []).filter((item: any) => item.correctionAction !== "rework" && item.correctionAction !== "reworked" && item.preProductionStatus !== "refazendo_material");
       return normalItems.some((item: any) => PREPRESS_ITEM_STATUSES.has(item.preProductionStatus));
     }),
@@ -327,12 +323,12 @@ export default function ProductionDashboard() {
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold text-gray-900">{order.orderNumber}</p>
                           <p className="mt-0.5 text-xs text-gray-500">Criado em {new Date(order.createdAt).toLocaleDateString("pt-BR")} · R$ {Number(order.totalPrice).toFixed(2).replace(".", ",")}</p>
-                          {((order.prepressItems ?? []) as any[]).some((item: any) => item.approvedPreviewUrl ?? item.approvedArtPreviewUrl) && (
+                          {((order.prepressItems ?? []) as any[]).filter((item: any) => item.correctionAction !== "rework" && item.correctionAction !== "reworked" && item.preProductionStatus !== "refazendo_material").some((item: any) => item.approvedPreviewUrl ?? item.approvedArtPreviewUrl) && (
                             <div className="mt-2 flex items-center gap-1.5" aria-label="Prévia aprovada dos itens">
-                              {(order.prepressItems ?? []).filter((item: any) => item.approvedPreviewUrl ?? item.approvedArtPreviewUrl).slice(0, 4).map((item: any) => (
+                              {(order.prepressItems ?? []).filter((item: any) => item.correctionAction !== "rework" && item.correctionAction !== "reworked" && item.preProductionStatus !== "refazendo_material" && (item.approvedPreviewUrl ?? item.approvedArtPreviewUrl)).slice(0, 4).map((item: any) => (
                                 <img key={item.id} src={item.approvedPreviewUrl ?? item.approvedArtPreviewUrl} alt={`Prévia aprovada de ${item.productName ?? "item"}`} className="h-12 w-12 rounded border border-pink-100 bg-white object-contain" />
                               ))}
-                              {(order.prepressItems ?? []).filter((item: any) => item.approvedPreviewUrl ?? item.approvedArtPreviewUrl).length > 4 && <span className="text-[10px] text-gray-500">+mais</span>}
+                              {(order.prepressItems ?? []).filter((item: any) => item.correctionAction !== "rework" && item.correctionAction !== "reworked" && item.preProductionStatus !== "refazendo_material" && (item.approvedPreviewUrl ?? item.approvedArtPreviewUrl)).length > 4 && <span className="text-[10px] text-gray-500">+mais</span>}
                             </div>
                           )}
                         </div>

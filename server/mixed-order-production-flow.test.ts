@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { deriveCustomerOrderStatus } from "./db";
 
 const root = process.cwd();
 const statusPage = readFileSync(resolve(root, "client/src/pages/admin/AdminStatusProducao.tsx"), "utf8");
@@ -8,6 +9,7 @@ const detailPage = readFileSync(resolve(root, "client/src/pages/admin/AdminOrder
 const prepressPage = readFileSync(resolve(root, "client/src/pages/admin/AdminPreImpressao.tsx"), "utf8");
 const router = readFileSync(resolve(root, "server/routers.ts"), "utf8");
 const database = readFileSync(resolve(root, "server/db.ts"), "utf8");
+const expedition = readFileSync(resolve(root, "server/expeditionRouter.ts"), "utf8");
 
 describe("fluxo de pedido com múltiplos itens", () => {
   it("filtra e avança cada item com seu próprio orderItemId", () => {
@@ -48,5 +50,28 @@ describe("fluxo de pedido com múltiplos itens", () => {
     expect(statusPage).toContain("Etiqueta deste item");
     expect(statusPage).toContain("<ThermalLabelButton item={expeditionItem} compact />");
     expect(statusPage).not.toContain("Produtos finalizados e etiquetas");
+  });
+
+  it("não promove o pedido antes de todos os itens alcançarem a etapa de expedição", () => {
+    const threeItems = [
+      { preProductionStatus: "acabamento_finalizado", expeditionStatus: "entregue" },
+      { preProductionStatus: "acabamento_finalizado", expeditionStatus: "em_transporte" },
+      { preProductionStatus: "refazendo_material", correctionAction: "rework", expeditionStatus: "aguardando_expedicao" },
+    ];
+    expect(deriveCustomerOrderStatus("entregue", threeItems)).toBe("em_producao");
+    expect(deriveCustomerOrderStatus("em_producao", [
+      { preProductionStatus: "acabamento_finalizado", expeditionStatus: "entregue" },
+      { preProductionStatus: "acabamento_finalizado", expeditionStatus: "entregue" },
+      { preProductionStatus: "acabamento_finalizado", expeditionStatus: "entregue" },
+    ])).toBe("entregue");
+    expect(expedition).toContain("allItemsAtRequestedStage");
+    expect(expedition).toContain("nextOrderStatus");
+  });
+
+  it("mantém a refação isolada e remove o item refeito da fila normal", () => {
+    expect(prepressPage).toContain('item.correctionAction !== "rework"');
+    expect(prepressPage).toContain('item.preProductionStatus !== "refazendo_material"');
+    expect(router).toContain('preProductionStatus: isRework ? "refazendo_material" : input.preProductionStatus');
+    expect(router).toContain("eq(orderItemExpeditionsT.orderItemId, input.orderItemId)");
   });
 });

@@ -19,6 +19,14 @@ export function isItemSentToProduction(status?: string | null): boolean {
 }
 
 export function getWorkflowItemStatus(item: any, orderStatus?: string | null): string {
+  const correctionAction = String(item?.correctionAction ?? "");
+  if (correctionAction === "rework" || item?.preProductionStatus === "refazendo_material") {
+    return "refazendo_material";
+  }
+  const expeditionStatus = String(item?.expeditionStatus ?? "");
+  if (["pronto_retirada", "em_transporte", "entregue"].includes(expeditionStatus)) {
+    return expeditionStatus;
+  }
   if (["aguardando_pagamento", "pagamento_aprovado", "pagamento_retirada"].includes(orderStatus ?? "")) {
     return "aguardando_liberacao_comercial";
   }

@@ -692,7 +692,7 @@ export const appRouter = router({
         const order = orderRows[0] ?? null;
         if (!order) throw new TRPCError({ code: "NOT_FOUND", message: "Pedido não encontrado" });
         const itemRows = await db.execute(
-          sqlOp`SELECT oi.*, p.imageUrl as productImage FROM orderItems oi LEFT JOIN products p ON oi.productId = p.id WHERE oi.orderId = ${input.orderId}`
+          sqlOp`SELECT oi.*, p.imageUrl as productImage, e.status as expeditionStatus FROM orderItems oi LEFT JOIN products p ON oi.productId = p.id LEFT JOIN orderItemExpeditions e ON e.orderItemId = oi.id WHERE oi.orderId = ${input.orderId}`
         ) as any;
         const items = (itemRows[0] ?? []) as any[];
         // Buscar dados completos do cliente (customerAccount + endereço padrão)
@@ -804,7 +804,7 @@ export const appRouter = router({
         }
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
-        const { orderItems: orderItemsT, orders: ordersT, customerAccounts, users } = await import("../drizzle/schema.js");
+        const { orderItems: orderItemsT, orderItemExpeditions: orderItemExpeditionsT, orders: ordersT, customerAccounts, users } = await import("../drizzle/schema.js");
         const isRework = input.preProductionStatus === "refazendo_material";
         const [targetItem] = await db.select({ id: orderItemsT.id, orderId: orderItemsT.orderId, productName: orderItemsT.productName })
           .from(orderItemsT)
@@ -823,6 +823,9 @@ export const appRouter = router({
           .where(eq(orderItemsT.id, input.orderItemId));
 
         if (isRework) {
+          await db.update(orderItemExpeditionsT)
+            .set({ status: "aguardando_expedicao", etiquetaImpressa: false, labelPrintCount: 0, labelLastPrintedAt: null } as any)
+            .where(eq(orderItemExpeditionsT.orderItemId, input.orderItemId));
           await db.update(ordersT)
             .set({ status: "em_producao", productionStatus: "pendente", updatedAt: new Date() } as any)
             .where(eq(ordersT.id, targetItem.orderId));
@@ -2275,7 +2278,7 @@ export const appRouter = router({
         if (!order) throw new TRPCError({ code: "NOT_FOUND", message: "Pedido não encontrado" });
         const { sql: sqlOp } = await import("drizzle-orm");
         const itemRows = await db.execute(
-          sqlOp`SELECT oi.*, p.imageUrl as productImage FROM orderItems oi LEFT JOIN products p ON oi.productId = p.id WHERE oi.orderId = ${input.id}`
+          sqlOp`SELECT oi.*, p.imageUrl as productImage, e.status as expeditionStatus FROM orderItems oi LEFT JOIN products p ON oi.productId = p.id LEFT JOIN orderItemExpeditions e ON e.orderItemId = oi.id WHERE oi.orderId = ${input.id}`
         ) as any;
         const items = (itemRows[0] ?? []) as any[];
         // Buscar dados completos do cliente (customerAccount + endereço padrão)

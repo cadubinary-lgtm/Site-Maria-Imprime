@@ -20,9 +20,9 @@ describe("transição de status da pré-impressão", () => {
   );
 
   it("mantém o status geral quando o operador apenas aprova a arte do item", () => {
-    expect(updatePreProduction).toContain('preProductionStatus: input.preProductionStatus');
-    expect(updatePreProduction).not.toContain('status: "em_producao"');
-    expect(updatePreProduction).toContain("A aprovação de arte é estritamente do item");
+    expect(updatePreProduction).toContain('preProductionStatus: isRework ? "refazendo_material" : input.preProductionStatus');
+    expect(updatePreProduction).not.toContain('db.update(ordersT).set({ status: "em_producao"');
+    expect(updatePreProduction).toContain("where(eq(orderItemsT.id, input.orderItemId))");
   });
 
   it("libera o item selecionado para produção e mantém os demais independentes", () => {
@@ -47,21 +47,21 @@ describe("transição de status da pré-impressão", () => {
     expect(detail).toContain("approvedCount");
     expect(detail).toContain("pendingCount");
     expect(detail).toContain("comando global do rodapé");
-    expect(detail).toContain('"▶ Produzir item"');
+    expect(detail).toContain('Enviar para Produção');
     expect(detail).not.toContain("if (!allApproved && !hasCorrectionPending && !hasRefused && !hasPending) return null;");
   });
 
   it("libera o item individual sem alterar o status global em pedidos multi-item", () => {
-    expect(triggerProduction).toContain('set({ preProductionStatus: "em_producao" } as any)');
+    expect(triggerProduction).toContain('preProductionStatus: "em_producao"');
     expect(triggerProduction).toContain('status: allItemsInProduction ? "em_producao" : "analisando"');
     expect(triggerProduction).toContain('productionStatus } as any');
-    expect(detail).toContain('productionMutation.mutate({ orderItemId, orderId })');
+    expect(detail).toContain('productionMutation.mutateAsync({ orderItemId, orderId })');
     expect(detail).toContain("O comando global do rodapé");
   });
 
   it("mostra o status de cada produto no acompanhamento do cliente", () => {
     expect(customerDetail).toContain("ITEM_STATUS_LABELS");
-    expect(customerDetail).toContain("getItemStatus(item)");
+    expect(customerDetail).toContain("getItemStatus(item, order.status)");
     expect(customerDetail).toContain("itemStatus.label");
     expect(customerDetail).toContain('"Em produção"');
   });

@@ -71,12 +71,12 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
     expect(source).toContain("flex flex-col border-t border-gray-100 pt-3 space-y-2");
     expect(approval).not.toBe(correction);
     expect(source).toContain('className="flex items-center justify-between gap-3 border-t border-gray-100 pt-2"');
-    expect(source).toContain('className="order-2 rounded-lg border border-gray-100 bg-gray-50 p-2.5 space-y-2 mt-2"');
+    expect(source).toContain('order-2 rounded-lg border border-gray-100 bg-gray-50 p-2.5 space-y-2 mt-2');
     expect(source).toContain('await handleWhatsAppContact();');
     expect(source).not.toContain('Enviar pelo WhatsApp');
     expect(source).toContain('className="order-5 mt-3 pt-3 border-t border-gray-100"');
     expect(source).toContain("Arte Final Aprovada");
-    expect(source).toContain('"▶ Produzir"');
+    expect(source).toContain('Enviar para Produção');
   });
 
   it("mantém o envio compacto com seleção, arrastar e soltar e Ctrl V", () => {

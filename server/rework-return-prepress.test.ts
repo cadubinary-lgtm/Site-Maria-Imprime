@@ -24,7 +24,7 @@ describe("rework item return flow", () => {
   it("keeps reworked items visible in the prepress workflow and labels them", () => {
     expect(db).toContain("workflow_items.correctionAction = 'rework'");
     expect(prepress).toContain('item.correctionAction === "rework"');
-    expect(prepress).toContain('return "Refazendo Material"');
+    expect(prepress).toContain('>Refazendo Material</Badge>');
   });
 
   it("uses Refazer Material in the admin select and sends the item-specific notice", () => {
@@ -56,7 +56,7 @@ describe("rework item return flow", () => {
     expect(router).toContain('item.correctionAction !== "reworked"');
     expect(router).toContain('normalPrepressStatuses');
     expect(router).toContain('!ordersWithActiveRework.has(order.orderId)');
-    expect(prepress).toContain('if (hasActiveRework) return false;');
+    expect(prepress).toContain('const normalItems = (order.prepressItems ?? []).filter');
     expect(router).not.toContain('eq(orderItems.preProductionStatus, "em_producao"),');
   });
 

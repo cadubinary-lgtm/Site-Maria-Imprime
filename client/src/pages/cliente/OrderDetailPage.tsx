@@ -23,6 +23,7 @@ import {
 import { HOME_PRIMARY_ACTION_CLASS, HOME_SECONDARY_ACTION_CLASS } from "@/lib/homeActionStyles";
 import { getOrderPaymentStage } from "@shared/order-payment-stage";
 import { ORDER_STATUS_COLORS, ORDER_STATUS_SOLID_COLORS } from "@/lib/statusStyles";
+import { getWorkflowItemStatus } from "@/components/orders/OrderItemWorkflowCard";
 // ─── Prévia de Arte Aprovada por Item ───────────────────────────────────────────
 // Constrói a URL absoluta da imagem a partir de uma URL relativa ou absoluta,
 // garantindo que espaços e caracteres especiais sejam corretamente codificados.
@@ -46,6 +47,14 @@ const ITEM_STATUS_LABELS: Record<string, string> = {
   nova_arte_reenviada: "Nova arte recebida",
   arte_final_aprovada: "Arte aprovada",
   em_producao: "Em produção",
+  impresso: "Em produção",
+  acabamento_finalizado: "Acabamento finalizado",
+  pronto_entrega: "Pronto para envio",
+  pronto_retirada: "Pronto para retirada",
+  saiu_entrega: "Saiu para entrega",
+  em_transporte: "Em transporte",
+  entregue: "Entregue",
+  refazendo_material: "Refazendo material",
 };
 
 const ITEM_STATUS_CLASSES: Record<string, string> = {
@@ -57,10 +66,18 @@ const ITEM_STATUS_CLASSES: Record<string, string> = {
   nova_arte_reenviada: "bg-pink-100 text-pink-800",
   arte_final_aprovada: "bg-emerald-100 text-emerald-800",
   em_producao: "bg-indigo-100 text-indigo-800",
+  impresso: "bg-indigo-100 text-indigo-800",
+  acabamento_finalizado: "bg-blue-100 text-blue-800",
+  pronto_entrega: "bg-blue-100 text-blue-800",
+  pronto_retirada: "bg-blue-100 text-blue-800",
+  saiu_entrega: "bg-indigo-100 text-indigo-800",
+  em_transporte: "bg-indigo-100 text-indigo-800",
+  entregue: "bg-emerald-100 text-emerald-800",
+  refazendo_material: "bg-red-100 text-red-800",
 };
 
-function getItemStatus(item: any) {
-  const status = item.preProductionStatus || "liberado_analise";
+function getItemStatus(item: any, orderStatus?: string) {
+  const status = getWorkflowItemStatus(item, orderStatus);
   return {
     label: ITEM_STATUS_LABELS[status] ?? "Em análise",
     className: ITEM_STATUS_CLASSES[status] ?? "bg-gray-100 text-gray-700",
@@ -79,6 +96,7 @@ const ITEM_TIMELINE_STEPS = [
 function getItemTimelineIndex(item: any, orderStatus?: string) {
   const preStatus = String(item.preProductionStatus ?? "liberado_analise");
   const expeditionStatus = String(item.expeditionStatus ?? "");
+  if (preStatus === "refazendo_material" || item.correctionAction === "rework") return 0;
   if (expeditionStatus === "entregue" || orderStatus === "entregue") return 5;
   if (["pronto_retirada", "em_transporte"].includes(expeditionStatus) || ["pronto_entrega", "pronto_retirada", "saiu_entrega", "em_transporte"].includes(orderStatus ?? "")) return 4;
   if (preStatus === "acabamento_finalizado") return 3;
@@ -949,7 +967,7 @@ export default function OrderDetailPage() {
                     const outrasVariacoes = Object.entries(attrObj)
                       .filter(([k]) => !["peso", "weight", "weightKg", "largura", "altura"].includes(k))
                       .map(([k, v]) => ({ name: k, value: String(v) }));
-                    const itemStatus = getItemStatus(item);
+                    const itemStatus = getItemStatus(item, order.status);
 
                     return (
                       <div key={item.id} className="border border-gray-200 rounded-xl overflow-hidden shadow-sm">
