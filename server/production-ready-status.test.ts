@@ -52,6 +52,11 @@ describe("status pronto por item após acabamento", () => {
     expect(orderDetailSource).toContain("orderItemId: item.id");
   });
 
+  it("não exibe a etiqueta cinza Em Produção dentro do bloco Pré-impressão", () => {
+    expect(orderDetailSource).not.toContain('border-gray-300 bg-gray-200 text-[10px] text-gray-700">Em Produção</Badge>');
+    expect(orderDetailSource).toContain('<span className="text-[10px] text-gray-500">Status:</span>');
+  });
+
   it("renderiza Já Impressos diretamente a partir dos itens de expedição", () => {
     expect(productionSource).toContain('() => expeditionItems.filter((item: any) => !["entregue", "cancelado"].includes(item.orderStatus))');
     expect(productionSource).toContain('labelPrintFilter === "printed"');

@@ -905,9 +905,6 @@ function PreImpressaoColumn({
           <Badge className={`${current.color} text-[10px] py-0 px-1.5`}>{current.label}</Badge>
         )}
       </div>
-      {itemIsSentToProduction && (
-        <Badge className="w-fit border border-gray-300 bg-gray-200 text-[10px] text-gray-700">Em Produção</Badge>
-      )}
       {isReworking && (
         <Badge className="w-fit border border-orange-200 bg-orange-100 text-[10px] text-orange-800">Refazendo Material</Badge>
       )}
