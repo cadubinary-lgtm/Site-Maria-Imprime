@@ -36,7 +36,13 @@ function getOperator(ctx: any) {
 }
 
 function requireExpeditionSettingsAdmin(ctx: any) {
-  if ((ctx.adminUser?.role !== "admin" && ctx.adminUser?.role !== "superadmin") || ctx.adminUser?.accountScope !== "administrator") {
+  const role = ctx.adminUser?.role ?? ctx.user?.role;
+  const isAdminRole = role === "admin" || role === "superadmin";
+  // A sessão Manus não possui accountScope; nesse caso o role administrativo
+  // já é a autoridade. Sessões locais continuam obrigadas ao escopo correto.
+  const isManusAdmin = ctx.authType === "manus" && isAdminRole;
+  const isLocalAdministrator = ctx.adminUser?.accountScope === "administrator";
+  if (!isAdminRole || (!isManusAdmin && !isLocalAdministrator)) {
     throw new TRPCError({ code: "FORBIDDEN", message: "Apenas administradores podem alterar a segurança da expedição." });
   }
 }

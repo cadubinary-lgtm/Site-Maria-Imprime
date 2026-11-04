@@ -61,4 +61,13 @@ describe("acesso de operadores mobile e escopos de autenticação", () => {
     expect(app).toContain('get("view") === "production"');
     expect(app).toContain('const allowed = productionRoutes.some');
   });
+
+  it("aceita admin via Manus OAuth e mantém o escopo obrigatório para sessão local", () => {
+    const expedition = read("server/expeditionRouter.ts");
+
+    expect(expedition).toContain("const role = ctx.adminUser?.role ?? ctx.user?.role;");
+    expect(expedition).toContain('const isManusAdmin = ctx.authType === "manus" && isAdminRole;');
+    expect(expedition).toContain('const isLocalAdministrator = ctx.adminUser?.accountScope === "administrator";');
+    expect(expedition).toContain("if (!isAdminRole || (!isManusAdmin && !isLocalAdministrator))");
+  });
 });

@@ -11,3 +11,6 @@ O detalhe administrativo continua mostrando a reimpressão vinculada ao `orderIt
 
 ## Exclusão definitiva idempotente — concluído
 Registros permanentemente apagados são ocultados da lixeira e uma repetição por cache antigo retorna sucesso idempotente, sem erro bloqueante.
+
+## Acesso de Operadores Mobile — concluído
+Administradores Manus OAuth e administradores locais autorizados conseguem carregar a página; operadores e vendedores continuam bloqueados. TypeScript, 12 testes focados, build e diff check aprovados.
