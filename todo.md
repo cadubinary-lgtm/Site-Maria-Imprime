@@ -1,6 +1,5 @@
 
-## Prévia do item com especificações
-- [x] Inspecionar o modal atual de prévia e os dados retornados por item.
-- [x] Adicionar especificações específicas do item abaixo da imagem, preservando o layout existente.
-- [x] Criar/atualizar regressão visual e validar TypeScript, testes e build.
-- [x] Salvar checkpoint após a validação.
+## Filtro inicial Pendente em Status de Produção
+- [x] Iniciar a tela com o card Pendente selecionado ao abrir pelo menu lateral.
+- [x] Preservar a interação dos demais filtros e validar a regressão visual.
+- [x] Salvar checkpoint após validação.

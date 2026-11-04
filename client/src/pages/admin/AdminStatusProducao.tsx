@@ -80,7 +80,7 @@ export default function ProductionDashboard() {
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState("");
   const [priorityPage, setPriorityPage] = useState(1);
-  const [quickCardFilter, setQuickCardFilter] = useState<string | null>(null);
+  const [quickCardFilter, setQuickCardFilter] = useState<string | null>("pendente");
   const [selectedPreview, setSelectedPreview] = useState<{ url: string; productName: string; orderNumber: string; item: any; order: any } | null>(null);
   const [selectedExpeditionItemIds, setSelectedExpeditionItemIds] = useState<Set<number>>(() => new Set());
   const [labelPrintFilter, setLabelPrintFilter] = useState<"pending" | "printed">("pending");

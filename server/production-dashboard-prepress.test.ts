@@ -48,6 +48,10 @@ describe("indicadores de Pré-Impressão no Dashboard de Produção", () => {
     expect(source).toContain('<p className="mt-1 text-xs leading-5 opacity-80">{stage.description}</p>');
   });
 
+  it("inicia Status de Produção com o filtro Pendente selecionado", () => {
+    expect(productionStatusSource).toContain('const [quickCardFilter, setQuickCardFilter] = useState<string | null>("pendente");');
+  });
+
   it("mantém os 8 cards neutros e pinta o card inteiro somente quando selecionado", () => {
     expect(source).toContain('className="rounded-xl text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300"');
     expect(source).toContain("bg-gray-100 text-gray-700");
