@@ -1358,8 +1358,9 @@ export default function ProductDetail() {
                         value={dimWidth}
                         onChange={e => setDimWidth(e.target.value)}
                         onKeyDown={e => handleDimensionKeyDown(e, "width")}
+                        onWheel={e => e.currentTarget.blur()}
                         id="product-dimension-width"
-                        className="font-semibold text-base h-12 border-gray-200"
+                        className="font-semibold text-base h-12 border-gray-200 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                       />
                     </div>
                     <div>
@@ -1374,8 +1375,9 @@ export default function ProductDetail() {
                         value={dimHeight}
                         onChange={e => setDimHeight(e.target.value)}
                         onKeyDown={e => handleDimensionKeyDown(e, "height")}
+                        onWheel={e => e.currentTarget.blur()}
                         id="product-dimension-height"
-                        className="font-semibold text-base h-12 border-gray-200"
+                        className="font-semibold text-base h-12 border-gray-200 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                       />
                     </div>
                     {area > 0 && (

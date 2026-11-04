@@ -16,3 +16,6 @@
 - [x] Validar filtro, TypeScript, build e salvar checkpoint.
 # Busca do cabeçalho público — concluída
 Removido somente o campo de pesquisa do topo em telas desktop. A busca do banner, a busca mobile, categorias, materiais, navegação da logo e toda a lógica de pesquisa permanecem preservadas. TypeScript, testes de cabeçalho/logo, build e diff check aprovados.
+
+## Medidas do configurador — concluída
+Nos campos públicos Largura e Altura, removidos os spinners nativos com CSS e bloqueada a alteração acidental pelo scroll com perda de foco no wheel. O cálculo, o valor digitado, o avanço por Enter, o mobile e o restante do layout permanecem inalterados. TypeScript, teste específico, build e diff check aprovados.

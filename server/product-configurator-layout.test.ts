@@ -61,6 +61,17 @@ describe("layout do configurador de produto", () => {
     expect(source).toContain("Medidas confirmadas — avançando em 2 segundos...");
   });
 
+  it("remove os spinners e bloqueia alteração acidental pelo scroll nas medidas", () => {
+    const source = readFileSync(productDetailPath, "utf8");
+
+    expect(source).toContain('onWheel={e => e.currentTarget.blur()}');
+    expect(source).toContain('[appearance:textfield]');
+    expect(source).toContain('[&::-webkit-inner-spin-button]:appearance-none');
+    expect(source).toContain('[&::-webkit-outer-spin-button]:appearance-none');
+    expect(source).toContain('id="product-dimension-width"');
+    expect(source).toContain('id="product-dimension-height"');
+  });
+
   it("mantém a miniatura ativa visível quando a imagem muda pelas setas", () => {
     const source = readFileSync(productDetailPath, "utf8");
 
