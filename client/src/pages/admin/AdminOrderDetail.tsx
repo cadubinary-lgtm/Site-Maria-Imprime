@@ -2004,6 +2004,25 @@ export function OrderDetailContent({
                       </span>
                     ) : undefined}
                   >
+                    {item.etiquetaImpressa && (["acabamento_finalizado", "pronto_entrega", "pronto_retirada"].includes(item.preProductionStatus) || ["acabamento_finalizado", "pronto_entrega", "pronto_retirada"].includes(itemStatus)) && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-white px-4 py-2.5">
+                        <span className="text-xs font-medium text-slate-600">Etiqueta deste item</span>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline" className="text-[10px] text-slate-600">Já impressa · {item.labelPrintCount ?? 1}x</Badge>
+                          <ThermalLabelButton
+                            compact
+                            item={{
+                              ...o,
+                              ...item,
+                              orderId: o.id,
+                              orderNumber: o.orderNumber,
+                              orderStatus: o.status,
+                              orderItemId: item.id,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    )}
                     {/* Grid 3 colunas com divisores visuais — colapsável */}
                     <div className={`grid grid-cols-1 items-start gap-3 bg-gray-50/60 p-3 ${sellerMode ? "lg:grid-cols-2" : "lg:grid-cols-3"}`}>
 

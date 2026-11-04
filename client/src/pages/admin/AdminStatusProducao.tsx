@@ -346,7 +346,7 @@ export default function ProductionDashboard() {
                   )}
                 </section>
               )}
-              {labelPrintFilter !== "printed" && <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+              <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
                 <div className="flex flex-col gap-2 border-b border-gray-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <h2 className="text-sm font-semibold text-gray-900">Fila prioritária</h2>
@@ -468,7 +468,7 @@ export default function ProductionDashboard() {
                     </div>
                   </div>
                 )}
-              </section>}
+              </section>
             </>
           )}
         </div>

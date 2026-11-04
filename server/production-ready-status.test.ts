@@ -39,13 +39,15 @@ describe("status pronto por item após acabamento", () => {
     expect(expeditionSource).toContain('labelPrintCount: sql`${orderItemExpeditions.labelPrintCount} + 1`');
     expect(orderDetailSource).toContain("Etiqueta deste item");
     expect(orderDetailSource).toContain("<ThermalLabelButton");
+    expect(orderDetailSource).toContain("Já impressa · {item.labelPrintCount ?? 1}x");
+    expect(orderDetailSource).toContain("orderItemId: item.id");
   });
 
   it("renderiza Já Impressos diretamente a partir dos itens de expedição", () => {
     expect(productionSource).toContain('() => expeditionItems.filter((item: any) => !["entregue", "cancelado"].includes(item.orderStatus))');
     expect(productionSource).toContain('labelPrintFilter === "printed"');
-    expect(productionSource).toContain('labelPrintFilter === "printed"');
     expect(productionSource).toContain('aria-label="Etiquetas já impressas"');
-    expect(productionSource).toContain('labelPrintFilter !== "printed"');
+    expect(productionSource).toContain('Fila prioritária');
+    expect(productionSource).not.toContain('labelPrintFilter !== "printed" && <section');
   });
 });
