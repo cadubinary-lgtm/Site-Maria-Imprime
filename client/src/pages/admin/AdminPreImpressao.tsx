@@ -266,7 +266,7 @@ export default function ProductionDashboard() {
                               width: "110px",
                               height: "17px",
                               paddingTop: "4px",
-                              backgroundColor: "#981b57",
+                              backgroundColor: '#e6015c',
                               color: "#ffffff",
                               fontSize: "10px",
                             }}
