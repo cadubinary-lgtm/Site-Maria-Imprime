@@ -14,9 +14,9 @@ import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Eye, Loader2, Refr
 import { Link } from "wouter";
 import { toast } from "sonner";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ThermalLabelButton } from "@/components/expedition/ThermalLabelButton";
 import { BulkThermalLabelsButton } from "@/components/expedition/BulkThermalLabelsButton";
-import { OrderItemSpecs } from "@/components/OrderItemSpecs";
 
 const STATUS_LABELS: Record<string, string> = {
   analisando: "Analisando",
@@ -80,7 +80,7 @@ export default function ProductionDashboard() {
   const [customTo, setCustomTo] = useState("");
   const [priorityPage, setPriorityPage] = useState(1);
   const [quickCardFilter, setQuickCardFilter] = useState<string | null>(null);
-  const [expandedProductionItemId, setExpandedProductionItemId] = useState<number | null>(null);
+  const [selectedPreview, setSelectedPreview] = useState<{ url: string; productName: string; orderNumber: string } | null>(null);
   const [selectedExpeditionItemIds, setSelectedExpeditionItemIds] = useState<Set<number>>(() => new Set());
   const [labelPrintFilter, setLabelPrintFilter] = useState<"pending" | "printed">("pending");
   const dateRange = useMemo(() => getProductionDashboardDateRange(period, new Date(), customFrom, customTo), [period, customFrom, customTo]);
@@ -413,37 +413,9 @@ export default function ProductionDashboard() {
                                     return (
                                       <div key={itemId || `fallback-${index}`} className="flex min-w-0 flex-col rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
                                         {previewUrl && (
-                                          <button type="button" className="relative block h-36 w-full overflow-hidden rounded-lg border border-gray-200 bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400" onClick={() => setExpandedProductionItemId((current) => current === itemId ? null : itemId)} aria-expanded={expandedProductionItemId === itemId} aria-label={`${expandedProductionItemId === itemId ? "Fechar" : "Abrir"} item ${item.productName || itemId}`}>
-                                            <img src={previewUrl} alt={`Prévia aprovada de ${item.productName || `item ${itemId}`}`} className="h-full w-full object-contain" />
+                                          <button type="button" className="group relative block h-36 w-full overflow-hidden rounded-lg border border-gray-200 bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400" onClick={() => setSelectedPreview({ url: previewUrl, productName: item.productName || `Item #${itemId}`, orderNumber: order.orderNumber })} aria-label={`Ampliar prévia aprovada de ${item.productName || `item ${itemId}`}`}>
+                                            <img src={previewUrl} alt={`Prévia aprovada de ${item.productName || `item ${itemId}`}`} className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.03]" />
                                           </button>
-                                        )}
-                                        {previewUrl && (
-                                          <button type="button" className="mt-2 inline-flex items-center justify-center gap-1 text-xs font-semibold text-pink-600 hover:text-pink-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300" onClick={() => setExpandedProductionItemId((current) => current === itemId ? null : itemId)} aria-expanded={expandedProductionItemId === itemId}>
-                                            <Eye className="h-3.5 w-3.5" />
-                                            {expandedProductionItemId === itemId ? "Fechar item" : "Abrir item"}
-                                          </button>
-                                        )}
-                                        {expandedProductionItemId === itemId && (
-                                          <div className="mt-3 rounded-lg border border-pink-100 bg-pink-50/40 p-3 text-left" aria-label={`Especificações de ${item.productName || `item ${itemId}`}`}>
-                                            <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-pink-600">Especificações do item</p>
-                                            <OrderItemSpecs
-                                              customDimensions={item.customDimensions}
-                                              variationSnapshot={item.variationSnapshot}
-                                              selectedAttributes={item.selectedAttributes}
-                                              artFileUrl={item.artFileUrl}
-                                              notes={item.notes}
-                                              prazoName={item.prazoName}
-                                              forecastLabel={item.forecastLabel}
-                                              shippingLabel={item.shippingLabel ?? order.shippingLabel}
-                                              shippingPrice={item.shippingPrice ?? order.shippingPrice}
-                                              urgencyRate={item.urgencyRate}
-                                              urgencyMultiplier={item.urgencyMultiplier}
-                                              urgencyUnit={item.urgencyUnit}
-                                              urgencySurcharge={item.urgencySurcharge}
-                                              quantity={item.quantity}
-                                              compact
-                                            />
-                                          </div>
                                         )}
                                         <div className="min-w-0 pt-3">
                                           <div className="flex items-center justify-between gap-2">
@@ -500,6 +472,15 @@ export default function ProductionDashboard() {
             </>
           )}
         </div>
+        <Dialog open={Boolean(selectedPreview)} onOpenChange={(open) => !open && setSelectedPreview(null)}>
+          <DialogContent className="max-w-5xl">
+            <DialogHeader>
+              <DialogTitle>Prévia aprovada</DialogTitle>
+              <DialogDescription>{selectedPreview ? `${selectedPreview.orderNumber} · ${selectedPreview.productName}` : ""}</DialogDescription>
+            </DialogHeader>
+            {selectedPreview && <img src={selectedPreview.url} alt={`Prévia aprovada de ${selectedPreview.productName}`} className="max-h-[72vh] w-full rounded-lg border border-gray-200 bg-gray-50 object-contain" />}
+          </DialogContent>
+        </Dialog>
       </div>
     </AdminLayout>
   );
