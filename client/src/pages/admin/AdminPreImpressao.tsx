@@ -241,7 +241,7 @@ export default function ProductionDashboard() {
               </section>
 
               <section className="overflow-hidden rounded-xl border border-red-200 bg-white" aria-label="Refazer Material">
-                <div className="flex flex-col gap-2 border-b border-red-100 bg-red-50/50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-2 border-b border-red-100 bg-red-50/50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between" style={{backgroundColor: '#ffffff'}}>
                   <div>
                     <h2 className="text-sm font-semibold text-red-800">Refazer Material / Pronto para iniciar a produção</h2>
                     <p className="text-xs text-red-700/80">Itens reabertos pelo administrador. O operador deve revisar a arte e enviar somente este item novamente.</p>
@@ -253,13 +253,26 @@ export default function ProductionDashboard() {
                 ) : (
                   <div className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-3">
                     {reworkItems.map(({ order, item }: any) => (
-                      <article key={`${order.id}-${item.id}`} className="rounded-lg border border-red-100 bg-red-50/30 p-3">
+                      <article key={`${order.id}-${item.id}`} className="rounded-lg border border-red-100 bg-red-50/30 p-3" style={{width: '306px'}}>
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <p className="truncate text-sm font-semibold text-gray-900">{item.productName ?? item.product?.name ?? "Item do pedido"}</p>
                             <p className="mt-1 text-xs text-gray-600">Pedido {order.orderNumber}</p>
                           </div>
-                          <Badge variant="secondary" className="shrink-0 bg-red-100 text-red-800">Refazendo Material</Badge>
+                          <Badge
+                            variant="secondary"
+                            className="shrink-0"
+                            style={{
+                              width: "110px",
+                              height: "17px",
+                              paddingTop: "4px",
+                              backgroundColor: "#981b1b",
+                              color: "#ffffff",
+                              fontSize: "10px",
+                            }}
+                          >
+                            Refazer Material
+                          </Badge>
                         </div>
                         {(item.approvedPreviewUrl ?? item.approvedArtPreviewUrl) && (
                           <img src={item.approvedPreviewUrl ?? item.approvedArtPreviewUrl} alt="Prévia aprovada do material" className="mt-3 h-28 w-full rounded-md border border-red-100 bg-white object-contain" />

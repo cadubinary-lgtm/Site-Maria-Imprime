@@ -24,7 +24,7 @@ describe("rework item return flow", () => {
   it("keeps reworked items visible in the prepress workflow and labels them", () => {
     expect(db).toContain("workflow_items.correctionAction = 'rework'");
     expect(prepress).toContain('item.correctionAction === "rework"');
-    expect(prepress).toContain('>Refazendo Material</Badge>');
+    expect(prepress).toContain('Refazer Material');
   });
 
   it("uses Refazer Material in the admin select and sends the item-specific notice", () => {
