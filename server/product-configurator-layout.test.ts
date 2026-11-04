@@ -72,6 +72,19 @@ describe("layout do configurador de produto", () => {
     expect(source).toContain('id="product-dimension-height"');
   });
 
+  it("organiza Upload e Link em título e apoio, sem alterar o fluxo de seleção", () => {
+    const source = readFileSync(productDetailPath, "utf8");
+
+    expect(source).toContain("Upload de arquivos</span>");
+    expect(source).toContain("Envie um ou mais arquivos do seu dispositivo</span>");
+    expect(source).toContain("Link da arte</span>");
+    expect(source).toContain("Cole o link da sua arte</span>");
+    expect(source).toContain('className="flex min-w-0 flex-col items-start text-left leading-tight"');
+    expect(source).toContain('className={`flex items-center justify-center gap-2 px-3 py-2 rounded-xl border text-sm font-medium transition-all ${');
+    expect(source).toContain('setFileMode("upload")');
+    expect(source).toContain('setFileMode("link")');
+  });
+
   it("mantém a miniatura ativa visível quando a imagem muda pelas setas", () => {
     const source = readFileSync(productDetailPath, "utf8");
 

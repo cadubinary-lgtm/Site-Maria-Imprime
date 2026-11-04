@@ -1419,28 +1419,32 @@ export default function ProductDetail() {
                   <button
                     type="button"
                   onClick={() => setFileMode("upload")}
-                  className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-sm font-medium transition-all ${
+                  className={`flex items-center justify-center gap-2 px-3 py-2 rounded-xl border text-sm font-medium transition-all ${
                     fileMode === "upload"
                         ? "border-pink-500 bg-pink-50 text-pink-700"
                         : "border-gray-200 bg-white text-gray-600 hover:border-pink-300"
                     }`}
                   >
                     <Upload className="w-4 h-4" />
-                    Upload de arquivos
-                    <span className="text-xs text-gray-400 block leading-tight">Envie um ou mais arquivos do seu dispositivo</span>
+                    <span className="flex min-w-0 flex-col items-start text-left leading-tight">
+                      <span className="whitespace-nowrap">Upload de arquivos</span>
+                      <span className="text-xs font-normal text-gray-400">Envie um ou mais arquivos do seu dispositivo</span>
+                    </span>
                   </button>
                   <button
                     type="button"
                   onClick={() => setFileMode("link")}
-                  className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-sm font-medium transition-all ${
+                  className={`flex items-center justify-center gap-2 px-3 py-2 rounded-xl border text-sm font-medium transition-all ${
                     fileMode === "link"
                         ? "border-pink-500 bg-pink-50 text-pink-700"
                         : "border-gray-200 bg-white text-gray-600 hover:border-pink-300"
                     }`}
                   >
                     <Link2 className="w-4 h-4" />
-                    Link da arte
-                    <span className="text-xs text-gray-400 block leading-tight">Cole o link da sua arte</span>
+                    <span className="flex min-w-0 flex-col items-start text-left leading-tight">
+                      <span className="whitespace-nowrap">Link da arte</span>
+                      <span className="text-xs font-normal text-gray-400">Cole o link da sua arte</span>
+                    </span>
                   </button>
                 </div>
 

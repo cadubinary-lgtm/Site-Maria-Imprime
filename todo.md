@@ -19,3 +19,6 @@ Removido somente o campo de pesquisa do topo em telas desktop. A busca do banner
 
 ## Medidas do configurador — concluída
 Nos campos públicos Largura e Altura, removidos os spinners nativos com CSS e bloqueada a alteração acidental pelo scroll com perda de foco no wheel. O cálculo, o valor digitado, o avanço por Enter, o mobile e o restante do layout permanecem inalterados. TypeScript, teste específico, build e diff check aprovados.
+
+## Botões de Enviar Arquivo — concluída
+Upload de arquivos e Link da arte agora usam título em linha única e texto de apoio na linha seguinte, com altura vertical reduzida e alinhamento consistente. Cores, ícones, estados, seleção de upload/link e funcionamento foram preservados. TypeScript, teste estrutural, build e diff check aprovados.
