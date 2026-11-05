@@ -116,12 +116,31 @@ function paymentLabel(item: ExpeditionItem) {
   if (item.paymentStatus === "pago") return "Pago";
   if (item.paymentStatus === "parcial") return "Parcialmente pago";
   if (item.paymentStatus === "falhou") return "Pagamento não aprovado";
+  const methods: Record<string, string> = {
+    pagar_na_retirada: "Pagar na Retirada",
+    pix: "Pix",
+    cartao: "Cartão",
+    cartao_credito: "Cartão de crédito",
+    cartao_debito: "Cartão de débito",
+    boleto: "Boleto",
+    dinheiro: "Dinheiro",
+  };
+  if (item.paymentMethod && methods[item.paymentMethod]) return methods[item.paymentMethod];
   if (item.paymentStatus === "pendente") return "Pendente";
   return safeText(item.paymentMethod, "Não informado");
 }
 
 function deliveryLabel(item: ExpeditionItem) {
-  return safeText(item.itemShippingLabel || item.shippingLabel || item.shippingMethod, "Não informado");
+  if (item.itemShippingLabel || item.shippingLabel) return safeText(item.itemShippingLabel || item.shippingLabel);
+  const methods: Record<string, string> = {
+    retirada: "Retirada na Loja",
+    pickup: "Retirada na Loja",
+    retirar: "Retirada na Loja",
+    moto_express: "Moto/Entrega Local",
+    entrega_local: "Moto/Entrega Local",
+    transportadora: "Transportadora",
+  };
+  return safeText(item.shippingMethod ? methods[item.shippingMethod] || item.shippingMethod : null, "Não informado");
 }
 
 function getLabelLines(item: ExpeditionItem) {
@@ -194,8 +213,6 @@ async function addThermalLabelPage(pdf: jsPDF, item: ExpeditionItem, trackingUrl
   const specs = getExpeditionSpecifications(item);
   const artworkThumbnail = item.approvedArtPreviewUrl ? await loadArtworkThumbnail(item.approvedArtPreviewUrl) : null;
   const qrCode = continuation ? null : await QRCode.toDataURL(trackingUrl, { errorCorrectionLevel: "M", margin: 1, width: 600, color: { dark: "#111827", light: "#FFFFFF" } });
-  const pageWidth = 100;
-
   pdf.setDrawColor(31, 31, 31);
   pdf.setLineWidth(0.35);
   pdf.rect(1.5, 1.5, 97, 47);
@@ -227,12 +244,8 @@ async function addThermalLabelPage(pdf: jsPDF, item: ExpeditionItem, trackingUrl
 
   if (artworkThumbnail) {
     pdf.setDrawColor(209, 213, 219);
-    pdf.rect(5, 12, 53, 21);
-    pdf.addImage(artworkThumbnail, "PNG", 5.5, 12.5, 52, 20, undefined, "FAST");
-    pdf.setFont("helvetica", "bold");
-    pdf.setFontSize(4.2);
-    pdf.setTextColor(75, 85, 99);
-    pdf.text("ARTE", 31.5, 34.7, { align: "center" });
+    pdf.rect(5, 11, 54, 22);
+    pdf.addImage(artworkThumbnail, "PNG", 5.5, 11.5, 53, 21, undefined, "FAST");
   } else {
     pdf.setTextColor(107, 114, 128);
     pdf.setFont("helvetica", "normal");
@@ -241,11 +254,7 @@ async function addThermalLabelPage(pdf: jsPDF, item: ExpeditionItem, trackingUrl
   }
 
   if (qrCode) {
-    pdf.addImage(qrCode, "PNG", 75, 11.5, 21, 21);
-    pdf.setTextColor(75, 85, 99);
-    pdf.setFontSize(4.2);
-    pdf.text("Escaneie para atualizar", 85.5, 34, { align: "center" });
-    pdf.text("a expedição", 85.5, 36, { align: "center" });
+    pdf.addImage(qrCode, "PNG", 70, 10.8, 23, 23);
   }
 
   pdf.setTextColor(17, 24, 39);
@@ -262,26 +271,12 @@ async function addThermalLabelPage(pdf: jsPDF, item: ExpeditionItem, trackingUrl
     `Pagamento: ${paymentLabel(item)}`,
     `Entrega: ${deliveryLabel(item)}`,
   ];
-  leftColumn.forEach((line, index) => pdf.text(fitText(pdf, line, 46, 2), 5, 36.5 + index * 2.8));
-  rightColumn.forEach((line, index) => pdf.text(fitText(pdf, line, 40, 2), 54, 36.5 + index * 2.8));
-  pdf.setFontSize(4.2);
-  pdf.setTextColor(75, 85, 99);
-  pdf.text(fitText(pdf, safeText(item.productName, "Produto personalizado"), 40, 1), 54, 47);
+  leftColumn.forEach((line, index) => pdf.text(fitText(pdf, line, 47, 1), 5, 36.5 + index * 2.8));
+  rightColumn.forEach((line, index) => pdf.text(fitText(pdf, line, 41, 1), 54, 36.5 + index * 2.8));
 }
 
 async function addCompleteThermalLabel(pdf: jsPDF, item: ExpeditionItem, trackingUrl: string) {
-  const lines = getLabelLines(item);
-  const extraLines = [
-    ...lines.technical.filter((line) => !line.startsWith("Material:") && !line.startsWith("Medidas:") && !line.startsWith("Acabamento:") && !line.startsWith("Quantidade:") && !line.startsWith("Prazo de produção:")),
-    ...lines.delivery.filter((line) => !line.startsWith("Pagamento:") && !line.startsWith("Entrega:")),
-    ...lines.detail,
-  ];
-  const allLines = extraLines.flatMap((line) => fitText(pdf, line, 88, 3));
   await addThermalLabelPage(pdf, item, trackingUrl, false, 0);
-  for (let startLine = 0; startLine < allLines.length; startLine += 28) {
-    pdf.addPage([100, 50], "landscape");
-    await addThermalLabelPage(pdf, item, trackingUrl, true, startLine);
-  }
 }
 
 function openPdfPreview(pdf: jsPDF, preview: Window | null) {

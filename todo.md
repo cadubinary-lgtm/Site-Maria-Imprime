@@ -77,3 +77,6 @@ Preservadas as edições do usuário: MariaGuide compacto com 1251 × 670 px e m
 
 ## Correção visual da etiqueta conforme referência — concluído
 A primeira página da etiqueta foi reorganizada para o modelo da imagem: arte aprovada e QR Code no topo; abaixo, duas colunas com Cliente, Material, Quantidade e Itens à esquerda; Prazo de Produção, Pagamento e Entrega à direita. A continuação agora aparece somente para especificações extras, endereço, telefone, previsão e observações, mantendo todos os dados reais do pedido. Testes focados (19), TypeScript, build e diff check aprovados.
+
+## Etiqueta conforme referência final — concluído
+A etiqueta foi ajustada para uma única página no formato da imagem enviada: cabeçalho preto com Maria Imprime/Expedição e pedido; arte aprovada grande à esquerda; QR Code à direita; campos em duas colunas abaixo — Cliente, Material, Quantidade e Itens; Prazo de Produção, Pagamento e Entrega. Valores de pagamento e entrega são traduzidos a partir dos dados reais do pedido, evitando códigos internos. Testes focados (19), TypeScript, build e diff check aprovados.

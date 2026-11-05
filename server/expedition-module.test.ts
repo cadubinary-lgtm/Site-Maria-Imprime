@@ -67,13 +67,12 @@ describe("módulo de expedição por QR Code", () => {
     expect(labelSource).toContain("approvedArtPreviewUrl");
     expect(labelSource).toContain("loadArtworkThumbnail");
     expect(labelSource).toContain('pdf.addImage(artworkThumbnail, "PNG"');
-    expect(labelSource).toContain('pdf.text("ARTE"');
     expect(labelSource).toContain('if (item.paymentStatus === "pago") return "Pago"');
     expect(labelSource).toContain("Pagamento: ${paymentLabel(item)}");
     expect(labelSource).toContain("Entrega: ${deliveryLabel(item)}");
     expect(labelSource).toContain("const leftColumn = [");
     expect(labelSource).toContain("const rightColumn = [");
-    expect(labelSource).toContain("const extraLines = [");
+    expect(labelSource).toContain("await addThermalLabelPage(pdf, item, trackingUrl, false, 0);");
   });
 
   it("filtra a fila de expedição pelo estágio do OrderItem, não pelo pedido inteiro", () => {
