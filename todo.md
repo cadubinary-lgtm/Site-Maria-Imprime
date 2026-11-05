@@ -65,3 +65,9 @@ Consolidados os valores finais das edições do usuário: wrapper com largura 12
 
 ## Espaçamento final do resumo do pedido — concluído
 Consolidado o ajuste visual solicitado: resumo com padding-top 0 px, padding-bottom 20 px e padding-left 1 px; bloco de botões com padding-top 20 px. Atributos duplicados removidos sem alterar a estrutura ou a lógica. Teste focado (8 casos), TypeScript, build e diff check aprovados.
+
+## Etiqueta de expedição conforme pedido — em andamento
+Reformular a etiqueta para seguir a referência visual enviada, mantendo dados dinâmicos do pedido: pagamento pelo paymentStatus, entrega/retirada pelo shippingMethod/shippingLabel, prazo, cliente, item, quantidade, especificações e arte aprovada. Preservar QR Code, material refeito, impressão individual/em lote e o fluxo atual de expedição.
+
+## Etiqueta de expedição conforme pedido — concluído
+A etiqueta agora segue a referência visual: cabeçalho Maria Imprime/Expedição, pedido, QR Code, arte aprovada em destaque, cliente, material, quantidade, itens X/Y, prazo, pagamento, entrega e produto. Pagamento usa `paymentStatus` real (Pago, Parcialmente pago, Pendente ou Pagamento não aprovado); entrega usa a opção real do pedido. Todas as especificações adicionais, endereço, telefone, previsão e observações seguem em página de continuação quando necessário. Material refeito permanece destacado. Numeração X/Y considera todos os itens do pedido. Testes focados (19), TypeScript, build e diff check aprovados.

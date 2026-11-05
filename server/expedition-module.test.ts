@@ -59,12 +59,18 @@ describe("módulo de expedição por QR Code", () => {
 
     expect(routerSource).toContain('inArray(orderArtPreviews.status, ["arte_final_aprovada", "arte_final_aprovada_pelo_cliente", "aprovada", "approved"])');
     expect(routerSource).toContain("approvedArtPreviewUrl");
+    expect(routerSource).toContain("paymentStatus: orders.paymentStatus");
+    expect(routerSource).toContain("itemNumber: itemIds.indexOf(row.orderItemId) + 1");
+    expect(routerSource).toContain("itemTotal: itemIds.length");
     expect(approvalSource).toContain('status: "arte_final_aprovada"');
     expect(approvalSource).toContain('["aguardando_aprovacao", "aguardando_aprovacao_cliente"]');
     expect(labelSource).toContain("approvedArtPreviewUrl");
     expect(labelSource).toContain("loadArtworkThumbnail");
     expect(labelSource).toContain('pdf.addImage(artworkThumbnail, "PNG"');
     expect(labelSource).toContain('pdf.text("ARTE"');
+    expect(labelSource).toContain('if (item.paymentStatus === "pago") return "Pago"');
+    expect(labelSource).toContain("Pagamento: ${paymentLabel(item)}");
+    expect(labelSource).toContain("Entrega: ${deliveryLabel(item)}");
   });
 
   it("filtra a fila de expedição pelo estágio do OrderItem, não pelo pedido inteiro", () => {

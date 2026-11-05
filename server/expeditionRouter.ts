@@ -170,6 +170,7 @@ export const expeditionRouter = router({
         deliveryState: orders.deliveryState,
         deliveryZipCode: orders.deliveryZipCode,
         paymentMethod: orders.paymentMethod,
+        paymentStatus: orders.paymentStatus,
         shippingEstimatedDays: orders.shippingEstimatedDays,
         orderItemId: orderItems.id,
         productName: orderItems.productName,
@@ -218,10 +219,28 @@ export const expeditionRouter = router({
         latestApprovedPreviewByItem.set(preview.orderItemId, preview.imageUrl);
       }
     }
-    return rows.map((row) => ({
+    const orderIds = Array.from(new Set(rows.map((row) => row.orderId)));
+    const allOrderItems = orderIds.length > 0
+      ? await db.select({ orderId: orderItems.orderId, orderItemId: orderItems.id })
+        .from(orderItems)
+        .where(inArray(orderItems.orderId, orderIds))
+        .orderBy(orderItems.id)
+      : [];
+    const itemIdsByOrder = new Map<number, number[]>();
+    for (const row of allOrderItems) {
+      const ids = itemIdsByOrder.get(row.orderId) ?? [];
+      ids.push(row.orderItemId);
+      itemIdsByOrder.set(row.orderId, ids);
+    }
+    return rows.map((row) => {
+      const itemIds = itemIdsByOrder.get(row.orderId) ?? [row.orderItemId];
+      return {
       ...row,
+      itemNumber: itemIds.indexOf(row.orderItemId) + 1,
+      itemTotal: itemIds.length,
       approvedArtPreviewUrl: latestApprovedPreviewByItem.get(row.orderItemId) ?? row.artFileUrl ?? null,
-    }));
+      };
+    });
   }),
 
   getTrackingItem: adminOrManusAuthProcedure
