@@ -74,3 +74,6 @@ A etiqueta agora segue a referência visual: cabeçalho Maria Imprime/Expediçã
 
 ## Ajuste final do MariaGuide e footer — concluído
 Preservadas as edições do usuário: MariaGuide compacto com 1251 × 670 px e margens anteriores; footer com padding-top 3 px e margin-top 15 px; bloco textual com margin-bottom -18 px; título e ação com margin-top 11 px; descrição com padding-top 3 px e margin-bottom -12 px. Os estilos duplicados foram consolidados nos elementos corretos. Teste de layout (8), TypeScript, build e diff check aprovados.
+
+## Correção visual da etiqueta conforme referência — concluído
+A primeira página da etiqueta foi reorganizada para o modelo da imagem: arte aprovada e QR Code no topo; abaixo, duas colunas com Cliente, Material, Quantidade e Itens à esquerda; Prazo de Produção, Pagamento e Entrega à direita. A continuação agora aparece somente para especificações extras, endereço, telefone, previsão e observações, mantendo todos os dados reais do pedido. Testes focados (19), TypeScript, build e diff check aprovados.

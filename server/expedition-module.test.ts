@@ -71,6 +71,9 @@ describe("módulo de expedição por QR Code", () => {
     expect(labelSource).toContain('if (item.paymentStatus === "pago") return "Pago"');
     expect(labelSource).toContain("Pagamento: ${paymentLabel(item)}");
     expect(labelSource).toContain("Entrega: ${deliveryLabel(item)}");
+    expect(labelSource).toContain("const leftColumn = [");
+    expect(labelSource).toContain("const rightColumn = [");
+    expect(labelSource).toContain("const extraLines = [");
   });
 
   it("filtra a fila de expedição pelo estágio do OrderItem, não pelo pedido inteiro", () => {
