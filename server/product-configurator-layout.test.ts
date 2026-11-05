@@ -21,11 +21,11 @@ describe("layout do configurador de produto", () => {
     expect(guide).toContain('w-full rounded-xl border border-pink-100');
     expect(guide).toContain('grid items-stretch gap-2 grid-cols-2 lg:grid-cols-4');
     expect(guide).toContain('expandedPanelCount === 2 ? "lg:grid-cols-2" : "lg:grid-cols-1"');
-    expect(source).toContain('<div className="hidden w-full lg:relative lg:left-1/2 lg:block lg:w-[calc(100vw-2rem)] lg:-translate-x-1/2">\n          <MariaGuide compact />\n        </div>');
+    expect(source).toContain('<div className="hidden w-full max-w-6xl mx-auto px-4 lg:block">\n          <MariaGuide compact />\n        </div>');
     expect(source).toContain('<div className="lg:hidden">\n            <MariaGuide compact />');
     expect(source.lastIndexOf('<div className="lg:hidden">\n            <MariaGuide compact />')).toBeGreaterThan(source.indexOf("Resumo do pedido"));
-    const desktopGuide = source.lastIndexOf('<div className="hidden w-full lg:relative lg:left-1/2 lg:block lg:w-[calc(100vw-2rem)] lg:-translate-x-1/2">\n          <MariaGuide compact />');
-    const outerGridClose = source.lastIndexOf('\n        </div>\n\n        </div>\n\n        <div className="hidden w-full lg:relative lg:left-1/2 lg:block lg:w-[calc(100vw-2rem)] lg:-translate-x-1/2">');
+    const desktopGuide = source.lastIndexOf('<div className="hidden w-full max-w-6xl mx-auto px-4 lg:block">\n          <MariaGuide compact />');
+    const outerGridClose = source.lastIndexOf('\n        </div>\n\n        </div>\n\n        <div className="hidden w-full max-w-6xl mx-auto px-4 lg:block">');
     expect(desktopGuide).toBeGreaterThan(source.lastIndexOf("Resumo do pedido"));
     expect(outerGridClose).toBeGreaterThan(-1);
     expect(desktopGuide).toBeGreaterThan(outerGridClose);

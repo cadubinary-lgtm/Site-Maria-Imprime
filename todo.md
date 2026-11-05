@@ -53,3 +53,6 @@ O ajuste anterior alterou apenas o componente interno, mas o bloco continuou pre
 
 ## MariaGuide com largura desktop corrigida — concluído
 O wrapper desktop agora usa largura de viewport (`lg:w-[calc(100vw-2rem)]`) com centralização por breakout (`lg:left-1/2` e `lg:-translate-x-1/2`), garantindo que o bloco não permaneça preso à coluna estreita. O mobile continua usando o bloco original em `lg:hidden`. Teste estrutural do configurador (8 testes), TypeScript e `git diff --check` aprovados.
+
+## Alinhamento central do MariaGuide conforme referência — concluído
+Removido o breakout de viewport que esticava o bloco até as bordas. O MariaGuide desktop agora fica centralizado em `max-w-6xl`, com padding lateral, alinhado aos blocos principais do configurador. O mobile permanece intacto. Teste de layout (8 testes), TypeScript e diff check aprovados.
