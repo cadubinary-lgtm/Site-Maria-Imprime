@@ -36,4 +36,17 @@ describe("checkout público", () => {
     expect(source).toContain('aria-label="Consultando CEP"');
     expect(source).toContain("formatCep(e.target.value)");
   });
+
+  it("mantém a revisão de Entrega antes de avançar para Endereço", () => {
+    const source = readFileSync(resolve(root, "client/src/pages/ecommerce/CheckoutPage.tsx"), "utf8");
+    const callbackStart = source.indexOf("const handleShippingMethodSelected");
+    const callbackEnd = source.indexOf("// Pré-selecionar frete", callbackStart);
+    const callback = source.slice(callbackStart, callbackEnd);
+
+    expect(source).toContain('id: "entrega"');
+    expect(source).toContain('if (step === "entrega" && !validateEntrega()) return;');
+    expect(callback).toContain("setSelectedFrete(freteOption);");
+    expect(callback).not.toContain('setStep(isPickup ? "pagamento" : "endereco")');
+    expect(callback).toContain("A seleção atualiza apenas o resumo");
+  });
 });

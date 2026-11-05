@@ -235,8 +235,8 @@ export default function CheckoutPage() {
     };
     setSelectedFrete(freteOption);
     if (!isPickup) setZipCode(zipCodeUsed);
-    // Retirada na loja: pular endereço e ir direto para pagamento
-    setStep(isPickup ? "pagamento" : "endereco");
+    // A seleção atualiza apenas o resumo. O cliente deve revisar a etapa Entrega
+    // e clicar em Continuar; a navegação para endereço/pagamento ocorre em handleNext.
   };
 
   // Pré-selecionar frete via query string (?freteId=motoboy)

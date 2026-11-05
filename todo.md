@@ -86,3 +86,9 @@ Alterar apenas a apresentação visual fora do configurador: converter prazoName
 
 ## Prazo em dias na etiqueta e Meus Pedidos — concluído
 Criado formatador visual separado: 120h aparece como “5 dias úteis”, 24h como “24 horas” e nomes de mesmo dia como “Mesmo dia”. Aplicado na etiqueta de expedição e no OrderDetailPage do cliente via OrderItemSpecs, sem alterar configurador, cadastro do produto, cálculo, prazoName ou prazoHours persistidos. Admin, carrinho e demais telas mantêm a apresentação anterior. Testes específicos (10), TypeScript e diff check aprovados.
+
+## Fluxo do checkout — Dados → Entrega → Endereço — em andamento
+Corrigir somente a navegação do botão Continuar para que o cliente revise a entrega antes do endereço, preservando cálculos, validações, pagamento e revisão.
+
+## Fluxo do checkout — Dados → Entrega → Endereço — concluído
+A seleção automática de frete deixou de navegar sozinha para Endereço ou Pagamento. Agora o cliente permanece na etapa Entrega para revisar a opção escolhida e só avança ao clicar em Continuar; retirada continua pulando Endereço apenas após a confirmação nessa etapa. Validações, cálculo de frete, pagamento, revisão e demais fluxos foram preservados. 9 testes focados, TypeScript, build e diff check aprovados.
