@@ -12,7 +12,10 @@ describe("Experiência do carrinho lateral", () => {
     expect(drawer).toContain('id: "cart-item-removed"');
     expect(drawer).toContain("Continuar comprando");
     expect(drawer).toContain('setLocation("/carrinho")');
-    expect(drawer).toContain('onClick={closeCart}');
+    expect(drawer).toContain('setLocation("/catalogo")');
+    expect(drawer).toContain('setLocation(`/produto/${firstItem.productId}`)');
+    expect(drawer).toContain("Recomprar produto");
+    expect(drawer).toContain("sem configurações anteriores");
     expect(drawer).toContain("grid grid-cols-2 gap-3");
   });
 

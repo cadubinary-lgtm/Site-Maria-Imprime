@@ -134,3 +134,9 @@ Ocultar apenas o aviso azul para arquivos PDF no configurador; manter o aviso am
 
 ## Mensagem azul de arquivo profissional — PDF — concluído
 O aviso azul de “arquivo profissional” agora é ocultado somente quando a extensão é PDF. Para CDR, PSD e demais formatos contemplados, a apresentação permanece igual. O aviso amarelo jurídico, upload, análise interna e validações não foram alterados. 58 testes focados, TypeScript, build e diff check aprovados.
+
+## Carrinho — Recomprar produto e catálogo — em andamento
+Adicionar Recomprar produto antes de Continuar comprando, reabrindo o produto sem configurações; ajustar Continuar comprando para /catalogo e preservar carrinho e demais fluxos.
+
+## Carrinho — Recomprar produto e catálogo — concluído
+Continuar comprando agora fecha o painel e redireciona para /catalogo. Foi adicionado Recomprar produto antes desse botão; ele fecha o painel e abre o primeiro produto do carrinho pela rota de configuração, iniciando uma nova configuração sem reaproveitar seleções anteriores. Carrinho, quantidades, itens e checkout foram preservados. 5 testes de carrinho, TypeScript, build e diff check aprovados.

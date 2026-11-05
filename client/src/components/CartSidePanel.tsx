@@ -104,6 +104,17 @@ export function CartSidePanel() {
     setLocation("/checkout");
   };
 
+  const handleContinueShopping = () => {
+    closeCart();
+    setLocation("/catalogo");
+  };
+
+  const handleRebuy = () => {
+    if (!firstItem) return;
+    closeCart();
+    setLocation(`/produto/${firstItem.productId}`);
+  };
+
   return (
     <div className="w-[30%] min-w-[320px] max-w-[420px] flex-shrink-0 sticky top-0 h-screen overflow-y-auto bg-white border-l border-gray-200 flex flex-col shadow-lg">
       {/* Header */}
@@ -138,7 +149,7 @@ export function CartSidePanel() {
             <p className="text-gray-500 font-medium">Seu carrinho está vazio</p>
             <p className="text-sm text-gray-400 mt-1">Adicione produtos para continuar</p>
             <button
-              onClick={closeCart}
+              onClick={handleContinueShopping}
               className="mt-4 text-sm text-pink-600 hover:text-pink-700 font-medium underline"
             >
               Continuar comprando
@@ -284,10 +295,18 @@ export function CartSidePanel() {
           >
             {cartItems.some(item => item.id < 0) ? "Adicionando item..." : "Finalizar Pedido →"}
           </button>
+          <button
+            type="button"
+            onClick={handleRebuy}
+            className="min-h-10 w-full rounded-full border border-pink-200 bg-white px-3 text-xs font-bold text-pink-700 transition hover:border-pink-400 hover:bg-pink-50"
+            aria-label={`Recomprar ${firstItem?.productName ?? "produto"} sem configurações anteriores`}
+          >
+            Recomprar produto
+          </button>
           <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
-              onClick={closeCart}
+              onClick={handleContinueShopping}
               className="min-h-10 rounded-full border border-pink-200 bg-white px-3 text-xs font-bold text-pink-700 transition hover:border-pink-400 hover:bg-pink-50"
             >
               Continuar comprando
