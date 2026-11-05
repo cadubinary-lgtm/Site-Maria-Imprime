@@ -17,6 +17,16 @@ describe("ativação de produtos na listagem administrativa", () => {
     expect(adminPage).toContain("toast.error(\"Não foi possível alterar o status do produto\"");
   });
 
+  it("oferece os filtros Todos, Ativos e Inativos e combina status com busca", () => {
+    expect(adminPage).toContain('useState<"all" | "active" | "inactive">("all")');
+    expect(adminPage).toContain('aria-label="Filtrar produtos por status"');
+    expect(adminPage).toContain('value="all">Todos os produtos');
+    expect(adminPage).toContain('value="active">Somente ativos');
+    expect(adminPage).toContain('value="inactive">Somente inativos');
+    expect(adminPage).toContain('productStatusFilter === "active" && Boolean(product.isActive)');
+    expect(adminPage).toContain('productStatusFilter === "inactive" && !Boolean(product.isActive)');
+  });
+
   it("mantém o histórico administrativo e filtra inativos no acesso público", () => {
     expect(router).toContain("setProductActive: adminAnyProcedure");
     expect(router).toContain("set({ isActive: input.isActive })");

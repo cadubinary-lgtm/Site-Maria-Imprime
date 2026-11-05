@@ -59,6 +59,7 @@ export default function AdminProducts() {
   const [quickResellerPrice, setQuickResellerPrice] = useState("");
   const [quickCalculationType, setQuickCalculationType] = useState("unidade");
   const [searchQuery, setSearchQuery] = useState("");
+  const [productStatusFilter, setProductStatusFilter] = useState<"all" | "active" | "inactive">("all");
   const [selectedSegmentId, setSelectedSegmentId] = useState<number | null>(null);
   const [selectedProducts, setSelectedProducts] = useState<Set<number>>(new Set());
   const [productToDelete, setProductToDelete] = useState<any | null>(null);
@@ -255,7 +256,12 @@ export default function AdminProducts() {
   const filteredProducts = (selectedSegmentId === null
     ? products
     : products?.filter((product: any) => selectedSegmentProductIds.has(product.id))
-  )?.filter((product: any) => product.name.toLowerCase().includes(searchQuery.toLowerCase())) || [];
+  )?.filter((product: any) => {
+    const matchesStatus = productStatusFilter === "all"
+      || (productStatusFilter === "active" && Boolean(product.isActive))
+      || (productStatusFilter === "inactive" && !Boolean(product.isActive));
+    return matchesStatus && product.name.toLowerCase().includes(searchQuery.toLowerCase());
+  }) || [];
 
   const handleEdit = (product: any) => {
     setEditingId(product.id);
@@ -629,22 +635,37 @@ export default function AdminProducts() {
         <div className="min-w-0 space-y-6">
       {/* ─── Barra de busca e ações em lote ──────────────────────────────── */}
       <div className="space-y-4">
-        <div className="relative">
-          <Search className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
-          <Input
-            aria-label="Buscar produtos por nome"
-            placeholder="Buscar produto..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 pr-10 py-2 border border-gray-300 rounded-lg"
-          />
-          {searchQuery && (
-            <button type="button" onClick={() => setSearchQuery("")} aria-label="Limpar busca de produtos" className="absolute right-3 top-3 text-gray-400 hover:text-pink-600">
-              <X className="w-5 h-5" aria-hidden="true" />
-            </button>
-          )}
+        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_14rem]">
+          <div className="relative">
+            <Search className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
+            <Input
+              aria-label="Buscar produtos por nome"
+              placeholder="Buscar produto..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 pr-10 py-2 border border-gray-300 rounded-lg"
+            />
+            {searchQuery && (
+              <button type="button" onClick={() => setSearchQuery("")} aria-label="Limpar busca de produtos" className="absolute right-3 top-3 text-gray-400 hover:text-pink-600">
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+          <div>
+            <Label htmlFor="product-status-filter" className="sr-only">Filtrar produtos por status</Label>
+            <Select value={productStatusFilter} onValueChange={(value) => setProductStatusFilter(value as "all" | "active" | "inactive")}>
+              <SelectTrigger id="product-status-filter" aria-label="Filtrar produtos por status" className="h-10 border-gray-300 bg-white">
+                <SelectValue placeholder="Status do produto" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos os produtos</SelectItem>
+                <SelectItem value="active">Somente ativos</SelectItem>
+                <SelectItem value="inactive">Somente inativos</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
-        {searchQuery && (
+        {(searchQuery || productStatusFilter !== "all") && (
           <p className="text-sm text-gray-600" aria-live="polite">
             {filteredProducts.length} produto{filteredProducts.length !== 1 ? "s" : ""} encontrado{filteredProducts.length !== 1 ? "s" : ""}
           </p>
@@ -690,9 +711,9 @@ export default function AdminProducts() {
       ) : filteredProducts.length === 0 ? (
         <Card>
           <CardContent className="pt-6 text-center">
-            <p className="text-gray-600">Nenhum produto encontrado com "{searchQuery}"</p>
-            <Button variant="ghost" onClick={() => setSearchQuery("")} className="mt-4 text-pink-600 hover:text-pink-700">
-              Limpar busca
+            <p className="text-gray-600">Nenhum produto encontrado com os filtros atuais.</p>
+            <Button variant="ghost" onClick={() => { setSearchQuery(""); setProductStatusFilter("all"); }} className="mt-4 text-pink-600 hover:text-pink-700">
+              Limpar filtros
             </Button>
           </CardContent>
         </Card>

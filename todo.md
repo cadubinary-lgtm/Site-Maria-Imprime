@@ -179,3 +179,9 @@ A imagem do mascote foi ajustada para 294×241 px somente a partir de `lg`, mant
 
 ## Ajustes mobile do mascote no FAQ — concluído
 Aplicados somente no mobile: largura responsiva de até 296 px, padding superior de 3 px, margem superior de -28 px e margem inferior de -54 px. No desktop, foram preservados os valores anteriores de 294×241 px e espaçamentos neutros. Estilos inline duplicados removidos. Teste do FAQ, TypeScript, build e diff check aprovados.
+
+## Filtro de status dos produtos — em andamento
+Adicionar filtro na listagem administrativa para alternar entre produtos ativos, inativos e todos, mantendo o switch individual, os filtros de segmento, a consulta administrativa completa e o catálogo público restrito a ativos.
+
+## Filtro de status dos produtos — concluído
+A listagem administrativa agora oferece “Todos os produtos”, “Somente ativos” e “Somente inativos” em um controle acessível, combinando o status com a busca por nome e o filtro de segmento. O switch individual, a consulta administrativa completa, a preservação dos dados e o catálogo público restrito a ativos foram mantidos. Testes focados (6), TypeScript, build de produção e git diff --check aprovados.
