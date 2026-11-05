@@ -30,8 +30,20 @@ describe("ativação de produtos na listagem administrativa", () => {
   it("mantém o histórico administrativo e filtra inativos no acesso público", () => {
     expect(router).toContain("setProductActive: adminAnyProcedure");
     expect(router).toContain("set({ isActive: input.isActive })");
-    expect(db).toContain("where(eq(products.isActive, true)).limit(1000)");
+    expect(db).toContain("where(eq(products.isActive, true)).orderBy(asc(products.displayOrder), asc(products.id)).limit(1000)");
     expect(segmentRouter).toContain("getActiveProductsBySegment");
     expect(segmentRouter).toContain("getProductsBySegmentAdmin");
+  });
+
+  it("permite reordenar os produtos pelo handle e persiste a nova posição", () => {
+    expect(adminPage).toContain("GripVertical");
+    expect(adminPage).toContain("draggable={canReorderProducts}");
+    expect(adminPage).toContain("handleProductDrop");
+    expect(adminPage).toContain("setLocalProductOrder(next.map((product: any) => product.id))");
+    expect(adminPage).toContain("reorderProductsMutation.mutateAsync");
+    expect(router).toContain("reorderProducts: adminAnyProcedure");
+    expect(router).toContain("productIds: z.array(z.number().int().positive()).min(1).max(1000)");
+    expect(db).toContain("export async function reorderProducts(productIds: number[])");
+    expect(db).toContain("displayOrder: index");
   });
 });

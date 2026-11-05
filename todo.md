@@ -185,3 +185,14 @@ Adicionar filtro na listagem administrativa para alternar entre produtos ativos,
 
 ## Filtro de status dos produtos — concluído
 A listagem administrativa agora oferece “Todos os produtos”, “Somente ativos” e “Somente inativos” em um controle acessível, combinando o status com a busca por nome e o filtro de segmento. O switch individual, a consulta administrativa completa, a preservação dos dados e o catálogo público restrito a ativos foram mantidos. Testes focados (6), TypeScript, build de produção e git diff --check aprovados.
+
+## Reordenação de produtos com pontinhos cinza — em andamento
+Reaproveitar o padrão de arrastar pelo ícone `GripVertical` usado em Gerenciar Variações, adicionar ordem persistida aos produtos e permitir reordenar a listagem com atualização otimista, feedback de sucesso/erro e sem alterar filtros, ativação ou dados dos produtos.
+
+## Reordenação de produtos com pontinhos cinza — concluída
+- Adicionado handle `GripVertical` cinza em cada produto da listagem.
+- Arraste e solte disponível na listagem completa, com filtros preservados e bloqueio de reordenação quando há busca, segmento ou status selecionado.
+- Ordem persistida em `products.displayOrder`, inicializada pela ordem atual sem perda de dados.
+- Catálogo público, listagens por segmento e painel administrativo respeitam a mesma ordem.
+- Novos produtos entram no final; falhas exibem toast e revertem o estado otimista.
+- Testes focados, TypeScript, build e `git diff --check` aprovados.

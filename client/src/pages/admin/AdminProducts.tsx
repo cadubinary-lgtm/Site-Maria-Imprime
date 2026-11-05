@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Loader2, Edit2, Trash2, Plus, Search, X, Package, Copy } from "lucide-react";
+import { ArrowLeft, Loader2, Edit2, Trash2, Plus, Search, X, Package, Copy, GripVertical } from "lucide-react";
 import { getProductPaymentPrices, getProductPrice } from "@/lib/productPrice";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
@@ -60,6 +60,8 @@ export default function AdminProducts() {
   const [quickCalculationType, setQuickCalculationType] = useState("unidade");
   const [searchQuery, setSearchQuery] = useState("");
   const [productStatusFilter, setProductStatusFilter] = useState<"all" | "active" | "inactive">("all");
+  const [localProductOrder, setLocalProductOrder] = useState<number[] | null>(null);
+  const [draggedProductId, setDraggedProductId] = useState<number | null>(null);
   const [selectedSegmentId, setSelectedSegmentId] = useState<number | null>(null);
   const [selectedProducts, setSelectedProducts] = useState<Set<number>>(new Set());
   const [productToDelete, setProductToDelete] = useState<any | null>(null);
@@ -153,6 +155,7 @@ export default function AdminProducts() {
       toast.error("Não foi possível alterar o status do produto", { description: error.message, position: "top-right", id: "product-active-error" });
     },
   });
+  const reorderProductsMutation = trpc.admin.reorderProducts.useMutation();
   const updateSegmentsMutation = trpc.productSegments.updateSegments.useMutation();
   const deleteProductMutation = trpc.admin.deleteProduct.useMutation({
     onSuccess: () => { utils.admin.getAllProducts.invalidate(); },
@@ -253,15 +256,45 @@ export default function AdminProducts() {
 
   // ─── Editar produto ───────────────────────────────────────────────────────
   // ─── Filtro ───────────────────────────────────────────────────────────────
+  const orderedProducts = useMemo(() => {
+    const source = products || [];
+    if (!localProductOrder) return source;
+    const byId = new Map(source.map((product: any) => [product.id, product]));
+    const ordered = localProductOrder.map((id) => byId.get(id)).filter(Boolean);
+    return [...ordered, ...source.filter((product: any) => !localProductOrder.includes(product.id))];
+  }, [products, localProductOrder]);
+
+  const canReorderProducts = selectedSegmentId === null && productStatusFilter === "all" && !searchQuery.trim();
   const filteredProducts = (selectedSegmentId === null
-    ? products
-    : products?.filter((product: any) => selectedSegmentProductIds.has(product.id))
-  )?.filter((product: any) => {
+    ? orderedProducts
+    : orderedProducts.filter((product: any) => selectedSegmentProductIds.has(product.id))
+  ).filter((product: any) => {
     const matchesStatus = productStatusFilter === "all"
       || (productStatusFilter === "active" && Boolean(product.isActive))
       || (productStatusFilter === "inactive" && !Boolean(product.isActive));
     return matchesStatus && product.name.toLowerCase().includes(searchQuery.toLowerCase());
   }) || [];
+
+  const handleProductDrop = async (targetProductId: number) => {
+    if (!canReorderProducts || draggedProductId === null || draggedProductId === targetProductId || reorderProductsMutation.isPending) return;
+    const oldIndex = orderedProducts.findIndex((product: any) => product.id === draggedProductId);
+    const newIndex = orderedProducts.findIndex((product: any) => product.id === targetProductId);
+    if (oldIndex < 0 || newIndex < 0) return;
+    const next = [...orderedProducts];
+    const [moved] = next.splice(oldIndex, 1);
+    next.splice(newIndex, 0, moved);
+    setLocalProductOrder(next.map((product: any) => product.id));
+    setDraggedProductId(null);
+    try {
+      await reorderProductsMutation.mutateAsync({ productIds: next.map((product: any) => product.id) });
+      await utils.admin.getAllProducts.invalidate();
+      setLocalProductOrder(null);
+      toast.success("Ordem dos produtos atualizada", { description: "A nova posição foi salva no catálogo.", position: "top-right", id: "product-order-updated" });
+    } catch (error) {
+      setLocalProductOrder(null);
+      toast.error("Não foi possível alterar a posição", { description: error instanceof Error ? error.message : "Tente novamente.", position: "top-right", id: "product-order-error" });
+    }
+  };
 
   const handleEdit = (product: any) => {
     setEditingId(product.id);
@@ -726,14 +759,36 @@ export default function AdminProducts() {
             const globalCardPriceLabel = globalCardPrice.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) + paymentPrices.pix.suffix;
             const resellerPrice = getProductPrice(product, "reseller");
             return (
-            <Card key={product.id} className={`${selectedProducts.has(product.id) ? "border-pink-500 bg-pink-50" : ""} ${isRecentlyCreated ? "relative border-pink-400 bg-pink-50/70 ring-1 ring-pink-200" : ""}`} style={{paddingBottom: '0px', paddingTop: '0px'}}>
+            <Card
+              key={product.id}
+              onDragOver={(event) => { if (canReorderProducts) event.preventDefault(); }}
+              onDrop={() => { void handleProductDrop(product.id); }}
+              className={`${selectedProducts.has(product.id) ? "border-pink-500 bg-pink-50" : ""} ${isRecentlyCreated ? "relative border-pink-400 bg-pink-50/70 ring-1 ring-pink-200" : ""} ${draggedProductId === product.id ? "opacity-50" : ""}`}
+              style={{paddingBottom: '0px', paddingTop: '0px'}}
+            >
               {isRecentlyCreated && (
                 <span className="absolute right-4 top-3 rounded-full bg-pink-600 px-2.5 py-1 text-xs font-semibold text-white">
                   Produto recém-criado
                 </span>
               )}
               <CardContent className="px-4 py-1.5">
-                <div className="grid grid-cols-1 items-center gap-3 md:grid-cols-[auto_6rem_minmax(0,1fr)_auto]">
+                <div className="grid grid-cols-1 items-center gap-3 md:grid-cols-[auto_auto_6rem_minmax(0,1fr)_auto]">
+                  <button
+                    type="button"
+                    draggable={canReorderProducts}
+                    onDragStart={(event) => {
+                      if (!canReorderProducts) return;
+                      event.dataTransfer.effectAllowed = "move";
+                      setDraggedProductId(product.id);
+                    }}
+                    onDragEnd={() => setDraggedProductId(null)}
+                    disabled={!canReorderProducts || reorderProductsMutation.isPending}
+                    className="flex cursor-grab items-center justify-center rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-40"
+                    title={canReorderProducts ? "Arraste para reordenar" : "Limpe os filtros para reordenar"}
+                    aria-label={`Reordenar produto ${product.name}`}
+                  >
+                    <GripVertical className="h-5 w-5" aria-hidden="true" />
+                  </button>
                   {/* Checkbox */}
                   <div className="flex items-center">
                     <input

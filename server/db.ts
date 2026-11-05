@@ -99,7 +99,7 @@ export async function getAllProducts() {
   const db = await getDb();
   if (!db) return [];
 
-  const result = await db.select().from(products).where(eq(products.isActive, true)).limit(1000);
+  const result = await db.select().from(products).where(eq(products.isActive, true)).orderBy(asc(products.displayOrder), asc(products.id)).limit(1000);
   return result;
 }
 
@@ -107,8 +107,17 @@ export async function getAllProductsForAdmin() {
   const db = await getDb();
   if (!db) return [];
 
-  const result = await db.select().from(products).limit(1000);
+  const result = await db.select().from(products).orderBy(asc(products.displayOrder), asc(products.id)).limit(1000);
   return result;
+}
+
+export async function reorderProducts(productIds: number[]) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await Promise.all(productIds.map((productId, index) =>
+    db.update(products).set({ displayOrder: index }).where(eq(products.id, productId))
+  ));
+  return { success: true, productIds };
 }
 
 export async function getProductsBySegment(segment: string) {
@@ -117,6 +126,7 @@ export async function getProductsBySegment(segment: string) {
 
   const result = await db.select().from(products)
     .where(eq(products.segment, segment as any))
+    .orderBy(asc(products.displayOrder), asc(products.id))
     .limit(100);
   return result;
 }

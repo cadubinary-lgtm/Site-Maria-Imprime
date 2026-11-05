@@ -158,7 +158,8 @@ export async function getProductsBySegment(segmentId: number) {
       })
       .from(productSegments)
       .innerJoin(products, eq(productSegments.productId, products.id))
-      .where(eq(productSegments.segmentId, segmentId));
+      .where(eq(productSegments.segmentId, segmentId))
+      .orderBy(asc(products.displayOrder), asc(products.id));
     
     return result;
   } catch (error) {
@@ -202,7 +203,8 @@ export async function getActiveProductsBySegment(segmentId: number) {
       })
       .from(productSegments)
       .innerJoin(products, eq(productSegments.productId, products.id))
-      .where(and(eq(productSegments.segmentId, segmentId), eq(products.isActive, true)));
+      .where(and(eq(productSegments.segmentId, segmentId), eq(products.isActive, true)))
+      .orderBy(asc(products.displayOrder), asc(products.id));
 
     return result;
   } catch (error) {

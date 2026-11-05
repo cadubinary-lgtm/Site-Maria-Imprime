@@ -37,6 +37,7 @@ import {
   getVariationTypesByProduct,
   getProductVariationConfiguration,
   getProductVariationOptionIds,
+  reorderProducts,
   reorderProductVariationGroups,
   reorderProductVariationOptions,
   removeProductVariationOptionLink,
@@ -326,6 +327,23 @@ export const appRouter = router({
         return { success: true, id: input.id, isActive: input.isActive };
       }),
 
+    reorderProducts: adminAnyProcedure
+      .input(z.object({ productIds: z.array(z.number().int().positive()).min(1).max(1000) }))
+      .mutation(async ({ input }) => {
+        const uniqueProductIds = Array.from(new Set(input.productIds));
+        if (uniqueProductIds.length !== input.productIds.length) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "A lista de produtos contém itens duplicados." });
+        }
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Database not available" });
+        const rows = await db.select({ id: products.id }).from(products);
+        const knownIds = new Set(rows.map((row) => row.id));
+        if (uniqueProductIds.some((id) => !knownIds.has(id))) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "A lista de produtos está desatualizada. Recarregue a página e tente novamente." });
+        }
+        return reorderProducts(uniqueProductIds);
+      }),
+
     getProductPriceTiers: adminAnyProcedure
       .input(z.object({ productId: z.number().int().positive() }))
       .query(({ input }) => getProductPriceTiers(input.productId)),
@@ -397,6 +415,8 @@ export const appRouter = router({
           const effectivePrice = (input.price && input.price !== '' && !isNaN(Number(input.price)))
             ? input.price
             : '0';
+          const [lastProduct] = await db.select({ displayOrder: products.displayOrder }).from(products).orderBy(desc(products.displayOrder)).limit(1);
+          const nextDisplayOrder = Number(lastProduct?.displayOrder ?? -1) + 1;
           // Inserir produto
           const result = await db.insert(products).values({
             name: input.name,
@@ -419,6 +439,7 @@ export const appRouter = router({
             minHeight: input.minHeight ? input.minHeight as any : null,
             maxHeight: input.maxHeight ? input.maxHeight as any : null,
             weight: input.weight ?? null,
+            displayOrder: nextDisplayOrder,
             width: input.logisticsWidth ?? null,
             height: input.logisticsHeight ?? null,
             length: input.logisticsLength ?? null,
