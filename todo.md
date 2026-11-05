@@ -98,3 +98,9 @@ Remover somente o bloco verde redundante da revisão; manter Entrega Selecionada
 
 ## Revisão do checkout — remover duplicidade de Retirada na Loja — concluído
 Removido apenas o bloco verde redundante “Retirada na Loja / Sem necessidade de endereço de entrega” da etapa Revisão do Pedido. Mantido o bloco “Entrega Selecionada” abaixo, o resumo lateral, “Alterar forma de envio” e toda a lógica de retirada. 10 testes focados, TypeScript, build e diff check aprovados.
+
+## Prazo amigável no Meu Carrinho — em andamento
+Aplicar o formatador visual já existente no CartPage e no carrinho lateral, mantendo configurador, cadastro, persistência e cálculo intactos.
+
+## Prazo amigável no Meu Carrinho — concluído
+Aplicado o mesmo formatador visual já usado na etiqueta e no acompanhamento: 120h aparece como “5 dias úteis”, 24h como “24 horas” e Mesmo Dia como “Mesmo dia”. Ativado no CartPage e no carrinho lateral, sem alterar configurador, cadastro do produto, dados persistidos ou lógica de cálculo. 12 testes focados, TypeScript, build e diff check aprovados.

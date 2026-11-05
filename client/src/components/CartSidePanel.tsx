@@ -196,6 +196,8 @@ export function CartSidePanel() {
                         artFileUrl={item.artFileUrl}
                         notes={item.notes}
                         prazoName={item.prazoName}
+                        prazoHours={item.prazoHours}
+                        formatDeadlineForDisplay
                         urgencyRate={item.urgencyRate}
                         urgencyMultiplier={item.urgencyMultiplier}
                         urgencyUnit={item.urgencyUnit}

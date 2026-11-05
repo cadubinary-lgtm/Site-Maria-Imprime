@@ -23,4 +23,12 @@ describe("Experiência do carrinho completo", () => {
     expect(page).toContain("bg-pink-600 hover:bg-pink-700");
     expect(page).toContain("Ambiente protegido — navegação segura e proteção dos seus dados.");
   });
+
+  it("apresenta o prazo em dias ou horas sem alterar a configuração do produto", () => {
+    const page = readFileSync(resolve(root, "client/src/pages/ecommerce/CartPage.tsx"), "utf8");
+
+    expect(page).toContain("prazoHours={item.prazoHours}");
+    expect(page).toContain("formatDeadlineForDisplay");
+    expect(page).toContain("prazoName={item.prazoName}");
+  });
 });
