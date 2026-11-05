@@ -47,3 +47,9 @@ MariaGuide desktop movido para depois do grid completo, abaixo de configuração
 - Painel aberto ocupa a largura total abaixo das abas (`lg:grid-cols-1`).
 - Mobile permanece em duas colunas e sem alteração de conteúdo ou lógica.
 - TypeScript, 11 testes focados, build de produção e diff check aprovados.
+
+## Correção real da largura desktop do MariaGuide — em andamento
+O ajuste anterior alterou apenas o componente interno, mas o bloco continuou preso ao grid central. Corrigir o contêiner pai para o guia ocupar a largura completa do conteúdo desktop, preservando mobile e lógica.
+
+## MariaGuide com largura desktop corrigida — concluído
+O wrapper desktop agora usa largura de viewport (`lg:w-[calc(100vw-2rem)]`) com centralização por breakout (`lg:left-1/2` e `lg:-translate-x-1/2`), garantindo que o bloco não permaneça preso à coluna estreita. O mobile continua usando o bloco original em `lg:hidden`. Teste estrutural do configurador (8 testes), TypeScript e `git diff --check` aprovados.

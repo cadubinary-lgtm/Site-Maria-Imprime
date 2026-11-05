@@ -2259,7 +2259,7 @@ export default function ProductDetail() {
 
         </div>
 
-        <div className="hidden lg:block">
+        <div className="hidden w-full lg:relative lg:left-1/2 lg:block lg:w-[calc(100vw-2rem)] lg:-translate-x-1/2">
           <MariaGuide compact />
         </div>
       </div>
