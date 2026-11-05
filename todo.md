@@ -146,3 +146,9 @@ Remover somente a linha “Compra 100% segura. Seus dados estão protegidos.” 
 
 ## Carrinho — remover mensagem de segurança — concluído
 Removida somente a linha “Compra 100% segura. Seus dados estão protegidos.” e seu ícone do rodapé do carrinho lateral. Botões, recompra, catálogo, totais, checkout e demais fluxos preservados. 5 testes de carrinho, TypeScript, build e diff check aprovados.
+
+## Mascote loiro no checklist de pré-impressão — em andamento
+Trocar somente o asset do mascote com lupa na seção Antes de imprimir, mantendo tamanho, posição, textos e layout existentes.
+
+## Mascote loiro no checklist de pré-impressão — concluído
+Substituído somente o asset desktop do mascote com lupa pelo arquivo loiro enviado. Tamanho, posição absoluta, seção, textos, checklist, botão e mascote mobile foram preservados. 10 testes pertinentes, TypeScript, build e diff check aprovados. Um teste legado não relacionado permanece com expectativa antiga de rota/classe e não foi alterado.

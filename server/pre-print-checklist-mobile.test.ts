@@ -4,6 +4,10 @@ import { readFileSync } from "node:fs";
 const source = readFileSync("client/src/components/home/PrePrintChecklist.tsx", "utf8");
 
 describe("checklist Antes de imprimir no mobile", () => {
+  it("mantém o mascote desktop loiro com lupa na mesma composição", () => {
+    expect(source).toContain('const MASCOTE = "/manus-storage/mascote-loira-lupa_c11b5ab3.png";');
+  });
+
   it("usa o mascote enviado somente na composição mobile", () => {
     expect(source).toContain('const MOBILE_MASCOTE = "/manus-storage/mascote9_bed163e5.png";');
     expect(source).toContain("src={MOBILE_MASCOTE}");

@@ -1,7 +1,7 @@
 import { Link } from "wouter";
 import { HOME_PRIMARY_ACTION_CLASS } from "@/lib/homeActionStyles";
 
-const MASCOTE = "/manus-storage/mascote7v2_02cfb9a3.webp";
+const MASCOTE = "/manus-storage/mascote-loira-lupa_c11b5ab3.png";
 const MOBILE_MASCOTE = "/manus-storage/mascote9_bed163e5.png";
 const FUNDO   = "/manus-storage/fundorosa2_7ec48199.webp";
 const CHECK   = "/manus-storage/certo_54c281fc.png";
