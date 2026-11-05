@@ -104,3 +104,9 @@ Aplicar o formatador visual já existente no CartPage e no carrinho lateral, man
 
 ## Prazo amigável no Meu Carrinho — concluído
 Aplicado o mesmo formatador visual já usado na etiqueta e no acompanhamento: 120h aparece como “5 dias úteis”, 24h como “24 horas” e Mesmo Dia como “Mesmo dia”. Ativado no CartPage e no carrinho lateral, sem alterar configurador, cadastro do produto, dados persistidos ou lógica de cálculo. 12 testes focados, TypeScript, build e diff check aprovados.
+
+## Meu Carrinho — remover card rosa de ambiente protegido — em andamento
+Remover somente o card visual rosa da lateral, preservando resumo, finalização, itens, frete e demais comportamentos.
+
+## Meu Carrinho — remover card rosa de ambiente protegido — concluído
+Removido somente o card rosa “Ambiente protegido — navegação segura e proteção dos seus dados” da lateral do Meu Carrinho. Resumo do pedido, Finalizar Pedido, itens, frete, prazos e lógica permanecem intactos. 7 testes focados, TypeScript, build e diff check aprovados.

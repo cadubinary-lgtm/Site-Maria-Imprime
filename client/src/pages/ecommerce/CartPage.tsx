@@ -17,7 +17,6 @@ import {
   AlertCircle,
   FileImage,
   Link as LinkIcon,
-  Lock,
 } from "lucide-react";
 import { toast } from "sonner";
 import { OrderItemSpecs } from "@/components/OrderItemSpecs";
@@ -446,15 +445,6 @@ export default function CartPage() {
                 </CardContent>
               </Card>
 
-              {/* Segurança */}
-              <Card className="border-pink-100 bg-pink-50/50">
-                <CardContent className="p-4">
-                  <p className="flex items-center justify-center gap-1.5 text-center text-xs text-slate-600">
-                    <Lock className="h-3.5 w-3.5 shrink-0 text-pink-600" />
-                    Ambiente protegido — navegação segura e proteção dos seus dados.
-                  </p>
-                </CardContent>
-              </Card>
             </div>
           </div>
         )}
