@@ -176,3 +176,6 @@ Verificar a alteração para 294x241 px, preservar responsividade e remover dupl
 
 ## Mascote maior no FAQ — concluído
 A imagem do mascote foi ajustada para 294×241 px somente a partir de `lg`, mantendo no mobile as larguras responsivas existentes (`w-48`/`sm:w-56`). O conteúdo, grid, WhatsApp e demais elementos foram preservados. Testes do FAQ, TypeScript, build e diff check aprovados. A falha da suíte ampla permanece somente em expectativa legada de ProductDetail, fora deste ajuste.
+
+## Ajustes mobile do mascote no FAQ — concluído
+Aplicados somente no mobile: largura responsiva de até 296 px, padding superior de 3 px, margem superior de -28 px e margem inferior de -54 px. No desktop, foram preservados os valores anteriores de 294×241 px e espaçamentos neutros. Estilos inline duplicados removidos. Teste do FAQ, TypeScript, build e diff check aprovados.

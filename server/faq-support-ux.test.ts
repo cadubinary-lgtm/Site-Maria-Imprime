@@ -9,7 +9,9 @@ describe("bloco público de atendimento", () => {
     const source = readFileSync(resolve(root, "client/src/components/home/FAQSupport.tsx"), "utf8");
 
     expect(source).toContain("lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1.25fr)]");
-    expect(source).toContain("w-48 max-w-full");
+    expect(source).toContain("w-[min(296px,100%)] max-w-full");
+    expect(source).toContain("-mt-7 -mb-[54px]");
+    expect(source).toContain("lg:mt-0 lg:mb-0 lg:pt-0 lg:h-[241px] lg:w-[294px]");
     expect(source).not.toContain("overflow-hidden");
     expect(source).not.toContain("minHeight:");
   });
