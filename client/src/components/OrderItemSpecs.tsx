@@ -20,6 +20,7 @@
 
 import { FileText } from "lucide-react";
 import { formatProductionDeadlineSurcharge } from "@/lib/production-deadline-pricing";
+import { formatProductionDeadlineDisplay } from "@/lib/productionDeadlineDisplay";
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
@@ -36,6 +37,10 @@ export interface OrderItemSpecsProps {
   notes?: unknown;
   /** Nome do prazo (ex: "Mesmo Dia") */
   prazoName?: unknown;
+  /** Horas técnicas persistidas, usadas somente para apresentação em dias/horas. */
+  prazoHours?: unknown;
+  /** Ativa a apresentação amigável apenas nas telas autorizadas. */
+  formatDeadlineForDisplay?: boolean;
   /** Label de previsão (ex: "Disponível para retirada: sáb., 25/07") */
   forecastLabel?: unknown;
   /** Label de entrega (ex: "Retirar na Loja") */
@@ -174,6 +179,8 @@ export function OrderItemSpecs({
   artFileUrl,
   notes,
   prazoName,
+  prazoHours,
+  formatDeadlineForDisplay = false,
   forecastLabel,
   shippingLabel,
   shippingPrice,
@@ -215,7 +222,9 @@ export function OrderItemSpecs({
 
   const resolvedArtFileUrl = displayValue(artFileUrl);
   const resolvedNotes = displayValue(notes);
-  const resolvedPrazoName = displayValue(prazoName);
+  const resolvedPrazoName = formatDeadlineForDisplay
+    ? formatProductionDeadlineDisplay(displayValue(prazoName), prazoHours)
+    : displayValue(prazoName);
   const resolvedForecastLabel = displayValue(forecastLabel);
   const resolvedShippingLabel = displayValue(shippingLabel);
   const hasContent = largura || altura || allSpecs.length > 0 || resolvedArtFileUrl || resolvedNotes || resolvedPrazoName || resolvedForecastLabel || resolvedShippingLabel || urgencyBreakdown;

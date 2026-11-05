@@ -1008,6 +1008,8 @@ export default function OrderDetailPage() {
                             selectedAttributes={item.selectedAttributes}
                             notes={item.notes}
                             prazoName={item.prazoName}
+                            prazoHours={item.prazoHours}
+                            formatDeadlineForDisplay
                             urgencyRate={item.urgencyRate}
                             urgencyMultiplier={item.urgencyMultiplier}
                             urgencyUnit={item.urgencyUnit}

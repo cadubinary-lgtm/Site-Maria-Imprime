@@ -80,3 +80,9 @@ A primeira página da etiqueta foi reorganizada para o modelo da imagem: arte ap
 
 ## Etiqueta conforme referência final — concluído
 A etiqueta foi ajustada para uma única página no formato da imagem enviada: cabeçalho preto com Maria Imprime/Expedição e pedido; arte aprovada grande à esquerda; QR Code à direita; campos em duas colunas abaixo — Cliente, Material, Quantidade e Itens; Prazo de Produção, Pagamento e Entrega. Valores de pagamento e entrega são traduzidos a partir dos dados reais do pedido, evitando códigos internos. Testes focados (19), TypeScript, build e diff check aprovados.
+
+## Prazo em dias na etiqueta e Meus Pedidos — em andamento
+Alterar apenas a apresentação visual fora do configurador: converter prazoName/prazoHours para Mesmo dia, 24 horas ou X dias úteis na etiqueta e no acompanhamento do cliente, preservando cálculo, cadastro e configurador.
+
+## Prazo em dias na etiqueta e Meus Pedidos — concluído
+Criado formatador visual separado: 120h aparece como “5 dias úteis”, 24h como “24 horas” e nomes de mesmo dia como “Mesmo dia”. Aplicado na etiqueta de expedição e no OrderDetailPage do cliente via OrderItemSpecs, sem alterar configurador, cadastro do produto, cálculo, prazoName ou prazoHours persistidos. Admin, carrinho e demais telas mantêm a apresentação anterior. Testes específicos (10), TypeScript e diff check aprovados.

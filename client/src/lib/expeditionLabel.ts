@@ -1,5 +1,6 @@
 import { jsPDF } from "jspdf";
 import QRCode from "qrcode";
+import { formatProductionDeadlineDisplay } from "@/lib/productionDeadlineDisplay";
 
 export type ExpeditionItem = {
   orderId: number;
@@ -96,7 +97,7 @@ export function getExpeditionSpecifications(item: Pick<ExpeditionItem, "customDi
     .filter(Boolean)
     .join(" · ");
   const extra = [
-    item.prazoName ? `Prazo: ${item.prazoName}${item.prazoHours ? ` (${item.prazoHours}h)` : ""}` : "",
+    item.prazoName || item.prazoHours ? `Prazo: ${formatProductionDeadlineDisplay(item.prazoName, item.prazoHours)}` : "",
     item.urgencySurcharge ? `Acréscimo de prazo: R$ ${item.urgencySurcharge}` : "",
     item.notes ? `Observação: ${item.notes}` : "",
   ].filter(Boolean).join(" · ");
@@ -157,7 +158,7 @@ function getLabelLines(item: ExpeditionItem) {
     ...variations
       .filter((entry) => !/material|acabamento|finaliza|medida|tamanho/i.test(entry.name))
       .map((entry) => `${entry.name}: ${entry.value}`),
-    item.prazoName ? `Prazo de produção: ${item.prazoName}${item.prazoHours ? ` (${item.prazoHours}h)` : ""}` : "",
+    item.prazoName || item.prazoHours ? `Prazo de produção: ${formatProductionDeadlineDisplay(item.prazoName, item.prazoHours)}` : "",
     item.urgencySurcharge ? `Acréscimo de prazo: R$ ${item.urgencySurcharge}` : "",
     item.notes ? `Observação: ${item.notes}` : "",
   ].filter(Boolean);
