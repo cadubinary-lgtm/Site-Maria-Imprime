@@ -56,3 +56,6 @@ O wrapper desktop agora usa largura de viewport (`lg:w-[calc(100vw-2rem)]`) com 
 
 ## Alinhamento central do MariaGuide conforme referência — concluído
 Removido o breakout de viewport que esticava o bloco até as bordas. O MariaGuide desktop agora fica centralizado em `max-w-6xl`, com padding lateral, alinhado aos blocos principais do configurador. O mobile permanece intacto. Teste de layout (8 testes), TypeScript e diff check aprovados.
+
+## Edições visuais do usuário reproduzidas — concluído
+Aplicadas as dimensões desktop solicitadas: wrapper de 1262×840 px; MariaGuide compacto de 1244×654 px com os espaçamentos definidos; títulos dos cards em 15 px com recuo de 8 px; ícones superiores em 20 px. Os estilos foram escritos de forma válida, sem duplicação de atributos. Teste focado (8 casos), TypeScript, build e diff check aprovados.
