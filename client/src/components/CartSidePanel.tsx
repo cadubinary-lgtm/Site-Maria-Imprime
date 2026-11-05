@@ -2,7 +2,7 @@ import { useCartDrawer } from "@/contexts/CartDrawerContext";
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
 import { useState } from "react";
-import { X, ShoppingCart, Minus, Plus, Trash2, Package, Lock, ChevronDown } from "lucide-react";
+import { X, ShoppingCart, Minus, Plus, Trash2, Package, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { OrderItemSpecs } from "@/components/OrderItemSpecs";
 import { toast } from "sonner";
@@ -321,10 +321,6 @@ export function CartSidePanel() {
             >
               Ver carrinho completo
             </button>
-          </div>
-          <div className="flex items-center justify-center gap-1.5 text-xs text-gray-400">
-            <Lock className="w-3 h-3" />
-            <span>Compra 100% segura. Seus dados estão protegidos.</span>
           </div>
         </div>
       )}

@@ -140,3 +140,9 @@ Adicionar Recomprar produto antes de Continuar comprando, reabrindo o produto se
 
 ## Carrinho — Recomprar produto e catálogo — concluído
 Continuar comprando agora fecha o painel e redireciona para /catalogo. Foi adicionado Recomprar produto antes desse botão; ele fecha o painel e abre o primeiro produto do carrinho pela rota de configuração, iniciando uma nova configuração sem reaproveitar seleções anteriores. Carrinho, quantidades, itens e checkout foram preservados. 5 testes de carrinho, TypeScript, build e diff check aprovados.
+
+## Carrinho — remover mensagem de segurança — em andamento
+Remover somente a linha “Compra 100% segura. Seus dados estão protegidos.” do rodapé do carrinho lateral, preservando ações, totais e checkout.
+
+## Carrinho — remover mensagem de segurança — concluído
+Removida somente a linha “Compra 100% segura. Seus dados estão protegidos.” e seu ícone do rodapé do carrinho lateral. Botões, recompra, catálogo, totais, checkout e demais fluxos preservados. 5 testes de carrinho, TypeScript, build e diff check aprovados.
