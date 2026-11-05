@@ -120,6 +120,13 @@ describe("layout do configurador de produto", () => {
     expect(source).not.toContain("{art.quality.message}");
   });
 
+  it("oculta o aviso azul somente para arquivos PDF", () => {
+    const source = readFileSync(productDetailPath, "utf8");
+
+    expect(source).toContain('art.professionalNotice && !art.file.name.toLowerCase().endsWith(".pdf")');
+    expect(source).toContain('className="mt-2 rounded-lg border border-blue-200 bg-blue-50');
+  });
+
   it("mantém a miniatura ativa visível quando a imagem muda pelas setas", () => {
     const source = readFileSync(productDetailPath, "utf8");
 

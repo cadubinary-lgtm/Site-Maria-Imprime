@@ -128,3 +128,9 @@ Remover apenas a apresentação de DPI/baixa resolução no configurador e exibi
 
 ## Aviso de qualidade do arquivo no configurador — concluído
 Removida somente a apresentação visual de “Baixa resolução · DPI” e da mensagem de pixelização no card de upload do configurador. Inserido o texto jurídico solicitado sobre a responsabilidade pela resolução original do arquivo. Upload, análise interna, validações, confirmação, demais telas e regras existentes foram preservados. 29 testes focados, TypeScript, build e diff check aprovados.
+
+## Mensagem azul de arquivo profissional — PDF — em andamento
+Ocultar apenas o aviso azul para arquivos PDF no configurador; manter o aviso amarelo, upload, validações e demais formatos inalterados.
+
+## Mensagem azul de arquivo profissional — PDF — concluído
+O aviso azul de “arquivo profissional” agora é ocultado somente quando a extensão é PDF. Para CDR, PSD e demais formatos contemplados, a apresentação permanece igual. O aviso amarelo jurídico, upload, análise interna e validações não foram alterados. 58 testes focados, TypeScript, build e diff check aprovados.

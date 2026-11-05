@@ -1507,7 +1507,7 @@ export default function ProductDetail() {
                               <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1.5 text-[10px] leading-tight text-amber-800">
                                 A qualidade da impressão dependerá estritamente da resolução original do seu arquivo, não sendo de nossa responsabilidade quaisquer distorções ou pixels aparentes decorrentes de artes enviadas em baixa qualidade.
                               </p>
-                              {art.professionalNotice && (
+                              {art.professionalNotice && !art.file.name.toLowerCase().endsWith(".pdf") && (
                                 <p className="mt-2 rounded-lg border border-blue-200 bg-blue-50 px-2 py-1.5 text-[10px] leading-tight text-blue-700">{art.professionalNotice}</p>
                               )}
                             </div>
