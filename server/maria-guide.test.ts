@@ -116,7 +116,7 @@ describe("Guia da Maria global", () => {
     expect(page).toContain("Adicionar categoria");
     expect(page).toContain("Adicionar item");
     expect(page).toContain("moveItem");
-    expect(app.match(/path="\/admin\/configuracoes-site\/guia-da-maria" component=\{AdminMariaGuide\}/g)).toHaveLength(2);
+    expect(app.match(/path="\/admin\/configuracoes-site\/guia-da-maria" component=\{AdminMariaGuide\}/g)).toHaveLength(1);
     expect(layout).toContain('label: "Guia da Maria", href: "/admin/configuracoes-site/guia-da-maria"');
   });
 });

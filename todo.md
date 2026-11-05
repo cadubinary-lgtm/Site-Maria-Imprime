@@ -32,8 +32,8 @@ No mobile, Upload de arquivos e Link da arte ficam empilhados e ocupam a largura
 ## Revisão tipográfica dos controles de upload — concluída
 Consolidados os estilos duplicados aplicados automaticamente nas opções Arquivo único e no bloco de seleção de arquivos, preservando os valores finais de tipografia sem alterar responsividade, fluxo, upload ou drag-and-drop. TypeScript, testes focados, build e diff check aprovados.
 
-## Abas informativas da página de produto — em andamento
-Mover o bloco completo para abaixo do configurador, termos e resumo no desktop, usando largura total; preservar o conteúdo, as abas e o layout mobile.
+## Abas informativas da página de produto — concluído
+MariaGuide desktop movido para depois do grid completo, abaixo de configuração, termos e resumo, ocupando a largura total disponível; conteúdo, ícones, abas e funcionamento preservados, com mobile intacto. TypeScript, 11 testes focados, build de produção e diff check aprovados.
 
 ## Abas informativas da página de produto — concluído
 - MariaGuide desktop movido para depois do grid completo, abaixo de configuração, termos e resumo, ocupando a largura total disponível.

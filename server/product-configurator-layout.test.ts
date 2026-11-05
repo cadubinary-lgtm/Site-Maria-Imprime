@@ -105,7 +105,7 @@ describe("layout do configurador de produto", () => {
     expect(source).toContain("const thumbnailsContainerRef = useRef<HTMLDivElement>(null);");
     expect(source).toContain("const thumbnailRefs = useRef<Array<HTMLButtonElement | null>>([]);");
     expect(source).toContain("thumbnail.scrollIntoView({ behavior: \"smooth\", block: \"nearest\", inline: \"center\" });");
-    expect(source).toContain('ref={thumbnailsContainerRef} className="flex gap-2 p-3 overflow-x-auto"');
+    expect(source).toContain('ref={thumbnailsContainerRef} className="flex gap-2 p-3 overflow-x-auto xl:overflow-visible xl:flex-nowrap"');
     expect(source).toContain("thumbnailRefs.current[idx] = element");
   });
 });
