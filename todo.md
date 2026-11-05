@@ -152,3 +152,9 @@ Trocar somente o asset do mascote com lupa na seção Antes de imprimir, mantend
 
 ## Mascote loiro no checklist de pré-impressão — concluído
 Substituído somente o asset desktop do mascote com lupa pelo arquivo loiro enviado. Tamanho, posição absoluta, seção, textos, checklist, botão e mascote mobile foram preservados. 10 testes pertinentes, TypeScript, build e diff check aprovados. Um teste legado não relacionado permanece com expectativa antiga de rota/classe e não foi alterado.
+
+## Mascote loiro no checklist mobile — em andamento
+Trocar somente MOBILE_MASCOTE pelo asset loiro enviado; preservar desktop, proporções, posição, textos, checks e botão.
+
+## Mascote loiro no checklist mobile — concluído
+Substituído somente o `MOBILE_MASCOTE` pelo asset loiro com lupa enviado. O mascote desktop, dimensões, posição, textos, checks, botão e estrutura responsiva foram preservados. 10 testes pertinentes, TypeScript, build e diff check aprovados.
