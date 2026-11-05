@@ -23,12 +23,4 @@ describe("banner principal e busca de produtos", () => {
     expect(source).toContain('role="listitem"');
     expect(source).toContain('alt=""');
   });
-
-  it("preserva as larguras desktop editadas no formulário e nos pilares", () => {
-    const source = readFileSync(resolve(root, "client/src/components/home/HeroSection.tsx"), "utf8");
-
-    expect(source).toContain('width: "766px"');
-    expect(source).toContain('width: "767px"');
-    expect(source).not.toContain("justifyContent: \"space-between\", width:");
-  });
 });

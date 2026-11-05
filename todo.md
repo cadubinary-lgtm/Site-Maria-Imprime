@@ -146,9 +146,3 @@ Remover somente a linha “Compra 100% segura. Seus dados estão protegidos.” 
 
 ## Carrinho — remover mensagem de segurança — concluído
 Removida somente a linha “Compra 100% segura. Seus dados estão protegidos.” e seu ícone do rodapé do carrinho lateral. Botões, recompra, catálogo, totais, checkout e demais fluxos preservados. 5 testes de carrinho, TypeScript, build e diff check aprovados.
-
-## HeroSection — ajuste de largura — em revisão
-Conferir e consolidar as larguras editadas pelo usuário no formulário de busca e nos pilares, sem alterar o layout responsivo restante.
-
-## HeroSection — ajuste de largura — concluído
-Consolidadas as larguras definidas na edição visual: 766px no formulário de busca e 767px na linha dos quatro pilares. Removidos somente os atributos inline duplicados/malformados; conteúdo, navegação, busca e restante da estrutura preservados. 10 testes focados, TypeScript, build e diff check aprovados.
