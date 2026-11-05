@@ -71,3 +71,6 @@ Reformular a etiqueta para seguir a referência visual enviada, mantendo dados d
 
 ## Etiqueta de expedição conforme pedido — concluído
 A etiqueta agora segue a referência visual: cabeçalho Maria Imprime/Expedição, pedido, QR Code, arte aprovada em destaque, cliente, material, quantidade, itens X/Y, prazo, pagamento, entrega e produto. Pagamento usa `paymentStatus` real (Pago, Parcialmente pago, Pendente ou Pagamento não aprovado); entrega usa a opção real do pedido. Todas as especificações adicionais, endereço, telefone, previsão e observações seguem em página de continuação quando necessário. Material refeito permanece destacado. Numeração X/Y considera todos os itens do pedido. Testes focados (19), TypeScript, build e diff check aprovados.
+
+## Ajuste final do MariaGuide e footer — concluído
+Preservadas as edições do usuário: MariaGuide compacto com 1251 × 670 px e margens anteriores; footer com padding-top 3 px e margin-top 15 px; bloco textual com margin-bottom -18 px; título e ação com margin-top 11 px; descrição com padding-top 3 px e margin-bottom -12 px. Os estilos duplicados foram consolidados nos elementos corretos. Teste de layout (8), TypeScript, build e diff check aprovados.

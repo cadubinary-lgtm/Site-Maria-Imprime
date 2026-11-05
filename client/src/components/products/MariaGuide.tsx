@@ -114,7 +114,7 @@ export function MariaGuide({ content, compact = false }: { content?: MariaGuideC
 
   if (panels.length !== 4) return null;
 
-  return <section className={compactGuideClass} aria-labelledby="maria-guide-title" style={compact ? { width: "1250px", height: "654px", marginLeft: "-13px", marginTop: "3px" } : undefined}>
+  return <section className={compactGuideClass} aria-labelledby="maria-guide-title" style={compact ? { width: "1251px", height: "670px", marginLeft: "-13px", marginTop: "3px" } : undefined}>
     <div className="sr-only"><h2 id="maria-guide-title">{guide.title}</h2><p>{guide.description}</p></div>
 
     <div className={topGridClass}>{panels.map((section) => { const isExpanded = expandedPanels.has(section.id); const hasPinkBackground = isExpanded; return <button key={section.id} type="button" onClick={() => togglePanel(section)} className={`mg-top-card min-h-[104px] rounded-xl border p-4 text-left transition ${hasPinkBackground ? "border-pink-500 bg-pink-50 shadow-sm" : "border-slate-200 bg-white hover:border-pink-200 hover:bg-pink-50/30"}`} aria-expanded={isExpanded} aria-controls={`maria-guide-${section.id}`}><div className={`mg-top-content flex h-full ${compact ? "items-center gap-1" : "items-start gap-4"}`}><div className="mg-top-icon rounded-lg bg-pink-50 p-2 text-pink-600"><GuideIcon name={section.icon} className="h-8 w-8" /></div><div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-2"><h3 className="mg-top-title font-extrabold text-slate-950">{section.title}</h3><ChevronDown className={`${compact ? "h-3 w-3" : "h-4 w-4"} text-pink-600 transition-transform ${isExpanded ? "rotate-180" : ""}`} /></div>{!compact && <p className="mg-top-subtitle mt-1 text-xs leading-5 text-slate-600">{section.subtitle}</p>}</div></div></button>; })}</div>
@@ -141,6 +141,20 @@ export function MariaGuide({ content, compact = false }: { content?: MariaGuideC
       <article id="maria-guide-entrega" className={`mg-panel flex min-h-[450px] flex-col overflow-hidden rounded-xl border bg-white transition-shadow ${highlightedId === "entrega" ? "border-pink-300 shadow-md" : "border-slate-200"}`}><header className="mg-panel-header flex items-start gap-3 px-4 py-4"><div className="rounded-lg bg-pink-50 p-2 text-pink-600"><GuideIcon name="truck" className="h-7 w-7" /></div><div><h3 className="font-extrabold text-slate-950">Entrega e retirada</h3><p className="mt-1 text-xs leading-5 text-slate-600">{deliverySection?.description}</p></div></header><div className="border-y border-slate-100">{deliveryItems.map((item, index) => <ItemRow key={item.id} item={item} icon={index === 0 ? "sparkles" : index === 1 ? "truck" : index === 2 ? "package" : index === 3 ? "printer" : "layers"} isOpen={openDeliveryId === item.id} onClick={() => setOpenDeliveryId(openDeliveryId === item.id ? null : item.id)} />)}</div><GuideTip text={deliverySection?.tip ?? "Consulte as condições disponíveis durante a configuração do pedido."} /></article>
     </div>
 
-    <footer className="mt-4 flex flex-col gap-4 rounded-xl border border-pink-200 bg-white px-4 py-4 lg:grid lg:grid-cols-[minmax(0,1fr)_3rem] lg:items-center" style={{ paddingTop: "3px", marginTop: '6px' }}><div className="flex min-w-0 items-start gap-3"><CircleHelp className="mt-0.5 h-5 w-5 shrink-0 text-pink-600" /><div><p className="font-extrabold text-slate-950">{guide.bottomNoteTitle}</p><p className="mt-1 text-xs leading-5 text-slate-600">{guide.bottomNote}</p></div></div><div className="flex w-full justify-center lg:w-12 lg:justify-end"><a href="/documentos/normas-envio-arte" aria-label="Ver normas para envio da arte" title="Ver normas para envio da arte" className={`${HOME_SECONDARY_ACTION_CLASS} h-9 min-w-[9.5rem] shrink-0 gap-1 px-3 text-[10px] lg:h-8 lg:w-12 lg:min-w-0 lg:p-0`}><FileText className="h-3 w-3 shrink-0" /><span className="whitespace-nowrap font-semibold lg:sr-only">Ver normas para envio de arte</span></a></div></footer>
+    <footer className="mt-4 flex flex-col gap-4 rounded-xl border border-pink-200 bg-white px-4 py-4 lg:grid lg:grid-cols-[minmax(0,1fr)_3rem] lg:items-center" style={{ paddingTop: "3px", marginTop: "15px" }}>
+      <div className="flex min-w-0 items-start gap-3" style={{ marginBottom: "-18px" }}>
+        <CircleHelp className="mt-0.5 h-5 w-5 shrink-0 text-pink-600" />
+        <div style={{ marginTop: "11px" }}>
+          <p className="font-extrabold text-slate-950" style={{ marginTop: "11px" }}>{guide.bottomNoteTitle}</p>
+          <p className="mt-1 text-xs leading-5 text-slate-600" style={{ paddingTop: "3px", marginTop: "11px", marginBottom: "-12px" }}>{guide.bottomNote}</p>
+        </div>
+      </div>
+      <div className="flex w-full justify-center lg:w-12 lg:justify-end" style={{ marginTop: "11px" }}>
+        <a href="/documentos/normas-envio-arte" aria-label="Ver normas para envio da arte" title="Ver normas para envio da arte" className={`${HOME_SECONDARY_ACTION_CLASS} h-9 min-w-[9.5rem] shrink-0 gap-1 px-3 text-[10px] lg:h-8 lg:w-12 lg:min-w-0 lg:p-0`}>
+          <FileText className="h-3 w-3 shrink-0" />
+          <span className="whitespace-nowrap font-semibold lg:sr-only">Ver normas para envio de arte</span>
+        </a>
+      </div>
+    </footer>
   </section>;
 }

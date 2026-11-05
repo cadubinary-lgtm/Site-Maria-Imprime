@@ -31,8 +31,11 @@ describe("layout do configurador de produto", () => {
     expect(desktopGuide).toBeGreaterThan(outerGridClose);
     expect(guide).toContain('[&_.mg-top-title]:text-[15px]');
     expect(guide).toContain('[&_.mg-top-icon_svg]:h-5');
-    expect(guide).toContain('width: "1250px"');
-    expect(guide).toContain('height: "654px"');
+    expect(guide).toContain('width: "1251px"');
+    expect(guide).toContain('height: "670px"');
+    expect(guide).toContain('marginTop: "15px"');
+    expect(guide).toContain('marginBottom: "-18px"');
+    expect(guide).toContain('marginBottom: "-12px"');
     expect(source).toContain("leading-relaxed lg:line-clamp-5");
     expect(source).toContain("TermsAcceptance checked={acceptedTerms}");
     expect(source).toContain("const [isMobileProductInfoOpen, setIsMobileProductInfoOpen] = useState(false);");
