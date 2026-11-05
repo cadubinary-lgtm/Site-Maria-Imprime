@@ -158,3 +158,6 @@ Trocar somente MOBILE_MASCOTE pelo asset loiro enviado; preservar desktop, propo
 
 ## Mascote loiro no checklist mobile — concluído
 Substituído somente o `MOBILE_MASCOTE` pelo asset loiro com lupa enviado. O mascote desktop, dimensões, posição, textos, checks, botão e estrutura responsiva foram preservados. 10 testes pertinentes, TypeScript, build e diff check aprovados.
+
+## Mascote loiro maior no checklist mobile — em andamento
+Aumentar discretamente a coluna visual do mascote, preservando a composição, textos, checks e botão.

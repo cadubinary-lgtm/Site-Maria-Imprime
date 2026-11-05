@@ -111,7 +111,7 @@ export function PrePrintChecklist() {
               {/* Mascote + checks lado a lado */}
               <div className="flex items-stretch gap-2.5">
                 {/* Mascote ampliada — ocupa a coluna esquerda como na referência */}
-                <div className="flex flex-shrink-0 items-end" style={{ width: "46%" }}>
+                <div className="flex flex-shrink-0 items-end" style={{ width: "50%" }}>
                   <img
                     src={MOBILE_MASCOTE}
                     alt="Mascote Maria Imprime conferindo a arte"
