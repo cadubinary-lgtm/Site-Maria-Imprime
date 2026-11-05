@@ -185,16 +185,21 @@ async function loadArtworkThumbnail(url: string): Promise<string | null> {
       return await new Promise<string | null>((resolve) => {
         const image = new Image();
         image.onload = () => {
-          const side = 300;
+          // A área da etiqueta é horizontal. Usamos contain, nunca crop,
+          // para manter toda a composição da prévia aprovada.
+          const canvasWidth = 600;
+          const canvasHeight = Math.round(canvasWidth * 21 / 53);
           const canvas = document.createElement("canvas");
-          canvas.width = side;
-          canvas.height = side;
+          canvas.width = canvasWidth;
+          canvas.height = canvasHeight;
           const context = canvas.getContext("2d");
           if (!context) return resolve(null);
-          const sourceSide = Math.min(image.naturalWidth, image.naturalHeight);
           context.fillStyle = "#FFFFFF";
-          context.fillRect(0, 0, side, side);
-          context.drawImage(image, (image.naturalWidth - sourceSide) / 2, (image.naturalHeight - sourceSide) / 2, sourceSide, sourceSide, 0, 0, side, side);
+          context.fillRect(0, 0, canvasWidth, canvasHeight);
+          const scale = Math.min(canvasWidth / image.naturalWidth, canvasHeight / image.naturalHeight);
+          const drawWidth = image.naturalWidth * scale;
+          const drawHeight = image.naturalHeight * scale;
+          context.drawImage(image, (canvasWidth - drawWidth) / 2, (canvasHeight - drawHeight) / 2, drawWidth, drawHeight);
           resolve(canvas.toDataURL("image/png"));
         };
         image.onerror = () => resolve(null);

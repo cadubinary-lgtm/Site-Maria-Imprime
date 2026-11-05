@@ -66,6 +66,9 @@ describe("módulo de expedição por QR Code", () => {
     expect(approvalSource).toContain('["aguardando_aprovacao", "aguardando_aprovacao_cliente"]');
     expect(labelSource).toContain("approvedArtPreviewUrl");
     expect(labelSource).toContain("loadArtworkThumbnail");
+    expect(labelSource).toContain("const scale = Math.min(canvasWidth / image.naturalWidth, canvasHeight / image.naturalHeight);");
+    expect(labelSource).toContain("const drawWidth = image.naturalWidth * scale;");
+    expect(labelSource).not.toContain("const sourceSide = Math.min(image.naturalWidth, image.naturalHeight);");
     expect(labelSource).toContain('pdf.addImage(artworkThumbnail, "PNG"');
     expect(labelSource).toContain('if (item.paymentStatus === "pago") return "Pago"');
     expect(labelSource).toContain("Pagamento: ${paymentLabel(item)}");

@@ -110,3 +110,9 @@ Remover somente o card visual rosa da lateral, preservando resumo, finalização
 
 ## Meu Carrinho — remover card rosa de ambiente protegido — concluído
 Removido somente o card rosa “Ambiente protegido — navegação segura e proteção dos seus dados” da lateral do Meu Carrinho. Resumo do pedido, Finalizar Pedido, itens, frete, prazos e lógica permanecem intactos. 7 testes focados, TypeScript, build e diff check aprovados.
+
+## Etiqueta — preservar composição inteira da arte aprovada — em andamento
+Corrigir somente o enquadramento da imagem na etiqueta para não cortar/ampliar a prévia aprovada; preservar QR Code, dados e layout.
+
+## Etiqueta — preservar composição inteira da arte aprovada — concluído
+Substituído o recorte quadrado centralizado por enquadramento contain horizontal, preservando toda a composição da prévia aprovada dentro da área da etiqueta. QR Code, dados, prazo, pagamento, entrega e layout permanecem intactos. 19 testes focados, TypeScript, build e diff check aprovados.
