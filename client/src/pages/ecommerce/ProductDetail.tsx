@@ -1924,7 +1924,7 @@ export default function ProductDetail() {
              COLUNA DIREITA — Resumo do Pedido
          ═══════════════════════════════════════════════════════════════ */}
           <div className="h-fit space-y-4 lg:sticky lg:top-4">
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden" style={{ paddingTop: "0px", paddingBottom: "20px", paddingLeft: "1px" }}>
 
               {/* Header do resumo */}
               <div className="border-b border-gray-100">
@@ -2185,7 +2185,7 @@ export default function ProductDetail() {
               </div>
 
               {/* Botões */}
-              <div className="px-5 pb-5 space-y-2">
+              <div className="px-5 pb-5 space-y-2" style={{paddingTop: '20px'}}>
                 <Button
                   onClick={handleAddToCart}
                   disabled={isProcessing || !canAddToCart}

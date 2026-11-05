@@ -62,3 +62,6 @@ Aplicadas as dimensões desktop solicitadas: wrapper de 1262×840 px; MariaGuide
 
 ## Ajuste final de padding e largura — concluído
 Consolidados os valores finais das edições do usuário: wrapper com largura 1262 px, altura 840 px, padding-left 10 px e padding-right 19 px; MariaGuide com largura 1250 px, mantendo altura 654 px e margens anteriores. Duplicações de atributos foram removidas sem mudar a intenção visual. Teste focado (8 casos), TypeScript, build e diff check aprovados.
+
+## Espaçamento final do resumo do pedido — concluído
+Consolidado o ajuste visual solicitado: resumo com padding-top 0 px, padding-bottom 20 px e padding-left 1 px; bloco de botões com padding-top 20 px. Atributos duplicados removidos sem alterar a estrutura ou a lógica. Teste focado (8 casos), TypeScript, build e diff check aprovados.
