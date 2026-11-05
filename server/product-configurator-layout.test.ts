@@ -111,6 +111,15 @@ describe("layout do configurador de produto", () => {
     expect(source).toContain('className="inline-flex w-full flex-shrink-0 items-center justify-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs text-gray-600 transition hover:bg-gray-50 sm:ml-auto sm:w-auto"');
   });
 
+  it("exibe o aviso jurídico de qualidade sem mostrar DPI no configurador", () => {
+    const source = readFileSync(productDetailPath, "utf8");
+
+    expect(source).toContain("A qualidade da impressão dependerá estritamente da resolução original do seu arquivo");
+    expect(source).toContain("não sendo de nossa responsabilidade quaisquer distorções ou pixels aparentes");
+    expect(source).not.toContain('"● Baixa resolução"');
+    expect(source).not.toContain("{art.quality.message}");
+  });
+
   it("mantém a miniatura ativa visível quando a imagem muda pelas setas", () => {
     const source = readFileSync(productDetailPath, "utf8");
 

@@ -1504,12 +1504,9 @@ export default function ProductDetail() {
                               <p className="text-sm font-semibold text-green-800 truncate">{art.file.name}</p>
                               <p className="text-xs text-green-600 mt-0.5">{(art.file.size / 1024 / 1024).toFixed(2)} MB</p>
                               <div className="flex items-center gap-1 mt-1"><CheckCircle2 className="w-3.5 h-3.5 text-green-600" /><span className="text-xs text-green-700 font-medium">Arquivo selecionado</span></div>
-                              {art.quality && (
-                                <div className={`mt-2 rounded-lg border px-2 py-1.5 ${art.quality.level === "good" ? "border-green-200 bg-green-50 text-green-700" : art.quality.level === "medium" ? "border-amber-200 bg-amber-50 text-amber-700" : "border-red-200 bg-red-50 text-red-700"}`}>
-                                  <p className="text-[11px] font-semibold">{art.quality.level === "good" ? "● Alta resolução" : art.quality.level === "medium" ? "● Qualidade aceitável" : "● Baixa resolução"} · {art.quality.dpi} DPI</p>
-                                  <p className="text-[10px] leading-tight mt-0.5">{art.quality.message}</p>
-                                </div>
-                              )}
+                              <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1.5 text-[10px] leading-tight text-amber-800">
+                                A qualidade da impressão dependerá estritamente da resolução original do seu arquivo, não sendo de nossa responsabilidade quaisquer distorções ou pixels aparentes decorrentes de artes enviadas em baixa qualidade.
+                              </p>
                               {art.professionalNotice && (
                                 <p className="mt-2 rounded-lg border border-blue-200 bg-blue-50 px-2 py-1.5 text-[10px] leading-tight text-blue-700">{art.professionalNotice}</p>
                               )}

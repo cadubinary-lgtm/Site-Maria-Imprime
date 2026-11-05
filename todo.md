@@ -122,3 +122,9 @@ Reaproveitar a estrutura visual do card de acabamento finalizado na fila Já Imp
 
 ## Já Impressos — layout igual a Acabamento Finalizado — concluído
 A fila Já Impressos agora usa cards completos com prévia aprovada, nome do produto, status, seleção individual, contador de impressões e ação Reimprimir. A filtragem, seleção em lote, mutation e regras de permanência da fila foram preservadas. 31 testes focados, TypeScript, build e diff check aprovados.
+
+## Aviso de qualidade do arquivo no configurador — em andamento
+Remover apenas a apresentação de DPI/baixa resolução no configurador e exibir o aviso jurídico solicitado; preservar upload, validações e demais telas.
+
+## Aviso de qualidade do arquivo no configurador — concluído
+Removida somente a apresentação visual de “Baixa resolução · DPI” e da mensagem de pixelização no card de upload do configurador. Inserido o texto jurídico solicitado sobre a responsabilidade pela resolução original do arquivo. Upload, análise interna, validações, confirmação, demais telas e regras existentes foram preservados. 29 testes focados, TypeScript, build e diff check aprovados.
