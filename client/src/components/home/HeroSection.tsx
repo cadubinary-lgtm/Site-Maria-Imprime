@@ -152,6 +152,7 @@ export function HeroSection() {
                 boxShadow: "0 2px 12px rgba(0,0,0,0.06)",
                 padding: "clamp(0.75rem, 2vw, 1rem) clamp(1rem, 3vw, 1.25rem)",
                 gap: "12px",
+                width: "766px",
               }}
             >
               <svg
@@ -266,7 +267,7 @@ export function HeroSection() {
               alignItems: "flex-start",
               gap: "clamp(0.25rem, 1vw, 1.5rem)",
               flexWrap: "nowrap",
-              width: "100%",
+              width: "767px",
               justifyContent: "space-between",
             }}
           >
