@@ -28,3 +28,6 @@ Consolidados os estilos duplicados gerados na edição automática, mantendo os 
 
 ## Responsividade mobile de Enviar Arquivo — concluída
 No mobile, Upload de arquivos e Link da arte ficam empilhados e ocupam a largura disponível. A caixa de seleção organiza título e formatos no bloco superior e o botão Selecionar em uma linha própria, sem alterar o layout desktop, upload, drag-and-drop ou cálculo. TypeScript, testes focados, build e diff check aprovados.
+
+## Revisão tipográfica dos controles de upload — concluída
+Consolidados os estilos duplicados aplicados automaticamente nas opções Arquivo único e no bloco de seleção de arquivos, preservando os valores finais de tipografia sem alterar responsividade, fluxo, upload ou drag-and-drop. TypeScript, testes focados, build e diff check aprovados.

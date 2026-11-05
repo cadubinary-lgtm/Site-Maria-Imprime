@@ -1452,7 +1452,7 @@ export default function ProductDetail() {
                   <>
                     <div className="grid grid-cols-2 gap-2 rounded-xl bg-gray-50 p-1">
                       <button type="button" onClick={() => selectArtUploadMode("single")} className={`rounded-lg px-3 py-2 text-left text-xs font-medium transition ${artUploadMode === "single" ? "bg-white text-pink-700 shadow-sm" : "text-gray-500 hover:text-gray-700"}`}>
-                        <span className="block">Arquivo único</span><span className="font-normal text-[11px] text-gray-400">Uma arte para este produto</span>
+                        <span className="block" style={{ fontSize: "13px" }}>Arquivo único</span><span className="font-normal text-[11px] text-gray-400" style={{ fontSize: "13px" }}>Uma arte para este produto</span>
                       </button>
                       <button type="button" onClick={() => selectArtUploadMode("multiple")} className={`rounded-lg px-3 py-2 text-left text-xs font-medium transition ${artUploadMode === "multiple" ? "bg-white text-pink-700 shadow-sm" : "text-gray-500 hover:text-gray-700"}`}>
                         <span className="block">Vários arquivos</span><span className="font-normal text-[11px] text-gray-400">Ex.: frente e verso</span>
@@ -1470,8 +1470,8 @@ export default function ProductDetail() {
                         <div className="flex w-full min-w-0 items-start justify-center gap-3 text-left sm:w-auto sm:items-center">
                           <Upload className="mt-0.5 h-6 w-6 flex-shrink-0 text-gray-400" />
                           <div className="min-w-0 flex-1 sm:flex-none">
-                            <p className="break-words text-sm font-medium text-gray-600">{isArtDropActive ? "Solte os arquivos aqui" : artUploadMode === "single" ? "Clique para selecionar seu arquivo" : "Clique para selecionar ou arraste vários arquivos"}</p>
-                            <p className="text-xs text-gray-400" style={{ fontSize: "11px" }}>PDF, PNG, JPG, TIFF, AI, CDR — máx 100MB</p>
+                            <p className="break-words text-sm font-medium text-gray-600" style={{ fontSize: "13.2px" }}>{isArtDropActive ? "Solte os arquivos aqui" : artUploadMode === "single" ? "Clique para selecionar seu arquivo" : "Clique para selecionar ou arraste vários arquivos"}</p>
+                            <p className="text-xs text-gray-400" style={{ fontSize: "10.8px" }}>PDF, PNG, JPG, TIFF, AI, CDR — máx 100MB</p>
                           </div>
                         </div>
                         <span className="inline-flex w-full flex-shrink-0 items-center justify-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs text-gray-600 transition hover:bg-gray-50 sm:ml-auto sm:w-auto">
