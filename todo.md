@@ -59,3 +59,6 @@ Removido o breakout de viewport que esticava o bloco até as bordas. O MariaGuid
 
 ## Edições visuais do usuário reproduzidas — concluído
 Aplicadas as dimensões desktop solicitadas: wrapper de 1262×840 px; MariaGuide compacto de 1244×654 px com os espaçamentos definidos; títulos dos cards em 15 px com recuo de 8 px; ícones superiores em 20 px. Os estilos foram escritos de forma válida, sem duplicação de atributos. Teste focado (8 casos), TypeScript, build e diff check aprovados.
+
+## Ajuste final de padding e largura — concluído
+Consolidados os valores finais das edições do usuário: wrapper com largura 1262 px, altura 840 px, padding-left 10 px e padding-right 19 px; MariaGuide com largura 1250 px, mantendo altura 654 px e margens anteriores. Duplicações de atributos foram removidas sem mudar a intenção visual. Teste focado (8 casos), TypeScript, build e diff check aprovados.

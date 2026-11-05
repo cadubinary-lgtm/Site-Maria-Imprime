@@ -2259,7 +2259,7 @@ export default function ProductDetail() {
 
         </div>
 
-        <div className="hidden w-full max-w-6xl mx-auto px-4 lg:block" style={{ width: "1262px", height: "840px" }}>
+        <div className="hidden w-full max-w-6xl mx-auto px-4 lg:block" style={{ width: "1262px", height: "840px", paddingLeft: "10px", paddingRight: "19px" }}>
           <MariaGuide compact />
         </div>
       </div>
