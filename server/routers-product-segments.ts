@@ -8,6 +8,7 @@ import {
   updateProductSegments,
   getAllSegments,
   getProductsBySegment,
+  getActiveProductsBySegment,
 } from "./db-product-segments";
 
 const adminAnyProcedure = adminOrManusAuthProcedure;
@@ -63,6 +64,12 @@ export const productSegmentsRouter = router({
 
   // Obter produtos por segmento (PÚBLICO - catálogo)
   getProductsBySegment: publicProcedure
+    .input(z.number())
+    .query(async ({ input: segmentId }) => {
+      return await getActiveProductsBySegment(segmentId);
+    }),
+
+  getProductsBySegmentAdmin: adminAnyProcedure
     .input(z.number())
     .query(async ({ input: segmentId }) => {
       return await getProductsBySegment(segmentId);

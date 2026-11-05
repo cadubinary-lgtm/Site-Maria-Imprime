@@ -8,7 +8,7 @@ const source = readFileSync(resolve(root, "client/src/pages/admin/AdminProducts.
 describe("barra lateral de segmentos em Produtos → Todos os Produtos", () => {
   it("filtra a lista administrativa pelas relações reais de segmentos", () => {
     expect(source).toContain("trpc.productSegments.getAllSegments.useQuery()");
-    expect(source).toContain("trpc.productSegments.getProductsBySegment.useQuery(");
+    expect(source).toContain("trpc.productSegments.getProductsBySegmentAdmin.useQuery(");
     expect(source).toContain("selectedSegmentProductIds.has(product.id)");
     expect(source).toContain("Filtrar produtos administrativos por segmento");
     expect(source).toContain("Todos os segmentos");

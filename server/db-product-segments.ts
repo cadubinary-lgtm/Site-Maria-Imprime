@@ -166,3 +166,47 @@ export async function getProductsBySegment(segmentId: number) {
     throw error;
   }
 }
+
+export async function getActiveProductsBySegment(segmentId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  try {
+    const result = await db
+      .select({
+        id: products.id,
+        name: products.name,
+        description: products.description,
+        price: products.price,
+        pixPrice: products.pixPrice,
+        cardPrice: products.cardPrice,
+        resellerPrice: products.resellerPrice,
+        pricePerM2: products.pricePerM2,
+        pixPricePerM2: products.pixPricePerM2,
+        cardPricePerM2: products.cardPricePerM2,
+        resellerPricePerM2: products.resellerPricePerM2,
+        imageUrl: products.imageUrl,
+        category: products.category,
+        subcategory: products.subcategory,
+        calculationType: products.calculationType,
+        unit: products.unit,
+        minWidth: products.minWidth,
+        minHeight: products.minHeight,
+        allowPickup: products.allowPickup,
+        allowMotoExpress: products.allowMotoExpress,
+        allowedCarriers: products.allowedCarriers,
+        specifications: products.specifications,
+        tags: products.tags,
+        tagPosition: products.tagPosition,
+        cardDescription: products.cardDescription,
+        isActive: products.isActive,
+      })
+      .from(productSegments)
+      .innerJoin(products, eq(productSegments.productId, products.id))
+      .where(and(eq(productSegments.segmentId, segmentId), eq(products.isActive, true)));
+
+    return result;
+  } catch (error) {
+    console.error("Error getting active products by segment:", error);
+    throw error;
+  }
+}

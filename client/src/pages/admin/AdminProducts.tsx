@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ArrowLeft, Loader2, Edit2, Trash2, Plus, Search, X, Package, Copy } from "lucide-react";
 import { getProductPaymentPrices, getProductPrice } from "@/lib/productPrice";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 
 import { ProductLogisticsTab } from "@/components/products/ProductLogisticsTab";
@@ -94,7 +95,7 @@ export default function AdminProducts() {
   const [undoEditForm, setUndoEditForm] = useState<typeof editForm | null>(null);
 
   // ─── Queries & Mutations ──────────────────────────────────────────────────
-  const { data: products, isLoading, refetch } = trpc.products.getAll.useQuery();
+  const { data: products, isLoading, refetch } = trpc.admin.getAllProducts.useQuery();
   const { data: productSegments } = trpc.productSegments.getProductSegments.useQuery(
     editingId || 0,
     { enabled: !!editingId }
@@ -104,7 +105,7 @@ export default function AdminProducts() {
     { enabled: !!editingId },
   );
   const { data: availableSegments, isLoading: availableSegmentsLoading } = trpc.productSegments.getAllSegments.useQuery();
-  const { data: selectedSegmentProducts, isLoading: selectedSegmentProductsLoading } = trpc.productSegments.getProductsBySegment.useQuery(
+  const { data: selectedSegmentProducts, isLoading: selectedSegmentProductsLoading } = trpc.productSegments.getProductsBySegmentAdmin.useQuery(
     selectedSegmentId || 0,
     { enabled: selectedSegmentId !== null },
   );
@@ -127,14 +128,36 @@ export default function AdminProducts() {
     [selectedSegmentProducts],
   );
 
-  const updateProductMutation = trpc.admin.updateProduct.useMutation();
-  const updateSegmentsMutation = trpc.productSegments.updateSegments.useMutation();
   const utils = trpc.useUtils();
+  const updateProductMutation = trpc.admin.updateProduct.useMutation();
+  const setProductActiveMutation = trpc.admin.setProductActive.useMutation({
+    onMutate: async ({ id, isActive }) => {
+      await utils.admin.getAllProducts.cancel();
+      const previousProducts = utils.admin.getAllProducts.getData();
+      utils.admin.getAllProducts.setData(undefined, (current) => current?.map((product) => product.id === id ? { ...product, isActive } : product));
+      return { previousProducts };
+    },
+    onSuccess: async (_result, variables) => {
+      await utils.admin.getAllProducts.invalidate();
+      const product = products?.find((item) => item.id === variables.id);
+      toast.success(variables.isActive ? "Produto ativado" : "Produto desativado", {
+        description: `${product?.name ?? "Produto"} ${variables.isActive ? "voltou a aparecer" : "foi ocultado"} no catálogo público.`,
+        position: "top-right",
+        duration: 3500,
+        id: `product-active-${variables.id}`,
+      });
+    },
+    onError: (error, _variables, context) => {
+      if (context?.previousProducts) utils.admin.getAllProducts.setData(undefined, context.previousProducts);
+      toast.error("Não foi possível alterar o status do produto", { description: error.message, position: "top-right", id: "product-active-error" });
+    },
+  });
+  const updateSegmentsMutation = trpc.productSegments.updateSegments.useMutation();
   const deleteProductMutation = trpc.admin.deleteProduct.useMutation({
-    onSuccess: () => { utils.products.getAll.invalidate(); },
+    onSuccess: () => { utils.admin.getAllProducts.invalidate(); },
   });
   const deleteMultipleProductsMutation = trpc.admin.deleteMultipleProducts.useMutation({
-    onSuccess: () => { utils.products.getAll.invalidate(); },
+    onSuccess: () => { utils.admin.getAllProducts.invalidate(); },
   });
 
   useEffect(() => {
@@ -366,7 +389,7 @@ export default function AdminProducts() {
         cardPricePerM2: measureBased ? normalizedPixPrice : undefined,
         resellerPricePerM2: measureBased ? (hasResellerPrice ? normalizedResellerPrice : "") : undefined,
       });
-      await utils.products.getAll.invalidate();
+      await utils.admin.getAllProducts.invalidate();
       setQuickEditingId(null);
       toast.success("Preço atualizado com sucesso", {
         description: `${product.name}: ${quickCalculationType === "m2" ? "valor por m²" : quickCalculationType === "metro_linear" ? "valor por metro linear" : "valor-base"} salvo.`,
@@ -440,7 +463,7 @@ export default function AdminProducts() {
       window.localStorage.removeItem(getProductEditDraftKey(editingId));
       setDraftSavedAt(null);
       setEditAutoSaveState("saved");
-      await utils.products.getAll.invalidate();
+      await utils.admin.getAllProducts.invalidate();
       await refetch();
       if (!automatic) {
         toast.success("Produto atualizado com sucesso!", {
@@ -514,12 +537,12 @@ export default function AdminProducts() {
     if (!productToDelete) return;
     const productId = productToDelete.id;
     try {
-      utils.products.getAll.setData(undefined, (old: any) => old ? old.filter((p: any) => p.id !== productId) : old);
+      utils.admin.getAllProducts.setData(undefined, (old: any) => old ? old.filter((p: any) => p.id !== productId) : old);
       await deleteProductMutation.mutateAsync({ id: productId });
       toast.success("Produto removido com sucesso!");
       setProductToDelete(null);
     } catch (error) {
-      utils.products.getAll.invalidate();
+      utils.admin.getAllProducts.invalidate();
       toast.error("Erro ao remover produto");
     }
   };
@@ -734,6 +757,17 @@ export default function AdminProducts() {
 
                   {/* Actions */}
                   <div className="flex flex-wrap justify-end gap-2">
+                    <div className="flex items-center gap-2 rounded-md border border-gray-200 px-2.5 py-1.5" title={product.isActive ? "Produto visível no catálogo" : "Produto oculto do catálogo"}>
+                      <span className={`text-xs font-semibold ${product.isActive ? "text-emerald-700" : "text-gray-500"}`}>
+                        {product.isActive ? "Ativo" : "Inativo"}
+                      </span>
+                      <Switch
+                        checked={Boolean(product.isActive)}
+                        onCheckedChange={(isActive) => setProductActiveMutation.mutate({ id: product.id, isActive })}
+                        disabled={setProductActiveMutation.isPending}
+                        aria-label={`${product.isActive ? "Desativar" : "Ativar"} produto ${product.name}`}
+                      />
+                    </div>
                     <Button
                       variant="outline"
                       size="sm"

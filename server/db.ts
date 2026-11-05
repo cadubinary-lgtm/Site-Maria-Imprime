@@ -99,6 +99,14 @@ export async function getAllProducts() {
   const db = await getDb();
   if (!db) return [];
 
+  const result = await db.select().from(products).where(eq(products.isActive, true)).limit(1000);
+  return result;
+}
+
+export async function getAllProductsForAdmin() {
+  const db = await getDb();
+  if (!db) return [];
+
   const result = await db.select().from(products).limit(1000);
   return result;
 }

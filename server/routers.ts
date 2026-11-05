@@ -18,6 +18,7 @@ function getCookieFromReq(req: ExpressRequest, name: string): string | undefined
 }
 import {
   getAllProducts,
+  getAllProductsForAdmin,
   getProductsBySegment,
   getProductIdsBySegmentId,
   getProductById,
@@ -310,6 +311,21 @@ export const appRouter = router({
 
   // Admin - Gerenciar produtos
   admin: router({
+    getAllProducts: adminAnyProcedure.query(() => getAllProductsForAdmin()),
+
+    setProductActive: adminAnyProcedure
+      .input(z.object({ id: z.number().int().positive(), isActive: z.boolean() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Database not available" });
+
+        const [product] = await db.select({ id: products.id }).from(products).where(eq(products.id, input.id)).limit(1);
+        if (!product) throw new TRPCError({ code: "NOT_FOUND", message: "Produto não encontrado." });
+
+        await db.update(products).set({ isActive: input.isActive }).where(eq(products.id, input.id));
+        return { success: true, id: input.id, isActive: input.isActive };
+      }),
+
     getProductPriceTiers: adminAnyProcedure
       .input(z.object({ productId: z.number().int().positive() }))
       .query(({ input }) => getProductPriceTiers(input.productId)),
