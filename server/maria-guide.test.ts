@@ -69,7 +69,7 @@ describe("Guia da Maria global", () => {
       '"laminacao-brilho-lona":', '"laminacao-fosca-lona":',
     ].forEach((drawingKey) => expect(guide).toContain(drawingKey));
     expect(guide).toContain("compact = false");
-    expect(guide).toContain("grid-cols-2 md:grid-cols-4");
+    expect(guide).toContain("grid-cols-2 lg:grid-cols-4");
     expect(guide).toContain("responsivePanelGridClass");
     expect(guide).toContain('panelSpacingClass = compact ? "mt-1.5 gap-1.5"');
     expect(guide).toContain("maria-guide-impressao");

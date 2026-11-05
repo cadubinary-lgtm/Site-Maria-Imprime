@@ -104,11 +104,11 @@ export function MariaGuide({ content, compact = false }: { content?: MariaGuideC
   const expandedPanelCount = panels.filter((section) => expandedPanels.has(section.id)).length;
   const panelGridClass = expandedPanelCount >= 4 ? "xl:grid-cols-4" : expandedPanelCount === 3 ? "xl:grid-cols-3" : expandedPanelCount === 2 ? "xl:grid-cols-2" : "xl:grid-cols-1";
   const compactGuideClass = compact
-    ? "mt-3 rounded-xl border border-pink-100 bg-white p-2 shadow-[0_10px_28px_rgba(236,17,116,0.05)] sm:p-3 [&_.mg-top-card]:min-h-[40px] [&_.mg-top-card]:overflow-hidden [&_.mg-top-card]:p-1 [&_.mg-top-content]:gap-1 [&_.mg-top-icon]:rounded-md [&_.mg-top-icon]:p-0.5 [&_.mg-top-icon_svg]:h-3 [&_.mg-top-icon_svg]:w-3 [&_.mg-top-title]:text-[10px] [&_.mg-top-subtitle]:hidden [&_.mg-panel]:min-h-[330px] [&_.mg-panel-header]:gap-2 [&_.mg-panel-header]:px-3 [&_.mg-panel-header]:py-3 [&_.mg-panel-header_svg]:h-5 [&_.mg-panel-header_svg]:w-5"
+    ? "mt-3 w-full rounded-xl border border-pink-100 bg-white p-2 shadow-[0_10px_28px_rgba(236,17,116,0.05)] sm:p-3 [&_.mg-top-card]:min-h-[40px] [&_.mg-top-card]:overflow-hidden [&_.mg-top-card]:p-1 [&_.mg-top-content]:gap-1 [&_.mg-top-icon]:rounded-md [&_.mg-top-icon]:p-0.5 [&_.mg-top-icon_svg]:h-3 [&_.mg-top-icon_svg]:w-3 [&_.mg-top-title]:text-[10px] [&_.mg-top-subtitle]:hidden [&_.mg-panel]:min-h-[330px] [&_.mg-panel-header]:gap-2 [&_.mg-panel-header]:px-3 [&_.mg-panel-header]:py-3 [&_.mg-panel-header_svg]:h-5 [&_.mg-panel-header_svg]:w-5"
     : "mt-8 rounded-2xl border border-pink-100 bg-white p-3 shadow-[0_14px_40px_rgba(236,17,116,0.06)] sm:p-5";
-  const topGridClass = compact ? "grid items-stretch gap-2 grid-cols-2 md:grid-cols-4" : "grid items-stretch gap-3 md:grid-cols-2 xl:grid-cols-4";
+  const topGridClass = compact ? "grid items-stretch gap-2 grid-cols-2 lg:grid-cols-4" : "grid items-stretch gap-3 md:grid-cols-2 xl:grid-cols-4";
   const responsivePanelGridClass = compact
-    ? expandedPanelCount >= 4 ? "md:grid-cols-4" : expandedPanelCount === 3 ? "md:grid-cols-3" : expandedPanelCount === 2 ? "md:grid-cols-2" : "md:grid-cols-1"
+    ? expandedPanelCount >= 4 ? "lg:grid-cols-4" : expandedPanelCount === 3 ? "lg:grid-cols-3" : expandedPanelCount === 2 ? "lg:grid-cols-2" : "lg:grid-cols-1"
     : panelGridClass;
   const panelSpacingClass = compact ? "mt-1.5 gap-1.5" : "mt-3 gap-2";
 

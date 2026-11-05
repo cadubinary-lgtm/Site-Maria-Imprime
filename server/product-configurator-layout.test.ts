@@ -3,10 +3,12 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const productDetailPath = resolve(process.cwd(), "client/src/pages/ecommerce/ProductDetail.tsx");
+const mariaGuidePath = resolve(process.cwd(), "client/src/components/products/MariaGuide.tsx");
 
 describe("layout do configurador de produto", () => {
   it("não exibe o bloco de diferenciais ao lado do resumo do pedido", () => {
     const source = readFileSync(productDetailPath, "utf8");
+    const guide = readFileSync(mariaGuidePath, "utf8");
 
     expect(source).not.toContain("Nossos diferenciais");
     expect(source).not.toContain("COMPANY_DIFFERENTIALS");
@@ -16,6 +18,9 @@ describe("layout do configurador de produto", () => {
     expect(source).toContain('lg:grid-cols-[minmax(0,1fr)_280px]');
     expect(source).toContain('h-fit space-y-4 lg:sticky lg:top-4');
     expect(source).toContain("<MariaGuide compact />");
+    expect(guide).toContain('w-full rounded-xl border border-pink-100');
+    expect(guide).toContain('grid items-stretch gap-2 grid-cols-2 lg:grid-cols-4');
+    expect(guide).toContain('expandedPanelCount === 2 ? "lg:grid-cols-2" : "lg:grid-cols-1"');
     expect(source).toContain('<div className="hidden lg:block">\n          <MariaGuide compact />\n        </div>');
     expect(source).toContain('<div className="lg:hidden">\n            <MariaGuide compact />');
     expect(source.lastIndexOf('<div className="lg:hidden">\n            <MariaGuide compact />')).toBeGreaterThan(source.indexOf("Resumo do pedido"));

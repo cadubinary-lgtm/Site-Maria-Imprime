@@ -40,3 +40,10 @@ MariaGuide desktop movido para depois do grid completo, abaixo de configuração
 - MariaGuide mobile preservado no fluxo original com `lg:hidden`.
 - Conteúdo, ícones, abas e funcionamento não foram alterados.
 - TypeScript, teste focado, build de produção e diff check aprovados.
+
+## MariaGuide conforme referência desktop — concluído
+- Container compacto ocupa `w-full`.
+- Quatro abas superiores ficam em uma única fileira no desktop (`lg:grid-cols-4`).
+- Painel aberto ocupa a largura total abaixo das abas (`lg:grid-cols-1`).
+- Mobile permanece em duas colunas e sem alteração de conteúdo ou lógica.
+- TypeScript, 11 testes focados, build de produção e diff check aprovados.
