@@ -61,6 +61,7 @@ export default function AdminProducts() {
   const [searchQuery, setSearchQuery] = useState("");
   const [productStatusFilter, setProductStatusFilter] = useState<"all" | "active" | "inactive">("all");
   const [localProductOrder, setLocalProductOrder] = useState<number[] | null>(null);
+  const [localSegmentProductOrder, setLocalSegmentProductOrder] = useState<number[] | null>(null);
   const [draggedProductId, setDraggedProductId] = useState<number | null>(null);
   const [selectedSegmentId, setSelectedSegmentId] = useState<number | null>(null);
   const [selectedProducts, setSelectedProducts] = useState<Set<number>>(new Set());
@@ -174,6 +175,10 @@ export default function AdminProducts() {
     return () => window.clearTimeout(timer);
   }, [highlightedProductId, navigate]);
 
+  useEffect(() => {
+    setLocalSegmentProductOrder(null);
+  }, [selectedSegmentId]);
+
   // ─── Sincronizar segmentos ao editar ─────────────────────────────────────
   useEffect(() => {
     if (!shouldInitializeProductEditSession(editingId, waitingInitialSegments, productSegments) || editingId === null || !productSegments || editPriceTiersLoading) return;
@@ -264,11 +269,16 @@ export default function AdminProducts() {
     return [...ordered, ...source.filter((product: any) => !localProductOrder.includes(product.id))];
   }, [products, localProductOrder]);
 
-  const canReorderProducts = selectedSegmentId === null && productStatusFilter === "all" && !searchQuery.trim();
-  const filteredProducts = (selectedSegmentId === null
-    ? orderedProducts
-    : orderedProducts.filter((product: any) => selectedSegmentProductIds.has(product.id))
-  ).filter((product: any) => {
+  const orderedSegmentProducts = useMemo(() => {
+    const source = products || [];
+    const byId = new Map(source.map((product: any) => [product.id, product]));
+    const segmentIds = localSegmentProductOrder ?? (selectedSegmentProducts || []).map((product: any) => product.id);
+    return segmentIds.map((id) => byId.get(id)).filter(Boolean);
+  }, [products, localSegmentProductOrder, selectedSegmentProducts]);
+
+  const productsInCurrentView = selectedSegmentId === null ? orderedProducts : orderedSegmentProducts;
+  const canReorderProducts = productStatusFilter === "all" && !searchQuery.trim();
+  const filteredProducts = productsInCurrentView.filter((product: any) => {
     const matchesStatus = productStatusFilter === "all"
       || (productStatusFilter === "active" && Boolean(product.isActive))
       || (productStatusFilter === "inactive" && !Boolean(product.isActive));
@@ -277,21 +287,29 @@ export default function AdminProducts() {
 
   const handleProductDrop = async (targetProductId: number) => {
     if (!canReorderProducts || draggedProductId === null || draggedProductId === targetProductId || reorderProductsMutation.isPending) return;
-    const oldIndex = orderedProducts.findIndex((product: any) => product.id === draggedProductId);
-    const newIndex = orderedProducts.findIndex((product: any) => product.id === targetProductId);
+    const oldIndex = productsInCurrentView.findIndex((product: any) => product.id === draggedProductId);
+    const newIndex = productsInCurrentView.findIndex((product: any) => product.id === targetProductId);
     if (oldIndex < 0 || newIndex < 0) return;
-    const next = [...orderedProducts];
+    const next = [...productsInCurrentView];
     const [moved] = next.splice(oldIndex, 1);
     next.splice(newIndex, 0, moved);
-    setLocalProductOrder(next.map((product: any) => product.id));
+    const nextIds = next.map((product: any) => product.id);
+    if (selectedSegmentId === null) setLocalProductOrder(nextIds);
+    else setLocalSegmentProductOrder(nextIds);
     setDraggedProductId(null);
     try {
-      await reorderProductsMutation.mutateAsync({ productIds: next.map((product: any) => product.id) });
+      await reorderProductsMutation.mutateAsync({ productIds: nextIds, segmentId: selectedSegmentId ?? undefined });
       await utils.admin.getAllProducts.invalidate();
-      setLocalProductOrder(null);
+      if (selectedSegmentId !== null) {
+        await utils.productSegments.getProductsBySegmentAdmin.invalidate(selectedSegmentId);
+        setLocalSegmentProductOrder(null);
+      } else {
+        setLocalProductOrder(null);
+      }
       toast.success("Ordem dos produtos atualizada", { description: "A nova posição foi salva no catálogo.", position: "top-right", id: "product-order-updated" });
     } catch (error) {
       setLocalProductOrder(null);
+      setLocalSegmentProductOrder(null);
       toast.error("Não foi possível alterar a posição", { description: error instanceof Error ? error.message : "Tente novamente.", position: "top-right", id: "product-order-error" });
     }
   };
@@ -763,7 +781,7 @@ export default function AdminProducts() {
               key={product.id}
               onDragOver={(event) => { if (canReorderProducts) event.preventDefault(); }}
               onDrop={() => { void handleProductDrop(product.id); }}
-              className={`${selectedProducts.has(product.id) ? "border-pink-500 bg-pink-50" : ""} ${isRecentlyCreated ? "relative border-pink-400 bg-pink-50/70 ring-1 ring-pink-200" : ""} ${draggedProductId === product.id ? "opacity-50" : ""}`}
+              className={`transition-all duration-150 ${selectedProducts.has(product.id) ? "border-pink-500 bg-pink-50" : ""} ${isRecentlyCreated ? "relative border-pink-400 bg-pink-50/70 ring-1 ring-pink-200" : ""} ${draggedProductId === product.id ? "scale-[1.01] border-pink-500 bg-pink-50 opacity-80 shadow-xl ring-2 ring-pink-400" : ""}`}
               style={{paddingBottom: '0px', paddingTop: '0px'}}
             >
               {isRecentlyCreated && (

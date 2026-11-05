@@ -196,3 +196,6 @@ Reaproveitar o padrão de arrastar pelo ícone `GripVertical` usado em Gerenciar
 - Catálogo público, listagens por segmento e painel administrativo respeitam a mesma ordem.
 - Novos produtos entram no final; falhas exibem toast e revertem o estado otimista.
 - Testes focados, TypeScript, build e `git diff --check` aprovados.
+
+## Reordenação por segmento e destaque de arraste — concluída
+A listagem administrativa agora permite reordenar produtos também quando um segmento específico está selecionado. Cada segmento usa a coluna `productSegments.position`, independente da ordem global em `products.displayOrder`; o catálogo público e as consultas por segmento respeitam essa posição. O arraste permanece otimista, com confirmação ou reversão por toast, e o card em movimento recebe escala, borda rosa, sombra e anel de destaque. A migração não destrutiva foi aplicada ao banco; testes focados, TypeScript, build e `git diff --check` passaram.

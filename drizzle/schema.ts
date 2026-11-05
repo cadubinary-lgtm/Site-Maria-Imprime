@@ -1322,6 +1322,7 @@ export const productSegments = mysqlTable("productSegments", {
   id: int("id").autoincrement().primaryKey(),
   productId: int("productId").notNull(),
   segmentId: int("segmentId").notNull(),
+  position: int("position").notNull().default(0), // Ordem do produto dentro deste segmento
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 

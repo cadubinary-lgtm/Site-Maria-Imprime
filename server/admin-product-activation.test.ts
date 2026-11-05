@@ -6,6 +6,7 @@ const root = resolve(import.meta.dirname, "..");
 const adminPage = readFileSync(resolve(root, "client/src/pages/admin/AdminProducts.tsx"), "utf8");
 const router = readFileSync(resolve(root, "server/routers.ts"), "utf8");
 const db = readFileSync(resolve(root, "server/db.ts"), "utf8");
+const segmentDb = readFileSync(resolve(root, "server/db-product-segments.ts"), "utf8");
 const segmentRouter = readFileSync(resolve(root, "server/routers-product-segments.ts"), "utf8");
 
 describe("ativação de produtos na listagem administrativa", () => {
@@ -39,11 +40,18 @@ describe("ativação de produtos na listagem administrativa", () => {
     expect(adminPage).toContain("GripVertical");
     expect(adminPage).toContain("draggable={canReorderProducts}");
     expect(adminPage).toContain("handleProductDrop");
-    expect(adminPage).toContain("setLocalProductOrder(next.map((product: any) => product.id))");
+    expect(adminPage).toContain("setLocalProductOrder(nextIds)");
+    expect(adminPage).toContain("setLocalSegmentProductOrder(nextIds)");
     expect(adminPage).toContain("reorderProductsMutation.mutateAsync");
     expect(router).toContain("reorderProducts: adminAnyProcedure");
-    expect(router).toContain("productIds: z.array(z.number().int().positive()).min(1).max(1000)");
-    expect(db).toContain("export async function reorderProducts(productIds: number[])");
+    expect(router).toContain("productIds: z.array(z.number().int().positive()).min(1).max(1000), segmentId: z.number().int().positive().optional()");
+    expect(adminPage).toContain("getProductsBySegmentAdmin.invalidate(selectedSegmentId)");
+    expect(adminPage).toContain("scale-[1.01] border-pink-500 bg-pink-50 opacity-80 shadow-xl ring-2 ring-pink-400");
+    expect(db).toContain("export async function reorderProducts(productIds: number[], segmentId?: number)");
+    expect(db).toContain("set({ position: index })");
     expect(db).toContain("displayOrder: index");
+    expect(segmentDb).toContain("segmentPosition: productSegments.position");
+    expect(segmentDb).toContain("orderBy(asc(productSegments.position), asc(products.displayOrder), asc(products.id))");
+    expect(segmentDb).toContain("position: Number(maxPosition) + 1");
   });
 });

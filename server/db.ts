@@ -111,13 +111,19 @@ export async function getAllProductsForAdmin() {
   return result;
 }
 
-export async function reorderProducts(productIds: number[]) {
+export async function reorderProducts(productIds: number[], segmentId?: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
+  if (segmentId !== undefined) {
+    await Promise.all(productIds.map((productId, index) =>
+      db.update(productSegments).set({ position: index }).where(and(eq(productSegments.productId, productId), eq(productSegments.segmentId, segmentId)))
+    ));
+    return { success: true, productIds, segmentId };
+  }
   await Promise.all(productIds.map((productId, index) =>
     db.update(products).set({ displayOrder: index }).where(eq(products.id, productId))
   ));
-  return { success: true, productIds };
+  return { success: true, productIds, segmentId: null };
 }
 
 export async function getProductsBySegment(segment: string) {

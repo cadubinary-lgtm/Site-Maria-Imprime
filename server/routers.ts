@@ -90,7 +90,7 @@ import {
 } from "./db";
 import { asc, desc, inArray, and, or, eq, isNull } from "drizzle-orm";
 import { nanoid } from "nanoid";
-import { products, orders, orderItems, orderArtPreviews, orderProductionStatusHistory, segments, sellers, adminAccounts, clients, quotations, sellerCommissions, customerAccounts } from "../drizzle/schema";
+import { products, productSegments, orders, orderItems, orderArtPreviews, orderProductionStatusHistory, segments, sellers, adminAccounts, clients, quotations, sellerCommissions, customerAccounts } from "../drizzle/schema";
 
 const productPriceTiersSchema = z.array(z.object({
   minQuantity: z.number().int().positive(),
@@ -328,7 +328,7 @@ export const appRouter = router({
       }),
 
     reorderProducts: adminAnyProcedure
-      .input(z.object({ productIds: z.array(z.number().int().positive()).min(1).max(1000) }))
+      .input(z.object({ productIds: z.array(z.number().int().positive()).min(1).max(1000), segmentId: z.number().int().positive().optional() }))
       .mutation(async ({ input }) => {
         const uniqueProductIds = Array.from(new Set(input.productIds));
         if (uniqueProductIds.length !== input.productIds.length) {
@@ -341,7 +341,14 @@ export const appRouter = router({
         if (uniqueProductIds.some((id) => !knownIds.has(id))) {
           throw new TRPCError({ code: "BAD_REQUEST", message: "A lista de produtos está desatualizada. Recarregue a página e tente novamente." });
         }
-        return reorderProducts(uniqueProductIds);
+        if (input.segmentId !== undefined) {
+          const links = await db.select({ productId: productSegments.productId }).from(productSegments).where(eq(productSegments.segmentId, input.segmentId));
+          const linkedIds = new Set(links.map((link) => link.productId));
+          if (uniqueProductIds.some((id) => !linkedIds.has(id))) {
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Um produto não pertence ao segmento selecionado." });
+          }
+        }
+        return reorderProducts(uniqueProductIds, input.segmentId);
       }),
 
     getProductPriceTiers: adminAnyProcedure
