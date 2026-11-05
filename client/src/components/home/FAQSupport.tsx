@@ -36,7 +36,7 @@ export function FAQSupport() {
             <img
               src="/manus-storage/ChatGPT-Image-24-de-jun.-de-2026_-17_34_14_f75c66ec.webp"
               alt="Maria - Mascote"
-              className="h-auto w-48 max-w-full object-contain drop-shadow-lg sm:w-56 lg:w-full lg:max-w-xs"
+              className="h-auto w-48 max-w-full object-contain drop-shadow-lg sm:w-56 lg:h-[241px] lg:w-[294px] lg:max-w-xs"
             />
           </div>
 

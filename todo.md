@@ -170,3 +170,9 @@ Na seção Como funciona, o grid mobile agora mantém o espaçamento vertical de
 
 ## Mascotes numerados mais para cima no mobile — concluído
 Consolidada a edição visual solicitada: os cards da grade mobile passaram de `pt-8` para `pt-0`, removendo o espaço superior e aproximando visualmente as linhas 3/4 e 5/6. Os estilos inline duplicados foram removidos. Desktop, imagens, textos, ordem e CTA preservados. Teste específico, TypeScript, build e diff check aprovados.
+
+## Mascote maior no FAQ — em revisão
+Verificar a alteração para 294x241 px, preservar responsividade e remover duplicações de estilo sem alterar o conteúdo.
+
+## Mascote maior no FAQ — concluído
+A imagem do mascote foi ajustada para 294×241 px somente a partir de `lg`, mantendo no mobile as larguras responsivas existentes (`w-48`/`sm:w-56`). O conteúdo, grid, WhatsApp e demais elementos foram preservados. Testes do FAQ, TypeScript, build e diff check aprovados. A falha da suíte ampla permanece somente em expectativa legada de ProductDetail, fora deste ajuste.
