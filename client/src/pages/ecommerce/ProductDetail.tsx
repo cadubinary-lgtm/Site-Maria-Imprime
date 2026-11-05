@@ -1916,7 +1916,6 @@ export default function ProductDetail() {
                   <p className="text-sm text-red-700">{validationError}</p>
                 </div>
               )}
-              <div className="hidden lg:block"><MariaGuide compact /></div>
             </div>
 
           </div>
@@ -2258,6 +2257,10 @@ export default function ProductDetail() {
 
         </div>
 
+        </div>
+
+        <div className="hidden lg:block">
+          <MariaGuide compact />
         </div>
       </div>
     </div>
