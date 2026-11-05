@@ -343,12 +343,38 @@ export default function ProductionDashboard() {
                   {visibleExpeditionItems.length === 0 ? (
                     <p className="py-5 text-center text-sm text-gray-500">Nenhuma etiqueta impressa para exibir.</p>
                   ) : (
-                    <div className="flex flex-wrap gap-2">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                       {visibleExpeditionItems.map((item: any) => (
-                        <div key={`printed-only-${item.orderItemId}`} className="inline-flex items-center gap-2 rounded-lg bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-700">
-                          <span>{item.productName || `Item #${item.orderItemId}`}</span>
-                          <Badge variant="outline" className="text-[10px]">{getExpeditionItemStatusLabel(item)}</Badge>
-                          <ThermalLabelButton item={item} compact className="h-7 shrink-0 px-2" />
+                        <div key={`printed-only-${item.orderItemId}`} className="flex min-w-0 flex-col rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+                          {getProductionPreviewUrl(item) ? (
+                            <button
+                              type="button"
+                              className="group relative block h-36 w-full overflow-hidden rounded-lg border border-gray-200 bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400"
+                              onClick={() => setSelectedPreview({ url: getProductionPreviewUrl(item)!, productName: item.productName || `Item #${item.orderItemId}`, orderNumber: item.orderNumber || `Pedido #${item.orderId}`, item, order: item })}
+                              aria-label={`Ampliar prévia aprovada de ${item.productName || `item ${item.orderItemId}`}`}
+                            >
+                              <img src={getProductionPreviewUrl(item)!} alt={`Prévia aprovada de ${item.productName || `item ${item.orderItemId}`}`} className="h-full w-full object-contain" />
+                            </button>
+                          ) : (
+                            <div className="flex h-36 w-full items-center justify-center rounded-lg border border-dashed border-gray-200 bg-gray-50 text-xs text-gray-400">Prévia não disponível</div>
+                          )}
+                          <div className="min-w-0 pt-3">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="min-w-0 truncate text-sm font-semibold text-gray-800">{item.productName || `Item #${item.orderItemId}`}</span>
+                              <Badge variant="outline" className="shrink-0 text-[10px]">{getExpeditionItemStatusLabel(item)}</Badge>
+                            </div>
+                          </div>
+                          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-2">
+                            <Checkbox
+                              id={`printed-label-${item.orderItemId}`}
+                              checked={selectedExpeditionItemIds.has(item.orderItemId)}
+                              onCheckedChange={(checked) => toggleExpeditionItem(item.orderItemId, Boolean(checked))}
+                              aria-label={`Selecionar etiqueta de ${item.productName || `item ${item.orderItemId}`}`}
+                            />
+                            <label htmlFor={`printed-label-${item.orderItemId}`} className="min-w-0 flex-1 cursor-pointer text-xs font-medium text-gray-700">Selecionar</label>
+                            <Badge variant="outline" className="text-[10px] text-gray-600">Impressa · {item.labelPrintCount ?? 0}x</Badge>
+                            <ThermalLabelButton item={item} compact className="h-8 shrink-0 px-2" />
+                          </div>
                         </div>
                       ))}
                     </div>

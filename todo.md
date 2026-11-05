@@ -116,3 +116,9 @@ Corrigir somente o enquadramento da imagem na etiqueta para não cortar/ampliar 
 
 ## Etiqueta — preservar composição inteira da arte aprovada — concluído
 Substituído o recorte quadrado centralizado por enquadramento contain horizontal, preservando toda a composição da prévia aprovada dentro da área da etiqueta. QR Code, dados, prazo, pagamento, entrega e layout permanecem intactos. 19 testes focados, TypeScript, build e diff check aprovados.
+
+## Já Impressos — layout igual a Acabamento Finalizado — em andamento
+Reaproveitar a estrutura visual do card de acabamento finalizado na fila Já Impressos e trocar somente a ação textual para Reimprimir, preservando seleção, filtros, status e mutations.
+
+## Já Impressos — layout igual a Acabamento Finalizado — concluído
+A fila Já Impressos agora usa cards completos com prévia aprovada, nome do produto, status, seleção individual, contador de impressões e ação Reimprimir. A filtragem, seleção em lote, mutation e regras de permanência da fila foram preservadas. 31 testes focados, TypeScript, build e diff check aprovados.

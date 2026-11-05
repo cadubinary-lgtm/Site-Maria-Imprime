@@ -6,6 +6,7 @@ const root = process.cwd();
 const routerSource = readFileSync(resolve(root, "server/routers.ts"), "utf8");
 const expeditionSource = readFileSync(resolve(root, "server/expeditionRouter.ts"), "utf8");
 const productionSource = readFileSync(resolve(root, "client/src/pages/admin/AdminStatusProducao.tsx"), "utf8");
+const thermalButtonSource = readFileSync(resolve(root, "client/src/components/expedition/ThermalLabelButton.tsx"), "utf8");
 const customerSource = readFileSync(resolve(root, "client/src/pages/cliente/OrderDetailPage.tsx"), "utf8");
 const orderDetailSource = readFileSync(resolve(root, "client/src/pages/admin/AdminOrderDetail.tsx"), "utf8");
 const dbSource = readFileSync(resolve(root, "server/db.ts"), "utf8");
@@ -65,6 +66,14 @@ describe("status pronto por item após acabamento", () => {
     expect(productionSource).toContain('aria-label="Etiquetas já impressas"');
     expect(productionSource).toContain('Fila prioritária');
     expect(productionSource).not.toContain('labelPrintFilter !== "printed" && <section');
+  });
+
+  it("mantém a prévia e o card de acabamento na fila Já Impressos com reimpressão", () => {
+    expect(productionSource).toContain('className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"');
+    expect(productionSource).toContain("getProductionPreviewUrl(item)");
+    expect(productionSource).toContain('id={`printed-label-${item.orderItemId}`}');
+    expect(productionSource).toContain('<ThermalLabelButton item={item} compact className="h-8 shrink-0 px-2" />');
+    expect(thermalButtonSource).toContain('compact ? (isReprint ? "Reimprimir" : "Etiqueta")');
   });
 
   it("mantém a seleção em lote somente na aba Já Impressos", () => {
