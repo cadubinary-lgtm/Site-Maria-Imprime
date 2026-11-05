@@ -27,5 +27,7 @@ describe("seção pública como funciona", () => {
 
     expect(source).toContain('className="grid grid-cols-2 gap-y-3 gap-x-0 lg:hidden"');
     expect(source).not.toContain('className="grid grid-cols-2 gap-3 lg:hidden"');
+    expect(source).toContain('className="group flex flex-col items-center pb-2 pt-0 text-center"');
+    expect(source).not.toContain("style={{paddingTop: '0px'}}");
   });
 });

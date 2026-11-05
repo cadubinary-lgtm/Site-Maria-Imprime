@@ -167,3 +167,6 @@ Reduzir somente o espaçamento horizontal entre as duas colunas da seção numer
 
 ## Mascotes numerados mais próximos no mobile — concluído
 Na seção Como funciona, o grid mobile agora mantém o espaçamento vertical de 0.75rem e usa `gap-x-0`, aproximando horizontalmente os pares 1/2, 3/4 e 5/6. Desktop, imagens, textos, ordem e CTA foram preservados. Teste específico, TypeScript, build e diff check aprovados; expectativas legadas não relacionadas continuam inalteradas.
+
+## Mascotes numerados mais para cima no mobile — concluído
+Consolidada a edição visual solicitada: os cards da grade mobile passaram de `pt-8` para `pt-0`, removendo o espaço superior e aproximando visualmente as linhas 3/4 e 5/6. Os estilos inline duplicados foram removidos. Desktop, imagens, textos, ordem e CTA preservados. Teste específico, TypeScript, build e diff check aprovados.
