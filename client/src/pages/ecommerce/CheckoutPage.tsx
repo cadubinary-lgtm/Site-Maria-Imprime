@@ -1319,15 +1319,6 @@ export default function CheckoutPage() {
                           <p className="text-sm text-gray-600">CEP: {zipCode}</p>
                         </div>
                       )}
-                      {isStorePickupSelected && (
-                        <div className="bg-green-50 border border-green-200 rounded-lg p-4 flex items-center gap-3">
-                          <span className="text-2xl">🏪</span>
-                          <div>
-                            <h3 className="font-semibold text-green-800 text-sm">Retirada na Loja</h3>
-                            <p className="text-xs text-green-600 mt-0.5">Sem necessidade de endereço de entrega</p>
-                          </div>
-                        </div>
-                      )}
                     </div>
 
                     {/* Entrega selecionada */}

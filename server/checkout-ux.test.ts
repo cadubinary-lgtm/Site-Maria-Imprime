@@ -49,4 +49,11 @@ describe("checkout público", () => {
     expect(callback).not.toContain('setStep(isPickup ? "pagamento" : "endereco")');
     expect(callback).toContain("A seleção atualiza apenas o resumo");
   });
+
+  it("não duplica o aviso verde de retirada na revisão", () => {
+    const source = readFileSync(resolve(root, "client/src/pages/ecommerce/CheckoutPage.tsx"), "utf8");
+
+    expect(source).toContain("Entrega Selecionada");
+    expect(source).not.toContain("Sem necessidade de endereço de entrega");
+  });
 });

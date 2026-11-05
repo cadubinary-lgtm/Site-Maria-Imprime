@@ -92,3 +92,9 @@ Corrigir somente a navegação do botão Continuar para que o cliente revise a e
 
 ## Fluxo do checkout — Dados → Entrega → Endereço — concluído
 A seleção automática de frete deixou de navegar sozinha para Endereço ou Pagamento. Agora o cliente permanece na etapa Entrega para revisar a opção escolhida e só avança ao clicar em Continuar; retirada continua pulando Endereço apenas após a confirmação nessa etapa. Validações, cálculo de frete, pagamento, revisão e demais fluxos foram preservados. 9 testes focados, TypeScript, build e diff check aprovados.
+
+## Revisão do checkout — remover duplicidade de Retirada na Loja — em andamento
+Remover somente o bloco verde redundante da revisão; manter Entrega Selecionada, resumo lateral, alteração de envio e lógica de retirada.
+
+## Revisão do checkout — remover duplicidade de Retirada na Loja — concluído
+Removido apenas o bloco verde redundante “Retirada na Loja / Sem necessidade de endereço de entrega” da etapa Revisão do Pedido. Mantido o bloco “Entrega Selecionada” abaixo, o resumo lateral, “Alterar forma de envio” e toda a lógica de retirada. 10 testes focados, TypeScript, build e diff check aprovados.
