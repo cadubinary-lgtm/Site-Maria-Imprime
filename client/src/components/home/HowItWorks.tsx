@@ -113,7 +113,7 @@ export function HowItWorks() {
         </div>
 
         {/* ── Mobile ── */}
-        <div className="grid grid-cols-2 gap-3 lg:hidden" role="list" aria-label="Etapas do seu pedido">
+        <div className="grid grid-cols-2 gap-y-3 gap-x-0 lg:hidden" role="list" aria-label="Etapas do seu pedido">
           {steps.map((step, i) => (
             <div key={i} role="listitem" className="group flex flex-col items-center pb-2 pt-8 text-center">
               <div className="relative flex min-h-[140px] justify-center">

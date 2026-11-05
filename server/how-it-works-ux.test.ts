@@ -21,4 +21,11 @@ describe("seção pública como funciona", () => {
     expect(source).not.toContain('<Link href="/catalogo">\n            <button');
     expect(source).toContain("motion-reduce:transform-none");
   });
+
+  it("aproxima horizontalmente as colunas de mascotes somente no mobile", () => {
+    const source = readFileSync(resolve(root, "client/src/components/home/HowItWorks.tsx"), "utf8");
+
+    expect(source).toContain('className="grid grid-cols-2 gap-y-3 gap-x-0 lg:hidden"');
+    expect(source).not.toContain('className="grid grid-cols-2 gap-3 lg:hidden"');
+  });
 });

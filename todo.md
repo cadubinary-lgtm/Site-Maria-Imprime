@@ -161,3 +161,9 @@ Substituído somente o `MOBILE_MASCOTE` pelo asset loiro com lupa enviado. O mas
 
 ## Mascote loiro maior no checklist mobile — em andamento
 Aumentar discretamente a coluna visual do mascote, preservando a composição, textos, checks e botão.
+
+## Mascotes numerados mais próximos no mobile — em andamento
+Reduzir somente o espaçamento horizontal entre as duas colunas da seção numerada; preservar desktop e todo o conteúdo.
+
+## Mascotes numerados mais próximos no mobile — concluído
+Na seção Como funciona, o grid mobile agora mantém o espaçamento vertical de 0.75rem e usa `gap-x-0`, aproximando horizontalmente os pares 1/2, 3/4 e 5/6. Desktop, imagens, textos, ordem e CTA foram preservados. Teste específico, TypeScript, build e diff check aprovados; expectativas legadas não relacionadas continuam inalteradas.
