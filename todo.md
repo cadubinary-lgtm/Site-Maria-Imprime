@@ -208,3 +208,6 @@ Os valores fixos e espaçamentos introduzidos para o desktop estão sendo aplica
 
 ## Correção responsiva do configurador — concluída
 Os valores fixos que quebravam o Mobile foram isolados com regras `lg:`: largura, altura, margem e espaçamentos do MariaGuide/rodapé só são aplicados em telas grandes. O mobile voltou a usar largura fluida, sem alteração do desktop aprovado, conteúdo, lógica ou fluxo. Teste estrutural do configurador (10 casos), TypeScript, build, diff check e atualização da prévia passaram.
+
+## Acordeão inteligente do configurador — concluído
+Implementada uma única etapa expandida por vez no Desktop e Mobile. Avanços por variação, atributo, medidas, arquivo/link e prazo fecham a etapa anterior, mostram o resumo compacto e abrem a próxima. A abertura manual segue a mesma regra e pode fechar a etapa ativa. Adicionado `scrollIntoView({ behavior: "smooth", block: "nearest" })` para levar a etapa ativa à visualização. Cálculo, upload, validações, frete e termos foram preservados. 11 testes do configurador, TypeScript, build e diff check aprovados.

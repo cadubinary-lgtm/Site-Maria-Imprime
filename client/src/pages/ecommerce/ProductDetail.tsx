@@ -82,7 +82,7 @@ function AccordionStep({
 }) {
   const isCompleted = !isOpen && !!summary;
   return (
-    <div id={id} className="border border-gray-200 rounded-xl overflow-hidden bg-white">
+    <div id={id} data-configurator-step="true" className="border border-gray-200 rounded-xl overflow-hidden bg-white">
       <button
         type="button"
         onClick={onToggle}
@@ -157,6 +157,14 @@ export default function ProductDetail() {
   // Acordeão
   const [openSteps, setOpenSteps] = useState<Record<number, boolean>>({ 0: true });
   const [isMobileProductInfoOpen, setIsMobileProductInfoOpen] = useState(false);
+
+  const openOnlyStep = (idx: number) => {
+    setOpenSteps({ [idx]: true });
+    requestAnimationFrame(() => {
+      const steps = Array.from(document.querySelectorAll<HTMLElement>("[data-configurator-step=\"true\"]"));
+      steps[idx]?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  };
   const [isOrderSummaryOpen, setIsOrderSummaryOpen] = useState(false);
 
   // Frete dinâmico
@@ -601,7 +609,7 @@ export default function ProductDetail() {
       if (dimensionsAdvanceTimerRef.current) globalThis.clearTimeout(dimensionsAdvanceTimerRef.current);
       dimensionsAdvanceTimerRef.current = globalThis.setTimeout(() => {
         dimensionsAdvanceTimerRef.current = undefined;
-        setOpenSteps(prev => ({ ...prev, [dimStepIdx]: false, [fileStepIdx]: true }));
+        openOnlyStep(fileStepIdx);
       }, DIMENSIONS_AUTO_ADVANCE_MS);
     }
     prevDimRef.current = { width: w, height: h };
@@ -625,7 +633,7 @@ export default function ProductDetail() {
     if (width > 0 && height > 0) {
       if (dimensionsAdvanceTimerRef.current) globalThis.clearTimeout(dimensionsAdvanceTimerRef.current);
       dimensionsAdvanceTimerRef.current = undefined;
-      setOpenSteps(prev => ({ ...prev, [dimStepIdx]: false, [fileStepIdx]: true }));
+      openOnlyStep(fileStepIdx);
     }
   };
 
@@ -708,7 +716,7 @@ export default function ProductDetail() {
   const confirmArtFiles = () => {
     if (!artFiles.length) return;
     setArtFilesConfirmed(true);
-    setOpenSteps(prev => ({ ...prev, [fileStepIdx]: false, [prazoStepIdx]: true }));
+    openOnlyStep(prazoStepIdx);
   };
 
   // ─── CEP ─────────────────────────────────────────────────────────────────
@@ -1012,8 +1020,13 @@ export default function ProductDetail() {
     finally { setIsProcessing(false); }
   };
 
-  const toggleStep = (idx: number) =>
-    setOpenSteps(prev => ({ ...prev, [idx]: !prev[idx] }));
+  const toggleStep = (idx: number) => {
+    if (openSteps[idx]) {
+      setOpenSteps({});
+      return;
+    }
+    openOnlyStep(idx);
+  };
 
   // ─── Loading / Not Found ─────────────────────────────────────────────────
   if (isLoading) {
@@ -1233,7 +1246,7 @@ export default function ProductDetail() {
                           type="button"
                           onClick={() => {
                             setSelectedVariations(prev => ({ ...prev, [vtype.id]: opt.id }));
-                            setOpenSteps(prev => ({ ...prev, [idx]: false, [idx + 1]: true }));
+                            openOnlyStep(idx + 1);
                           }}
                           className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-left transition-all ${
                             isSel
@@ -1296,7 +1309,7 @@ export default function ProductDetail() {
                           type="button"
                           onClick={() => {
                             setSelectedAttributes(prev => ({ ...prev, [attr.attributeId]: { valueIds: [val.id] } }));
-                            setOpenSteps(prev => ({ ...prev, [globalIdx]: false, [globalIdx + 1]: true }));
+                            openOnlyStep(globalIdx + 1);
                             // Smooth scroll para o próximo step
                             requestAnimationFrame(() => {
                               const nextStep = document.getElementById(`attr-${attr.attributeId}`)?.nextElementSibling;
@@ -1567,7 +1580,7 @@ export default function ProductDetail() {
                             setArtLink(e.target.value);
                             // Avança automaticamente quando o link parece válido
                             if (e.target.value.startsWith("http")) {
-                              setOpenSteps(prev => ({ ...prev, [fileStepIdx]: false, [prazoStepIdx]: true }));
+                              openOnlyStep(prazoStepIdx);
                             }
                           }}
                           className="text-sm flex-1"
@@ -1609,7 +1622,7 @@ export default function ProductDetail() {
                       type="button"
                       onClick={() => {
                         setSelectedDeliveryOption(opt);
-                        setOpenSteps(prev => ({ ...prev, [prazoStepIdx]: false, [deliveryStepIdx]: true }));
+                        openOnlyStep(deliveryStepIdx);
                       }}
                       className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border text-sm transition-all duration-800 ${
                         selectedDeliveryOption?.id === opt.id
@@ -1688,7 +1701,7 @@ export default function ProductDetail() {
                             setShippingCalculated(false);
                             setCepError(null);
                             setCepAddress(null);
-                            setOpenSteps(prev => ({ ...prev, [deliveryStepIdx]: false }));
+                            setOpenSteps({});
                           }
                         }}
                         className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-left transition-all duration-800 ${
@@ -1857,7 +1870,7 @@ export default function ProductDetail() {
                       type="button"
                       onClick={() => {
                         setSelectedShipping(opt);
-                        setOpenSteps(prev => ({ ...prev, [deliveryStepIdx]: false }));
+                        setOpenSteps({});
                       }}
                       className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl border text-left transition-all ${
                         isSel

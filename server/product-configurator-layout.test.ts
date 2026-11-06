@@ -136,4 +136,18 @@ describe("layout do configurador de produto", () => {
     expect(source).toContain('ref={thumbnailsContainerRef} className="flex gap-2 p-3 overflow-x-auto xl:overflow-visible xl:flex-nowrap"');
     expect(source).toContain("thumbnailRefs.current[idx] = element");
   });
+
+  it("mantém uma única etapa aberta e rola suavemente para a próxima", () => {
+    const source = readFileSync(productDetailPath, "utf8");
+
+    expect(source).toContain('data-configurator-step="true"');
+    expect(source).toContain("const openOnlyStep = (idx: number) =>");
+    expect(source).toContain("setOpenSteps({ [idx]: true });");
+    expect(source).toContain('scrollIntoView({ behavior: "smooth", block: "nearest" })');
+    expect(source).toContain("if (openSteps[idx])");
+    expect(source).toContain("openOnlyStep(fileStepIdx);");
+    expect(source).toContain("openOnlyStep(prazoStepIdx);");
+    expect(source).toContain("openOnlyStep(deliveryStepIdx);");
+    expect(source).not.toContain("[fileStepIdx]: false, [prazoStepIdx]: true");
+  });
 });
