@@ -280,3 +280,9 @@ Adicionar ação manual responsiva na etapa de medidas para avançar à próxima
 
 ## Botão continuar e confirmar em Medidas — concluído
 A etapa de Medidas agora tem o botão responsivo “Continuar e confirmar” em Desktop e Mobile. Ele valida largura e altura, cancela o temporizador quando usado e avança para Enviar Arquivo. O auto avanço de 2 segundos permanece ativo, assim como Enter, cálculo de área, validações e demais fluxos. 12 testes, TypeScript, build e diff check aprovados.
+
+## Auto avanço de Medidas em 4 segundos — em andamento
+Aumentar o temporizador de avanço automático para 4 segundos em Desktop e Mobile. Na mensagem de confirmação, exibir 4 segundos no Desktop e manter no Mobile a frase solicitada com 2 segundos em uma única linha. Preservar o botão manual e demais fluxos.
+
+## Auto avanço de Medidas em 4 segundos — concluído
+O auto avanço foi alterado para 4 segundos em Desktop e Mobile. No Desktop, a mensagem informa 4 segundos; no Mobile, a frase “Medidas confirmadas — avançando em 2 segundos...” permanece em uma única linha. O botão manual, Enter, cálculo e demais fluxos foram preservados. 12 testes, TypeScript, build e diff check aprovados.
