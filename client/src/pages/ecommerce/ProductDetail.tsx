@@ -166,9 +166,32 @@ export default function ProductDetail() {
       const target = isMobileViewport && targetId
         ? document.getElementById(targetId)
         : Array.from(document.querySelectorAll<HTMLElement>("[data-configurator-step=\"true\"]"))[idx];
-      target?.scrollIntoView({ behavior: "smooth", block: isMobileViewport ? "start" : "nearest" });
+      if (!target) return;
+      if (isMobileViewport) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+      requestAnimationFrame(() => {
+        const rect = target.getBoundingClientRect();
+        const topSafeArea = 96;
+        const bottomSafeArea = window.innerHeight - 24;
+        if (rect.bottom > bottomSafeArea) {
+          window.scrollBy({ top: rect.bottom - bottomSafeArea, behavior: "smooth" });
+        } else if (rect.top < topSafeArea) {
+          window.scrollBy({ top: rect.top - topSafeArea, behavior: "smooth" });
+        }
+      });
     });
   };
+
+  useEffect(() => {
+    if (fileMode !== "upload" || artFiles.length === 0 || artFilesConfirmed) return;
+    if (!window.matchMedia("(min-width: 768px)").matches) return;
+    requestAnimationFrame(() => {
+      const confirmation = document.getElementById("art-files-confirmation");
+      confirmation?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }, [artFiles.length, artFilesConfirmed, fileMode]);
   const [isOrderSummaryOpen, setIsOrderSummaryOpen] = useState(false);
 
   // Frete dinâmico
@@ -1531,7 +1554,7 @@ export default function ProductDetail() {
                             )}
                           </div>
                         ))}
-                        <div className={`flex items-center justify-between gap-3 rounded-lg border px-3 py-2 ${artFilesConfirmed ? "border-green-200 bg-green-50" : "border-pink-200 bg-pink-50"}`}>
+                        <div id="art-files-confirmation" className={`flex items-center justify-between gap-3 rounded-lg border px-3 py-2 ${artFilesConfirmed ? "border-green-200 bg-green-50" : "border-pink-200 bg-pink-50"}`}>
                           <p className={`text-xs ${artFilesConfirmed ? "text-green-700" : "text-pink-700"}`}>{artFilesConfirmed ? `${artFiles.length} ${artFiles.length === 1 ? "arquivo confirmado" : "arquivos confirmados"}. Você pode continuar.` : `Revise os ${artFiles.length} ${artFiles.length === 1 ? "arquivo" : "arquivos"} antes de continuar.`}</p>
                           {!artFilesConfirmed && <Button type="button" size="sm" onClick={confirmArtFiles} className="h-8 bg-pink-600 text-xs hover:bg-pink-700">Confirmar e continuar</Button>}
                         </div>

@@ -223,3 +223,9 @@ Desktop voltará ao comportamento antigo de rolagem (`nearest`), enquanto apenas
 
 ## Scroll desktop preservado e aviso de qualidade expandido — concluído
 Desktop voltou ao comportamento anterior de rolagem por índice com `block: "nearest"`; somente Mobile usa o cabeçalho específico da próxima etapa com `block: "start"` e margem confortável. O aviso jurídico foi movido para uma linha própria em grid, com `col-span-3`, `w-full`, sem margem ou limitação lateral, ocupando toda a largura interna do card verde em Desktop e Mobile. Upload, lightbox, cálculo, validações e demais fluxos foram preservados. 12 testes, TypeScript, build e diff check aprovados.
+
+## Scroll suave do upload no Desktop — em andamento
+Após o upload, somente em telas grandes, rolar suavemente até o bloco de confirmação para deixar o botão “Confirmar e continuar” visível. Depois da confirmação, preservar a rolagem existente para a próxima etapa. Mobile e demais fluxos permanecem inalterados.
+
+## Scroll suave condicional do Desktop — concluído
+Após qualquer etapa expandir, o Desktop agora verifica a posição real do conteúdo e só rola quando há corte acima ou abaixo da viewport, usando `window.scrollBy` suave e áreas de segurança. Após upload, a âncora `art-files-confirmation` centraliza o botão “Confirmar e continuar” somente no Desktop enquanto a confirmação estiver pendente. Ao confirmar, a rolagem existente para a próxima etapa permanece intacta. Mobile, cálculo, upload, lightbox e demais fluxos foram preservados. 12 testes, TypeScript, build e diff check aprovados.

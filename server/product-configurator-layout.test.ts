@@ -144,7 +144,13 @@ describe("layout do configurador de produto", () => {
     expect(source).toContain("const openOnlyStep = (idx: number, targetId?: string) =>");
     expect(source).toContain("setOpenSteps({ [idx]: true });");
     expect(source).toContain('window.matchMedia("(max-width: 767px)").matches');
-    expect(source).toContain('scrollIntoView({ behavior: "smooth", block: isMobileViewport ? "start" : "nearest" })');
+    expect(source).toContain('target.scrollIntoView({ behavior: "smooth", block: "start" });');
+    expect(source).toContain('window.scrollBy({ top: rect.bottom - bottomSafeArea, behavior: "smooth" });');
+    expect(source).toContain('window.scrollBy({ top: rect.top - topSafeArea, behavior: "smooth" });');
+    expect(source).toContain('if (fileMode !== "upload" || artFiles.length === 0 || artFilesConfirmed) return;');
+    expect(source).toContain('window.matchMedia("(min-width: 768px)").matches');
+    expect(source).toContain('confirmation?.scrollIntoView({ behavior: "smooth", block: "center" });');
+    expect(source).toContain('id="art-files-confirmation"');
     expect(source).toContain("if (openSteps[idx])");
     expect(source).toContain('openOnlyStep(fileStepIdx, "file-upload");');
     expect(source).toContain('openOnlyStep(prazoStepIdx, "prazo");');
