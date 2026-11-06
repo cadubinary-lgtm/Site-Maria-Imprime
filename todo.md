@@ -286,3 +286,9 @@ Aumentar o temporizador de avanço automático para 4 segundos em Desktop e Mobi
 
 ## Auto avanço de Medidas em 4 segundos — concluído
 O auto avanço foi alterado para 4 segundos em Desktop e Mobile. No Desktop, a mensagem informa 4 segundos; no Mobile, a frase “Medidas confirmadas — avançando em 2 segundos...” permanece em uma única linha. O botão manual, Enter, cálculo e demais fluxos foram preservados. 12 testes, TypeScript, build e diff check aprovados.
+
+## Conteúdo inferior do MariaGuide dentro do cartão — em andamento
+No Desktop, remover a altura fixa e margens negativas que fazem o título e o texto inferior escaparem do campo. Manter largura, abas, conteúdo e Mobile sem alterações.
+
+## Conteúdo inferior do MariaGuide dentro do cartão — concluído
+No Desktop, o MariaGuide deixou de usar altura fixa e margens negativas no footer. O cartão agora cresce conforme o conteúdo, mantendo título, descrição e botão dentro da área branca com borda. Largura, abas, conteúdo e Mobile foram preservados. 12 testes, TypeScript, build e diff check aprovados.

@@ -31,10 +31,11 @@ describe("layout do configurador de produto", () => {
     expect(desktopGuide).toBeGreaterThan(outerGridClose);
     expect(guide).toContain('[&_.mg-top-title]:text-[15px]');
     expect(guide).toContain('[&_.mg-top-icon_svg]:h-5');
-    expect(guide).toContain('lg:h-[670px] lg:w-[1251px] lg:-ml-[13px]');
+    expect(guide).toContain('lg:h-auto lg:min-h-[670px] lg:w-[1251px] lg:-ml-[13px]');
     expect(guide).toContain('lg:mt-[15px]');
-    expect(guide).toContain('lg:mb-[-18px]');
-    expect(guide).toContain('lg:mb-[-12px]');
+    expect(guide).toContain('lg:py-3');
+    expect(guide).not.toContain('lg:mb-[-18px]');
+    expect(guide).not.toContain('lg:mb-[-12px]');
     expect(guide).not.toContain('style={compact ? { width: "1251px"');
     expect(source).toContain("leading-relaxed lg:line-clamp-5");
     expect(source).toContain("TermsAcceptance checked={acceptedTerms}");
