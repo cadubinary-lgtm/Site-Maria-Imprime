@@ -235,3 +235,9 @@ Substituir o movimento imediato da rolagem automática Desktop por uma animaçã
 
 ## Rolagem Desktop mais suave — concluído
 A rolagem automática do Desktop agora usa animação manual com duração de 900 ms e easing `easeInOut`, evitando o salto rápido. O mesmo tratamento foi aplicado ao posicionamento do botão de confirmação após upload. A rolagem Mobile nativa e todos os fluxos anteriores foram preservados. 12 testes, TypeScript, build e diff check aprovados.
+
+## Retorno suave ao topo no Desktop — em andamento
+Alterar somente a rolagem automática Desktop para retornar sempre ao topo da página com a animação gradual de 900 ms e easing existente. Preservar Mobile, upload, confirmação, lightbox, cálculo e demais fluxos, sem regressão estrutural.
+
+## Retorno suave ao topo no Desktop — concluído
+O Desktop agora retorna sempre ao topo da página após expansão/avanço de etapa e após o upload pendente, usando a animação gradual de 900 ms com easing suave. O Mobile mantém sua rolagem própria para o cabeçalho da próxima etapa. Upload, confirmação, lightbox, cálculo e demais fluxos foram preservados. 12 testes, TypeScript, build e diff check aprovados.

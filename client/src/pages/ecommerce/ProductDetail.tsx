@@ -187,16 +187,7 @@ export default function ProductDetail() {
         target.scrollIntoView({ behavior: "smooth", block: "start" });
         return;
       }
-      requestAnimationFrame(() => {
-        const rect = target.getBoundingClientRect();
-        const topSafeArea = 96;
-        const bottomSafeArea = window.innerHeight - 24;
-        if (rect.bottom > bottomSafeArea) {
-          smoothScrollWindowTo(window.scrollY + rect.bottom - bottomSafeArea);
-        } else if (rect.top < topSafeArea) {
-          smoothScrollWindowTo(window.scrollY + rect.top - topSafeArea);
-        }
-      });
+      smoothScrollWindowTo(0, 900);
     });
   };
 
@@ -206,9 +197,7 @@ export default function ProductDetail() {
     requestAnimationFrame(() => {
       const confirmation = document.getElementById("art-files-confirmation");
       if (!confirmation) return;
-      const rect = confirmation.getBoundingClientRect();
-      const targetY = window.scrollY + rect.top - (window.innerHeight - rect.height) / 2;
-      smoothScrollWindowTo(targetY);
+      smoothScrollWindowTo(0, 900);
     });
   }, [artFiles.length, artFilesConfirmed, fileMode]);
   const [isOrderSummaryOpen, setIsOrderSummaryOpen] = useState(false);
