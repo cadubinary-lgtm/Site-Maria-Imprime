@@ -58,6 +58,22 @@ interface SelectedArtFile {
 const ART_ALLOWED_EXTENSIONS = ["pdf", "ai", "cdr", "psd", "eps", "jpg", "jpeg", "png", "tiff", "tif", "svg"];
 const ART_MAX_FILE_SIZE = 100 * 1024 * 1024;
 
+function smoothScrollWindowTo(targetY: number, duration = 900) {
+  const startY = window.scrollY;
+  const distance = targetY - startY;
+  if (Math.abs(distance) < 2) return;
+  const startedAt = performance.now();
+  const easeInOut = (progress: number) => progress < 0.5
+    ? 2 * progress * progress
+    : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+  const tick = (now: number) => {
+    const progress = Math.min((now - startedAt) / duration, 1);
+    window.scrollTo(0, startY + distance * easeInOut(progress));
+    if (progress < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
 // ─── Utilitários de data/prazo ─────────────────────────────────────────────
 function addBusinessDays(startDate: Date, days: number): Date {
   const result = new Date(startDate);
@@ -176,9 +192,9 @@ export default function ProductDetail() {
         const topSafeArea = 96;
         const bottomSafeArea = window.innerHeight - 24;
         if (rect.bottom > bottomSafeArea) {
-          window.scrollBy({ top: rect.bottom - bottomSafeArea, behavior: "smooth" });
+          smoothScrollWindowTo(window.scrollY + rect.bottom - bottomSafeArea);
         } else if (rect.top < topSafeArea) {
-          window.scrollBy({ top: rect.top - topSafeArea, behavior: "smooth" });
+          smoothScrollWindowTo(window.scrollY + rect.top - topSafeArea);
         }
       });
     });
@@ -189,7 +205,10 @@ export default function ProductDetail() {
     if (!window.matchMedia("(min-width: 768px)").matches) return;
     requestAnimationFrame(() => {
       const confirmation = document.getElementById("art-files-confirmation");
-      confirmation?.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (!confirmation) return;
+      const rect = confirmation.getBoundingClientRect();
+      const targetY = window.scrollY + rect.top - (window.innerHeight - rect.height) / 2;
+      smoothScrollWindowTo(targetY);
     });
   }, [artFiles.length, artFilesConfirmed, fileMode]);
   const [isOrderSummaryOpen, setIsOrderSummaryOpen] = useState(false);

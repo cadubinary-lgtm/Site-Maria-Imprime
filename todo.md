@@ -229,3 +229,9 @@ Após o upload, somente em telas grandes, rolar suavemente até o bloco de confi
 
 ## Scroll suave condicional do Desktop — concluído
 Após qualquer etapa expandir, o Desktop agora verifica a posição real do conteúdo e só rola quando há corte acima ou abaixo da viewport, usando `window.scrollBy` suave e áreas de segurança. Após upload, a âncora `art-files-confirmation` centraliza o botão “Confirmar e continuar” somente no Desktop enquanto a confirmação estiver pendente. Ao confirmar, a rolagem existente para a próxima etapa permanece intacta. Mobile, cálculo, upload, lightbox e demais fluxos foram preservados. 12 testes, TypeScript, build e diff check aprovados.
+
+## Rolagem Desktop mais suave — em andamento
+Substituir o movimento imediato da rolagem automática Desktop por uma animação gradual com easing e duração confortável. Preservar o comportamento Mobile, os alvos, o upload, a confirmação e todos os fluxos já existentes.
+
+## Rolagem Desktop mais suave — concluído
+A rolagem automática do Desktop agora usa animação manual com duração de 900 ms e easing `easeInOut`, evitando o salto rápido. O mesmo tratamento foi aplicado ao posicionamento do botão de confirmação após upload. A rolagem Mobile nativa e todos os fluxos anteriores foram preservados. 12 testes, TypeScript, build e diff check aprovados.
