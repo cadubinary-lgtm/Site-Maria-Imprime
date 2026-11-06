@@ -76,6 +76,9 @@ describe("layout do configurador de produto", () => {
     expect(source).toContain('id="product-dimension-width"');
     expect(source).toContain('id="product-dimension-height"');
     expect(source).toContain("Medidas confirmadas — avançando em 2 segundos...");
+    expect(source).toContain("const handleConfirmDimensions = () =>");
+    expect(source).toContain("Continuar e confirmar");
+    expect(source).toContain("onClick={handleConfirmDimensions}");
   });
 
   it("remove os spinners e bloqueia alteração acidental pelo scroll nas medidas", () => {

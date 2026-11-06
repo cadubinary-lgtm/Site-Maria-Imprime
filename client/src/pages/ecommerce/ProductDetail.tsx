@@ -683,6 +683,15 @@ export default function ProductDetail() {
     }
   };
 
+  const handleConfirmDimensions = () => {
+    const width = parseFloat(dimWidth.replace(",", "."));
+    const height = parseFloat(dimHeight.replace(",", "."));
+    if (!(width > 0 && height > 0)) return;
+    if (dimensionsAdvanceTimerRef.current) globalThis.clearTimeout(dimensionsAdvanceTimerRef.current);
+    dimensionsAdvanceTimerRef.current = undefined;
+    openOnlyStep(fileStepIdx, "file-upload");
+  };
+
   // ─── Arquivo ─────────────────────────────────────────────────────────────
   const addArtFiles = async (selected: File[]) => {
     if (!selected.length) return;
@@ -1478,6 +1487,14 @@ export default function ProductDetail() {
                       <p className="text-xs text-green-700">Medidas confirmadas — avançando em 2 segundos...</p>
                     </div>
                   )}
+                  <Button
+                    type="button"
+                    onClick={handleConfirmDimensions}
+                    disabled={!(parseFloat(dimWidth.replace(",", ".")) > 0 && parseFloat(dimHeight.replace(",", ".")) > 0)}
+                    className="w-full bg-pink-600 text-white hover:bg-pink-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                  >
+                    Continuar e confirmar
+                  </Button>
                 </div>
               </AccordionStep>
             )}

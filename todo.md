@@ -274,3 +274,9 @@ Ao marcar “Aceito os termos e condições”, o Desktop retornará suavemente 
 
 ## Topo após aceitar os termos — concluído
 Ao marcar “Aceito os termos e condições”, o Desktop agora retorna suavemente ao topo em 900 ms para manter o configurador e o resumo do pedido visíveis. O Mobile não sofre rolagem adicional e preserva seu comportamento anterior. Upload, confirmação, validações e demais fluxos foram mantidos. 12 testes, TypeScript, build e diff check aprovados.
+
+## Botão continuar e confirmar em Medidas — em andamento
+Adicionar ação manual responsiva na etapa de medidas para avançar à próxima etapa, mantendo o auto avanço existente e sem alterar cálculo, validação ou demais fluxos.
+
+## Botão continuar e confirmar em Medidas — concluído
+A etapa de Medidas agora tem o botão responsivo “Continuar e confirmar” em Desktop e Mobile. Ele valida largura e altura, cancela o temporizador quando usado e avança para Enviar Arquivo. O auto avanço de 2 segundos permanece ativo, assim como Enter, cálculo de área, validações e demais fluxos. 12 testes, TypeScript, build e diff check aprovados.
