@@ -82,7 +82,7 @@ function AccordionStep({
 }) {
   const isCompleted = !isOpen && !!summary;
   return (
-    <div id={id} data-configurator-step="true" className="border border-gray-200 rounded-xl overflow-hidden bg-white">
+    <div id={id} data-configurator-step="true" className="scroll-mt-20 border border-gray-200 rounded-xl overflow-hidden bg-white">
       <button
         type="button"
         onClick={onToggle}
@@ -157,12 +157,15 @@ export default function ProductDetail() {
   // Acordeão
   const [openSteps, setOpenSteps] = useState<Record<number, boolean>>({ 0: true });
   const [isMobileProductInfoOpen, setIsMobileProductInfoOpen] = useState(false);
+  const [lightboxArt, setLightboxArt] = useState<SelectedArtFile | null>(null);
 
-  const openOnlyStep = (idx: number) => {
+  const openOnlyStep = (idx: number, targetId?: string) => {
     setOpenSteps({ [idx]: true });
     requestAnimationFrame(() => {
-      const steps = Array.from(document.querySelectorAll<HTMLElement>("[data-configurator-step=\"true\"]"));
-      steps[idx]?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      const target = targetId
+        ? document.getElementById(targetId)
+        : Array.from(document.querySelectorAll<HTMLElement>("[data-configurator-step=\"true\"]"))[idx];
+      target?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
   };
   const [isOrderSummaryOpen, setIsOrderSummaryOpen] = useState(false);
@@ -609,7 +612,7 @@ export default function ProductDetail() {
       if (dimensionsAdvanceTimerRef.current) globalThis.clearTimeout(dimensionsAdvanceTimerRef.current);
       dimensionsAdvanceTimerRef.current = globalThis.setTimeout(() => {
         dimensionsAdvanceTimerRef.current = undefined;
-        openOnlyStep(fileStepIdx);
+        openOnlyStep(fileStepIdx, "file-upload");
       }, DIMENSIONS_AUTO_ADVANCE_MS);
     }
     prevDimRef.current = { width: w, height: h };
@@ -633,7 +636,7 @@ export default function ProductDetail() {
     if (width > 0 && height > 0) {
       if (dimensionsAdvanceTimerRef.current) globalThis.clearTimeout(dimensionsAdvanceTimerRef.current);
       dimensionsAdvanceTimerRef.current = undefined;
-      openOnlyStep(fileStepIdx);
+      openOnlyStep(fileStepIdx, "file-upload");
     }
   };
 
@@ -716,7 +719,7 @@ export default function ProductDetail() {
   const confirmArtFiles = () => {
     if (!artFiles.length) return;
     setArtFilesConfirmed(true);
-    openOnlyStep(prazoStepIdx);
+    openOnlyStep(prazoStepIdx, "prazo");
   };
 
   // ─── CEP ─────────────────────────────────────────────────────────────────
@@ -1511,13 +1514,13 @@ export default function ProductDetail() {
                         {artFiles.map((art) => (
                           <div key={art.id} className="flex items-start gap-3 bg-green-50 border border-green-200 rounded-xl p-3">
                             {art.preview
-                              ? <img src={art.preview} alt={`Prévia de ${art.file.name}`} className="w-16 h-16 object-cover rounded-lg flex-shrink-0 border border-green-200" />
+                              ? <button type="button" className="group relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-lg border border-green-200 bg-white" onClick={() => setLightboxArt(art)} aria-label={`Ampliar prévia de ${art.file.name}`}><img src={art.preview} alt={`Prévia de ${art.file.name}`} className="h-full w-full object-cover transition group-hover:scale-105" /><span className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/55 px-1 py-0.5 text-[9px] font-semibold text-white opacity-0 transition group-hover:opacity-100">Ampliar</span></button>
                               : <div className="w-16 h-16 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0"><FileText className="w-8 h-8 text-green-600" /></div>}
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-semibold text-green-800 truncate">{art.file.name}</p>
                               <p className="text-xs text-green-600 mt-0.5">{(art.file.size / 1024 / 1024).toFixed(2)} MB</p>
                               <div className="flex items-center gap-1 mt-1"><CheckCircle2 className="w-3.5 h-3.5 text-green-600" /><span className="text-xs text-green-700 font-medium">Arquivo selecionado</span></div>
-                              <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1.5 text-[10px] leading-tight text-amber-800">
+                              <p className="mt-2 w-full px-0 py-0 text-[10px] leading-tight text-gray-900">
                                 A qualidade da impressão dependerá estritamente da resolução original do seu arquivo, não sendo de nossa responsabilidade quaisquer distorções ou pixels aparentes decorrentes de artes enviadas em baixa qualidade.
                               </p>
                               {art.professionalNotice && !art.file.name.toLowerCase().endsWith(".pdf") && (
@@ -1580,7 +1583,7 @@ export default function ProductDetail() {
                             setArtLink(e.target.value);
                             // Avança automaticamente quando o link parece válido
                             if (e.target.value.startsWith("http")) {
-                              openOnlyStep(prazoStepIdx);
+                              openOnlyStep(prazoStepIdx, "prazo");
                             }
                           }}
                           className="text-sm flex-1"
@@ -1622,7 +1625,7 @@ export default function ProductDetail() {
                       type="button"
                       onClick={() => {
                         setSelectedDeliveryOption(opt);
-                        openOnlyStep(deliveryStepIdx);
+                        openOnlyStep(deliveryStepIdx, "delivery-options");
                       }}
                       className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border text-sm transition-all duration-800 ${
                         selectedDeliveryOption?.id === opt.id
@@ -2272,6 +2275,21 @@ export default function ProductDetail() {
         <div className="hidden w-full max-w-6xl mx-auto px-4 lg:block" style={{ width: "1262px", height: "840px", paddingLeft: "10px", paddingRight: "19px" }}>
           <MariaGuide compact />
         </div>
+
+        {lightboxArt?.preview && (
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Visualização ampliada de ${lightboxArt.file.name}`}
+            onClick={() => setLightboxArt(null)}
+            onKeyDown={(event) => { if (event.key === "Escape") setLightboxArt(null); }}
+            tabIndex={-1}
+          >
+            <button type="button" className="absolute right-4 top-4 rounded-full bg-white/90 px-3 py-2 text-lg font-bold text-gray-800 shadow" onClick={() => setLightboxArt(null)} aria-label="Fechar visualização">×</button>
+            <img src={lightboxArt.preview} alt={`Prévia ampliada de ${lightboxArt.file.name}`} className="max-h-[90vh] max-w-[95vw] object-contain" onClick={(event) => event.stopPropagation()} />
+          </div>
+        )}
       </div>
     </div>
     </div>

@@ -211,3 +211,9 @@ Os valores fixos que quebravam o Mobile foram isolados com regras `lg:`: largura
 
 ## Acordeão inteligente do configurador — concluído
 Implementada uma única etapa expandida por vez no Desktop e Mobile. Avanços por variação, atributo, medidas, arquivo/link e prazo fecham a etapa anterior, mostram o resumo compacto e abrem a próxima. A abertura manual segue a mesma regra e pode fechar a etapa ativa. Adicionado `scrollIntoView({ behavior: "smooth", block: "nearest" })` para levar a etapa ativa à visualização. Cálculo, upload, validações, frete e termos foram preservados. 11 testes do configurador, TypeScript, build e diff check aprovados.
+
+## Upload, lightbox e rolagem do configurador — em andamento
+Remover somente o quadro amarelo do aviso de qualidade em Desktop e Mobile, preservar o texto em preto dentro do card verde, adicionar visualização ampliada da arte com proporção original ao clicar na miniatura e calibrar o avanço para Prazo de produção sem esconder o cabeçalho no Mobile. Não alterar cálculo, upload, validações ou demais etapas.
+
+## Upload, lightbox e rolagem do configurador — concluído
+O aviso jurídico permanece no card verde, agora sem fundo ou borda amarela e com texto preto ocupando a largura disponível. Miniaturas de imagem abrem lightbox em tela cheia com proporção original, fechamento por botão, clique externo e Escape. A rolagem passou a mirar diretamente os IDs de Arquivo, Prazo e Entrega, usando `scroll-mt-20` e `block: start` para manter o cabeçalho confortável no Mobile. 12 testes do configurador, TypeScript, build e diff check aprovados. A captura visual pública não encontrou o produto `/produto/1`, portanto a confirmação visual do conteúdo carregado ficou limitada ao teste estrutural e ao build.

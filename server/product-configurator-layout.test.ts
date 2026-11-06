@@ -141,13 +141,25 @@ describe("layout do configurador de produto", () => {
     const source = readFileSync(productDetailPath, "utf8");
 
     expect(source).toContain('data-configurator-step="true"');
-    expect(source).toContain("const openOnlyStep = (idx: number) =>");
+    expect(source).toContain("const openOnlyStep = (idx: number, targetId?: string) =>");
     expect(source).toContain("setOpenSteps({ [idx]: true });");
-    expect(source).toContain('scrollIntoView({ behavior: "smooth", block: "nearest" })');
+    expect(source).toContain('scrollIntoView({ behavior: "smooth", block: "start" })');
     expect(source).toContain("if (openSteps[idx])");
-    expect(source).toContain("openOnlyStep(fileStepIdx);");
-    expect(source).toContain("openOnlyStep(prazoStepIdx);");
-    expect(source).toContain("openOnlyStep(deliveryStepIdx);");
+    expect(source).toContain('openOnlyStep(fileStepIdx, "file-upload");');
+    expect(source).toContain('openOnlyStep(prazoStepIdx, "prazo");');
+    expect(source).toContain('openOnlyStep(deliveryStepIdx, "delivery-options");');
     expect(source).not.toContain("[fileStepIdx]: false, [prazoStepIdx]: true");
+  });
+
+  it("mantém o aviso compacto, abre a arte em lightbox e preserva a proporção", () => {
+    const source = readFileSync(productDetailPath, "utf8");
+
+    expect(source).toContain('className="mt-2 w-full px-0 py-0 text-[10px] leading-tight text-gray-900"');
+    expect(source).not.toContain('border-amber-200 bg-amber-50 px-2 py-1.5 text-[10px]');
+    expect(source).toContain("const [lightboxArt, setLightboxArt] = useState<SelectedArtFile | null>(null);");
+    expect(source).toContain("setLightboxArt(art)");
+    expect(source).toContain("max-h-[90vh] max-w-[95vw] object-contain");
+    expect(source).toContain('aria-label="Fechar visualização"');
+    expect(source).toContain('className="scroll-mt-20 border border-gray-200');
   });
 });
