@@ -247,3 +247,9 @@ Restaurar a lógica anterior: ao expandir uma etapa, o Desktop rola apenas o nec
 
 ## Restauração da rolagem contextual Desktop — concluído
 A rolagem que já existia foi restaurada: o Desktop acompanha a etapa expandida somente quando ela sai da área visível, sem forçar a página para o topo. Após upload, a confirmação volta a ser centralizada suavemente. A duração permanece em 900 ms com easing gradual; Mobile e demais fluxos foram preservados. 12 testes, TypeScript, build e diff check aprovados.
+
+## Retorno condicional após confirmação do upload — em andamento
+Após confirmar o upload, retornar ao topo somente quando todos os configuradores pendentes estiverem visíveis. Se prazo, entrega ou termos ainda estiverem fora da viewport, manter a rolagem contextual existente. Preservar a animação de 900 ms, Mobile e todos os demais fluxos.
+
+## Retorno condicional após confirmação do upload — concluído
+Após confirmar o upload no Desktop, a rolagem contextual anterior é preservada quando ainda existem campos obrigatórios fora da viewport. Se todos os campos pendentes estiverem visíveis, a página retorna suavemente ao topo em 900 ms para mostrar o configurador completo. Mobile e demais fluxos permanecem inalterados. 12 testes, TypeScript, build e diff check aprovados.
