@@ -1975,7 +1975,7 @@ export default function ProductDetail() {
             </AccordionStep>
 
             {/* Termos */}
-            <div>
+            <div id="terms">
               <TermsAcceptance checked={acceptedTerms} onCheckedChange={checked => { setAcceptedTerms(checked); if (checked) { localStorage.setItem("maria_imprime_terms_version", "2026-08-12"); setValidationError(null); } else localStorage.removeItem("maria_imprime_terms_version"); }} />
               {validationError && (
                 <div className="mt-2 flex items-center gap-2 bg-red-50 border border-red-200 rounded-lg px-3 py-2">

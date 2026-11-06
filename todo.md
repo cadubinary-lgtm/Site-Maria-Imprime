@@ -253,3 +253,12 @@ Após confirmar o upload, retornar ao topo somente quando todos os configuradore
 
 ## Retorno condicional após confirmação do upload — concluído
 Após confirmar o upload no Desktop, a rolagem contextual anterior é preservada quando ainda existem campos obrigatórios fora da viewport. Se todos os campos pendentes estiverem visíveis, a página retorna suavemente ao topo em 900 ms para mostrar o configurador completo. Mobile e demais fluxos permanecem inalterados. 12 testes, TypeScript, build e diff check aprovados.
+
+## Correção da subida após upload — em andamento
+Ajustar a detecção para reconhecer corretamente prazo, entrega e termos visíveis na tela. Quando todos estiverem dentro da viewport após a confirmação, retornar ao topo com 900 ms; preservar a rolagem contextual quando algum bloco ainda estiver fora.
+
+## Correção da subida após upload — concluído
+A lógica agora reconhece corretamente o bloco de termos, que antes não tinha identificador e fazia a tela acreditar que sempre havia um campo fora da viewport. Após confirmar o upload, a tela sobe suavemente quando prazo, entrega e termos estão visíveis; caso contrário, mantém a rolagem contextual. 12 testes, TypeScript, build e diff check aprovados.
+
+## Correção da subida após upload — concluído
+A lógica agora reconhece corretamente o bloco de termos, que antes não tinha identificador e fazia a tela acreditar que sempre havia um campo fora da viewport. Após confirmar o upload, a tela sobe suavemente quando prazo, entrega e termos estão visíveis; caso contrário, mantém a rolagem contextual. 12 testes, TypeScript, build e diff check aprovados.

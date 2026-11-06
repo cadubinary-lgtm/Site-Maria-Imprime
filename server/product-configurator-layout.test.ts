@@ -160,6 +160,7 @@ describe("layout do configurador de produto", () => {
     expect(source).toContain('const pendingFields = missingFields.filter((field) => field.id !== "file-upload");');
     expect(source).toContain('const hasPendingFieldOutsideViewport = pendingFields.some');
     expect(source).toContain('if (!hasPendingFieldOutsideViewport) smoothScrollWindowTo(0, 900);');
+    expect(source).toContain('<div id="terms">');
     expect(source).not.toContain("[fileStepIdx]: false, [prazoStepIdx]: true");
   });
 
