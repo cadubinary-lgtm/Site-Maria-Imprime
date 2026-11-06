@@ -146,11 +146,12 @@ describe("layout do configurador de produto", () => {
     expect(source).toContain('window.matchMedia("(max-width: 767px)").matches');
     expect(source).toContain('target.scrollIntoView({ behavior: "smooth", block: "start" });');
     expect(source).toContain('function smoothScrollWindowTo(targetY: number, duration = 900)');
-    expect(source).toContain('smoothScrollWindowTo(0, 900);');
-    expect(source).not.toContain('window.scrollBy');
+    expect(source).toContain('smoothScrollWindowTo(window.scrollY + rect.bottom - bottomSafeArea, 900);');
+    expect(source).toContain('smoothScrollWindowTo(window.scrollY + rect.top - topSafeArea, 900);');
     expect(source).toContain('if (fileMode !== "upload" || artFiles.length === 0 || artFilesConfirmed) return;');
     expect(source).toContain('window.matchMedia("(min-width: 768px)").matches');
-    expect(source).toContain('smoothScrollWindowTo(0, 900);');
+    expect(source).toContain('const targetY = window.scrollY + rect.top - (window.innerHeight - rect.height) / 2;');
+    expect(source).toContain('smoothScrollWindowTo(targetY, 900);');
     expect(source).toContain('id="art-files-confirmation"');
     expect(source).toContain("if (openSteps[idx])");
     expect(source).toContain('openOnlyStep(fileStepIdx, "file-upload");');

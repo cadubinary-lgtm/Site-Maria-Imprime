@@ -241,3 +241,9 @@ Alterar somente a rolagem automática Desktop para retornar sempre ao topo da p�
 
 ## Retorno suave ao topo no Desktop — concluído
 O Desktop agora retorna sempre ao topo da página após expansão/avanço de etapa e após o upload pendente, usando a animação gradual de 900 ms com easing suave. O Mobile mantém sua rolagem própria para o cabeçalho da próxima etapa. Upload, confirmação, lightbox, cálculo e demais fluxos foram preservados. 12 testes, TypeScript, build e diff check aprovados.
+
+## Restauração da rolagem contextual Desktop — em andamento
+Restaurar a lógica anterior: ao expandir uma etapa, o Desktop rola apenas o necessário até o conteúdo ficar visível; após upload, centraliza suavemente o bloco de confirmação. Manter duração de 900 ms, Mobile, upload, lightbox, cálculo e demais fluxos intactos.
+
+## Restauração da rolagem contextual Desktop — concluído
+A rolagem que já existia foi restaurada: o Desktop acompanha a etapa expandida somente quando ela sai da área visível, sem forçar a página para o topo. Após upload, a confirmação volta a ser centralizada suavemente. A duração permanece em 900 ms com easing gradual; Mobile e demais fluxos foram preservados. 12 testes, TypeScript, build e diff check aprovados.
