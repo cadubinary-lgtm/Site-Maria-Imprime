@@ -28,4 +28,17 @@ describe("Experiência do carrinho lateral", () => {
     expect(drawer).toContain("disabled={isUpdating}");
     expect(drawer).toContain("setUpdatingId(id)");
   });
+
+  it("mantém o painel fixo abaixo do Header no mobile e permite rolagem sem barra visível", () => {
+    const app = readFileSync(resolve(root, "client/src/App.tsx"), "utf8");
+    const drawer = readFileSync(resolve(root, "client/src/components/CartSidePanel.tsx"), "utf8");
+
+    expect(app).toContain("flex flex-col lg:flex-row");
+    expect(app).toContain('isOpen ? "lg:w-[70%]" : "lg:w-full"');
+    expect(drawer).toContain("fixed inset-x-0 bottom-0 top-[72px]");
+    expect(drawer).toContain("overflow-y-auto");
+    expect(drawer).toContain("[scrollbar-width:none]");
+    expect(drawer).toContain("[&::-webkit-scrollbar]:hidden");
+    expect(drawer).toContain("lg:static");
+  });
 });

@@ -292,3 +292,6 @@ No Desktop, remover a altura fixa e margens negativas que fazem o título e o te
 
 ## Conteúdo inferior do MariaGuide dentro do cartão — concluído
 No Desktop, o MariaGuide deixou de usar altura fixa e margens negativas no footer. O cartão agora cresce conforme o conteúdo, mantendo título, descrição e botão dentro da área branca com borda. Largura, abas, conteúdo e Mobile foram preservados. 12 testes, TypeScript, build e diff check aprovados.
+
+## Carrinho mobile e opções de frete — concluído
+No mobile, o carrinho agora fica como painel fixo abaixo do Header, com a barra da logo visível, tela inteira, rolagem interna preservada e scrollbar visual ocultada. No Desktop, continua como coluna lateral de 30% sem alteração funcional. As opções de entrega foram reorganizadas em linhas estáveis: nome/método, prazo abaixo e valor alinhado à direita, evitando sobreposição entre “Entrega Local — Moto/Carro”, preço e prazo. 9 testes focados, TypeScript, build e diff check aprovados; prévia mobile do checkout validada.

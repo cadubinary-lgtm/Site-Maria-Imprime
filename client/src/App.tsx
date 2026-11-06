@@ -646,9 +646,9 @@ function AppLayout() {
   }
 
   return (
-    <div className={`min-h-screen flex items-stretch ${isSellerStoreMode ? "pt-14" : ""}`}>
+    <div className={`min-h-screen flex flex-col lg:flex-row items-stretch ${isSellerStoreMode ? "pt-14" : ""}`}>
       {/* Coluna principal: 70% quando carrinho aberto, 100% quando fechado */}
-      <div className={`flex min-w-0 flex-col transition-all duration-300 ${isOpen ? "w-[70%]" : "w-full"}`}>
+      <div className={`flex min-w-0 w-full flex-col transition-all duration-300 ${isOpen ? "lg:w-[70%]" : "lg:w-full"}`}>
         <Header />
         <div id="public-site-scroll-container" className="flex-1">
           <Router />
@@ -657,7 +657,7 @@ function AppLayout() {
         <SellerStoreBar />
         <CookieConsentBanner />
       </div>
-      {/* Coluna do carrinho: 30% fixo quando aberto */}
+      {/* Carrinho: painel fixo abaixo do Header no mobile; coluna lateral no desktop */}
       {isOpen && <CartSidePanel />}
     </div>
   );

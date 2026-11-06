@@ -329,7 +329,7 @@ export function ShippingMethodSelector({
                 {deliveryMethods.map((method) => (
                   <div
                     key={method.id}
-                      className={`flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer transition-all ${
+                    className={`flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer transition-all ${
                       selectedMethod === method.id
                         ? "border-pink-600 bg-pink-50"
                         : "border-gray-200 hover:border-pink-300 bg-white"
@@ -337,13 +337,15 @@ export function ShippingMethodSelector({
                     onClick={() => setSelectedMethod(method.id)}
                   >
                     <RadioGroupItem value={method.id} id={method.id} className="mt-1" />
-                    <Label htmlFor={method.id} className="flex-1 cursor-pointer">
-                      <div className="flex items-center gap-2 mb-1">
-                        {getMethodIcon(method.id)}
-                        <span className="font-semibold">{method.name}</span>
-                        <span className="ml-auto text-sm font-bold text-gray-800">{formatPrice(method.price)}</span>
+                    <Label htmlFor={method.id} className="block min-w-0 flex-1 cursor-pointer">
+                      <div className="flex min-w-0 items-start justify-between gap-3">
+                        <span className="flex min-w-0 items-center gap-2 font-semibold leading-tight">
+                          <span className="shrink-0">{getMethodIcon(method.id)}</span>
+                          <span className="min-w-0 break-words">{method.name}</span>
+                        </span>
+                        <span className="shrink-0 text-right text-sm font-bold text-gray-800">{formatPrice(method.price)}</span>
                       </div>
-                      <p className="text-sm text-gray-500">{method.description}</p>
+                      <p className="mt-1 text-sm leading-5 text-gray-500">{method.description}</p>
                     </Label>
                   </div>
                 ))}

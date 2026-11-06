@@ -21,4 +21,13 @@ describe("seletor de entrega do checkout", () => {
     expect(source).toContain('aria-label="Opções de entrega calculadas"');
     expect(source).toContain('aria-pressed={selectedMethod === "retirada"}');
   });
+
+  it("separa nome, prazo e valor para evitar sobreposição em telas estreitas", () => {
+    const source = readFileSync(resolve(root, "client/src/components/checkout/ShippingMethodSelector.tsx"), "utf8");
+
+    expect(source).toContain("block min-w-0 flex-1 cursor-pointer");
+    expect(source).toContain("items-start justify-between gap-3");
+    expect(source).toContain("shrink-0 text-right text-sm font-bold");
+    expect(source).toContain("mt-1 text-sm leading-5 text-gray-500");
+  });
 });
