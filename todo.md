@@ -217,3 +217,9 @@ Remover somente o quadro amarelo do aviso de qualidade em Desktop e Mobile, pres
 
 ## Upload, lightbox e rolagem do configurador — concluído
 O aviso jurídico permanece no card verde, agora sem fundo ou borda amarela e com texto preto ocupando a largura disponível. Miniaturas de imagem abrem lightbox em tela cheia com proporção original, fechamento por botão, clique externo e Escape. A rolagem passou a mirar diretamente os IDs de Arquivo, Prazo e Entrega, usando `scroll-mt-20` e `block: start` para manter o cabeçalho confortável no Mobile. 12 testes do configurador, TypeScript, build e diff check aprovados. A captura visual pública não encontrou o produto `/produto/1`, portanto a confirmação visual do conteúdo carregado ficou limitada ao teste estrutural e ao build.
+
+## Scroll desktop preservado e aviso de qualidade expandido — em andamento
+Desktop voltará ao comportamento antigo de rolagem (`nearest`), enquanto apenas o Mobile usará foco confortável no cabeçalho da etapa. O aviso jurídico será reorganizado para ocupar toda a largura interna do card verde em Desktop e Mobile, sem alterar o conteúdo, upload, lightbox ou demais fluxos.
+
+## Scroll desktop preservado e aviso de qualidade expandido — concluído
+Desktop voltou ao comportamento anterior de rolagem por índice com `block: "nearest"`; somente Mobile usa o cabeçalho específico da próxima etapa com `block: "start"` e margem confortável. O aviso jurídico foi movido para uma linha própria em grid, com `col-span-3`, `w-full`, sem margem ou limitação lateral, ocupando toda a largura interna do card verde em Desktop e Mobile. Upload, lightbox, cálculo, validações e demais fluxos foram preservados. 12 testes, TypeScript, build e diff check aprovados.

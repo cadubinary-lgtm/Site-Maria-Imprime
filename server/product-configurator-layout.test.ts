@@ -124,7 +124,7 @@ describe("layout do configurador de produto", () => {
     const source = readFileSync(productDetailPath, "utf8");
 
     expect(source).toContain('art.professionalNotice && !art.file.name.toLowerCase().endsWith(".pdf")');
-    expect(source).toContain('className="mt-2 rounded-lg border border-blue-200 bg-blue-50');
+    expect(source).toContain('className="col-span-3 mt-1 w-full rounded-lg border border-blue-200 bg-blue-50');
   });
 
   it("mantém a miniatura ativa visível quando a imagem muda pelas setas", () => {
@@ -143,7 +143,8 @@ describe("layout do configurador de produto", () => {
     expect(source).toContain('data-configurator-step="true"');
     expect(source).toContain("const openOnlyStep = (idx: number, targetId?: string) =>");
     expect(source).toContain("setOpenSteps({ [idx]: true });");
-    expect(source).toContain('scrollIntoView({ behavior: "smooth", block: "start" })');
+    expect(source).toContain('window.matchMedia("(max-width: 767px)").matches');
+    expect(source).toContain('scrollIntoView({ behavior: "smooth", block: isMobileViewport ? "start" : "nearest" })');
     expect(source).toContain("if (openSteps[idx])");
     expect(source).toContain('openOnlyStep(fileStepIdx, "file-upload");');
     expect(source).toContain('openOnlyStep(prazoStepIdx, "prazo");');
@@ -154,7 +155,8 @@ describe("layout do configurador de produto", () => {
   it("mantém o aviso compacto, abre a arte em lightbox e preserva a proporção", () => {
     const source = readFileSync(productDetailPath, "utf8");
 
-    expect(source).toContain('className="mt-2 w-full px-0 py-0 text-[10px] leading-tight text-gray-900"');
+    expect(source).toContain('className="col-span-3 mt-1 w-full px-0 py-0 text-[10px] leading-tight text-gray-900"');
+    expect(source).toContain('grid grid-cols-[auto_minmax(0,1fr)_auto]');
     expect(source).not.toContain('border-amber-200 bg-amber-50 px-2 py-1.5 text-[10px]');
     expect(source).toContain("const [lightboxArt, setLightboxArt] = useState<SelectedArtFile | null>(null);");
     expect(source).toContain("setLightboxArt(art)");
