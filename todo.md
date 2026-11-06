@@ -199,3 +199,12 @@ Reaproveitar o padrão de arrastar pelo ícone `GripVertical` usado em Gerenciar
 
 ## Reordenação por segmento e destaque de arraste — concluída
 A listagem administrativa agora permite reordenar produtos também quando um segmento específico está selecionado. Cada segmento usa a coluna `productSegments.position`, independente da ordem global em `products.displayOrder`; o catálogo público e as consultas por segmento respeitam essa posição. O arraste permanece otimista, com confirmação ou reversão por toast, e o card em movimento recebe escala, borda rosa, sombra e anel de destaque. A migração não destrutiva foi aplicada ao banco; testes focados, TypeScript, build e `git diff --check` passaram.
+
+## Correção responsiva do configurador — em andamento
+Remover a largura fixa e os espaçamentos de desktop que estão vazando para o MariaGuide mobile. Preservar o desktop com regras `lg:` e manter o conteúdo, lógica e fluxo do configurador intactos.
+
+## Correção responsiva do configurador — em andamento
+Os valores fixos e espaçamentos introduzidos para o desktop estão sendo aplicados somente com prefixo `lg:`. O mobile permanece fluido, sem alteração de lógica, conteúdo ou fluxo do configurador.
+
+## Correção responsiva do configurador — concluída
+Os valores fixos que quebravam o Mobile foram isolados com regras `lg:`: largura, altura, margem e espaçamentos do MariaGuide/rodapé só são aplicados em telas grandes. O mobile voltou a usar largura fluida, sem alteração do desktop aprovado, conteúdo, lógica ou fluxo. Teste estrutural do configurador (10 casos), TypeScript, build, diff check e atualização da prévia passaram.

@@ -104,7 +104,7 @@ export function MariaGuide({ content, compact = false }: { content?: MariaGuideC
   const expandedPanelCount = panels.filter((section) => expandedPanels.has(section.id)).length;
   const panelGridClass = expandedPanelCount >= 4 ? "xl:grid-cols-4" : expandedPanelCount === 3 ? "xl:grid-cols-3" : expandedPanelCount === 2 ? "xl:grid-cols-2" : "xl:grid-cols-1";
   const compactGuideClass = compact
-    ? "mt-3 w-full rounded-xl border border-pink-100 bg-white p-2 shadow-[0_10px_28px_rgba(236,17,116,0.05)] sm:p-3 [&_.mg-top-card]:min-h-[40px] [&_.mg-top-card]:overflow-hidden [&_.mg-top-card]:p-1 [&_.mg-top-content]:gap-1 [&_.mg-top-icon]:rounded-md [&_.mg-top-icon]:p-0.5 [&_.mg-top-icon_svg]:h-5 [&_.mg-top-icon_svg]:w-5 [&_.mg-top-title]:pl-2 [&_.mg-top-title]:text-[15px] [&_.mg-top-subtitle]:hidden [&_.mg-panel]:min-h-[330px] [&_.mg-panel-header]:gap-2 [&_.mg-panel-header]:px-3 [&_.mg-panel-header]:py-3 [&_.mg-panel-header_svg]:h-5 [&_.mg-panel-header_svg]:w-5"
+    ? "mt-3 w-full rounded-xl border border-pink-100 bg-white p-2 shadow-[0_10px_28px_rgba(236,17,116,0.05)] sm:p-3 lg:mt-[3px] lg:h-[670px] lg:w-[1251px] lg:-ml-[13px] [&_.mg-top-card]:min-h-[40px] [&_.mg-top-card]:overflow-hidden [&_.mg-top-card]:p-1 [&_.mg-top-content]:gap-1 [&_.mg-top-icon]:rounded-md [&_.mg-top-icon]:p-0.5 [&_.mg-top-icon_svg]:h-5 [&_.mg-top-icon_svg]:w-5 [&_.mg-top-title]:pl-2 [&_.mg-top-title]:text-[15px] [&_.mg-top-subtitle]:hidden [&_.mg-panel]:min-h-[330px] [&_.mg-panel-header]:gap-2 [&_.mg-panel-header]:px-3 [&_.mg-panel-header]:py-3 [&_.mg-panel-header_svg]:h-5 [&_.mg-panel-header_svg]:w-5"
     : "mt-8 rounded-2xl border border-pink-100 bg-white p-3 shadow-[0_14px_40px_rgba(236,17,116,0.06)] sm:p-5";
   const topGridClass = compact ? "grid items-stretch gap-2 grid-cols-2 lg:grid-cols-4" : "grid items-stretch gap-3 md:grid-cols-2 xl:grid-cols-4";
   const responsivePanelGridClass = compact
@@ -114,7 +114,7 @@ export function MariaGuide({ content, compact = false }: { content?: MariaGuideC
 
   if (panels.length !== 4) return null;
 
-  return <section className={compactGuideClass} aria-labelledby="maria-guide-title" style={compact ? { width: "1251px", height: "670px", marginLeft: "-13px", marginTop: "3px" } : undefined}>
+  return <section className={compactGuideClass} aria-labelledby="maria-guide-title">
     <div className="sr-only"><h2 id="maria-guide-title">{guide.title}</h2><p>{guide.description}</p></div>
 
     <div className={topGridClass}>{panels.map((section) => { const isExpanded = expandedPanels.has(section.id); const hasPinkBackground = isExpanded; return <button key={section.id} type="button" onClick={() => togglePanel(section)} className={`mg-top-card min-h-[104px] rounded-xl border p-4 text-left transition ${hasPinkBackground ? "border-pink-500 bg-pink-50 shadow-sm" : "border-slate-200 bg-white hover:border-pink-200 hover:bg-pink-50/30"}`} aria-expanded={isExpanded} aria-controls={`maria-guide-${section.id}`}><div className={`mg-top-content flex h-full ${compact ? "items-center gap-1" : "items-start gap-4"}`}><div className="mg-top-icon rounded-lg bg-pink-50 p-2 text-pink-600"><GuideIcon name={section.icon} className="h-8 w-8" /></div><div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-2"><h3 className="mg-top-title font-extrabold text-slate-950">{section.title}</h3><ChevronDown className={`${compact ? "h-3 w-3" : "h-4 w-4"} text-pink-600 transition-transform ${isExpanded ? "rotate-180" : ""}`} /></div>{!compact && <p className="mg-top-subtitle mt-1 text-xs leading-5 text-slate-600">{section.subtitle}</p>}</div></div></button>; })}</div>
@@ -141,15 +141,15 @@ export function MariaGuide({ content, compact = false }: { content?: MariaGuideC
       <article id="maria-guide-entrega" className={`mg-panel flex min-h-[450px] flex-col overflow-hidden rounded-xl border bg-white transition-shadow ${highlightedId === "entrega" ? "border-pink-300 shadow-md" : "border-slate-200"}`}><header className="mg-panel-header flex items-start gap-3 px-4 py-4"><div className="rounded-lg bg-pink-50 p-2 text-pink-600"><GuideIcon name="truck" className="h-7 w-7" /></div><div><h3 className="font-extrabold text-slate-950">Entrega e retirada</h3><p className="mt-1 text-xs leading-5 text-slate-600">{deliverySection?.description}</p></div></header><div className="border-y border-slate-100">{deliveryItems.map((item, index) => <ItemRow key={item.id} item={item} icon={index === 0 ? "sparkles" : index === 1 ? "truck" : index === 2 ? "package" : index === 3 ? "printer" : "layers"} isOpen={openDeliveryId === item.id} onClick={() => setOpenDeliveryId(openDeliveryId === item.id ? null : item.id)} />)}</div><GuideTip text={deliverySection?.tip ?? "Consulte as condições disponíveis durante a configuração do pedido."} /></article>
     </div>
 
-    <footer className="mt-4 flex flex-col gap-4 rounded-xl border border-pink-200 bg-white px-4 py-4 lg:grid lg:grid-cols-[minmax(0,1fr)_3rem] lg:items-center" style={{ paddingTop: "3px", marginTop: "15px" }}>
-      <div className="flex min-w-0 items-start gap-3" style={{ marginBottom: "-18px" }}>
+    <footer className="mt-4 flex flex-col gap-4 rounded-xl border border-pink-200 bg-white px-4 py-4 lg:mt-[15px] lg:grid lg:grid-cols-[minmax(0,1fr)_3rem] lg:items-center lg:pt-[3px]">
+      <div className="flex min-w-0 items-start gap-3 lg:mb-[-18px]">
         <CircleHelp className="mt-0.5 h-5 w-5 shrink-0 text-pink-600" />
-        <div style={{ marginTop: "11px" }}>
-          <p className="font-extrabold text-slate-950" style={{ marginTop: "11px" }}>{guide.bottomNoteTitle}</p>
-          <p className="mt-1 text-xs leading-5 text-slate-600" style={{ paddingTop: "3px", marginTop: "11px", marginBottom: "-12px" }}>{guide.bottomNote}</p>
+        <div className="lg:mt-[11px]">
+          <p className="font-extrabold text-slate-950 lg:mt-[11px]">{guide.bottomNoteTitle}</p>
+          <p className="mt-1 text-xs leading-5 text-slate-600 lg:mt-[11px] lg:mb-[-12px] lg:pt-[3px]">{guide.bottomNote}</p>
         </div>
       </div>
-      <div className="flex w-full justify-center lg:w-12 lg:justify-end" style={{ marginTop: "11px" }}>
+      <div className="flex w-full justify-center lg:mt-[11px] lg:w-12 lg:justify-end">
         <a href="/documentos/normas-envio-arte" aria-label="Ver normas para envio da arte" title="Ver normas para envio da arte" className={`${HOME_SECONDARY_ACTION_CLASS} h-9 min-w-[9.5rem] shrink-0 gap-1 px-3 text-[10px] lg:h-8 lg:w-12 lg:min-w-0 lg:p-0`}>
           <FileText className="h-3 w-3 shrink-0" />
           <span className="whitespace-nowrap font-semibold lg:sr-only">Ver normas para envio de arte</span>
