@@ -268,3 +268,9 @@ Após o cliente confirmar o upload, o Desktop sempre retornará suavemente ao to
 
 ## Topo após confirmar upload — concluído
 No Desktop, após confirmar o upload, a etapa de prazo é aberta e a página sempre retorna suavemente ao topo em 900 ms para exibir o configurador e o resumo do pedido juntos. No Mobile, o comportamento anterior com avanço contextual permanece intacto. 12 testes, TypeScript, build e diff check aprovados.
+
+## Topo após aceitar os termos — em andamento
+Ao marcar “Aceito os termos e condições”, o Desktop retornará suavemente ao topo em 900 ms para manter o configurador e o resumo visíveis. Preservar Mobile, upload, confirmação, validações e demais fluxos.
+
+## Topo após aceitar os termos — concluído
+Ao marcar “Aceito os termos e condições”, o Desktop agora retorna suavemente ao topo em 900 ms para manter o configurador e o resumo do pedido visíveis. O Mobile não sofre rolagem adicional e preserva seu comportamento anterior. Upload, confirmação, validações e demais fluxos foram mantidos. 12 testes, TypeScript, build e diff check aprovados.

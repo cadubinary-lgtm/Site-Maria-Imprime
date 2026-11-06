@@ -161,6 +161,8 @@ describe("layout do configurador de produto", () => {
     expect(source).toContain('if (isMobileViewport) {');
     expect(source).toContain('setOpenSteps({ [prazoStepIdx]: true });');
     expect(source).toContain('requestAnimationFrame(() => requestAnimationFrame(() => smoothScrollWindowTo(0, 900)))');
+    expect(source).toContain('const handleTermsChange = (checked: boolean) =>');
+    expect(source).toContain('onCheckedChange={handleTermsChange}');
     expect(source).not.toContain("[fileStepIdx]: false, [prazoStepIdx]: true");
   });
 

@@ -771,6 +771,19 @@ export default function ProductDetail() {
     requestAnimationFrame(() => requestAnimationFrame(() => smoothScrollWindowTo(0, 900)));
   };
 
+  const handleTermsChange = (checked: boolean) => {
+    setAcceptedTerms(checked);
+    if (checked) {
+      localStorage.setItem("maria_imprime_terms_version", "2026-08-12");
+      setValidationError(null);
+      if (!window.matchMedia("(max-width: 767px)").matches) {
+        requestAnimationFrame(() => requestAnimationFrame(() => smoothScrollWindowTo(0, 900)));
+      }
+    } else {
+      localStorage.removeItem("maria_imprime_terms_version");
+    }
+  };
+
   // ─── CEP ─────────────────────────────────────────────────────────────────
   // Produtos cobrados por m² ou metro linear precisam levar a medida configurada
   // para o peso da cotação, além da quantidade selecionada.
@@ -1971,7 +1984,7 @@ export default function ProductDetail() {
 
             {/* Termos */}
             <div id="terms">
-              <TermsAcceptance checked={acceptedTerms} onCheckedChange={checked => { setAcceptedTerms(checked); if (checked) { localStorage.setItem("maria_imprime_terms_version", "2026-08-12"); setValidationError(null); } else localStorage.removeItem("maria_imprime_terms_version"); }} />
+              <TermsAcceptance checked={acceptedTerms} onCheckedChange={handleTermsChange} />
               {validationError && (
                 <div className="mt-2 flex items-center gap-2 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
                   <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0" />
