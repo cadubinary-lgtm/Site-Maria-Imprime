@@ -262,3 +262,9 @@ A lógica agora reconhece corretamente o bloco de termos, que antes não tinha i
 
 ## Correção da subida após upload — concluído
 A lógica agora reconhece corretamente o bloco de termos, que antes não tinha identificador e fazia a tela acreditar que sempre havia um campo fora da viewport. Após confirmar o upload, a tela sobe suavemente quando prazo, entrega e termos estão visíveis; caso contrário, mantém a rolagem contextual. 12 testes, TypeScript, build e diff check aprovados.
+
+## Topo após confirmar upload — em andamento
+Após o cliente confirmar o upload, o Desktop sempre retornará suavemente ao topo em 900 ms, exibindo o configurador e o resumo do pedido. A rolagem contextual anterior continuará válida para outras expansões; Mobile e demais fluxos permanecem inalterados.
+
+## Topo após confirmar upload — concluído
+No Desktop, após confirmar o upload, a etapa de prazo é aberta e a página sempre retorna suavemente ao topo em 900 ms para exibir o configurador e o resumo do pedido juntos. No Mobile, o comportamento anterior com avanço contextual permanece intacto. 12 testes, TypeScript, build e diff check aprovados.

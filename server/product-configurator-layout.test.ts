@@ -157,10 +157,10 @@ describe("layout do configurador de produto", () => {
     expect(source).toContain('openOnlyStep(fileStepIdx, "file-upload");');
     expect(source).toContain('openOnlyStep(prazoStepIdx, "prazo");');
     expect(source).toContain('openOnlyStep(deliveryStepIdx, "delivery-options");');
-    expect(source).toContain('const pendingFields = missingFields.filter((field) => field.id !== "file-upload");');
-    expect(source).toContain('const hasPendingFieldOutsideViewport = pendingFields.some');
-    expect(source).toContain('if (!hasPendingFieldOutsideViewport) smoothScrollWindowTo(0, 900);');
-    expect(source).toContain('<div id="terms">');
+    expect(source).toContain('const isMobileViewport = window.matchMedia("(max-width: 767px)").matches;');
+    expect(source).toContain('if (isMobileViewport) {');
+    expect(source).toContain('setOpenSteps({ [prazoStepIdx]: true });');
+    expect(source).toContain('requestAnimationFrame(() => requestAnimationFrame(() => smoothScrollWindowTo(0, 900)))');
     expect(source).not.toContain("[fileStepIdx]: false, [prazoStepIdx]: true");
   });
 

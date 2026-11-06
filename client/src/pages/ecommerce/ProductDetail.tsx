@@ -762,18 +762,13 @@ export default function ProductDetail() {
   const confirmArtFiles = () => {
     if (!artFiles.length) return;
     setArtFilesConfirmed(true);
-    openOnlyStep(prazoStepIdx, "prazo");
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (window.matchMedia("(max-width: 767px)").matches) return;
-      const pendingFields = missingFields.filter((field) => field.id !== "file-upload");
-      const hasPendingFieldOutsideViewport = pendingFields.some((field) => {
-        const element = document.getElementById(field.id);
-        if (!element) return true;
-        const rect = element.getBoundingClientRect();
-        return rect.top < 96 || rect.bottom > window.innerHeight - 24;
-      });
-      if (!hasPendingFieldOutsideViewport) smoothScrollWindowTo(0, 900);
-    }));
+    const isMobileViewport = window.matchMedia("(max-width: 767px)").matches;
+    if (isMobileViewport) {
+      openOnlyStep(prazoStepIdx, "prazo");
+      return;
+    }
+    setOpenSteps({ [prazoStepIdx]: true });
+    requestAnimationFrame(() => requestAnimationFrame(() => smoothScrollWindowTo(0, 900)));
   };
 
   // ─── CEP ─────────────────────────────────────────────────────────────────
