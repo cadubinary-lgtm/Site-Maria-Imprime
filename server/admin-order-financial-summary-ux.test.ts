@@ -97,6 +97,12 @@ describe("resumo financeiro administrativo", () => {
     expect(financeiroRouterSource).toContain('notes: "Saldo final recebido; pedido finalizado na retirada."');
   });
 
+  it("mantém finalizado aceito no histórico quando a baixa conclui o pedido", () => {
+    expect(schemaSource).toContain('previousStatus", ["pagamento_aprovado", "pagamento_retirada", "analisando", "com_problemas", "em_producao", "pronto_entrega", "pronto_retirada", "saiu_entrega", "em_transporte", "entregue", "finalizado", "cancelado"]');
+    expect(schemaSource).toContain('newStatus", ["pagamento_aprovado", "pagamento_retirada", "analisando", "com_problemas", "em_producao", "pronto_entrega", "pronto_retirada", "saiu_entrega", "em_transporte", "entregue", "finalizado", "cancelado"]');
+    expect(financeiroRouterSource).toContain('newStatus: finalStatus');
+  });
+
   it("não grava o status financeiro pago na coluna operacional do pedido", () => {
     expect(financeiroRouterSource).toContain(": order.status;");
     expect(financeiroRouterSource).not.toContain(': (!isPartial ? "pago" : order.status)');

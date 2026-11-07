@@ -307,3 +307,8 @@ O carrinho mobile agora possui um único scroll interno no painel inteiro, como 
 - [x] Adicionar modal obrigatório de cancelamento com forma de devolução, transação e motivo.
 - [x] Persistir auditoria do estorno e lançar uma saída vinculada no fluxo de caixa.
 - [x] Adicionar regressões e validar TypeScript, testes e build antes do checkpoint.
+
+## Correção do recebimento de pagamento em produção — em andamento
+- [x] Atualizar o enum de `orderStatusHistory` para aceitar `finalizado` em produção.
+- [x] Adicionar teste de regressão para baixa de pagamento que finaliza pedido.
+- [x] Validar TypeScript, testes, build e salvar checkpoint publicável.

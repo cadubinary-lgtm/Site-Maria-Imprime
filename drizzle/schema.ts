@@ -500,8 +500,8 @@ export type InsertOrderItemExpedition = typeof orderItemExpeditions.$inferInsert
 export const orderStatusHistory = mysqlTable("orderStatusHistory", {
   id: int("id").autoincrement().primaryKey(),
   orderId: int("orderId").notNull(),
-  previousStatus: mysqlEnum("previousStatus", ["pagamento_aprovado", "pagamento_retirada", "analisando", "com_problemas", "em_producao", "pronto_entrega", "pronto_retirada", "saiu_entrega", "em_transporte", "entregue", "cancelado"]),
-  newStatus: mysqlEnum("newStatus", ["pagamento_aprovado", "pagamento_retirada", "analisando", "com_problemas", "em_producao", "pronto_entrega", "pronto_retirada", "saiu_entrega", "em_transporte", "entregue", "cancelado"]).notNull(),
+  previousStatus: mysqlEnum("previousStatus", ["pagamento_aprovado", "pagamento_retirada", "analisando", "com_problemas", "em_producao", "pronto_entrega", "pronto_retirada", "saiu_entrega", "em_transporte", "entregue", "finalizado", "cancelado"]),
+  newStatus: mysqlEnum("newStatus", ["pagamento_aprovado", "pagamento_retirada", "analisando", "com_problemas", "em_producao", "pronto_entrega", "pronto_retirada", "saiu_entrega", "em_transporte", "entregue", "finalizado", "cancelado"]).notNull(),
   changedBy: int("changedBy"), // ID do usuário que fez a mudança (admin/production)
   notes: longtext("notes"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
