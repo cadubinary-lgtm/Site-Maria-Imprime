@@ -295,3 +295,9 @@ No Desktop, o MariaGuide deixou de usar altura fixa e margens negativas no foote
 
 ## Carrinho mobile e opções de frete — concluído
 No mobile, o carrinho agora fica como painel fixo abaixo do Header, com a barra da logo visível, tela inteira, rolagem interna preservada e scrollbar visual ocultada. No Desktop, continua como coluna lateral de 30% sem alteração funcional. As opções de entrega foram reorganizadas em linhas estáveis: nome/método, prazo abaixo e valor alinhado à direita, evitando sobreposição entre “Entrega Local — Moto/Carro”, preço e prazo. 9 testes focados, TypeScript, build e diff check aprovados; prévia mobile do checkout validada.
+
+## Isolamento do scroll do carrinho mobile — em andamento
+Transformar o painel mobile em um único contexto de rolagem, impedir scroll da página subjacente enquanto o carrinho estiver aberto e preservar a coluna lateral do Desktop e as ações atuais.
+
+## Isolamento do scroll do carrinho mobile — concluído
+O carrinho mobile agora possui um único scroll interno no painel inteiro, como a janela de Finalizar Pedido. Ao abrir, o scroll do body e do container público subjacente é bloqueado; ao fechar, ambos são restaurados. Header, itens, totais, rodapé e ações permanecem dentro do mesmo painel rolável. Desktop continua como coluna lateral, sem bloqueio global. 9 testes focados, TypeScript, build e diff check aprovados.

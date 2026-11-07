@@ -40,5 +40,9 @@ describe("Experiência do carrinho lateral", () => {
     expect(drawer).toContain("[scrollbar-width:none]");
     expect(drawer).toContain("[&::-webkit-scrollbar]:hidden");
     expect(drawer).toContain("lg:static");
+    expect(drawer).toContain('window.matchMedia("(max-width: 1023px)")');
+    expect(drawer).toContain('document.body.style.overflow = "hidden"');
+    expect(drawer).toContain('publicScrollContainer.style.overflow = "hidden"');
+    expect(drawer).toContain("return () => {");
   });
 });
