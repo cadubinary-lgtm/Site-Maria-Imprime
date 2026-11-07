@@ -51,6 +51,14 @@ export function CartSidePanel() {
     const isMobile = window.matchMedia("(max-width: 1023px)").matches;
     if (!isMobile) return;
 
+    let closedByBrowserBack = false;
+    window.history.pushState({ ...(window.history.state ?? {}), cartDrawer: true }, "", window.location.href);
+    const handleBrowserBack = () => {
+      closedByBrowserBack = true;
+      closeCart();
+    };
+    window.addEventListener("popstate", handleBrowserBack);
+
     const publicScrollContainer = document.getElementById("public-site-scroll-container");
     const previousBodyOverflow = document.body.style.overflow;
     const previousContainerOverflow = publicScrollContainer?.style.overflow ?? "";
@@ -58,10 +66,12 @@ export function CartSidePanel() {
     if (publicScrollContainer) publicScrollContainer.style.overflow = "hidden";
 
     return () => {
+      window.removeEventListener("popstate", handleBrowserBack);
+      if (!closedByBrowserBack && window.history.state?.cartDrawer) window.history.back();
       document.body.style.overflow = previousBodyOverflow;
       if (publicScrollContainer) publicScrollContainer.style.overflow = previousContainerOverflow;
     };
-  }, [isOpen]);
+  }, [isOpen, closeCart]);
 
   const { data: items = [], isLoading } = trpc.cart.getItems.useQuery(undefined, {
     refetchOnWindowFocus: false,
@@ -133,7 +143,7 @@ export function CartSidePanel() {
   };
 
   return (
-    <div className="fixed inset-x-0 bottom-0 top-[72px] z-40 flex w-full min-w-0 max-w-none flex-shrink-0 flex-col overflow-y-auto overscroll-contain border-t border-gray-200 bg-white shadow-2xl [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:static lg:top-auto lg:z-auto lg:h-screen lg:w-[30%] lg:min-w-[320px] lg:max-w-[420px] lg:border-l lg:border-t-0 lg:shadow-lg">
+    <div className="fixed inset-x-0 bottom-0 top-[52px] z-40 flex w-full min-w-0 max-w-none flex-shrink-0 flex-col overflow-y-auto overscroll-contain border-t border-gray-200 bg-white shadow-2xl [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:static lg:top-auto lg:z-auto lg:h-screen lg:w-[30%] lg:min-w-[320px] lg:max-w-[420px] lg:border-l lg:border-t-0 lg:shadow-lg">
       {/* Header */}
       <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 sticky top-0 bg-white z-10">
         <div className="flex items-center gap-2">

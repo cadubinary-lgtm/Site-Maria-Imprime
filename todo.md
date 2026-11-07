@@ -301,3 +301,9 @@ Transformar o painel mobile em um único contexto de rolagem, impedir scroll da 
 
 ## Isolamento do scroll do carrinho mobile — concluído
 O carrinho mobile agora possui um único scroll interno no painel inteiro, como a janela de Finalizar Pedido. Ao abrir, o scroll do body e do container público subjacente é bloqueado; ao fechar, ambos são restaurados. Header, itens, totais, rodapé e ações permanecem dentro do mesmo painel rolável. Desktop continua como coluna lateral, sem bloqueio global. 9 testes focados, TypeScript, build e diff check aprovados.
+
+## Carrinho mobile e cancelamento auditável — em andamento
+- [ ] Adicionar interceptação do botão voltar do celular e corrigir a altura/abertura superior do drawer sem alterar desktop.
+- [ ] Adicionar modal obrigatório de cancelamento com forma de devolução, transação e motivo.
+- [ ] Persistir auditoria do estorno e lançar uma saída vinculada no fluxo de caixa.
+- [ ] Adicionar regressões e validar TypeScript, testes e build antes do checkpoint.

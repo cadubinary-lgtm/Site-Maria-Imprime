@@ -337,6 +337,23 @@ export async function sendOrderStatusUpdateEmail(to: string, firstName: string, 
   return send(to, `Pedido #${orderNumber} atualizado — Maria Imprime`, templateOrderStatusUpdate(firstName, orderNumber, newStatus, trackUrl));
 }
 
+export function templateOrderRefund(firstName: string, orderNumber: string, amount: string, refundMethod: string, transactionCode: string, trackUrl: string): string {
+  return baseTemplate("Pedido cancelado e estorno processado", `
+    ${h1("Cancelamento e estorno processados")}
+    ${p(`Olá, <strong>${escapeHtml(firstName || "cliente")}</strong>! Seu pedido <strong>#${escapeHtml(orderNumber)}</strong> foi cancelado.`)}
+    <div style="background:#fff7ed;border:1px solid #fb923c;border-radius:10px;padding:18px;margin:20px 0;color:#9a3412;">
+      <p style="margin:0;line-height:1.7;"><strong>Valor do estorno:</strong> R$ ${escapeHtml(amount)}<br/><strong>Forma de devolução:</strong> ${escapeHtml(refundMethod)}<br/><strong>ID da transação:</strong> ${escapeHtml(transactionCode)}</p>
+    </div>
+    ${p("O prazo de compensação depende da sua operadora ou banco.")}
+    <div style="text-align:center;">${btn("Acompanhar meu pedido", trackUrl)}</div>
+    ${p("Atenciosamente,<br/><strong>Equipe Maria Imprime</strong>")}
+  `);
+}
+
+export async function sendOrderRefundEmail(to: string, firstName: string, orderNumber: string, amount: string, refundMethod: string, transactionCode: string, trackUrl: string): Promise<SendResult> {
+  return send(to, `Estorno do pedido #${orderNumber} processado — Maria Imprime`, templateOrderRefund(firstName, orderNumber, amount, refundMethod, transactionCode, trackUrl));
+}
+
 export function templateProductionStarted(firstName: string, orderNumber: string, productName: string, trackUrl: string): string {
   return baseTemplate("Seu produto entrou em produção!", `
     ${h1("Seu produto entrou em produção! 🚀")}

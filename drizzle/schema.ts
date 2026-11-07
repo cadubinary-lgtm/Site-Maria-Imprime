@@ -947,6 +947,21 @@ export const financialRecords = mysqlTable("financialRecords", {
 export type FinancialRecord = typeof financialRecords.$inferSelect;
 export type InsertFinancialRecord = typeof financialRecords.$inferInsert;
 
+/** Auditoria imutável dos cancelamentos e devoluções de pedidos. */
+export const orderRefundAudits = mysqlTable("orderRefundAudits", {
+  id: int("id").autoincrement().primaryKey(),
+  orderId: int("orderId").notNull(),
+  refundMethod: mysqlEnum("refundMethod", ["pix", "cartao_credito", "dinheiro", "credito_loja"]).notNull(),
+  transactionCode: varchar("transactionCode", { length: 120 }).notNull(),
+  reason: longtext("reason").notNull(),
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  createdBy: int("createdBy"),
+  createdByName: varchar("createdByName", { length: 150 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type OrderRefundAudit = typeof orderRefundAudits.$inferSelect;
+export type InsertOrderRefundAudit = typeof orderRefundAudits.$inferInsert;
+
 /**
  * File Validations - Validação de arquivos Web2Print
  */

@@ -1,6 +1,6 @@
 import { drizzle } from "drizzle-orm/mysql2";
 import * as schema from "../drizzle/schema";
-import { InsertUser, users, products, orders, orderItems, orderItemExpeditions, orderStatusHistory, orderProductionStatusHistory, segments, categories, productCategories, variationTypes, variationOptions, productVariationOptionLinks, productVariationTypeOrders, orderItemVariations, fileChecks, customerAccounts } from "../drizzle/schema";
+import { InsertUser, users, products, orders, orderItems, orderItemExpeditions, orderStatusHistory, orderProductionStatusHistory, orderRefundAudits, cashFlowEntries, financialRecords, segments, categories, productCategories, variationTypes, variationOptions, productVariationOptionLinks, productVariationTypeOrders, orderItemVariations, fileChecks, customerAccounts } from "../drizzle/schema";
 import { productSegments } from "../drizzle/schema";
 import type { InsertVariationType, InsertVariationOption, InsertOrderItemVariation, InsertFileCheck } from "../drizzle/schema";
 import type { InsertOrder } from "../drizzle/schema";
@@ -518,7 +518,13 @@ export async function recordProductionStatusHistory(
   } as any);
 }
 
-export async function updateOrderStatus(orderId: number, status: string, notes?: string, actor?: ProductionHistoryActor, deliveryProtocol?: DeliveryProtocol) {
+export type RefundDetails = {
+  refundMethod: "pix" | "cartao_credito" | "dinheiro" | "credito_loja";
+  transactionCode: string;
+  reason: string;
+};
+
+export async function updateOrderStatus(orderId: number, status: string, notes?: string, actor?: ProductionHistoryActor, deliveryProtocol?: DeliveryProtocol, refundDetails?: RefundDetails) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   // "Liberado para análise" é somente um gatilho de interface; o status
@@ -527,6 +533,9 @@ export async function updateOrderStatus(orderId: number, status: string, notes?:
   // Buscar status atual + dados do pedido para notificação
   const currentOrderRows = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
   const currentOrder = currentOrderRows[0] ?? null;
+  if (status === "cancelado" && (!refundDetails?.transactionCode?.trim() || !refundDetails.reason?.trim())) {
+    throw new Error("Forma de devolução, código da transação e motivo são obrigatórios para cancelar o pedido.");
+  }
   const previousStatus = currentOrder?.status ?? null;
   const productionItemRows = await db.select({ preProductionStatus: orderItems.preProductionStatus })
     .from(orderItems)
@@ -576,6 +585,39 @@ export async function updateOrderStatus(orderId: number, status: string, notes?:
     notes: notes ?? `Status alterado para ${persistedStatus}`,
   });
   if (persistedStatus === "cancelado") {
+    const refundAmount = Number((currentOrder as any)?.totalPrice ?? (currentOrder as any)?.total ?? 0);
+    const refundDescription = `Estorno do pedido ${(currentOrder as any)?.orderNumber ?? orderId} via ${refundDetails?.refundMethod ?? "não informado"}. Código: ${refundDetails?.transactionCode ?? "não informado"}. Motivo: ${refundDetails?.reason ?? "não informado"}`;
+    if (refundDetails) {
+      await db.insert(orderRefundAudits).values({
+        orderId,
+        refundMethod: refundDetails.refundMethod,
+        transactionCode: refundDetails.transactionCode.trim(),
+        reason: refundDetails.reason.trim(),
+        amount: refundAmount.toFixed(2),
+        createdBy: actor?.id ?? null,
+        createdByName: actor?.name ?? "Sistema",
+      });
+      await db.insert(cashFlowEntries).values({
+        entryType: "expense",
+        category: "Estorno / Cancelamento",
+        description: refundDescription,
+        amount: refundAmount.toFixed(2),
+        entryDate: Date.now(),
+        referenceId: orderId,
+        referenceType: "pedido_estorno",
+        paymentMethod: refundDetails.refundMethod,
+        createdBy: actor?.id ?? null,
+      });
+      await db.insert(financialRecords).values({
+        orderId,
+        type: "devolucao",
+        amount: refundAmount.toFixed(2),
+        description: refundDescription,
+        paymentMethod: refundDetails.refundMethod === "credito_loja" ? null : refundDetails.refundMethod,
+        status: "concluido",
+        recordedBy: actor?.id ?? null,
+      } as any);
+    }
     try {
       const { reconcileSellerCommissionForOrder } = await import("./sellerCommissionService");
       await reconcileSellerCommissionForOrder(orderId);
@@ -603,7 +645,7 @@ export async function updateOrderStatus(orderId: number, status: string, notes?:
   // Enviar notificação por e-mail ao cliente (não bloqueia o fluxo)
   if (currentOrder) {
     try {
-      const { sendOrderStatusUpdateEmail } = await import("./emailService");
+      const { sendOrderStatusUpdateEmail, sendOrderRefundEmail } = await import("./emailService");
       const statusLabels: Record<string, string> = {
         pagamento_aprovado: "Pagamento Aprovado ✅",
         pagamento_retirada: "Aguardando Pagamento na Retirada 🏪",
@@ -638,7 +680,25 @@ export async function updateOrderStatus(orderId: number, status: string, notes?:
         const trackUrl = guestToken
           ? `${SITE_URL}/pedido/acompanhar/${guestToken}`
           : `${SITE_URL}/pedido/${orderId}`;
-        await sendOrderStatusUpdateEmail(emailTo, firstName, orderNumber, statusLabel, trackUrl);
+        if (persistedStatus === "cancelado" && refundDetails) {
+          const refundMethodLabels: Record<RefundDetails["refundMethod"], string> = {
+            pix: "Pix",
+            cartao_credito: "Estorno no Cartão de Crédito",
+            dinheiro: "Dinheiro",
+            credito_loja: "Crédito na Loja",
+          };
+          await sendOrderRefundEmail(
+            emailTo,
+            firstName,
+            orderNumber,
+            Number((currentOrder as any)?.totalPrice ?? (currentOrder as any)?.total ?? 0).toFixed(2).replace(".", ","),
+            refundMethodLabels[refundDetails.refundMethod],
+            refundDetails.transactionCode.trim(),
+            trackUrl,
+          );
+        } else {
+          await sendOrderStatusUpdateEmail(emailTo, firstName, orderNumber, statusLabel, trackUrl);
+        }
         console.log(`[STATUS] E-mail de status enviado para ${emailTo}: ${statusLabel}`);
       }
     } catch (e) {

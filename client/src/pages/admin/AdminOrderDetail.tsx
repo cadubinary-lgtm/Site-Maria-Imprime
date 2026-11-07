@@ -1504,6 +1504,10 @@ export function OrderDetailContent({
   const [newStatus, setNewStatus] = useState<string>("");
   const [deliveryDialogOpen, setDeliveryDialogOpen] = useState(false);
   const [manualStatusConfirmationOpen, setManualStatusConfirmationOpen] = useState(false);
+  const [refundDialogOpen, setRefundDialogOpen] = useState(false);
+  const [refundMethod, setRefundMethod] = useState<"pix" | "cartao_credito" | "dinheiro" | "credito_loja">("pix");
+  const [refundTransactionCode, setRefundTransactionCode] = useState("");
+  const [refundReason, setRefundReason] = useState("");
   const [statusNotes, setStatusNotes] = useState("");
   const [isUpdating, setIsUpdating] = useState(false);
   const [isReceiveDialogOpen, setIsReceiveDialogOpen] = useState(false);
@@ -1643,7 +1647,48 @@ export function OrderDetailContent({
       setDeliveryDialogOpen(true);
       return;
     }
+    if (newStatus === "cancelado") {
+      setRefundDialogOpen(true);
+      return;
+    }
     setManualStatusConfirmationOpen(true);
+  };
+
+  const confirmCancellation = async () => {
+    if (!orderId || !refundTransactionCode.trim() || !refundReason.trim()) {
+      toast.error("Preencha a forma de devolução, o código da transação e o motivo.");
+      return;
+    }
+    setIsUpdating(true);
+    try {
+      await updateMutation.mutateAsync({
+        orderId,
+        newStatus: "cancelado",
+        notes: statusNotes || undefined,
+        refundDetails: {
+          refundMethod,
+          transactionCode: refundTransactionCode.trim(),
+          reason: refundReason.trim(),
+        },
+      });
+      setRefundDialogOpen(false);
+      setNewStatus("");
+      setStatusNotes("");
+      setRefundTransactionCode("");
+      setRefundReason("");
+      await utils.financeiro.getFluxoCaixa.invalidate();
+      await utils.financeiro.getDashboard.invalidate();
+      toast.success("Cancelamento e estorno registrados", {
+        description: `Pedido ${orderId} lançado no histórico e no fluxo de caixa.`,
+        id: `order-cancel-${orderId}`,
+        position: "top-right",
+        duration: 3500,
+      });
+    } catch (err: any) {
+      toast.error(err?.message || "Não foi possível registrar o cancelamento.");
+    } finally {
+      setIsUpdating(false);
+    }
   };
 
   const confirmManualStatusUpdate = async () => {
@@ -2510,6 +2555,60 @@ export function OrderDetailContent({
         onOpenChange={setDeliveryDialogOpen}
         onConfirm={confirmDelivery}
       />
+      <Dialog open={refundDialogOpen} onOpenChange={(open) => { if (!isUpdating) setRefundDialogOpen(open); }}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Detalhes do estorno</DialogTitle>
+            <DialogDescription>
+              O cancelamento do pedido <strong>{o.orderNumber}</strong> exige um registro financeiro completo.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <label htmlFor="refund-method" className="text-sm font-medium text-gray-700">Forma de devolução *</label>
+              <Select value={refundMethod} onValueChange={(value) => setRefundMethod(value as typeof refundMethod)}>
+                <SelectTrigger id="refund-method"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pix">Pix</SelectItem>
+                  <SelectItem value="cartao_credito">Estorno no Cartão de Crédito</SelectItem>
+                  <SelectItem value="dinheiro">Dinheiro</SelectItem>
+                  <SelectItem value="credito_loja">Crédito na Loja</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="refund-transaction" className="text-sm font-medium text-gray-700">Código de autenticação / transação *</label>
+              <input
+                id="refund-transaction"
+                value={refundTransactionCode}
+                onChange={(event) => setRefundTransactionCode(event.target.value)}
+                placeholder="Ex.: TRN-2026-000123"
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-pink-500"
+              />
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="refund-reason" className="text-sm font-medium text-gray-700">Motivo do cancelamento *</label>
+              <Textarea
+                id="refund-reason"
+                value={refundReason}
+                onChange={(event) => setRefundReason(event.target.value)}
+                placeholder="Descreva o motivo e o contexto da devolução..."
+                rows={4}
+              />
+            </div>
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              Será criada uma saída no fluxo de caixa com o valor de <strong>{fmt(Number(o.totalPrice ?? 0))}</strong> e os dados acima ficarão no histórico do pedido.
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setRefundDialogOpen(false)} disabled={isUpdating}>Voltar</Button>
+            <Button type="button" className="bg-red-600 hover:bg-red-700" onClick={() => void confirmCancellation()} disabled={isUpdating || !refundTransactionCode.trim() || !refundReason.trim()}>
+              {isUpdating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              {isUpdating ? "Registrando..." : "Confirmar cancelamento e estorno"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <AlertDialog open={manualStatusConfirmationOpen} onOpenChange={setManualStatusConfirmationOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
