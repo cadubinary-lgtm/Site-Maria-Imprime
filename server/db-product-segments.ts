@@ -233,3 +233,48 @@ export async function getActiveProductsBySegment(segmentId: number) {
     throw error;
   }
 }
+
+/** Retorna todos os produtos ativos na ordem global do catálogo. */
+export async function getAllActiveProducts() {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  try {
+    const result = await db
+      .select({
+        id: products.id,
+        name: products.name,
+        description: products.description,
+        price: products.price,
+        pixPrice: products.pixPrice,
+        cardPrice: products.cardPrice,
+        resellerPrice: products.resellerPrice,
+        pricePerM2: products.pricePerM2,
+        pixPricePerM2: products.pixPricePerM2,
+        cardPricePerM2: products.cardPricePerM2,
+        resellerPricePerM2: products.resellerPricePerM2,
+        imageUrl: products.imageUrl,
+        category: products.category,
+        subcategory: products.subcategory,
+        calculationType: products.calculationType,
+        unit: products.unit,
+        minWidth: products.minWidth,
+        minHeight: products.minHeight,
+        allowPickup: products.allowPickup,
+        allowMotoExpress: products.allowMotoExpress,
+        allowedCarriers: products.allowedCarriers,
+        specifications: products.specifications,
+        tags: products.tags,
+        tagPosition: products.tagPosition,
+        cardDescription: products.cardDescription,
+        isActive: products.isActive,
+      })
+      .from(products)
+      .where(eq(products.isActive, true))
+      .orderBy(asc(products.displayOrder), asc(products.id));
+
+    return result;
+  } catch (error) {
+    console.error("Error getting all active products:", error);
+    throw error;
+  }
+}

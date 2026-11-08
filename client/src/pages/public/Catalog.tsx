@@ -37,6 +37,7 @@ export default function Catalog() {
 
   // Definir segmento inicial: URL param > primeiro segmento disponível
   const [selectedSegment, setSelectedSegment] = useState<number | null>(urlSegmentId);
+  const [showAllProducts, setShowAllProducts] = useState(false);
   const [mobileCatalogView, setMobileCatalogView] = useState<"segments" | "products">(
     urlSegmentId ? "products" : "segments"
   );
@@ -47,13 +48,13 @@ export default function Catalog() {
 
   // Quando os segmentos carregarem, se não há seleção, usar o primeiro
   useEffect(() => {
-    if (segments.length > 0 && selectedSegment === null) {
+    if (!showAllProducts && segments.length > 0 && selectedSegment === null) {
       setSelectedSegment(segments[0].id);
     }
-  }, [segments, selectedSegment]);
+  }, [segments, selectedSegment, showAllProducts]);
 
-  // Segmento ativo (nunca null após carregamento)
-  const activeSegment = selectedSegment ?? (segments.length > 0 ? segments[0].id : null);
+  // Segmento ativo (nunca null após carregamento, exceto no modo Todos os Produtos)
+  const activeSegment = showAllProducts ? null : selectedSegment ?? (segments.length > 0 ? segments[0].id : null);
 
   // Nome do segmento ativo para exibição no título
   const activeSegmentName = useMemo(() => {
@@ -64,19 +65,23 @@ export default function Catalog() {
   // Carregar produtos do segmento ativo (usando novo sistema many-to-many)
   const { data: products, isLoading } = trpc.productSegments.getProductsBySegment.useQuery(
     activeSegment as number,
-    { enabled: !!activeSegment }
+    { enabled: !!activeSegment && !showAllProducts }
   );
+  const { data: allProducts, isLoading: allProductsLoading } = trpc.productSegments.getAllActiveProducts.useQuery(undefined, {
+    enabled: showAllProducts,
+  });
+  const catalogProducts = showAllProducts ? allProducts : products;
 
   // Filtrar produtos apenas pelo termo de busca, sem limitar a faixa de preço.
   const filteredProducts = useMemo(() => {
-    if (!products) return [];
-    return products.filter((p) => {
+    if (!catalogProducts) return [];
+    return catalogProducts.filter((p) => {
       const matchesSearch =
         p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         (p.description?.toLowerCase().includes(searchTerm.toLowerCase()) ?? false);
       return matchesSearch && p.isActive;
     });
-  }, [products, searchTerm]);
+  }, [catalogProducts, searchTerm]);
 
   // Paginação
   const totalPages = Math.ceil(filteredProducts.length / ITEMS_PER_PAGE);
@@ -84,12 +89,23 @@ export default function Catalog() {
   const paginatedProducts = filteredProducts.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
   const handleSegmentChange = (segId: number) => {
+    setShowAllProducts(false);
     setSelectedSegment(segId);
     setMobileCatalogView("products");
     setCurrentPage(1);
     // Atualizar URL sem recarregar a página
     const url = new URL(window.location.href);
     url.searchParams.set("segmentId", String(segId));
+    window.history.replaceState({}, "", url.toString());
+  };
+
+  const handleAllProducts = () => {
+    setShowAllProducts(true);
+    setSelectedSegment(null);
+    setMobileCatalogView("products");
+    setCurrentPage(1);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("segmentId");
     window.history.replaceState({}, "", url.toString());
   };
 
@@ -101,7 +117,7 @@ export default function Catalog() {
   };
 
   const renderProductResults = (gridClassName: string) => {
-    if (isLoading) {
+    if (isLoading || allProductsLoading) {
       return (
         <div className="flex justify-center items-center h-96">
           <Loader2 className="w-8 h-8 text-pink-500 animate-spin" />
@@ -196,9 +212,11 @@ export default function Catalog() {
         <div className="hidden lg:flex justify-between items-center mb-8">
           <div>
             <h1 className="text-3xl font-bold text-gray-900">
-              {activeSegmentName ? activeSegmentName : "Catálogo de Produtos"}
+              {showAllProducts ? "Todos os Produtos" : activeSegmentName ? activeSegmentName : "Catálogo de Produtos"}
             </h1>
-            {activeSegmentName && (
+            {showAllProducts ? (
+              <p className="text-gray-500 text-sm mt-1">Confira todos os produtos disponíveis no catálogo</p>
+            ) : activeSegmentName && (
               <p className="text-gray-500 text-sm mt-1">
                 Produtos disponíveis em <span className="font-semibold text-pink-600">{activeSegmentName}</span>
               </p>
@@ -220,6 +238,19 @@ export default function Catalog() {
           <div className="lg:col-span-1">
             <Card className="border-gray-200 lg:sticky lg:top-4">
               <CardContent className="px-6 pb-6 pt-3 space-y-6">
+                <button
+                  type="button"
+                  onClick={handleAllProducts}
+                  aria-pressed={showAllProducts}
+                  className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold transition-all text-left border ${
+                    showAllProducts
+                      ? "bg-pink-600 text-white border-pink-600 shadow-sm"
+                      : "bg-gray-50 text-gray-700 border-gray-200 hover:bg-pink-50 hover:text-pink-700"
+                  }`}
+                >
+                  <span className="truncate">Todos os Produtos</span>
+                </button>
+
                 {/* Segmentos */}
                 <div className="space-y-2">
                   <div className="space-y-2">
@@ -245,36 +276,33 @@ export default function Catalog() {
                   </div>
                 </div>
 
-                {/* Busca */}
-                <div className="space-y-2">
-                  <Label htmlFor="search" className="text-gray-900">Buscar Produto</Label>
-                  <div className="relative">
-                    <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                    <Input
-                      id="search"
-                      placeholder="Nome do produto..."
-                      value={searchTerm}
-                      onChange={(e) => {
-                        setSearchTerm(e.target.value);
-                        setCurrentPage(1);
-                      }}
-                      className="pl-10 border-gray-300"
-                    />
-                  </div>
-                </div>
-
-                {/* Contagem */}
-                <div className="bg-pink-50 p-3 rounded-lg text-sm text-pink-700 border border-pink-100" aria-live="polite">
-                  <p>
-                    <strong>{filteredProducts.length}</strong> produto{filteredProducts.length !== 1 ? "s" : ""} encontrado{filteredProducts.length !== 1 ? "s" : ""}
-                  </p>
-                </div>
               </CardContent>
             </Card>
           </div>
 
           {/* Grid de Produtos */}
           <div className="lg:col-span-3">
+            <div className="mb-5 space-y-2">
+              <Label htmlFor="search" className="text-gray-900">Buscar Produto</Label>
+              <div className="relative">
+                <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                <Input
+                  id="search"
+                  placeholder="Nome do produto..."
+                  value={searchTerm}
+                  onChange={(e) => {
+                    setSearchTerm(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="pl-10 border-gray-300"
+                />
+              </div>
+              <div className="bg-pink-50 p-3 rounded-lg text-sm text-pink-700 border border-pink-100" aria-live="polite">
+                <p>
+                  <strong>{filteredProducts.length}</strong> produto{filteredProducts.length !== 1 ? "s" : ""} encontrado{filteredProducts.length !== 1 ? "s" : ""}
+                </p>
+              </div>
+            </div>
             {renderProductResults("grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3")}
           </div>
         </div>

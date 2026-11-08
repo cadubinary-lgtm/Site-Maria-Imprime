@@ -41,4 +41,16 @@ describe("catálogo segmentado", () => {
     expect(source).toContain('className="lg:hidden"');
     expect(source).toContain('renderProductResults("grid grid-cols-2")');
   });
+
+  it("coloca Todos os Produtos antes dos segmentos e mantém a busca acima da grade no Desktop", () => {
+    const source = readFileSync(resolve(root, "client/src/pages/public/Catalog.tsx"), "utf8");
+
+    expect(source).toContain("trpc.productSegments.getAllActiveProducts.useQuery");
+    expect(source).toContain("const handleAllProducts = () => {");
+    expect(source).toContain("Todos os Produtos");
+    expect(source).toContain('className="lg:col-span-3"');
+    expect(source).toContain('htmlFor="search"');
+    expect(source).toContain('htmlFor="mobile-search"');
+    expect(source).toContain("setShowAllProducts(false)");
+  });
 });

@@ -9,6 +9,7 @@ import {
   getAllSegments,
   getProductsBySegment,
   getActiveProductsBySegment,
+  getAllActiveProducts,
 } from "./db-product-segments";
 
 const adminAnyProcedure = adminOrManusAuthProcedure;
@@ -68,6 +69,10 @@ export const productSegmentsRouter = router({
     .query(async ({ input: segmentId }) => {
       return await getActiveProductsBySegment(segmentId);
     }),
+
+  getAllActiveProducts: publicProcedure.query(async () => {
+    return await getAllActiveProducts();
+  }),
 
   getProductsBySegmentAdmin: adminAnyProcedure
     .input(z.number())

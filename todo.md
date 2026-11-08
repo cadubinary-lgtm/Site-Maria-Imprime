@@ -334,3 +334,9 @@ O carrinho mobile agora possui um único scroll interno no painel inteiro, como 
 - [x] Exibir Item X/Y em cada item do drawer, usando a posição real e o total de itens.
 - [x] Preservar ordem, quantidade, expansão, remoção, checkout e responsividade.
 - [x] Criar regressão, validar TypeScript/build e salvar checkpoint.
+
+## Catálogo Desktop — concluído
+- [x] Adicionar Todos os Produtos no topo da barra lateral, antes dos segmentos.
+- [x] Mover a busca para acima da grade de produtos somente no Desktop.
+- [x] Preservar Mobile, filtros, rotas, ordenação e cards existentes.
+- [x] Criar regressão, validar TypeScript/build e salvar checkpoint.
