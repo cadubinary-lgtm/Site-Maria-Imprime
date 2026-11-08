@@ -344,6 +344,70 @@ export const financeiroRouter = router({
       };
     }),
 
+  // ── Auditoria de Estornos ──────────────────────────────────────────────────
+  getEstornos: adminOrManusAuthProcedure
+    .input(z.object({
+      page: z.number().int().min(1).default(1),
+      limit: z.number().int().min(1).max(100).default(25),
+      search: z.string().trim().max(160).optional(),
+      refundMethod: z.enum(["pix", "cartao_credito", "dinheiro", "credito_loja"]).optional(),
+      startDate: z.number().optional(),
+      endDate: z.number().optional(),
+    }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new Error("Database not available");
+
+      const conditions: any[] = [];
+      if (input.refundMethod) conditions.push(eq(orderRefundAudits.refundMethod, input.refundMethod));
+      if (input.startDate) conditions.push(gte(orderRefundAudits.createdAt, new Date(input.startDate)));
+      if (input.endDate) conditions.push(lte(orderRefundAudits.createdAt, new Date(input.endDate)));
+      if (input.search) {
+        const term = `%${input.search}%`;
+        conditions.push(or(
+          like(orderRefundAudits.transactionCode, term),
+          like(orderRefundAudits.createdByName, term),
+          like(orderRefundAudits.reason, term),
+          like(orders.orderNumber, term),
+          like(orders.guestName, term),
+          like(orders.deliveryFullName, term),
+        ));
+      }
+
+      const rows = await db.select({
+        id: orderRefundAudits.id,
+        orderId: orderRefundAudits.orderId,
+        orderNumber: orders.orderNumber,
+        customerName: orders.guestName,
+        deliveryName: orders.deliveryFullName,
+        refundMethod: orderRefundAudits.refundMethod,
+        transactionCode: orderRefundAudits.transactionCode,
+        reason: orderRefundAudits.reason,
+        amount: orderRefundAudits.amount,
+        createdByName: orderRefundAudits.createdByName,
+        createdAt: orderRefundAudits.createdAt,
+      })
+        .from(orderRefundAudits)
+        .leftJoin(orders, eq(orderRefundAudits.orderId, orders.id))
+        .where(conditions.length ? and(...conditions) : undefined)
+        .orderBy(desc(orderRefundAudits.createdAt));
+
+      const offset = (input.page - 1) * input.limit;
+      const pageRows = rows.slice(offset, offset + input.limit);
+      return {
+        items: pageRows.map((row) => ({
+          ...row,
+          customerName: row.customerName || row.deliveryName || "Cliente não informado",
+          amount: Number(row.amount || 0),
+        })),
+        total: rows.length,
+        totalAmount: rows.reduce((sum, row) => sum + Number(row.amount || 0), 0),
+        page: input.page,
+        limit: input.limit,
+        totalPages: Math.max(1, Math.ceil(rows.length / input.limit)),
+      };
+    }),
+
   // ── Contas a Receber ────────────────────────────────────────────────────────
   getContasReceber: adminOrManusAuthProcedure
     .input(z.object({

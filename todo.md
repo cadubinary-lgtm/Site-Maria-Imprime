@@ -317,3 +317,9 @@ O carrinho mobile agora possui um único scroll interno no painel inteiro, como 
 - [x] Remover referências `pedido_estorno` do fluxo de caixa na exclusão definitiva.
 - [x] Remover auditoria de estorno e preservar esses dados no snapshot restaurável.
 - [x] Validar regressões, TypeScript, build e diff antes do checkpoint.
+
+## Todos os Estornos — em andamento
+- [x] Criar query administrativa com busca, filtros por método e período, totais e paginação simples.
+- [x] Criar página e rota `/admin/financeiro/estornos` com visão auditável dos estornos.
+- [x] Adicionar item na sidebar e card no Dashboard Financeiro sem alterar os fluxos existentes.
+- [x] Criar regressões, validar TypeScript/build e salvar checkpoint.

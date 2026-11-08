@@ -407,6 +407,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               { label: "Pagamentos na Retirada", href: "/admin/financeiro/retirada" },
               { label: "Fluxo de Caixa", href: "/admin/financeiro/fluxo" },
               { label: "Relatórios Financeiros", href: "/admin/financeiro/relatorios" },
+              { label: "Todos os Estornos", href: "/admin/financeiro/estornos" },
               ...(user?.role === "superadmin" ? [{ label: "Comissões", href: "/admin/comissoes" }] : []),
             ],
           },

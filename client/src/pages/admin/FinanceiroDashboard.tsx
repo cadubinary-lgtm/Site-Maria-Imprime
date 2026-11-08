@@ -214,6 +214,7 @@ export default function FinanceiroDashboard() {
           { href: "/admin/financeiro/retirada", label: "Pagamentos na Retirada", icon: Package, color: "text-orange-600", bg: "bg-orange-50", desc: "Pedidos para retirar na loja" },
           { href: "/admin/financeiro/fluxo", label: "Fluxo de Caixa", icon: DollarSign, color: "text-blue-600", bg: "bg-blue-50", desc: "Entradas e saídas" },
           { href: "/admin/financeiro/relatorios", label: "Relatórios", icon: BarChart2, color: "text-teal-600", bg: "bg-teal-50", desc: "Relatórios financeiros" },
+          { href: "/admin/financeiro/estornos", label: "Todos os Estornos", icon: Wallet, color: "text-red-600", bg: "bg-red-50", desc: "Cancelamentos e devoluções" },
         ].map((link) => (
           <Link key={link.href} href={link.href}>
             <Card className="border-0 shadow-sm hover:shadow-md transition-shadow cursor-pointer">

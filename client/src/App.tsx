@@ -99,6 +99,7 @@ import FinanceiroContasRecebidas from "./pages/admin/FinanceiroContasRecebidas";
 import FinanceiroPagamentosRetirada from "./pages/admin/FinanceiroPagamentosRetirada";
 import FinanceiroFluxoCaixa from "./pages/admin/FinanceiroFluxoCaixa";
 import FinanceiroRelatorios from "./pages/admin/FinanceiroRelatorios";
+import FinanceiroEstornos from "./pages/admin/FinanceiroEstornos";
 import FinanceiroRelatorioEntregas from "./pages/admin/FinanceiroRelatorioEntregas";
 import FinanceiroRecibos from "./pages/admin/FinanceiroRecibos";
 import FinanceiroReciboPrint from "./pages/admin/FinanceiroReciboPrint";
@@ -232,12 +233,14 @@ const ADMIN_ROUTES: Array<{ path: string; component: ComponentType<any> }> = [
   { path: "/admin/gerenciador-financeiro/retirada", component: () => <FinancialRouteRedirect to={LEGACY_FINANCIAL_REDIRECTS["/admin/gerenciador-financeiro/retirada"]} /> },
   { path: "/admin/gerenciador-financeiro/fluxo", component: () => <FinancialRouteRedirect to={LEGACY_FINANCIAL_REDIRECTS["/admin/gerenciador-financeiro/fluxo"]} /> },
   { path: "/admin/gerenciador-financeiro/relatorios", component: () => <FinancialRouteRedirect to={LEGACY_FINANCIAL_REDIRECTS["/admin/gerenciador-financeiro/relatorios"]} /> },
+  { path: "/admin/gerenciador-financeiro/estornos", component: () => <FinancialRouteRedirect to={LEGACY_FINANCIAL_REDIRECTS["/admin/gerenciador-financeiro/estornos"]} /> },
   { path: CANONICAL_FINANCIAL_ROUTES.dashboard, component: FinanceiroDashboard },
   { path: CANONICAL_FINANCIAL_ROUTES.receber, component: FinanceiroContasReceber },
   { path: CANONICAL_FINANCIAL_ROUTES.recebidas, component: FinanceiroContasRecebidas },
   { path: CANONICAL_FINANCIAL_ROUTES.retirada, component: FinanceiroPagamentosRetirada },
   { path: CANONICAL_FINANCIAL_ROUTES.fluxo, component: FinanceiroFluxoCaixa },
   { path: CANONICAL_FINANCIAL_ROUTES.relatorios, component: FinanceiroRelatorios },
+  { path: CANONICAL_FINANCIAL_ROUTES.estornos, component: FinanceiroEstornos },
   { path: "/admin/financeiro/relatorio-entregas", component: FinanceiroRelatorioEntregas },
   { path: "/admin/fiscal", component: GestaoFiscalDashboard },
   { path: "/admin/fiscal/notas", component: NotasFiscais },
@@ -324,12 +327,14 @@ const ADMIN_ROUTES: Array<{ path: string; component: ComponentType<any> }> = [
  <Route path="/admin/gerenciador-financeiro/retirada" component={FinancialRouteRedirect} />
  <Route path="/admin/gerenciador-financeiro/fluxo" component={FinancialRouteRedirect} />
  <Route path="/admin/gerenciador-financeiro/relatorios" component={FinancialRouteRedirect} />
+ <Route path="/admin/gerenciador-financeiro/estornos" component={FinancialRouteRedirect} />
  <Route path="/admin/financeiro-dashboard" component={FinanceiroDashboard} />
  <Route path="/admin/financeiro/receber" component={FinanceiroContasReceber} />
  <Route path="/admin/financeiro/recebidas" component={FinanceiroContasRecebidas} />
  <Route path="/admin/financeiro/retirada" component={FinanceiroPagamentosRetirada} />
  <Route path="/admin/financeiro/fluxo" component={FinanceiroFluxoCaixa} />
  <Route path="/admin/financeiro/relatorios" component={FinanceiroRelatorios} />
+ <Route path="/admin/financeiro/estornos" component={FinanceiroEstornos} />
  <Route path="/admin/financeiro/relatorio-entregas" component={FinanceiroRelatorioEntregas} />
  <Route path="/admin/fiscal" component={GestaoFiscalDashboard} />
  <Route path="/admin/fiscal/notas" component={NotasFiscais} />
