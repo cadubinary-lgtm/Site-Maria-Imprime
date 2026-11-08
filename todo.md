@@ -329,3 +329,8 @@ O carrinho mobile agora possui um único scroll interno no painel inteiro, como 
 - [x] Separar a rolagem da lista do cabeçalho e rodapé em Desktop e Mobile para todos os itens serem acessíveis.
 - [x] Validar que ações, resumo, checkout, recomprar e carrinho completo permanecem intactos.
 - [x] Criar regressões, validar TypeScript/build e salvar checkpoint.
+
+## Indicador de posição dos itens no carrinho — concluído
+- [x] Exibir Item X/Y em cada item do drawer, usando a posição real e o total de itens.
+- [x] Preservar ordem, quantidade, expansão, remoção, checkout e responsividade.
+- [x] Criar regressão, validar TypeScript/build e salvar checkpoint.

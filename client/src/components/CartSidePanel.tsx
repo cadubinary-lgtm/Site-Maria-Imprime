@@ -213,6 +213,9 @@ export function CartSidePanel() {
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
+                      <span className="mb-1 inline-flex rounded-full bg-pink-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-pink-600">
+                        Item {index + 1} de {cartItems.length}
+                      </span>
                       <button
                         onClick={toggleExpand}
                         className="flex items-center gap-1 w-full text-left"

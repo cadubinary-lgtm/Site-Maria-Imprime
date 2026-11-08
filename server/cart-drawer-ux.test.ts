@@ -29,6 +29,13 @@ describe("Experiência do carrinho lateral", () => {
     expect(drawer).toContain("setUpdatingId(id)");
   });
 
+  it("exibe a posição de cada item em relação ao total do carrinho", () => {
+    const drawer = readFileSync(resolve(root, "client/src/components/CartSidePanel.tsx"), "utf8");
+
+    expect(drawer).toContain("Item {index + 1} de {cartItems.length}");
+    expect(drawer).toContain("inline-flex rounded-full bg-pink-50");
+  });
+
   it("mantém o painel fixo abaixo do Header no mobile e permite rolagem sem barra visível", () => {
     const app = readFileSync(resolve(root, "client/src/App.tsx"), "utf8");
     const drawer = readFileSync(resolve(root, "client/src/components/CartSidePanel.tsx"), "utf8");
