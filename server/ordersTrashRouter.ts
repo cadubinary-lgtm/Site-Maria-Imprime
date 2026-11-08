@@ -24,6 +24,7 @@ import {
   orderItemVariations,
   orderItems,
   orderPayments,
+  orderRefundAudits,
   orders,
   orderStatusHistory,
   orderProductionStatusHistory,
@@ -70,9 +71,10 @@ async function buildOrderSnapshot(db: any, orderId: number): Promise<OrderSnapsh
   const itemRows = await readSnapshotRows(db, orderItems, eq(orderItems.orderId, orderId));
   const itemIds = itemRows.map((item: { id: number }) => item.id);
   const itemCondition = (column: any) => itemIds.length > 0 ? inArray(column, itemIds) : eq(column, -1);
-  const [financeiroRows, financialRecordRows, fiscalNoteRows, commissionRows, productionJobRows] = await Promise.all([
+  const [financeiroRows, financialRecordRows, refundAuditRows, fiscalNoteRows, commissionRows, productionJobRows] = await Promise.all([
     readSnapshotRows(db, financeiro, eq(financeiro.pedidoId, orderId)),
     readSnapshotRows(db, financialRecords, eq(financialRecords.orderId, orderId)),
+    readSnapshotRows(db, orderRefundAudits, eq(orderRefundAudits.orderId, orderId)),
     readSnapshotRows(db, fiscalNotes, eq(fiscalNotes.orderId, orderId)),
     readSnapshotRows(db, sellerCommissions, eq(sellerCommissions.orderId, orderId)),
     readSnapshotRows(db, productionJobs, eq(productionJobs.orderId, orderId), true),
@@ -85,6 +87,7 @@ async function buildOrderSnapshot(db: any, orderId: number): Promise<OrderSnapsh
   const cashFlowConditions = [
     and(eq(cashFlowEntries.referenceType, "pedido"), eq(cashFlowEntries.referenceId, orderId)),
     and(eq(cashFlowEntries.referenceType, "order"), eq(cashFlowEntries.referenceId, orderId)),
+    and(eq(cashFlowEntries.referenceType, "pedido_estorno"), eq(cashFlowEntries.referenceId, orderId)),
   ];
   if (financeiroIds.length > 0) cashFlowConditions.push(and(eq(cashFlowEntries.referenceType, "financeiro"), inArray(cashFlowEntries.referenceId, financeiroIds)));
   if (financialRecordIds.length > 0) cashFlowConditions.push(and(eq(cashFlowEntries.referenceType, "financial_record"), inArray(cashFlowEntries.referenceId, financialRecordIds)));
@@ -129,6 +132,7 @@ async function buildOrderSnapshot(db: any, orderId: number): Promise<OrderSnapsh
     productionJobs: productionJobRows,
     productionStatusHistory: productionStatusHistoryRows,
     financeiro: financeiroRows,
+    orderRefundAudits: refundAuditRows,
     financeiroNotificacoes: financeiroNotificacoesRows,
     financialRecords: financialRecordRows,
     cashFlowEntries: cashFlowEntriesRows,
@@ -172,6 +176,7 @@ async function restoreOrderSnapshot(tx: any, snapshot: OrderSnapshot) {
   await insertSnapshotRows(tx, orderItems, snapshot.orderItems as Array<Record<string, unknown>>);
   await insertSnapshotRows(tx, financeiro, snapshot.financeiro as Array<Record<string, unknown>>);
   await insertSnapshotRows(tx, financialRecords, snapshot.financialRecords as Array<Record<string, unknown>>);
+  await insertSnapshotRows(tx, orderRefundAudits, snapshot.orderRefundAudits as Array<Record<string, unknown>>);
   await insertSnapshotRows(tx, fiscalNotes, snapshot.fiscalNotes as Array<Record<string, unknown>>);
   await insertSnapshotRows(tx, sellerCommissions, snapshot.sellerCommissions as Array<Record<string, unknown>>);
   await insertSnapshotRows(tx, productionJobs, snapshot.productionJobs as Array<Record<string, unknown>>, true);
@@ -246,6 +251,7 @@ async function deleteFinancialDependenciesForOrder(db: NonNullable<Awaited<Retur
   const cashFlowReferences = [
     and(eq(cashFlowEntries.referenceType, "pedido"), eq(cashFlowEntries.referenceId, orderId)),
     and(eq(cashFlowEntries.referenceType, "order"), eq(cashFlowEntries.referenceId, orderId)),
+    and(eq(cashFlowEntries.referenceType, "pedido_estorno"), eq(cashFlowEntries.referenceId, orderId)),
   ];
   if (financeiroIds.length > 0) {
     cashFlowReferences.push(
@@ -259,6 +265,7 @@ async function deleteFinancialDependenciesForOrder(db: NonNullable<Awaited<Retur
   }
   await db.delete(cashFlowEntries).where(or(...cashFlowReferences));
   await db.delete(paymentReceipts).where(eq(paymentReceipts.orderId, orderId));
+  await db.delete(orderRefundAudits).where(eq(orderRefundAudits.orderId, orderId));
   await db.delete(financeiro).where(eq(financeiro.pedidoId, orderId));
   await db.delete(deletedReceivedAccounts).where(eq(deletedReceivedAccounts.orderId, orderId));
 }

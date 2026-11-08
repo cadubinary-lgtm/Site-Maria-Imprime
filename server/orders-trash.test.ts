@@ -104,6 +104,21 @@ describe("lixeira de Todos os Pedidos", () => {
     expect(source.indexOf("await deleteFinancialDependenciesForOrder(db, orderId);")).toBeLessThan(source.indexOf("await db.delete(orders).where(eq(orders.id, orderId));"));
   });
 
+  it("remove o estorno cancelado e sua saída vinculada no fluxo de caixa", () => {
+    const source = readFileSync(routerPath, "utf8");
+    const schema = readFileSync(schemaPath, "utf8");
+    const helperStart = source.indexOf("async function deleteFinancialDependenciesForOrder");
+    const helperEnd = source.indexOf("async function unlinkQuotationForOrder", helperStart);
+    const helperSource = source.slice(helperStart, helperEnd);
+
+    expect(schema).toContain('mysqlTable("orderRefundAudits"');
+    expect(source).toContain("orderRefundAudits");
+    expect(source).toContain('cashFlowEntries.referenceType, "pedido_estorno"');
+    expect(helperSource).toContain("db.delete(orderRefundAudits)");
+    expect(source).toContain("orderRefundAudits: refundAuditRows");
+    expect(source).toContain("snapshot.orderRefundAudits");
+  });
+
   it("remove pagamentos de comissão e a comissão antes do pedido vinculado", () => {
     const source = readFileSync(routerPath, "utf8");
     const schema = readFileSync(schemaPath, "utf8");

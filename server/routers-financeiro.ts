@@ -17,6 +17,7 @@ import {
   cashFlowEntries,
   orderItems,
   orderStatusHistory,
+  orderRefundAudits,
   orderProductionStatusHistory,
   orderArtPreviews,
   productionJobs,
@@ -645,6 +646,7 @@ export const financeiroRouter = router({
       await db.delete(fiscalNotes).where(eq(fiscalNotes.orderId, input.orderId));
       await db.delete(orderPayments).where(eq(orderPayments.orderId, input.orderId));
       await db.delete(orderPaymentInstallments).where(eq(orderPaymentInstallments.orderId, input.orderId));
+      await db.delete(orderRefundAudits).where(eq(orderRefundAudits.orderId, input.orderId));
       await db.delete(emailHistory).where(eq(emailHistory.orderId, input.orderId));
       await db.delete(orderItems).where(eq(orderItems.orderId, input.orderId));
       await db.delete(orders).where(eq(orders.id, input.orderId));
@@ -690,6 +692,7 @@ export const financeiroRouter = router({
         await db.delete(fiscalNotes).where(eq(fiscalNotes.orderId, orderId));
         await db.delete(orderPayments).where(eq(orderPayments.orderId, orderId));
         await db.delete(orderPaymentInstallments).where(eq(orderPaymentInstallments.orderId, orderId));
+        await db.delete(orderRefundAudits).where(eq(orderRefundAudits.orderId, orderId));
         await db.delete(emailHistory).where(eq(emailHistory.orderId, orderId));
         await db.delete(orderItems).where(eq(orderItems.orderId, orderId));
         await db.delete(orders).where(eq(orders.id, orderId));

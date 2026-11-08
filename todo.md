@@ -312,3 +312,8 @@ O carrinho mobile agora possui um único scroll interno no painel inteiro, como 
 - [x] Atualizar o enum de `orderStatusHistory` para aceitar `finalizado` em produção.
 - [x] Adicionar teste de regressão para baixa de pagamento que finaliza pedido.
 - [x] Validar TypeScript, testes, build e salvar checkpoint publicável.
+
+## Exclusão completa de pedido cancelado — concluído
+- [x] Remover referências `pedido_estorno` do fluxo de caixa na exclusão definitiva.
+- [x] Remover auditoria de estorno e preservar esses dados no snapshot restaurável.
+- [x] Validar regressões, TypeScript, build e diff antes do checkpoint.
