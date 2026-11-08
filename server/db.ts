@@ -1571,7 +1571,7 @@ export async function getCartByUser(userId: number | null, sessionId?: string | 
         FROM cartItems ci
         JOIN products p ON ci.productId = p.id
         WHERE ci.userId = ${userId}
-        ORDER BY ci.updatedAt DESC, ci.id DESC
+        ORDER BY ci.createdAt ASC, ci.id ASC
       `
     ) as any;
   } else if (sessionId) {
@@ -1589,7 +1589,7 @@ export async function getCartByUser(userId: number | null, sessionId?: string | 
         FROM cartItems ci
         JOIN products p ON ci.productId = p.id
         WHERE ci.sessionId = ${sessionId}
-        ORDER BY ci.updatedAt DESC, ci.id DESC
+        ORDER BY ci.createdAt ASC, ci.id ASC
       `
     ) as any;
   } else {

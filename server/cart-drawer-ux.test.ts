@@ -35,8 +35,11 @@ describe("Experiência do carrinho lateral", () => {
 
     expect(app).toContain("flex flex-col lg:flex-row");
     expect(app).toContain('isOpen ? "lg:w-[70%]" : "lg:w-full"');
-    expect(drawer).toContain("fixed inset-x-0 bottom-0 top-[72px]");
-    expect(drawer).toContain("overflow-y-auto");
+    expect(drawer).toContain("fixed inset-x-0 top-[52px]");
+    expect(drawer).toContain("h-[calc(100dvh-52px)]");
+    expect(drawer).toContain("overflow-hidden");
+    expect(drawer).toContain("flex-1 overflow-y-auto");
+    expect(drawer).toContain("flex-shrink-0 space-y-3");
     expect(drawer).toContain("[scrollbar-width:none]");
     expect(drawer).toContain("[&::-webkit-scrollbar]:hidden");
     expect(drawer).toContain("lg:static");
@@ -44,5 +47,15 @@ describe("Experiência do carrinho lateral", () => {
     expect(drawer).toContain('document.body.style.overflow = "hidden"');
     expect(drawer).toContain('publicScrollContainer.style.overflow = "hidden"');
     expect(drawer).toContain("return () => {");
+  });
+
+  it("mantém a ordem de inclusão dos itens no carrinho", () => {
+    const db = readFileSync(resolve(root, "server/db.ts"), "utf8");
+    const cartSource = db.slice(db.indexOf("export async function getCartByUser"), db.indexOf("export async function addToCart"));
+
+    expect(cartSource).toContain("WHERE ci.userId = ${userId}");
+    expect(cartSource).toContain("WHERE ci.sessionId = ${sessionId}");
+    expect(cartSource).not.toContain("ORDER BY ci.updatedAt DESC, ci.id DESC");
+    expect(cartSource).toContain("ORDER BY ci.createdAt ASC, ci.id ASC");
   });
 });

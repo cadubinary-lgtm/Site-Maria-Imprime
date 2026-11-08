@@ -323,3 +323,9 @@ O carrinho mobile agora possui um único scroll interno no painel inteiro, como 
 - [x] Criar página e rota `/admin/financeiro/estornos` com visão auditável dos estornos.
 - [x] Adicionar item na sidebar e card no Dashboard Financeiro sem alterar os fluxos existentes.
 - [x] Criar regressões, validar TypeScript/build e salvar checkpoint.
+
+## Ordem e visualização completa do carrinho — concluído
+- [x] Garantir ordem estável dos itens pelo momento de inclusão no backend.
+- [x] Separar a rolagem da lista do cabeçalho e rodapé em Desktop e Mobile para todos os itens serem acessíveis.
+- [x] Validar que ações, resumo, checkout, recomprar e carrinho completo permanecem intactos.
+- [x] Criar regressões, validar TypeScript/build e salvar checkpoint.

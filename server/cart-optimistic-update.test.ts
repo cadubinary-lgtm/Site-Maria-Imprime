@@ -46,8 +46,9 @@ describe("atualização otimista do carrinho", () => {
     const appSource = readFileSync(appPath, "utf8");
     const panelSource = readFileSync(cartPanelPath, "utf8");
 
-    expect(appSource).toContain('className="min-h-screen flex items-stretch"');
+    expect(appSource).toContain('className={`min-h-screen flex flex-col lg:flex-row items-stretch');
     expect(appSource).toContain("{isOpen && <CartSidePanel />}");
-    expect(panelSource).toContain("flex-shrink-0 sticky top-0 h-screen");
+    expect(panelSource).toContain("h-[calc(100dvh-52px)]");
+    expect(panelSource).toContain("flex-1 overflow-y-auto");
   });
 });

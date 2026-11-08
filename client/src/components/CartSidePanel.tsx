@@ -143,9 +143,9 @@ export function CartSidePanel() {
   };
 
   return (
-    <div className="fixed inset-x-0 bottom-0 top-[52px] z-40 flex w-full min-w-0 max-w-none flex-shrink-0 flex-col overflow-y-auto overscroll-contain border-t border-gray-200 bg-white shadow-2xl [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:static lg:top-auto lg:z-auto lg:h-screen lg:w-[30%] lg:min-w-[320px] lg:max-w-[420px] lg:border-l lg:border-t-0 lg:shadow-lg">
+    <div className="fixed inset-x-0 top-[52px] z-40 flex h-[calc(100dvh-52px)] w-full min-w-0 max-w-none flex-shrink-0 flex-col overflow-hidden overscroll-contain border-t border-gray-200 bg-white shadow-2xl lg:static lg:top-auto lg:z-auto lg:h-screen lg:w-[30%] lg:min-w-[320px] lg:max-w-[420px] lg:border-l lg:border-t-0 lg:shadow-lg">
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 sticky top-0 bg-white z-10">
+      <div className="flex flex-shrink-0 items-center justify-between border-b border-gray-100 bg-white px-5 py-4">
         <div className="flex items-center gap-2">
           <ShoppingCart className="w-5 h-5 text-pink-500" />
           <h2 className="font-bold text-gray-900">Meu Carrinho</h2>
@@ -165,7 +165,7 @@ export function CartSidePanel() {
       </div>
 
       {/* Items */}
-      <div className="min-h-0 flex-1 px-4 py-3">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {isLoading ? (
           <div className="flex items-center justify-center py-16">
             <div className="w-6 h-6 border-2 border-pink-500 border-t-transparent rounded-full animate-spin" />
@@ -296,7 +296,7 @@ export function CartSidePanel() {
 
       {/* Footer com totais e checkout */}
       {cartItems.length > 0 && (
-        <div className="px-5 py-4 border-t border-gray-100 bg-white sticky bottom-0 space-y-3">
+        <div className="flex-shrink-0 space-y-3 border-t border-gray-100 bg-white px-5 py-4">
           <div className="space-y-2 text-sm">
             <div className="flex justify-between text-gray-600">
               <span>Subtotal ({itemCount} {itemCount === 1 ? "item" : "itens"})</span>
