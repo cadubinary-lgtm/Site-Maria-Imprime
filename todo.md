@@ -350,3 +350,9 @@ O carrinho mobile agora possui um único scroll interno no painel inteiro, como 
 - [x] Reorganizar filtros no Desktop no padrão compacto de O.S., com busca e pills de status na mesma faixa.
 - [x] Preservar no Mobile o filtro expansível e todos os filtros existentes, incluindo vendedor e reprodução.
 - [x] Criar regressão, validar TypeScript/build e salvar checkpoint.
+
+## Filtro por vendedor e período em Todos os Pedidos — concluído
+- [x] Tornar o filtro por vendedor visível na faixa Desktop, preservando o controle Mobile existente.
+- [x] Adicionar Todo período, Este mês, Mês passado e Personalizado, com datas inicial/final.
+- [x] Aplicar o período sobre a data de criação dos pedidos, sem alterar a consulta ou o fluxo de vendedores.
+- [x] Criar regressão, validar TypeScript/build e salvar checkpoint.

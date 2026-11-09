@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Link } from "wouter";
-import { Search, ChevronRight, Package, Filter, X, Loader2, Trash2, RotateCcw, Clock3, Send } from "lucide-react";
+import { Search, ChevronRight, Package, Filter, X, Loader2, Trash2, RotateCcw, Clock3, Send, CalendarDays } from "lucide-react";
 import { toast } from "sonner";
 import AdminLayout from "@/components/AdminLayout";
 import AdminPageHeader from "@/components/AdminPageHeader";
@@ -64,6 +64,20 @@ const FILTER_OPTIONS = [
   { id: "cancelado",       label: "Cancelado" },
 ];
 
+type OrderPeriod = "all" | "this_month" | "last_month" | "custom";
+
+function toDateInput(date: Date) {
+  const offset = date.getTimezoneOffset() * 60_000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 10);
+}
+
+function getMonthRange(offset: number) {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+  const end = new Date(now.getFullYear(), now.getMonth() + offset + 1, 0);
+  return { startDate: toDateInput(start), endDate: toDateInput(end) };
+}
+
 export default function AdminOrders() {
   const [search, setSearch]       = useState("");
   const [filter, setFilter]       = useState(() => {
@@ -72,6 +86,9 @@ export default function AdminOrders() {
   });
   const [showReworks, setShowReworks] = useState(() => new URLSearchParams(window.location.search).get("rework") === "1");
   const [sellerFilter, setSellerFilter] = useState("todos");
+  const [period, setPeriod] = useState<OrderPeriod>("all");
+  const [customStartDate, setCustomStartDate] = useState("");
+  const [customEndDate, setCustomEndDate] = useState("");
   const [showFilters, setShowFilters] = useState(false);
   const [showTrash, setShowTrash] = useState(false);
   const [orderToTrash, setOrderToTrash] = useState<any | null>(null);
@@ -148,6 +165,10 @@ export default function AdminOrders() {
   const { data: trashAuditData, isLoading: isLoadingTrash } = trpc.ordersTrash.listAudits.useQuery(undefined, { enabled: canManageTrash && showTrash });
   const trashedOrders = trashAuditData?.audits ?? [];
 
+  const presetRange = period === "this_month" ? getMonthRange(0) : period === "last_month" ? getMonthRange(-1) : { startDate: undefined, endDate: undefined };
+  const startDate = period === "custom" ? customStartDate || undefined : presetRange.startDate;
+  const endDate = period === "custom" ? customEndDate || undefined : presetRange.endDate;
+
   const filtered = useMemo(() => {
     if (!allOrders) return [];
     return (allOrders as any[]).filter((o) => {
@@ -157,6 +178,12 @@ export default function AdminOrders() {
         ["rework", "reworked"].includes(String(item.correctionAction ?? "")) ||
         item.preProductionStatus === "refazendo_material"
       )) return false;
+      if (startDate || endDate) {
+        const createdAt = o.createdAt ? new Date(o.createdAt).getTime() : NaN;
+        const start = startDate ? new Date(`${startDate}T00:00:00`).getTime() : Number.NEGATIVE_INFINITY;
+        const end = endDate ? new Date(`${endDate}T23:59:59.999`).getTime() : Number.POSITIVE_INFINITY;
+        if (!Number.isFinite(createdAt) || createdAt < start || createdAt > end) return false;
+      }
       if (search) {
         const q = search.toLowerCase();
         return (
@@ -167,7 +194,7 @@ export default function AdminOrders() {
       }
       return true;
     });
-  }, [allOrders, filter, showReworks, sellerFilter, search]);
+  }, [allOrders, filter, showReworks, sellerFilter, search, startDate, endDate]);
 
   const toggleReworks = () => {
     const nextValue = !showReworks;
@@ -225,13 +252,38 @@ export default function AdminOrders() {
         {/* Busca e Filtros */}
         <Card className="mb-6 border-gray-100 shadow-sm">
           <CardContent className="p-4">
-            <div className="hidden md:flex items-center gap-3">
+            <div className="hidden md:block space-y-3">
+              <div className="flex items-center gap-3">
               <div className="relative min-w-0 flex-1">
                 <label htmlFor="admin-orders-search-desktop" className="sr-only">Buscar pedidos</label>
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" aria-hidden="true" />
                 <Input id="admin-orders-search-desktop" placeholder="Buscar por número, cliente ou telefone..." value={search} onChange={(e) => setSearch(e.target.value)} className="h-9 pl-9 text-sm" />
               </div>
-              <div className="flex shrink-0 items-center gap-1.5" aria-label="Filtrar pedidos por status">
+              <label className="w-56 shrink-0 text-xs font-medium text-gray-600">
+                Filtrar por Vendedor
+                <select aria-label="Filtrar por Vendedor" value={sellerFilter} onChange={(event) => setSellerFilter(event.target.value)} className="mt-1 h-9 w-full rounded-md border border-gray-300 bg-white px-3 text-sm font-normal text-gray-700 focus:border-pink-500 focus:outline-none focus:ring-2 focus:ring-pink-100">
+                  <option value="todos">Todos os vendedores</option>
+                  <option value="__site__">Venda Direta (Site)</option>
+                  {activeSellers.map((seller: any) => <option key={seller.id} value={String(seller.id)}>{seller.name}</option>)}
+                </select>
+              </label>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2" aria-label="Filtrar pedidos por período">
+                <CalendarDays className="mr-1 h-4 w-4 text-gray-400" aria-hidden="true" />
+                {[{ value: "all", label: "Todo período" }, { value: "this_month", label: "Este mês" }, { value: "last_month", label: "Mês passado" }].map((item) => (
+                  <Button key={item.value} type="button" size="sm" variant={period === item.value ? "default" : "outline"} className={period === item.value ? "h-8 bg-pink-600 text-xs hover:bg-pink-700" : "h-8 text-xs"} onClick={() => setPeriod(item.value as OrderPeriod)} aria-pressed={period === item.value}>{item.label}</Button>
+                ))}
+                <Button type="button" size="sm" variant={period === "custom" ? "default" : "outline"} className={period === "custom" ? "h-8 bg-pink-600 text-xs hover:bg-pink-700" : "h-8 text-xs"} onClick={() => setPeriod("custom")} aria-pressed={period === "custom"}>Personalizado</Button>
+                {period === "custom" && <>
+                  <label htmlFor="admin-orders-period-start" className="sr-only">Data inicial</label>
+                  <Input id="admin-orders-period-start" type="date" value={customStartDate} onChange={(event) => setCustomStartDate(event.target.value)} className="h-8 w-36 text-xs" />
+                  <label htmlFor="admin-orders-period-end" className="sr-only">Data final</label>
+                  <Input id="admin-orders-period-end" type="date" value={customEndDate} onChange={(event) => setCustomEndDate(event.target.value)} className="h-8 w-36 text-xs" />
+                </>}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5" aria-label="Filtrar pedidos por status">
                 <Filter className="mr-1 h-4 w-4 text-gray-400" aria-hidden="true" />
                 {FILTER_OPTIONS.map((opt) => (
                   <button key={opt.id} type="button" onClick={() => setFilter(opt.id)} aria-pressed={filter === opt.id} className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium transition-all ${filter === opt.id ? "bg-pink-600 text-white" : "bg-gray-100 text-gray-600 hover:bg-pink-50 hover:text-pink-700"}`}>

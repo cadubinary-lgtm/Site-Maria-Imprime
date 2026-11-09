@@ -21,9 +21,12 @@ describe("listagem administrativa de pedidos", () => {
   });
 
   it("mantém no Desktop a busca e os status em pills compactas, sem remover o Mobile expansível", () => {
-    expect(source).toContain('className="hidden md:flex items-center gap-3"');
+    expect(source).toContain('className="hidden md:block space-y-3"');
     expect(source).toContain("rounded-full px-2.5 py-1 text-[11px]");
     expect(source).toContain('className="md:hidden pt-2 space-y-4"');
+    expect(source).toContain('aria-label="Filtrar por Vendedor"');
+    expect(source).toContain('Todo período');
+    expect(source).toContain('id="admin-orders-period-start"');
   });
 
   it("expõe o filtro administrativo por vendedor com venda direta", () => {
