@@ -366,3 +366,8 @@ O carrinho mobile agora possui um único scroll interno no painel inteiro, como 
 - [x] Comparar e replicar classes visuais do Fluxo de Caixa na busca, vendedor, período e status.
 - [x] Garantir flex-wrap e gaps reais sem alterar a lógica ou o Mobile.
 - [x] Validar com teste, TypeScript/build e inspeção renderizada antes do checkpoint.
+
+## Filtros cinza e refação separada — concluído
+- [x] Aplicar a tonalidade cinza escuro do Kanban aos status Desktop.
+- [x] Separar Refazendo material em linha inferior com ícone e divisória cinza.
+- [x] Preservar lógica, filtros e Mobile; validar testes, build e inspeção visual.

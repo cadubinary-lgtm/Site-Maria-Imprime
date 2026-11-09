@@ -25,7 +25,11 @@ describe("listagem administrativa de pedidos", () => {
     expect(source).toContain("flex flex-wrap items-end gap-3");
     expect(source).toContain("flex flex-wrap gap-2");
     expect(source).toContain('className="h-9 pl-9"');
-    expect(source).toContain("border-pink-200 text-pink-700 hover:bg-pink-50");
+    expect(source).toContain("bg-slate-700 text-white hover:bg-slate-800");
+    expect(source).toContain("border-gray-200 bg-white text-gray-700 hover:bg-gray-100");
+    expect(source).toContain("basis-full border-t border-gray-200 pt-3");
+    expect(source).toContain('<RotateCcw className="mr-2 h-4 w-4"');
+    expect(source).toContain("Refazendo material");
     expect(source).not.toContain("rounded-full px-3 py-1.5 text-xs");
     expect(source).toContain('className="md:hidden pt-2 space-y-4"');
     expect(source).toContain('aria-label="Filtrar por Vendedor"');

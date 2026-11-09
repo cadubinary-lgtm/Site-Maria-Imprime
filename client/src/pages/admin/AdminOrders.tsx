@@ -273,9 +273,9 @@ export default function AdminOrders() {
                 <CalendarDays className="mr-1 h-4 w-4 text-gray-400" aria-hidden="true" />
                 <div className="flex flex-wrap gap-2">
                   {[{ value: "all", label: "Todo período" }, { value: "this_month", label: "Este mês" }, { value: "last_month", label: "Mês passado" }].map((item) => (
-                    <Button key={item.value} type="button" variant={period === item.value ? "default" : "outline"} size="sm" className={period === item.value ? "bg-pink-600 text-white hover:bg-pink-700" : "border-pink-200 text-pink-700 hover:bg-pink-50"} onClick={() => setPeriod(item.value as OrderPeriod)} aria-pressed={period === item.value}>{item.label}</Button>
+                    <Button key={item.value} type="button" variant={period === item.value ? "default" : "outline"} size="sm" className={period === item.value ? "bg-slate-700 text-white hover:bg-slate-800" : "border-gray-200 bg-white text-gray-700 hover:bg-gray-100"} onClick={() => setPeriod(item.value as OrderPeriod)} aria-pressed={period === item.value}>{item.label}</Button>
                   ))}
-                  <Button type="button" variant={period === "custom" ? "default" : "outline"} size="sm" className={period === "custom" ? "bg-pink-600 text-white hover:bg-pink-700" : "border-pink-200 text-pink-700 hover:bg-pink-50"} onClick={() => setPeriod("custom")} aria-pressed={period === "custom"}>Personalizado</Button>
+                  <Button type="button" variant={period === "custom" ? "default" : "outline"} size="sm" className={period === "custom" ? "bg-slate-700 text-white hover:bg-slate-800" : "border-gray-200 bg-white text-gray-700 hover:bg-gray-100"} onClick={() => setPeriod("custom")} aria-pressed={period === "custom"}>Personalizado</Button>
                 </div>
                 {period === "custom" && <>
                   <label htmlFor="admin-orders-period-start" className="sr-only">Data inicial</label>
@@ -289,11 +289,14 @@ export default function AdminOrders() {
                 <Filter className="mr-1 h-4 w-4 text-gray-400" aria-hidden="true" />
                 <div className="flex flex-wrap gap-2">
                   {FILTER_OPTIONS.map((opt) => (
-                    <Button key={opt.id} type="button" variant={filter === opt.id ? "default" : "outline"} size="sm" onClick={() => setFilter(opt.id)} aria-pressed={filter === opt.id} className={filter === opt.id ? "bg-pink-600 text-white hover:bg-pink-700" : "border-pink-200 text-pink-700 hover:bg-pink-50"}>
+                    <Button key={opt.id} type="button" variant={filter === opt.id ? "default" : "outline"} size="sm" onClick={() => setFilter(opt.id)} aria-pressed={filter === opt.id} className={filter === opt.id ? "bg-slate-700 text-white hover:bg-slate-800" : "border-gray-200 bg-white text-gray-700 hover:bg-gray-100"}>
                       {opt.id === "todos" ? "Todos" : opt.label}
                     </Button>
                   ))}
-                  <Button type="button" variant={showReworks ? "default" : "outline"} size="sm" onClick={toggleReworks} aria-pressed={showReworks} className={showReworks ? "bg-amber-600 text-white hover:bg-amber-700" : "border-pink-200 text-pink-700 hover:bg-pink-50"}>
+                </div>
+                <div className="basis-full border-t border-gray-200 pt-3">
+                  <Button type="button" variant={showReworks ? "default" : "outline"} size="sm" onClick={toggleReworks} aria-pressed={showReworks} className={showReworks ? "bg-slate-700 text-white hover:bg-slate-800" : "border-gray-200 bg-gray-100 text-gray-700 hover:bg-gray-200"}>
+                    <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
                     Refazendo material
                   </Button>
                 </div>
