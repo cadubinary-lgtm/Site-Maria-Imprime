@@ -283,14 +283,14 @@ export default function AdminOrders() {
                 </>}
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5" aria-label="Filtrar pedidos por status">
+              <div className="flex flex-wrap items-center gap-2" aria-label="Filtrar pedidos por status">
                 <Filter className="mr-1 h-4 w-4 text-gray-400" aria-hidden="true" />
                 {FILTER_OPTIONS.map((opt) => (
-                  <button key={opt.id} type="button" onClick={() => setFilter(opt.id)} aria-pressed={filter === opt.id} className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium transition-all ${filter === opt.id ? "bg-pink-600 text-white" : "bg-gray-100 text-gray-600 hover:bg-pink-50 hover:text-pink-700"}`}>
+                  <button key={opt.id} type="button" onClick={() => setFilter(opt.id)} aria-pressed={filter === opt.id} className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all ${filter === opt.id ? "bg-pink-600 text-white" : "bg-gray-100 text-gray-600 hover:bg-pink-50 hover:text-pink-700"}`}>
                     {opt.id === "todos" ? "Todos" : opt.label}
                   </button>
                 ))}
-                <button type="button" onClick={toggleReworks} aria-pressed={showReworks} className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium transition-all ${showReworks ? "bg-amber-600 text-white" : "bg-gray-100 text-gray-600 hover:bg-amber-50 hover:text-amber-700"}`}>
+                <button type="button" onClick={toggleReworks} aria-pressed={showReworks} className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all ${showReworks ? "bg-amber-600 text-white" : "bg-gray-100 text-gray-600 hover:bg-amber-50 hover:text-amber-700"}`}>
                   Refazendo material
                 </button>
               </div>

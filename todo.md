@@ -356,3 +356,8 @@ O carrinho mobile agora possui um único scroll interno no painel inteiro, como 
 - [x] Adicionar Todo período, Este mês, Mês passado e Personalizado, com datas inicial/final.
 - [x] Aplicar o período sobre a data de criação dos pedidos, sem alterar a consulta ou o fluxo de vendedores.
 - [x] Criar regressão, validar TypeScript/build e salvar checkpoint.
+
+## Filtros de status legíveis em Gerenciamento de Pedidos — concluído
+- [x] Aplicar flex-wrap, gap e padding adequados aos status no Desktop.
+- [x] Preservar vendedor, período, Mobile e lógica de filtros.
+- [x] Validar regressão, TypeScript/build e salvar checkpoint.
