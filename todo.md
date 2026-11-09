@@ -340,3 +340,8 @@ O carrinho mobile agora possui um único scroll interno no painel inteiro, como 
 - [x] Mover a busca para acima da grade de produtos somente no Desktop.
 - [x] Preservar Mobile, filtros, rotas, ordenação e cards existentes.
 - [x] Criar regressão, validar TypeScript/build e salvar checkpoint.
+
+## CTA Ver todos os produtos — concluído
+- [x] Fazer o CTA abrir o catálogo Desktop já com Todos os Produtos selecionado.
+- [x] Ignorar o parâmetro no Mobile e preservar o fluxo mobile atual.
+- [x] Criar regressão, validar TypeScript/build e salvar checkpoint.

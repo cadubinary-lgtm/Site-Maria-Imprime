@@ -53,4 +53,13 @@ describe("catálogo segmentado", () => {
     expect(source).toContain('htmlFor="mobile-search"');
     expect(source).toContain("setShowAllProducts(false)");
   });
+
+  it("reconhece o CTA all somente em viewport Desktop e preserva o Mobile", () => {
+    const source = readFileSync(resolve(root, "client/src/pages/public/Catalog.tsx"), "utf8");
+
+    expect(source).toContain('params.get("all") === "1" && window.innerWidth >= 1024');
+    expect(source).toContain('const [showAllProducts, setShowAllProducts] = useState(requestedAllProducts);');
+    expect(source).toContain('url.searchParams.set("all", "1")');
+    expect(source).toContain('className="lg:hidden"');
+  });
 });

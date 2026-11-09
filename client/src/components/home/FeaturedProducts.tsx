@@ -56,7 +56,7 @@ export function FeaturedProducts() {
         )}
 
         <div className="text-center">
-          <Link href="/catalogo">
+          <Link href="/catalogo?all=1">
             <Button size="lg" variant={isError || featured.length === 0 ? "default" : "outline"} className={`${isError || featured.length === 0 ? HOME_PRIMARY_ACTION_CLASS : HOME_SECONDARY_ACTION_CLASS} px-7 sm:px-8`}>
               Ver todos os produtos <span aria-hidden>→</span>
             </Button>

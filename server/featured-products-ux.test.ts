@@ -21,7 +21,7 @@ describe("vitrine pública de produtos em destaque", () => {
     expect(source).toContain('role="alert"');
     expect(source).toContain("Novos produtos serão exibidos aqui em breve.");
     expect(source).toContain("HOME_PRIMARY_ACTION_CLASS");
-    expect(source).toContain('href="/catalogo"');
+    expect(source).toContain('href="/catalogo?all=1"');
   });
 
   it("alinha seis cards ao mesmo limite horizontal do Acesso rápido", () => {

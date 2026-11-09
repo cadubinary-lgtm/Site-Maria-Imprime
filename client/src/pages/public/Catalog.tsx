@@ -21,6 +21,10 @@ export default function Catalog() {
     const id = params.get("segmentId");
     return id ? parseInt(id, 10) : null;
   }, []);
+  const requestedAllProducts = useMemo(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get("all") === "1" && window.innerWidth >= 1024;
+  }, []);
 
   // Carregar segmentos dinamicamente
   const { data: segmentsData, isLoading: segmentsLoading } = trpc.productSegments.getAllSegments.useQuery();
@@ -37,7 +41,7 @@ export default function Catalog() {
 
   // Definir segmento inicial: URL param > primeiro segmento disponível
   const [selectedSegment, setSelectedSegment] = useState<number | null>(urlSegmentId);
-  const [showAllProducts, setShowAllProducts] = useState(false);
+  const [showAllProducts, setShowAllProducts] = useState(requestedAllProducts);
   const [mobileCatalogView, setMobileCatalogView] = useState<"segments" | "products">(
     urlSegmentId ? "products" : "segments"
   );
@@ -96,6 +100,7 @@ export default function Catalog() {
     // Atualizar URL sem recarregar a página
     const url = new URL(window.location.href);
     url.searchParams.set("segmentId", String(segId));
+    url.searchParams.delete("all");
     window.history.replaceState({}, "", url.toString());
   };
 
@@ -106,6 +111,7 @@ export default function Catalog() {
     setCurrentPage(1);
     const url = new URL(window.location.href);
     url.searchParams.delete("segmentId");
+    url.searchParams.set("all", "1");
     window.history.replaceState({}, "", url.toString());
   };
 
