@@ -345,3 +345,8 @@ O carrinho mobile agora possui um único scroll interno no painel inteiro, como 
 - [x] Fazer o CTA abrir o catálogo Desktop já com Todos os Produtos selecionado.
 - [x] Ignorar o parâmetro no Mobile e preservar o fluxo mobile atual.
 - [x] Criar regressão, validar TypeScript/build e salvar checkpoint.
+
+## Filtros compactos em Gerenciamento de Pedidos — concluído
+- [x] Reorganizar filtros no Desktop no padrão compacto de O.S., com busca e pills de status na mesma faixa.
+- [x] Preservar no Mobile o filtro expansível e todos os filtros existentes, incluindo vendedor e reprodução.
+- [x] Criar regressão, validar TypeScript/build e salvar checkpoint.

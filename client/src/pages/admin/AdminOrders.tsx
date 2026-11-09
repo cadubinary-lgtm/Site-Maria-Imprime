@@ -223,8 +223,28 @@ export default function AdminOrders() {
         />
 
         {/* Busca e Filtros */}
-        <Card className="mb-6">
-          <CardContent className="pt-6 space-y-4">
+        <Card className="mb-6 border-gray-100 shadow-sm">
+          <CardContent className="p-4">
+            <div className="hidden md:flex items-center gap-3">
+              <div className="relative min-w-0 flex-1">
+                <label htmlFor="admin-orders-search-desktop" className="sr-only">Buscar pedidos</label>
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" aria-hidden="true" />
+                <Input id="admin-orders-search-desktop" placeholder="Buscar por número, cliente ou telefone..." value={search} onChange={(e) => setSearch(e.target.value)} className="h-9 pl-9 text-sm" />
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5" aria-label="Filtrar pedidos por status">
+                <Filter className="mr-1 h-4 w-4 text-gray-400" aria-hidden="true" />
+                {FILTER_OPTIONS.map((opt) => (
+                  <button key={opt.id} type="button" onClick={() => setFilter(opt.id)} aria-pressed={filter === opt.id} className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium transition-all ${filter === opt.id ? "bg-pink-600 text-white" : "bg-gray-100 text-gray-600 hover:bg-pink-50 hover:text-pink-700"}`}>
+                    {opt.id === "todos" ? "Todos" : opt.label}
+                  </button>
+                ))}
+                <button type="button" onClick={toggleReworks} aria-pressed={showReworks} className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium transition-all ${showReworks ? "bg-amber-600 text-white" : "bg-gray-100 text-gray-600 hover:bg-amber-50 hover:text-amber-700"}`}>
+                  Refazendo material
+                </button>
+              </div>
+            </div>
+
+            <div className="md:hidden pt-2 space-y-4">
             <div className="relative">
               <label htmlFor="admin-orders-search" className="sr-only">Buscar pedidos</label>
               <Search className="absolute left-3 top-3 w-4 h-4 text-gray-400" aria-hidden="true" />
@@ -282,6 +302,7 @@ export default function AdminOrders() {
                 ))}</div>
               </div>
             )}
+            </div>
           </CardContent>
         </Card>
 

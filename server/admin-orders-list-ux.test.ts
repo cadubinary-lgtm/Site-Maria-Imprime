@@ -20,6 +20,12 @@ describe("listagem administrativa de pedidos", () => {
     expect(source).toContain('aria-live="polite"');
   });
 
+  it("mantém no Desktop a busca e os status em pills compactas, sem remover o Mobile expansível", () => {
+    expect(source).toContain('className="hidden md:flex items-center gap-3"');
+    expect(source).toContain("rounded-full px-2.5 py-1 text-[11px]");
+    expect(source).toContain('className="md:hidden pt-2 space-y-4"');
+  });
+
   it("expõe o filtro administrativo por vendedor com venda direta", () => {
     expect(source).toContain('aria-label="Filtrar por Vendedor"');
     expect(source).toContain("Venda Direta (Site)");
