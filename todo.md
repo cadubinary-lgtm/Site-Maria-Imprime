@@ -361,3 +361,8 @@ O carrinho mobile agora possui um único scroll interno no painel inteiro, como 
 - [x] Aplicar flex-wrap, gap e padding adequados aos status no Desktop.
 - [x] Preservar vendedor, período, Mobile e lógica de filtros.
 - [x] Validar regressão, TypeScript/build e salvar checkpoint.
+
+## Padronização visual real dos filtros de pedidos — concluído
+- [x] Comparar e replicar classes visuais do Fluxo de Caixa na busca, vendedor, período e status.
+- [x] Garantir flex-wrap e gaps reais sem alterar a lógica ou o Mobile.
+- [x] Validar com teste, TypeScript/build e inspeção renderizada antes do checkpoint.

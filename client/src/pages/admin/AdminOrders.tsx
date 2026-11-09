@@ -253,15 +253,15 @@ export default function AdminOrders() {
         <Card className="mb-6 border-gray-100 shadow-sm">
           <CardContent className="p-4">
             <div className="hidden md:block space-y-3">
-              <div className="flex items-center gap-3">
-              <div className="relative min-w-0 flex-1">
+              <div className="flex flex-wrap items-end gap-3">
+              <div className="relative min-w-[280px] max-w-2xl flex-1">
                 <label htmlFor="admin-orders-search-desktop" className="sr-only">Buscar pedidos</label>
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" aria-hidden="true" />
-                <Input id="admin-orders-search-desktop" placeholder="Buscar por número, cliente ou telefone..." value={search} onChange={(e) => setSearch(e.target.value)} className="h-9 pl-9 text-sm" />
+                <Input id="admin-orders-search-desktop" placeholder="Buscar por número, cliente ou telefone..." value={search} onChange={(e) => setSearch(e.target.value)} className="h-9 pl-9" />
               </div>
-              <label className="w-56 shrink-0 text-xs font-medium text-gray-600">
+              <label className="grid w-56 shrink-0 gap-1 text-xs font-medium text-gray-600">
                 Filtrar por Vendedor
-                <select aria-label="Filtrar por Vendedor" value={sellerFilter} onChange={(event) => setSellerFilter(event.target.value)} className="mt-1 h-9 w-full rounded-md border border-gray-300 bg-white px-3 text-sm font-normal text-gray-700 focus:border-pink-500 focus:outline-none focus:ring-2 focus:ring-pink-100">
+                <select aria-label="Filtrar por Vendedor" value={sellerFilter} onChange={(event) => setSellerFilter(event.target.value)} className="h-9 w-full rounded-md border border-gray-300 bg-white px-3 text-sm font-normal text-gray-700 focus:border-pink-500 focus:outline-none focus:ring-2 focus:ring-pink-100">
                   <option value="todos">Todos os vendedores</option>
                   <option value="__site__">Venda Direta (Site)</option>
                   {activeSellers.map((seller: any) => <option key={seller.id} value={String(seller.id)}>{seller.name}</option>)}
@@ -269,12 +269,14 @@ export default function AdminOrders() {
               </label>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2" aria-label="Filtrar pedidos por período">
+              <div className="flex flex-wrap items-end gap-3" aria-label="Filtrar pedidos por período">
                 <CalendarDays className="mr-1 h-4 w-4 text-gray-400" aria-hidden="true" />
-                {[{ value: "all", label: "Todo período" }, { value: "this_month", label: "Este mês" }, { value: "last_month", label: "Mês passado" }].map((item) => (
-                  <Button key={item.value} type="button" size="sm" variant={period === item.value ? "default" : "outline"} className={period === item.value ? "h-8 bg-pink-600 text-xs hover:bg-pink-700" : "h-8 text-xs"} onClick={() => setPeriod(item.value as OrderPeriod)} aria-pressed={period === item.value}>{item.label}</Button>
-                ))}
-                <Button type="button" size="sm" variant={period === "custom" ? "default" : "outline"} className={period === "custom" ? "h-8 bg-pink-600 text-xs hover:bg-pink-700" : "h-8 text-xs"} onClick={() => setPeriod("custom")} aria-pressed={period === "custom"}>Personalizado</Button>
+                <div className="flex flex-wrap gap-2">
+                  {[{ value: "all", label: "Todo período" }, { value: "this_month", label: "Este mês" }, { value: "last_month", label: "Mês passado" }].map((item) => (
+                    <Button key={item.value} type="button" variant={period === item.value ? "default" : "outline"} size="sm" className={period === item.value ? "bg-pink-600 text-white hover:bg-pink-700" : "border-pink-200 text-pink-700 hover:bg-pink-50"} onClick={() => setPeriod(item.value as OrderPeriod)} aria-pressed={period === item.value}>{item.label}</Button>
+                  ))}
+                  <Button type="button" variant={period === "custom" ? "default" : "outline"} size="sm" className={period === "custom" ? "bg-pink-600 text-white hover:bg-pink-700" : "border-pink-200 text-pink-700 hover:bg-pink-50"} onClick={() => setPeriod("custom")} aria-pressed={period === "custom"}>Personalizado</Button>
+                </div>
                 {period === "custom" && <>
                   <label htmlFor="admin-orders-period-start" className="sr-only">Data inicial</label>
                   <Input id="admin-orders-period-start" type="date" value={customStartDate} onChange={(event) => setCustomStartDate(event.target.value)} className="h-8 w-36 text-xs" />
@@ -283,16 +285,18 @@ export default function AdminOrders() {
                 </>}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2" aria-label="Filtrar pedidos por status">
+              <div className="flex flex-wrap items-center gap-3" aria-label="Filtrar pedidos por status">
                 <Filter className="mr-1 h-4 w-4 text-gray-400" aria-hidden="true" />
-                {FILTER_OPTIONS.map((opt) => (
-                  <button key={opt.id} type="button" onClick={() => setFilter(opt.id)} aria-pressed={filter === opt.id} className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all ${filter === opt.id ? "bg-pink-600 text-white" : "bg-gray-100 text-gray-600 hover:bg-pink-50 hover:text-pink-700"}`}>
-                    {opt.id === "todos" ? "Todos" : opt.label}
-                  </button>
-                ))}
-                <button type="button" onClick={toggleReworks} aria-pressed={showReworks} className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all ${showReworks ? "bg-amber-600 text-white" : "bg-gray-100 text-gray-600 hover:bg-amber-50 hover:text-amber-700"}`}>
-                  Refazendo material
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  {FILTER_OPTIONS.map((opt) => (
+                    <Button key={opt.id} type="button" variant={filter === opt.id ? "default" : "outline"} size="sm" onClick={() => setFilter(opt.id)} aria-pressed={filter === opt.id} className={filter === opt.id ? "bg-pink-600 text-white hover:bg-pink-700" : "border-pink-200 text-pink-700 hover:bg-pink-50"}>
+                      {opt.id === "todos" ? "Todos" : opt.label}
+                    </Button>
+                  ))}
+                  <Button type="button" variant={showReworks ? "default" : "outline"} size="sm" onClick={toggleReworks} aria-pressed={showReworks} className={showReworks ? "bg-amber-600 text-white hover:bg-amber-700" : "border-pink-200 text-pink-700 hover:bg-pink-50"}>
+                    Refazendo material
+                  </Button>
+                </div>
               </div>
             </div>
 

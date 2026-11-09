@@ -22,8 +22,11 @@ describe("listagem administrativa de pedidos", () => {
 
   it("mantém no Desktop a busca e os status em pills compactas, sem remover o Mobile expansível", () => {
     expect(source).toContain('className="hidden md:block space-y-3"');
-    expect(source).toContain("flex flex-wrap items-center gap-2");
-    expect(source).toContain("rounded-full px-3 py-1.5 text-xs");
+    expect(source).toContain("flex flex-wrap items-end gap-3");
+    expect(source).toContain("flex flex-wrap gap-2");
+    expect(source).toContain('className="h-9 pl-9"');
+    expect(source).toContain("border-pink-200 text-pink-700 hover:bg-pink-50");
+    expect(source).not.toContain("rounded-full px-3 py-1.5 text-xs");
     expect(source).toContain('className="md:hidden pt-2 space-y-4"');
     expect(source).toContain('aria-label="Filtrar por Vendedor"');
     expect(source).toContain('Todo período');
