@@ -386,3 +386,8 @@ O carrinho mobile agora possui um único scroll interno no painel inteiro, como 
 - [x] Transformar o aviso de e-mail já cadastrado em link destacado para a página de login.
 - [x] Preservar o e-mail e o fluxo do checkout ao navegar para autenticação, sem regressão no Mobile/Desktop.
 - [x] Criar regressão, validar TypeScript/build, inspecionar Mobile e salvar checkpoint.
+
+## Refinamento do link de login e alerta do configurador — em andamento
+- [x] Remover sublinhado do link e adicionar “Clique aqui” em cinza claro antes de “Fazer login para continuar”.
+- [x] Alterar “Complete os campos abaixo” para “Complete os campos acima”.
+- [x] Atualizar regressões, validar TypeScript/build e salvar checkpoint.

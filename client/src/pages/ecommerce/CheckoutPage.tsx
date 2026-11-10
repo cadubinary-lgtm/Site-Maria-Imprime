@@ -444,12 +444,12 @@ export default function CheckoutPage() {
     toast.error(
       <div className="space-y-1">
         <p>Este e-mail já possui uma conta cadastrada.</p>
-        <Link
-          href={loginHref}
-          className="inline-flex font-semibold text-pink-600 underline decoration-2 underline-offset-2 hover:text-pink-700"
-        >
-          Fazer login para continuar
-        </Link>
+        <p className="flex flex-wrap items-center gap-1">
+          <span className="text-gray-400">Clique aqui</span>
+          <Link href={loginHref} className="font-semibold text-pink-600 hover:text-pink-700">
+            Fazer login para continuar
+          </Link>
+        </p>
       </div>,
       { duration: 6000 },
     );

@@ -11,6 +11,9 @@ describe("checkout existing account login link", () => {
     expect(checkout).toContain("showExistingAccountLoginNotice");
     expect(checkout).toContain("/login-cliente?email=");
     expect(checkout).toContain("Fazer login para continuar");
+    expect(checkout).toContain("Clique aqui");
+    expect(checkout).toContain("text-gray-400");
+    expect(checkout).not.toContain("underline decoration-2 underline-offset-2");
     expect(checkout).toContain("text-pink-600");
     expect(checkout).toContain("result.exists");
     expect(checkout).toContain("httpStatus === 409");
