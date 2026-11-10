@@ -30,6 +30,10 @@ describe("listagem administrativa de pedidos", () => {
     expect(source).toContain("basis-full border-t border-gray-200 pt-3");
     expect(source).toContain('<RotateCcw className="mr-2 h-4 w-4"');
     expect(source).toContain("Refazendo material");
+    expect(source).toContain('aria-label="Pedidos refazendo material"');
+    expect(source).toContain("const reworkOrders = useMemo");
+    expect(source).toContain('aria-label={`Ver pedido em refação ${order.orderNumber}`}');
+    expect(source).toContain('backgroundColor: "#334155"');
     expect(source).not.toContain("rounded-full px-3 py-1.5 text-xs");
     expect(source).toContain('className="md:hidden pt-2 space-y-4"');
     expect(source).toContain('aria-label="Filtrar por Vendedor"');

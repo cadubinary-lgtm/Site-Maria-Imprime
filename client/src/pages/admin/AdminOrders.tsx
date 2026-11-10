@@ -169,32 +169,41 @@ export default function AdminOrders() {
   const startDate = period === "custom" ? customStartDate || undefined : presetRange.startDate;
   const endDate = period === "custom" ? customEndDate || undefined : presetRange.endDate;
 
+  const isReworkOrder = (order: any) => (order.prepressItems ?? []).some((item: any) =>
+    ["rework", "reworked"].includes(String(item.correctionAction ?? "")) ||
+    item.preProductionStatus === "refazendo_material"
+  );
+
+  const matchesOrderFilters = (o: any, includeReworkOnly = false) => {
+    if (filter === "todos" && isNewOrderStatus(o.status)) return false;
+    if (filter !== "todos" && o.status !== filter) return false;
+    if (includeReworkOnly && !isReworkOrder(o)) return false;
+    if (startDate || endDate) {
+      const createdAt = o.createdAt ? new Date(o.createdAt).getTime() : NaN;
+      const start = startDate ? new Date(`${startDate}T00:00:00`).getTime() : Number.NEGATIVE_INFINITY;
+      const end = endDate ? new Date(`${endDate}T23:59:59.999`).getTime() : Number.POSITIVE_INFINITY;
+      if (!Number.isFinite(createdAt) || createdAt < start || createdAt > end) return false;
+    }
+    if (search) {
+      const q = search.toLowerCase();
+      return Boolean(
+        o.orderNumber?.toLowerCase().includes(q) ||
+        o.deliveryFullName?.toLowerCase().includes(q) ||
+        o.deliveryPhone?.toLowerCase().includes(q)
+      );
+    }
+    return true;
+  };
+
   const filtered = useMemo(() => {
     if (!allOrders) return [];
-    return (allOrders as any[]).filter((o) => {
-      if (filter === "todos" && isNewOrderStatus(o.status)) return false;
-      if (filter !== "todos" && o.status !== filter) return false;
-      if (showReworks && !(o.prepressItems ?? []).some((item: any) =>
-        ["rework", "reworked"].includes(String(item.correctionAction ?? "")) ||
-        item.preProductionStatus === "refazendo_material"
-      )) return false;
-      if (startDate || endDate) {
-        const createdAt = o.createdAt ? new Date(o.createdAt).getTime() : NaN;
-        const start = startDate ? new Date(`${startDate}T00:00:00`).getTime() : Number.NEGATIVE_INFINITY;
-        const end = endDate ? new Date(`${endDate}T23:59:59.999`).getTime() : Number.POSITIVE_INFINITY;
-        if (!Number.isFinite(createdAt) || createdAt < start || createdAt > end) return false;
-      }
-      if (search) {
-        const q = search.toLowerCase();
-        return (
-          o.orderNumber?.toLowerCase().includes(q) ||
-          o.deliveryFullName?.toLowerCase().includes(q) ||
-          o.deliveryPhone?.toLowerCase().includes(q)
-        );
-      }
-      return true;
-    });
-  }, [allOrders, filter, showReworks, sellerFilter, search, startDate, endDate]);
+    return (allOrders as any[]).filter((o) => matchesOrderFilters(o));
+  }, [allOrders, filter, search, startDate, endDate]);
+
+  const reworkOrders = useMemo(() => {
+    if (!allOrders || !showReworks) return [];
+    return (allOrders as any[]).filter((o) => matchesOrderFilters(o, true));
+  }, [allOrders, filter, search, startDate, endDate, showReworks]);
 
   const toggleReworks = () => {
     const nextValue = !showReworks;
@@ -295,7 +304,7 @@ export default function AdminOrders() {
                   ))}
                 </div>
                 <div className="basis-full border-t border-gray-200 pt-3">
-                  <Button type="button" variant={showReworks ? "default" : "outline"} size="sm" onClick={toggleReworks} aria-pressed={showReworks} className={showReworks ? "bg-slate-700 text-white hover:bg-slate-800" : "border-gray-200 bg-gray-100 text-gray-700 hover:bg-gray-200"}>
+                  <Button type="button" variant={showReworks ? "default" : "outline"} size="sm" onClick={toggleReworks} aria-pressed={showReworks} data-admin-keep-color="true" style={showReworks ? { backgroundColor: "#334155", color: "#ffffff" } : { backgroundColor: "#f3f4f6", color: "#374151" }} className={showReworks ? "border-slate-700 hover:bg-slate-800" : "border-gray-200 hover:bg-gray-200"}>
                     <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
                     Refazendo material
                   </Button>
@@ -322,7 +331,7 @@ export default function AdminOrders() {
                 size="sm"
                 onClick={toggleReworks}
                 aria-pressed={showReworks}
-                className={showReworks ? "w-[182px] bg-amber-600 text-white hover:bg-amber-700" : "w-[182px] border-[#d6d6d6] bg-white text-black hover:bg-gray-50"}
+                className={showReworks ? "w-[182px] bg-slate-700 text-white hover:bg-slate-800" : "w-[182px] border-gray-200 bg-white text-gray-700 hover:bg-gray-100"}
               >
                 Pedidos em Reprodução
               </Button>
@@ -364,6 +373,29 @@ export default function AdminOrders() {
             </div>
           </CardContent>
         </Card>
+
+        {showReworks && (
+          <Card className="mb-6 border-slate-300 bg-slate-50 shadow-sm" aria-label="Pedidos refazendo material">
+            <CardHeader className="border-b border-slate-200 pb-3">
+              <CardTitle className="flex items-center justify-between text-base text-slate-800">
+                <span className="flex items-center gap-2"><RotateCcw className="h-4 w-4 text-slate-600" aria-hidden="true" />Pedidos refazendo material</span>
+                <Badge variant="outline" className="border-slate-300 bg-white text-slate-700" aria-live="polite">{reworkOrders.length} pedido(s)</Badge>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-0">
+              {reworkOrders.length === 0 ? (
+                <div className="px-4 py-6 text-center text-sm text-slate-500">Nenhum pedido em refação encontrado com os filtros atuais.</div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead><tr className="border-b border-slate-200 text-slate-600"><th scope="col" className="px-4 py-3 text-left font-semibold">Pedido</th><th scope="col" className="px-4 py-3 text-left font-semibold">Cliente</th><th scope="col" className="px-4 py-3 text-left font-semibold">Status</th><th scope="col" className="px-4 py-3 text-left font-semibold">Ações</th></tr></thead>
+                    <tbody>{reworkOrders.map((order: any) => <tr key={`rework-${order.id}`} className="border-b border-slate-100 last:border-0 hover:bg-white"><td className="px-4 py-3 font-mono font-semibold text-slate-800">{order.orderNumber}</td><td className="px-4 py-3 text-slate-700">{order.deliveryFullName || "Cliente"}</td><td className="px-4 py-3"><Badge className="bg-slate-700 text-xs text-white">Refazendo material</Badge></td><td className="px-4 py-3"><Button variant="outline" size="sm" className="border-slate-300 text-slate-700 hover:bg-slate-100" asChild><Link href={`/admin/pedidos/${order.id}`} aria-label={`Ver pedido em refação ${order.orderNumber}`}>Ver pedido <ChevronRight className="ml-1 h-4 w-4" aria-hidden="true" /></Link></Button></td></tr>)}</tbody>
+                  </table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         {/* Tabela */}
         <Card>
