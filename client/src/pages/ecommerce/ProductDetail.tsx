@@ -144,6 +144,7 @@ export default function ProductDetail() {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const thumbnailsContainerRef = useRef<HTMLDivElement>(null);
   const thumbnailRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const galleryTouchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   // Configuração
   const [quantity, setQuantity] = useState(1);
@@ -303,6 +304,29 @@ export default function ProductDetail() {
       thumbnail.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
     }
   }, [currentImageIndex, galleryImages.length]);
+
+  const handleGalleryTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    if (galleryImages.length < 2) return;
+    const touch = event.touches[0];
+    galleryTouchStartRef.current = { x: touch.clientX, y: touch.clientY };
+  };
+
+  const handleGalleryTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
+    const start = galleryTouchStartRef.current;
+    galleryTouchStartRef.current = null;
+    if (!start || galleryImages.length < 2) return;
+
+    const touch = event.changedTouches[0];
+    const deltaX = touch.clientX - start.x;
+    const deltaY = touch.clientY - start.y;
+    const minimumSwipeDistance = 40;
+    if (Math.abs(deltaX) < minimumSwipeDistance || Math.abs(deltaX) <= Math.abs(deltaY)) return;
+
+    setCurrentImageIndex((current) => deltaX < 0
+      ? (current + 1) % galleryImages.length
+      : (current - 1 + galleryImages.length) % galleryImages.length
+    );
+  };
 
   useEffect(() => {
     if (!product) return;
@@ -1154,7 +1178,12 @@ export default function ProductDetail() {
 
             {/* Foto principal */}
             <div className="bg-white rounded-lg lg:rounded-2xl overflow-hidden border border-gray-100 shadow-sm">
-              <div className="relative aspect-square bg-gray-50 overflow-hidden">
+              <div
+                className="relative aspect-square bg-gray-50 overflow-hidden touch-pan-y"
+                onTouchStart={handleGalleryTouchStart}
+                onTouchEnd={handleGalleryTouchEnd}
+                onTouchCancel={() => { galleryTouchStartRef.current = null; }}
+              >
                 {galleryImages.length > 0 ? (
                   <>
                     <img

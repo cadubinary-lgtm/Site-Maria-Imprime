@@ -376,3 +376,8 @@ O carrinho mobile agora possui um único scroll interno no painel inteiro, como 
 - [x] Manter Refazendo material selecionado em cinza quando ativo.
 - [x] Exibir painel independente de pedidos em refação acima da lista principal sem substituir a lista geral.
 - [x] Preservar filtros, busca, paginação, Mobile e ações existentes; validar visualmente e salvar checkpoint.
+
+## Swipe mobile na galeria do produto — em andamento
+- [x] Permitir trocar a imagem principal arrastando o dedo horizontalmente no mobile.
+- [x] Manter setas, miniaturas, lightbox, Desktop e demais fluxos sem regressão.
+- [x] Criar regressão, validar TypeScript/build, inspecionar Mobile e salvar checkpoint.
