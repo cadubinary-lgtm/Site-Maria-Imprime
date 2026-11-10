@@ -88,8 +88,8 @@ export default function MyOrdersPage() {
   return (
     <div className="min-h-screen bg-gray-50 py-8 px-4">
       <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="flex items-center gap-4 mb-6">
+        {/* Header — Desktop */}
+        <div className="mb-6 hidden items-center gap-4 md:flex">
           <Button variant="ghost" size="sm" onClick={() => setLocation("/")} className="text-gray-600">
             <ArrowLeft className="h-4 w-4 mr-1" />
             Início
@@ -107,6 +107,38 @@ export default function MyOrdersPage() {
           </div>
           <Button className={HOME_PRIMARY_ACTION_CLASS} onClick={() => setLocation("/catalogo")}>
             <ShoppingBag className="h-4 w-4 mr-2" />
+            Novo Pedido
+          </Button>
+        </div>
+
+        {/* Header — Mobile: each action gets its own breathing room */}
+        <div className="mb-6 flex flex-col gap-4 md:hidden">
+          <div className="flex items-center justify-start">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setLocation("/")}
+              className="-ml-2 inline-flex min-h-10 items-center px-2 text-gray-600"
+            >
+              <ArrowLeft className="mr-2 h-5 w-5" />
+              Início
+            </Button>
+          </div>
+
+          <div className="rounded-2xl border border-gray-100 bg-white px-4 py-4 text-center shadow-sm">
+            <h1 className="flex items-center justify-center gap-2 text-3xl font-bold leading-tight text-gray-900">
+              <Package className="h-7 w-7 shrink-0 text-pink-600" />
+              <span>Meus Pedidos</span>
+            </h1>
+            {!isLoading && (
+              <p className="mt-2 text-base text-gray-500">
+                <span aria-live="polite">{orderList.length} {orderList.length === 1 ? "pedido encontrado" : "pedidos encontrados"}</span>
+              </p>
+            )}
+          </div>
+
+          <Button className={`min-h-12 w-full rounded-xl text-base shadow-md ${HOME_PRIMARY_ACTION_CLASS}`} onClick={() => setLocation("/catalogo")}>
+            <ShoppingBag className="mr-2 h-5 w-5" />
             Novo Pedido
           </Button>
         </div>

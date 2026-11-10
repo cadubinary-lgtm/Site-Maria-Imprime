@@ -396,3 +396,8 @@ O carrinho mobile agora possui um único scroll interno no painel inteiro, como 
 - [x] Substituir o ícone hambúrguer Mobile por dois ícones acessíveis para Login e Cadastro.
 - [x] Preservar carrinho, Desktop, rotas existentes, autenticação e demais ações do cabeçalho.
 - [x] Criar regressão, validar TypeScript/build, inspecionar Mobile e salvar checkpoint.
+
+## Cabeçalho Mobile de Meus Pedidos — em andamento
+- [x] Reorganizar o bloco superior no Mobile sem alterar o Desktop.
+- [x] Preservar busca, filtros, cards, Novo Pedido e navegação existentes.
+- [x] Criar regressão, validar TypeScript/build, inspecionar Mobile e salvar checkpoint.

@@ -31,4 +31,15 @@ describe("lista de pedidos do cliente", () => {
     expect(source).toContain('aria-label={`Ver detalhes do pedido ${order.orderNumber}`}');
     expect(source).toContain('aria-label={`Refazer o pedido ${order.orderNumber}`}');
   });
+
+  it("separa o cabeçalho Mobile em navegação, título e Novo Pedido", () => {
+    const source = readFileSync(resolve(root, "client/src/pages/cliente/MyOrdersPage.tsx"), "utf8");
+
+    expect(source).toContain("Header — Desktop");
+    expect(source).toContain("Header — Mobile: each action gets its own breathing room");
+    expect(source).toContain("md:hidden");
+    expect(source).toContain("min-h-12 w-full rounded-xl");
+    expect(source).toContain("Meus Pedidos");
+    expect(source).toContain("Novo Pedido");
+  });
 });
