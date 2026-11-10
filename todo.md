@@ -401,3 +401,9 @@ O carrinho mobile agora possui um único scroll interno no painel inteiro, como 
 - [x] Reorganizar o bloco superior no Mobile sem alterar o Desktop.
 - [x] Preservar busca, filtros, cards, Novo Pedido e navegação existentes.
 - [x] Criar regressão, validar TypeScript/build, inspecionar Mobile e salvar checkpoint.
+
+## Reorganização Mobile do detalhe de Meus Pedidos — em andamento
+- [x] Reorganizar cabeçalho do pedido, retorno e ação Recomprar no Mobile.
+- [x] Corrigir a composição responsiva do acompanhamento e dos itens sem alterar lógica ou Desktop.
+- [x] Preservar status, progresso, especificações, recompra, navegação e demais ações existentes.
+- [x] Criar regressões, validar TypeScript/build, inspecionar Mobile e salvar checkpoint.

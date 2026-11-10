@@ -815,10 +815,10 @@ export default function OrderDetailPage() {
     : 0;
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8 px-4">
+    <div className="min-h-screen bg-gray-50 px-3 py-4 md:px-4 md:py-8">
       <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="flex items-center gap-4 mb-6">
+        {/* Header — Desktop */}
+        <div className="mb-6 hidden items-center gap-4 md:flex">
           <Button variant="ghost" size="sm" onClick={() => setLocation("/meus-pedidos")} className="text-gray-600">
             <ArrowLeft className="h-4 w-4 mr-1" />
             Meus Pedidos
@@ -840,6 +840,34 @@ export default function OrderDetailPage() {
           </Button>
 	        </div>
 
+        {/* Header — Mobile: navigation, order identity and action are separated */}
+        <div className="mb-5 flex flex-col gap-3 md:hidden">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setLocation("/meus-pedidos")}
+            className="-ml-2 min-h-10 self-start px-2 text-gray-600"
+          >
+            <ArrowLeft className="mr-2 h-5 w-5" />
+            Meus Pedidos
+          </Button>
+          <div className="rounded-2xl border border-gray-100 bg-white px-4 py-4 shadow-sm">
+            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-pink-600">Detalhes do pedido</p>
+            <h1 className="break-words text-2xl font-bold leading-tight text-gray-900">{order.orderNumber}</h1>
+            <p className="mt-2 text-sm text-gray-500">Realizado em {formatDate(order.createdAt, true)}</p>
+          </div>
+          <Button
+            variant="outline"
+            onClick={() => reorderMutation.mutate({ orderId: order.id })}
+            disabled={reorderMutation.isPending}
+            className={`min-h-11 w-full rounded-xl ${HOME_SECONDARY_ACTION_CLASS}`}
+            aria-label={`Refazer o pedido ${order.orderNumber}`}
+          >
+            <RefreshCw className={`mr-2 h-5 w-5 ${reorderMutation.isPending ? "animate-spin" : ""}`} />
+            Recomprar este pedido
+          </Button>
+        </div>
+
         {isPaymentConfirmed && (
           <div
             role="alert"
@@ -857,7 +885,7 @@ export default function OrderDetailPage() {
           </div>
         )}
 
-	        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+		        <div className="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-3">
           {/* Main column */}
           <div className="lg:col-span-2 space-y-6">
 
@@ -892,7 +920,8 @@ export default function OrderDetailPage() {
                     </div>
 
                       {/* Progress bar */}
-                    <div className="relative mb-8" aria-label="Etapas do pedido">
+                    <div className="relative mb-8 overflow-x-auto pb-2" aria-label="Etapas do pedido">
+                      <div className="min-w-[520px] md:min-w-0">
                       {/* Background line */}
                       <div className="absolute top-5 left-5 right-5 h-1 bg-gray-200 rounded-full" />
                       {/* Progress line (only up to current step) */}
@@ -930,6 +959,7 @@ export default function OrderDetailPage() {
                             </div>
                           );
                         })}
+                      </div>
                       </div>
                     </div>
                   </>
@@ -970,9 +1000,9 @@ export default function OrderDetailPage() {
                     const itemStatus = getItemStatus(item, order.status);
 
                     return (
-                      <div key={item.id} className="border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+                      <div key={item.id} className="overflow-hidden rounded-xl border border-gray-200 shadow-sm">
                         {/* Cabeçalho do item */}
-                        <div className="flex items-center justify-between gap-4 px-4 py-3 bg-gradient-to-r from-gray-50 to-white border-b border-gray-100">
+                        <div className="flex flex-col items-start gap-3 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                           <div className="flex items-center gap-3">
                             {item.productImage ? (
                               <img src={item.productImage} alt={item.productName ?? "Produto"}
@@ -992,7 +1022,7 @@ export default function OrderDetailPage() {
                               <p className="text-xs text-gray-500">Qtd: {item.quantity}</p>
                             </div>
                           </div>
-                          <div className="text-right flex-shrink-0">
+                          <div className="w-full flex-shrink-0 text-left sm:w-auto sm:text-right">
                             <p className="text-xs text-gray-400">Unit. {formatCurrency(item.priceAtOrder)}</p>
                             <p className="font-bold text-gray-800 text-sm">Total: {formatCurrency(parseFloat(item.priceAtOrder) * item.quantity)}</p>
                           </div>
