@@ -7,7 +7,7 @@ import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Menu, X, LogOut, User, ShoppingCart, UserCircle, Package } from "lucide-react";
+import { Search, Menu, X, LogIn, UserPlus, LogOut, User, ShoppingCart, UserCircle, Package } from "lucide-react";
 import { toast } from "sonner";
 import { formatProductPrice } from "@/lib/productPrice";
 import { HOME_PRIMARY_ACTION_CLASS, HOME_SECONDARY_ACTION_CLASS } from "@/lib/homeActionStyles";
@@ -281,19 +281,44 @@ export default function Header() {
 
           <div className="flex items-center gap-2">
             <CartIcon />
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="rounded-lg p-2 transition hover:bg-pink-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500"
-              aria-label={mobileMenuOpen ? "Fechar menu" : "Abrir menu"}
-              aria-expanded={mobileMenuOpen}
-              aria-controls="mobile-navigation"
-            >
-              {mobileMenuOpen ? (
-                <X className="w-5 h-5 text-gray-600" />
-              ) : (
-                <Menu className="w-5 h-5 text-gray-600" />
-              )}
-            </button>
+            {!isSellerModeActive && !isAuthenticated && !isCustomerAuth ? (
+              <>
+                <Link href="/login-cliente">
+                  <button
+                    type="button"
+                    className="rounded-lg p-2 text-gray-600 transition hover:bg-pink-50 hover:text-pink-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500"
+                    aria-label="Entrar na conta"
+                    title="Entrar"
+                  >
+                    <LogIn className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                </Link>
+                <Link href="/cadastro">
+                  <button
+                    type="button"
+                    className="rounded-lg p-2 text-gray-600 transition hover:bg-pink-50 hover:text-pink-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500"
+                    aria-label="Criar cadastro"
+                    title="Cadastrar"
+                  >
+                    <UserPlus className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                </Link>
+              </>
+            ) : (
+              <button
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="rounded-lg p-2 transition hover:bg-pink-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500"
+                aria-label={mobileMenuOpen ? "Fechar menu" : "Abrir menu"}
+                aria-expanded={mobileMenuOpen}
+                aria-controls="mobile-navigation"
+              >
+                {mobileMenuOpen ? (
+                  <X className="w-5 h-5 text-gray-600" />
+                ) : (
+                  <Menu className="w-5 h-5 text-gray-600" />
+                )}
+              </button>
+            )}
           </div>
         </div>
 

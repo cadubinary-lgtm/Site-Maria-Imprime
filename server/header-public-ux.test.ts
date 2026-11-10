@@ -26,6 +26,18 @@ describe("cabeçalho público", () => {
     expect(source).toContain('id="mobile-search-results"');
   });
 
+  it("oferece Login e Cadastro diretamente ao lado do carrinho para visitantes no Mobile", () => {
+    const source = readFileSync(resolve(root, "client/src/components/layout/Header.tsx"), "utf8");
+
+    expect(source).toContain('href="/login-cliente"');
+    expect(source).toContain('href="/cadastro"');
+    expect(source).toContain('aria-label="Entrar na conta"');
+    expect(source).toContain('aria-label="Criar cadastro"');
+    expect(source).toContain("<LogIn");
+    expect(source).toContain("<UserPlus");
+    expect(source).toContain("!isSellerModeActive && !isAuthenticated && !isCustomerAuth");
+  });
+
   it("leva categorias da busca ao catálogo segmentado existente", () => {
     const source = readFileSync(resolve(root, "client/src/components/layout/Header.tsx"), "utf8");
 

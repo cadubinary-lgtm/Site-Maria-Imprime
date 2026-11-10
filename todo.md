@@ -391,3 +391,8 @@ O carrinho mobile agora possui um único scroll interno no painel inteiro, como 
 - [x] Remover sublinhado do link e adicionar “Clique aqui” em cinza claro antes de “Fazer login para continuar”.
 - [x] Alterar “Complete os campos abaixo” para “Complete os campos acima”.
 - [x] Atualizar regressões, validar TypeScript/build e salvar checkpoint.
+
+## Atalhos Mobile de Login e Cadastro — em andamento
+- [x] Substituir o ícone hambúrguer Mobile por dois ícones acessíveis para Login e Cadastro.
+- [x] Preservar carrinho, Desktop, rotas existentes, autenticação e demais ações do cabeçalho.
+- [x] Criar regressão, validar TypeScript/build, inspecionar Mobile e salvar checkpoint.
