@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { calculateCardPriceFromBase } from "@/lib/cardPricing";
 import { Button } from "@/components/ui/button";
@@ -435,6 +435,26 @@ export default function CheckoutPage() {
     return true;
   };
 
+  const showExistingAccountLoginNotice = (email?: string) => {
+    const normalizedEmail = email?.trim() || guestEmail.trim();
+    const loginHref = normalizedEmail
+      ? `/login-cliente?email=${encodeURIComponent(normalizedEmail)}`
+      : "/login-cliente";
+
+    toast.error(
+      <div className="space-y-1">
+        <p>Este e-mail já possui uma conta cadastrada.</p>
+        <Link
+          href={loginHref}
+          className="inline-flex font-semibold text-pink-600 underline decoration-2 underline-offset-2 hover:text-pink-700"
+        >
+          Fazer login para continuar
+        </Link>
+      </div>,
+      { duration: 6000 },
+    );
+  };
+
   const handleNext = async () => {
     if (step === "dados") {
       if (!validateDados()) return;
@@ -443,7 +463,7 @@ export default function CheckoutPage() {
         try {
           const result = await trpcUtils.customerAuth.checkEmailExists.fetch({ email: guestEmail.trim() });
           if (result.exists) {
-            toast.error("Este e-mail já possui uma conta cadastrada. Por favor, faça login para continuar.", { duration: 6000 });
+            showExistingAccountLoginNotice(guestEmail);
             return;
           }
         } catch {
@@ -680,7 +700,7 @@ export default function CheckoutPage() {
     } catch (err: any) {
       const errMsg = err?.message ?? err?.data?.message ?? "Erro ao finalizar pedido";
       if (errMsg.includes("já possui uma conta") || err?.data?.httpStatus === 409) {
-        toast.error(errMsg, { duration: 6000 });
+        showExistingAccountLoginNotice(guestEmail);
         setStep("dados");
       } else {
         toast.error(errMsg);

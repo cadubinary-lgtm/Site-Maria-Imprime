@@ -20,7 +20,12 @@ export default function CustomerLogin() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [emailNotVerified, setEmailNotVerified] = useState(false);
-  const [form, setForm] = useState({ email: "", password: "" });
+  const [form, setForm] = useState(() => ({
+    email: typeof window !== "undefined"
+      ? new URLSearchParams(window.location.search).get("email") || ""
+      : "",
+    password: "",
+  }));
 
   const login = trpc.customerAuth.login.useMutation({
     onSuccess: () => {

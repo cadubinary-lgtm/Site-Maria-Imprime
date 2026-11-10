@@ -381,3 +381,8 @@ O carrinho mobile agora possui um único scroll interno no painel inteiro, como 
 - [x] Permitir trocar a imagem principal arrastando o dedo horizontalmente no mobile.
 - [x] Manter setas, miniaturas, lightbox, Desktop e demais fluxos sem regressão.
 - [x] Criar regressão, validar TypeScript/build, inspecionar Mobile e salvar checkpoint.
+
+## Link de login no aviso de cliente cadastrado — em andamento
+- [x] Transformar o aviso de e-mail já cadastrado em link destacado para a página de login.
+- [x] Preservar o e-mail e o fluxo do checkout ao navegar para autenticação, sem regressão no Mobile/Desktop.
+- [x] Criar regressão, validar TypeScript/build, inspecionar Mobile e salvar checkpoint.
