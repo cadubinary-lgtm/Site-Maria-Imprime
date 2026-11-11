@@ -525,6 +525,10 @@ export default function ProductionDashboard() {
                     artFileUrl={selectedPreview.item.artFileUrl}
                     notes={selectedPreview.item.notes}
                     prazoName={selectedPreview.item.prazoName}
+                    prazoHours={selectedPreview.item.prazoHours}
+                    postPurchaseDisplay
+                    purchaseDate={selectedPreview.order.createdAt}
+                    showUrgency={false}
                     forecastLabel={selectedPreview.item.forecastLabel}
                     shippingLabel={selectedPreview.item.shippingLabel ?? selectedPreview.order.shippingLabel}
                     shippingPrice={selectedPreview.item.shippingPrice ?? selectedPreview.order.shippingPrice}

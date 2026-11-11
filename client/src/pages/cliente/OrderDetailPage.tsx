@@ -1040,6 +1040,9 @@ export default function OrderDetailPage() {
                             prazoName={item.prazoName}
                             prazoHours={item.prazoHours}
                             formatDeadlineForDisplay
+                            postPurchaseDisplay
+                            purchaseDate={order.createdAt}
+                            showUrgency={false}
                             urgencyRate={item.urgencyRate}
                             urgencyMultiplier={item.urgencyMultiplier}
                             urgencyUnit={item.urgencyUnit}

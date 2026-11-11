@@ -1,6 +1,6 @@
 import { jsPDF } from "jspdf";
 import QRCode from "qrcode";
-import { formatProductionDeadlineDisplay } from "@/lib/productionDeadlineDisplay";
+import { formatProductionForecast } from "@/lib/productionDeadlineDisplay";
 
 export type ExpeditionItem = {
   orderId: number;
@@ -36,6 +36,7 @@ export type ExpeditionItem = {
   itemShippingLabel?: string | null;
   prazoName?: string | null;
   prazoHours?: number | null;
+  purchaseDate?: string | number | Date | null;
   urgencySurcharge?: string | number | null;
   notes?: string | null;
   expeditionStatus?: string | null;
@@ -82,7 +83,7 @@ function parseRawSpecifications(raw?: string | null): Specification[] {
   return [];
 }
 
-export function getExpeditionSpecifications(item: Pick<ExpeditionItem, "customDimensions" | "selectedAttributes" | "variationSnapshot" | "prazoName" | "prazoHours" | "urgencySurcharge" | "notes">) {
+export function getExpeditionSpecifications(item: Pick<ExpeditionItem, "customDimensions" | "selectedAttributes" | "variationSnapshot" | "prazoName" | "prazoHours" | "purchaseDate" | "notes">) {
   const specifications = [
     ...parseRawSpecifications(item.selectedAttributes),
     ...parseRawSpecifications(item.variationSnapshot),
@@ -97,8 +98,7 @@ export function getExpeditionSpecifications(item: Pick<ExpeditionItem, "customDi
     .filter(Boolean)
     .join(" · ");
   const extra = [
-    item.prazoName || item.prazoHours ? `Prazo: ${formatProductionDeadlineDisplay(item.prazoName, item.prazoHours)}` : "",
-    item.urgencySurcharge ? `Acréscimo de prazo: R$ ${item.urgencySurcharge}` : "",
+    item.prazoName || item.prazoHours ? `Previsão: ${formatProductionForecast(item.prazoName, item.prazoHours, item.purchaseDate)}` : "",
     item.notes ? `Observação: ${item.notes}` : "",
   ].filter(Boolean).join(" · ");
   return { material, finish, measure, details: [details, extra].filter(Boolean).join(" · ") };
@@ -158,8 +158,7 @@ function getLabelLines(item: ExpeditionItem) {
     ...variations
       .filter((entry) => !/material|acabamento|finaliza|medida|tamanho/i.test(entry.name))
       .map((entry) => `${entry.name}: ${entry.value}`),
-    item.prazoName || item.prazoHours ? `Prazo de produção: ${formatProductionDeadlineDisplay(item.prazoName, item.prazoHours)}` : "",
-    item.urgencySurcharge ? `Acréscimo de prazo: R$ ${item.urgencySurcharge}` : "",
+    item.prazoName || item.prazoHours ? `Previsão: ${formatProductionForecast(item.prazoName, item.prazoHours, item.purchaseDate)}` : "",
     item.notes ? `Observação: ${item.notes}` : "",
   ].filter(Boolean);
   const delivery = [

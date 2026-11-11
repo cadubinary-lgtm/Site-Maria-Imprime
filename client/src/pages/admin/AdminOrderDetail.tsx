@@ -1445,6 +1445,7 @@ function ProductionOrderFocusedView({
                             ...item,
                             orderId: order.id,
                             orderNumber: order.orderNumber,
+                            purchaseDate: order.createdAt,
                             orderStatus: order.status,
                             productionStatus: order.productionStatus,
                             orderItemId: item.id,
@@ -1456,7 +1457,7 @@ function ProductionOrderFocusedView({
                     <div className="space-y-3">
                       <div className="min-h-[190px] rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                         <p className="mb-3 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400"><Ruler className="h-3 w-3" /> Especificações</p>
-                        <OrderItemSpecs customDimensions={item.customDimensions} variationSnapshot={item.variationSnapshot} selectedAttributes={item.selectedAttributes} notes={item.notes} prazoName={item.prazoName} urgencyRate={item.urgencyRate} urgencyMultiplier={item.urgencyMultiplier} urgencyUnit={item.urgencyUnit} urgencySurcharge={item.urgencySurcharge} quantity={item.quantity} />
+                        <OrderItemSpecs customDimensions={item.customDimensions} variationSnapshot={item.variationSnapshot} selectedAttributes={item.selectedAttributes} notes={item.notes} prazoName={item.prazoName} prazoHours={item.prazoHours} postPurchaseDisplay purchaseDate={order.createdAt} showUrgency={false} urgencyRate={item.urgencyRate} urgencyMultiplier={item.urgencyMultiplier} urgencyUnit={item.urgencyUnit} urgencySurcharge={item.urgencySurcharge} quantity={item.quantity} />
                       </div>
                       <div className="min-h-[235px] rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                         <p className="mb-3 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400"><FileImage className="h-3 w-3 text-blue-500" /> Arquivo do Cliente</p>
@@ -2079,6 +2080,7 @@ export function OrderDetailContent({
                               ...item,
                               orderId: o.id,
                               orderNumber: o.orderNumber,
+                              purchaseDate: o.createdAt,
                               orderStatus: o.status,
                               orderItemId: item.id,
                             }}
@@ -2113,6 +2115,10 @@ export function OrderDetailContent({
                             shippingPrice={item.shippingPrice}
                             notes={item.notes}
                             prazoName={item.prazoName}
+                            prazoHours={item.prazoHours}
+                            postPurchaseDisplay
+                            purchaseDate={o.createdAt}
+                            showUrgency={false}
                             urgencyRate={item.urgencyRate}
                             urgencyMultiplier={item.urgencyMultiplier}
                             urgencyUnit={item.urgencyUnit}

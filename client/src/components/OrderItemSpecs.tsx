@@ -20,7 +20,7 @@
 
 import { FileText } from "lucide-react";
 import { formatProductionDeadlineSurcharge } from "@/lib/production-deadline-pricing";
-import { formatProductionDeadlineDisplay } from "@/lib/productionDeadlineDisplay";
+import { formatProductionDeadlineDisplay, formatProductionForecast } from "@/lib/productionDeadlineDisplay";
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
@@ -41,6 +41,9 @@ export interface OrderItemSpecsProps {
   prazoHours?: unknown;
   /** Ativa a apresentação amigável apenas nas telas autorizadas. */
   formatDeadlineForDisplay?: boolean;
+  /** Calcula e rotula o prazo como Previsão nas telas pós-compra. */
+  postPurchaseDisplay?: boolean;
+  purchaseDate?: unknown;
   /** Label de previsão (ex: "Disponível para retirada: sáb., 25/07") */
   forecastLabel?: unknown;
   /** Label de entrega (ex: "Retirar na Loja") */
@@ -52,6 +55,8 @@ export interface OrderItemSpecsProps {
   urgencyMultiplier?: number | string | null;
   urgencyUnit?: string | null;
   urgencySurcharge?: number | string | null;
+  /** Mantido no pré-compra; as telas pós-compra passam false. */
+  showUrgency?: boolean;
   quantity?: number | string | null;
   /** Modo compacto (sem bloco cinza, apenas linhas) — usado no CartPage */
   compact?: boolean;
@@ -181,6 +186,8 @@ export function OrderItemSpecs({
   prazoName,
   prazoHours,
   formatDeadlineForDisplay = false,
+  postPurchaseDisplay = false,
+  purchaseDate,
   forecastLabel,
   shippingLabel,
   shippingPrice,
@@ -189,18 +196,19 @@ export function OrderItemSpecs({
   urgencyUnit,
   urgencySurcharge,
   quantity,
+  showUrgency = true,
   compact = false,
 }: OrderItemSpecsProps) {
   const { largura, altura } = parseDimensions(customDimensions);
   const variations = parseVariations(variationSnapshot);
   const attrObj = parseAttrObj(selectedAttributes);
-  const urgencyBreakdown = formatProductionDeadlineSurcharge({
+  const urgencyBreakdown = showUrgency ? formatProductionDeadlineSurcharge({
     rate: urgencyRate,
     multiplier: urgencyMultiplier,
     unit: urgencyUnit,
     surcharge: urgencySurcharge,
     quantity,
-  });
+  }) : "";
 
   // Variações agrupadas (sem dimensionais)
   const grouped = groupVariations(variations);
@@ -222,9 +230,11 @@ export function OrderItemSpecs({
 
   const resolvedArtFileUrl = displayValue(artFileUrl);
   const resolvedNotes = displayValue(notes);
-  const resolvedPrazoName = formatDeadlineForDisplay
-    ? formatProductionDeadlineDisplay(displayValue(prazoName), prazoHours)
-    : displayValue(prazoName);
+  const resolvedPrazoName = postPurchaseDisplay
+    ? formatProductionForecast(displayValue(prazoName), prazoHours, purchaseDate)
+    : formatDeadlineForDisplay
+      ? formatProductionDeadlineDisplay(displayValue(prazoName), prazoHours)
+      : displayValue(prazoName);
   const resolvedForecastLabel = displayValue(forecastLabel);
   const resolvedShippingLabel = displayValue(shippingLabel);
   const hasContent = largura || altura || allSpecs.length > 0 || resolvedArtFileUrl || resolvedNotes || resolvedPrazoName || resolvedForecastLabel || resolvedShippingLabel || urgencyBreakdown;
@@ -267,7 +277,7 @@ export function OrderItemSpecs({
           )
         )}
         {resolvedNotes && <SpecLine label="Obs" value={resolvedNotes} />}
-        {resolvedPrazoName && <SpecLine label="Prazo" value={resolvedPrazoName} />}
+        {resolvedPrazoName && <SpecLine label={postPurchaseDisplay ? "Previsão" : "Prazo"} value={resolvedPrazoName} />}
         {urgencyBreakdown && <SpecLine label="Urgência" value={urgencyBreakdown} />}
         {resolvedForecastLabel && (
           <p className="text-xs text-gray-700 leading-relaxed">{resolvedForecastLabel}</p>
@@ -315,7 +325,7 @@ export function OrderItemSpecs({
       )}
 
       {/* Prazo */}
-      {resolvedPrazoName && <SpecBlock label="Prazo" value={resolvedPrazoName} />}
+      {resolvedPrazoName && <SpecBlock label={postPurchaseDisplay ? "Previsão" : "Prazo"} value={resolvedPrazoName} />}
 
       {urgencyBreakdown && <SpecBlock label="Urgência" value={urgencyBreakdown} />}
 
