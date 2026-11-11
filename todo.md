@@ -407,3 +407,9 @@ O carrinho mobile agora possui um único scroll interno no painel inteiro, como 
 - [x] Corrigir a composição responsiva do acompanhamento e dos itens sem alterar lógica ou Desktop.
 - [x] Preservar status, progresso, especificações, recompra, navegação e demais ações existentes.
 - [x] Criar regressões, validar TypeScript/build, inspecionar Mobile e salvar checkpoint.
+
+## Menu Mobile autenticado — em andamento
+- [x] Remover a barra de busca interna do menu Mobile.
+- [x] Padronizar “Meus Pedidos” com o mesmo layout compacto de “Minha Conta”.
+- [x] Exibir o nome do cliente na barra superior Mobile, preservando carrinho e menu.
+- [x] Criar regressão, validar TypeScript/build, inspecionar Mobile e salvar checkpoint.

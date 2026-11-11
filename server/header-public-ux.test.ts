@@ -14,16 +14,15 @@ describe("cabeçalho público", () => {
     expect(source).not.toContain("bg-orange-500 hover:bg-orange-600");
   });
 
-  it("mantém a busca acessível no menu móvel após removê-la do desktop", () => {
+  it("mantém o menu móvel compacto e sem busca interna", () => {
     const source = readFileSync(resolve(root, "client/src/components/layout/Header.tsx"), "utf8");
 
     expect(source).toContain("Abrir carrinho com ${cartCount}");
-    expect(source).toContain('aria-label="Buscar produtos, materiais ou serviços"');
-    expect(source).toContain('name="site-search-mobile"');
-    expect(source).not.toContain('name="site-search"');
+    expect(source).not.toContain('name="site-search-mobile"');
+    expect(source).not.toContain('id="mobile-search-results"');
     expect(source).toContain('aria-controls="mobile-navigation"');
     expect(source).toContain('aria-label={mobileMenuOpen ? "Fechar menu" : "Abrir menu"}');
-    expect(source).toContain('id="mobile-search-results"');
+    expect(source).toContain('className="w-full justify-start text-gray-700 hover:bg-gray-50 hover:text-pink-600"');
   });
 
   it("oferece Login e Cadastro diretamente ao lado do carrinho para visitantes no Mobile", () => {
@@ -38,10 +37,12 @@ describe("cabeçalho público", () => {
     expect(source).toContain("!isSellerModeActive && !isAuthenticated && !isCustomerAuth");
   });
 
-  it("leva categorias da busca ao catálogo segmentado existente", () => {
+  it("exibe a identificação do cliente na barra e preserva os atalhos da conta", () => {
     const source = readFileSync(resolve(root, "client/src/components/layout/Header.tsx"), "utf8");
 
-    expect(source).toContain("/catalogo?segmentId=${category.id}");
-    expect(source).not.toContain("/categoria/${category.id}");
+    expect(source).toContain("Olá, {customer.firstName}");
+    expect(source).toContain('title={`Olá, ${customer.firstName}`}');
+    expect(source).toContain('href="/meus-pedidos"');
+    expect(source).toContain('href="/minha-conta"');
   });
 });

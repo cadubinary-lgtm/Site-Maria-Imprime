@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useCartDrawer } from "@/contexts/CartDrawerContext";
@@ -6,8 +6,7 @@ import { useAdminAuth as useManusAdminAuth } from "@/_core/hooks/useAdminAuth";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Search, Menu, X, LogIn, UserPlus, LogOut, User, ShoppingCart, UserCircle, Package } from "lucide-react";
+import { Menu, X, LogIn, UserPlus, LogOut, User, ShoppingCart, UserCircle, Package } from "lucide-react";
 import { toast } from "sonner";
 import { formatProductPrice } from "@/lib/productPrice";
 import { HOME_PRIMARY_ACTION_CLASS, HOME_SECONDARY_ACTION_CLASS } from "@/lib/homeActionStyles";
@@ -65,10 +64,7 @@ export default function Header() {
   const sellerDisplayName = activeSeller?.name?.trim() || "Vendedor";
   const { customer, isAuthenticated: isCustomerAuth, refetch: refetchCustomer } = useCustomerAuth();
   const priceAudience = customer?.priceTier === "reseller" ? "reseller" : "final";
-  const [searchQuery, setSearchQuery] = useState("");
-  const [showResults, setShowResults] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const searchRef = useRef<HTMLDivElement>(null);
 
   const customerLogout = trpc.customerAuth.logout.useMutation({
     onSuccess: () => {
@@ -79,33 +75,6 @@ export default function Header() {
       setMobileMenuOpen(false);
     },
   });
-
-  const { data: searchResults, isLoading: isSearching } = trpc.search.global.useQuery(
-    { query: searchQuery },
-    { enabled: searchQuery.length > 0 }
-  );
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
-        setShowResults(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setSearchQuery(e.target.value);
-    setShowResults(true);
-  };
-
-  const handleSelectProduct = (productId: number) => {
-    navigate(`/produto/${productId}`);
-    setSearchQuery("");
-    setShowResults(false);
-    setMobileMenuOpen(false);
-  };
 
   const handleAdminLogout = async () => {
     const sellerLogout = isSellerModeActive || adminUser?.role === "seller";
@@ -135,8 +104,6 @@ export default function Header() {
 
   const handleLogoClick = () => {
     setMobileMenuOpen(false);
-    setShowResults(false);
-
     if (window.location.pathname === "/") {
       scrollHomeToTop();
       return;
@@ -145,11 +112,6 @@ export default function Header() {
     navigate("/");
     requestAnimationFrame(() => window.setTimeout(scrollHomeToTop, 80));
   };
-
-  const totalResults =
-    (searchResults?.products.length || 0) +
-    (searchResults?.categories.length || 0) +
-    (searchResults?.materials.length || 0);
 
   return (
     <header className={`sticky z-50 bg-white border-b border-gray-100 shadow-sm no-print ${isSellerStoreMode ? "top-[50px]" : "top-0"}`}>
@@ -279,7 +241,16 @@ export default function Header() {
               />
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-1">
+            {isCustomerAuth && customer && (
+              <span
+                className="max-w-[92px] truncate px-1 text-xs font-semibold text-gray-700"
+                translate="no"
+                title={`Olá, ${customer.firstName}`}
+              >
+                Olá, {customer.firstName}
+              </span>
+            )}
             <CartIcon />
             {!isSellerModeActive && !isAuthenticated && !isCustomerAuth ? (
               <>
@@ -324,67 +295,7 @@ export default function Header() {
 
         {/* Mobile Menu */}
         {mobileMenuOpen && (
-          <div id="mobile-navigation" className="md:hidden mt-4 space-y-4 border-t pt-4">
-            {/* Mobile Search */}
-            <div className="relative" ref={searchRef}>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" aria-hidden="true" />
-                <Input
-                  type="search"
-                  name="site-search-mobile"
-                  autoComplete="off"
-                  placeholder="Buscar…"
-                  value={searchQuery}
-                  onChange={handleSearch}
-                  className="pl-10 pr-4 py-2 w-full border border-gray-300 rounded-lg"
-                  aria-label="Buscar produtos, materiais ou serviços"
-                  aria-controls="mobile-search-results"
-                  aria-expanded={showResults && Boolean(searchQuery)}
-                />
-              </div>
-              {showResults && searchQuery && (
-                <div id="mobile-search-results" role="status" aria-live="polite" className="absolute top-full left-0 right-0 z-50 mt-2 max-h-64 overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
-                  {isSearching ? (
-                    <div className="p-4 text-center text-gray-500 text-sm">Buscando...</div>
-                  ) : totalResults === 0 ? (
-                    <div className="p-4 text-center text-gray-500 text-sm">Nenhum resultado</div>
-                  ) : (
-                    <div className="divide-y">
-                       {searchResults?.products?.map((product) => (
-                         <button
-                           key={product.id}
-                           onClick={() => handleSelectProduct(product.id)}
-                          className="w-full text-left px-4 py-2 hover:bg-gray-50 transition text-sm"
-                        >
-                           <div className="font-medium text-gray-900">{product.name}</div>
-                         </button>
-                       ))}
-                       {searchResults?.categories?.map((category) => (
-                         <button
-                           key={`category-${category.id}`}
-                           onClick={() => {
-                             navigate(`/catalogo?segmentId=${category.id}`);
-                             setSearchQuery("");
-                             setShowResults(false);
-                             setMobileMenuOpen(false);
-                           }}
-                           className="w-full text-left px-4 py-2 hover:bg-gray-50 transition text-sm"
-                         >
-                           <div className="font-medium text-gray-900">{category.name}</div>
-                         </button>
-                       ))}
-                       {searchResults?.materials?.map((material) => (
-                         <div key={`material-${material.id}`} className="px-4 py-2 text-sm">
-                           <div className="font-medium text-gray-900">{material.name}</div>
-                           {material.description && <div className="text-gray-600 text-xs">{material.description}</div>}
-                         </div>
-                       ))}
-                     </div>
-                   )}
-                </div>
-              )}
-            </div>
-
+          <div id="mobile-navigation" className="md:hidden mt-3 space-y-2 border-t pt-3">
             {/* Mobile User Menu */}
             {isSellerModeActive ? (
               <div className="space-y-2">
@@ -420,9 +331,9 @@ export default function Header() {
                 </div>
                 <Link href="/meus-pedidos">
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
-                    className={`w-full justify-start ${HOME_SECONDARY_ACTION_CLASS}`}
+                    className="w-full justify-start text-gray-700 hover:bg-gray-50 hover:text-pink-600"
                     onClick={() => setMobileMenuOpen(false)}
                   >
                     <Package className="w-4 h-4 mr-2" />
