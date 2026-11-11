@@ -329,7 +329,7 @@ export const expeditionRouter = router({
       if (await isExpeditionTokenExpired(input.token)) {
         throw new TRPCError({ code: "FORBIDDEN", message: "❌ Este QR Code expirou pelo tempo limite de armazenamento na expedição. Solicite uma nova etiqueta ao administrador." });
       }
-      const isBlocked = item.orderStatus === "entregue" || item.orderStatus === "cancelado" || item.expeditionStatus === "entregue";
+      const isBlocked = item.orderStatus === "entregue" || item.orderStatus === "cancelado" || ["pronto_retirada", "em_transporte", "entregue"].includes(item.expeditionStatus ?? "");
       return { ...item, isBlocked, trackingToken: input.token };
     }),
 
@@ -388,8 +388,8 @@ export const expeditionRouter = router({
       if (!item || !isValidExpeditionToken(item.orderId, input.orderItemId, input.token)) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Este QR Code não é válido ou não está autorizado." });
       }
-      if (item.orderStatus === "entregue" || item.orderStatus === "cancelado" || item.expeditionStatus === "entregue") {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Este QR Code não está mais ativo porque o pedido já foi entregue ou cancelado." });
+      if (item.orderStatus === "entregue" || item.orderStatus === "cancelado" || ["pronto_retirada", "em_transporte", "entregue"].includes(item.expeditionStatus ?? "")) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Este QR Code não está mais ativo porque este item já avançou na expedição ou o pedido foi cancelado." });
       }
       if (await isExpeditionTokenExpired(input.token)) {
         throw new TRPCError({ code: "FORBIDDEN", message: "❌ Este QR Code expirou pelo tempo limite de armazenamento na expedição. Solicite uma nova etiqueta ao administrador." });
@@ -525,6 +525,13 @@ export const expeditionRouter = router({
       token: z.string().min(1),
       operatorId: z.number().int().positive(),
       pin: z.string().regex(/^\d{4}$/),
+      deliveryProtocol: z.object({
+        pickupType: z.enum(["cliente", "terceiros"]),
+        responsibleName: z.string().min(1),
+        cpf: z.string().min(1),
+        relationship: z.string().optional(),
+        deliveredAt: z.string(),
+      }).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
@@ -555,8 +562,11 @@ export const expeditionRouter = router({
       if (!operator?.pinHash || !isAllowedSector(operator.sector) || !await bcrypt.compare(input.pin, operator.pinHash)) {
         throw new TRPCError({ code: "UNAUTHORIZED", message: "PIN incorreto ou operador sem permissão para a expedição." });
       }
-      if (item.orderStatus === "entregue" || item.orderStatus === "cancelado" || item.expeditionStatus === "entregue") {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Este QR Code não está mais ativo porque o pedido já foi entregue ou cancelado." });
+      if (item.orderStatus === "entregue" || item.orderStatus === "cancelado" || ["pronto_retirada", "em_transporte", "entregue"].includes(item.expeditionStatus ?? "")) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Este QR Code não está mais ativo porque este item já avançou na expedição ou o pedido foi cancelado." });
+      }
+      if (input.status === "entregue" && (!input.deliveryProtocol?.responsibleName?.trim() || !input.deliveryProtocol.cpf?.trim() || (input.deliveryProtocol.pickupType === "terceiros" && !input.deliveryProtocol.relationship?.trim()))) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Preencha o protocolo de confirmação da entrega antes de concluir." });
       }
       if (!item.expeditionId && !READY_FOR_EXPEDITION_STATUSES.includes(item.preProductionStatus as typeof READY_FOR_EXPEDITION_STATUSES[number])) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Este item ainda não foi liberado para expedição." });
@@ -592,8 +602,17 @@ export const expeditionRouter = router({
           orderItemId: item.id,
           status: EXPEDITION_STATUS_BY_ORDER_STATUS[input.status],
           labelPrintCount: 0,
+          deliveryProtocol: input.status === "entregue" && input.deliveryProtocol
+            ? JSON.stringify({ ...input.deliveryProtocol, deliveredBy: operator.name })
+            : null,
         } as any).onDuplicateKeyUpdate({
-          set: { status: EXPEDITION_STATUS_BY_ORDER_STATUS[input.status], updatedAt: now } as any,
+          set: {
+            status: EXPEDITION_STATUS_BY_ORDER_STATUS[input.status],
+            ...(input.status === "entregue" && input.deliveryProtocol
+              ? { deliveryProtocol: JSON.stringify({ ...input.deliveryProtocol, deliveredBy: operator.name }) }
+              : {}),
+            updatedAt: now,
+          } as any,
         });
         const orderUpdate: Record<string, unknown> = {
           status: nextOrderStatus as any,

@@ -9,3 +9,9 @@
 - [x] Exibir `Previsão: Amanhã (11/11/26)` ou o valor dinâmico correspondente no lugar de prazo não informado.
 - [x] Aumentar o espaçamento vertical das informações sem alterar QR Code, arte, moldura e dados existentes.
 - [x] Criar regressão, validar TypeScript/build, inspecionar a etiqueta e salvar checkpoint.
+
+## Fluxo QR Code de expedição — em andamento
+- [x] Ocultar Pronto para retirada após a seleção e persistência do estado.
+- [x] Tornar Em Transporte inativo no próximo escaneamento, como Entregue.
+- [x] Restaurar o modal de confirmação obrigatório ao selecionar Entregue.
+- [x] Criar regressões, validar TypeScript/build, inspecionar o fluxo e salvar checkpoint.

@@ -42,7 +42,10 @@ describe("módulo de expedição por QR Code", () => {
     expect(routerSource).toContain("verifyTrackingPin");
     expect(routerSource).toContain("isValidExpeditionToken");
     expect(routerSource).toContain("expeditionPinHash");
-    expect(routerSource).toContain("Este QR Code não está mais ativo porque o pedido já foi entregue ou cancelado.");
+    expect(routerSource).toContain("Este QR Code não está mais ativo porque este item já avançou na expedição ou o pedido foi cancelado.");
+    expect(routerSource).toContain('["pronto_retirada", "em_transporte", "entregue"].includes(item.expeditionStatus ?? "")');
+    expect(routerSource).toContain("deliveryProtocol: z.object");
+    expect(routerSource).toContain("Preencha o protocolo de confirmação da entrega antes de concluir.");
     expect(securitySource).toContain("readExpeditionToken");
     expect(securitySource).toContain("createHmac");
     expect(trackingSource).toContain("Identifique o operador");
@@ -50,6 +53,8 @@ describe("módulo de expedição por QR Code", () => {
     expect(trackingSource).toContain("Identifique o operador");
     expect(trackingSource).toContain("QR Code expirado");
     expect(labelSource).toContain("trackingUrl");
+    expect(trackingSource).toContain("DeliveryConfirmationDialog");
+    expect(trackingSource).toContain('if (nextStatus === "entregue")');
   });
 
   it("inclui a última arte aprovada como thumbnail da etiqueta térmica", () => {
