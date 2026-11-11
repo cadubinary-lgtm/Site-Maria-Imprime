@@ -132,6 +132,8 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
     expect(router).toContain('orderArtPreviews');
     expect(router).toContain('approvedPreviewUrl');
     expect(router).toContain('approvedArtPreviewUrl');
+    expect(router).toContain('inArray(orderArtPreviews.status, ["arte_final_aprovada", "arte_final_aprovada_pelo_cliente", "aprovada", "approved"])');
+    expect(router).toContain('.orderBy(desc(orderArtPreviews.createdAt))');
   });
 
   it("ordena os cards de cada pedido por estágio operacional", () => {

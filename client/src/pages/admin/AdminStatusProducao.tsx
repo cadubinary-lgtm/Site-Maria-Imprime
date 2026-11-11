@@ -37,11 +37,8 @@ const isUnprintedReadyItem = (item: any) => isReadyForExpedition(item) && !item?
 const getProductionStage = (status?: string | null) => isReadyForExpedition({ preProductionStatus: status }) ? "acabamento_finalizado" : status;
 const getProductionPreviewUrl = (item: any) => {
   const candidates = [
-    item?.approvedPreviewUrl,
     item?.approvedArtPreviewUrl,
-    item?.previewUrl,
-    item?.artPreviewUrl,
-    item?.artFileUrl,
+    item?.approvedPreviewUrl,
   ];
   return candidates.find((value) => typeof value === "string" && value.trim().length > 0 && value !== "NULL") ?? null;
 };

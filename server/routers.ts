@@ -2548,7 +2548,11 @@ export const appRouter = router({
         status: orderArtPreviews.status,
         createdAt: orderArtPreviews.createdAt,
       }).from(orderArtPreviews)
-        .where(inArray(orderArtPreviews.orderId, orderRows.map((order) => order.id)));
+        .where(and(
+          inArray(orderArtPreviews.orderId, orderRows.map((order) => order.id)),
+          inArray(orderArtPreviews.status, ["arte_final_aprovada", "arte_final_aprovada_pelo_cliente", "aprovada", "approved"]),
+        ))
+        .orderBy(desc(orderArtPreviews.createdAt));
         const previewsByItem = new Map<number, typeof previewRows[number]>();
         const approvedPreviewStatuses = new Set(["arte_final_aprovada", "arte_final_aprovada_pelo_cliente", "aprovada", "approved"]);
         for (const preview of previewRows) {

@@ -32,3 +32,8 @@
 - [x] Invalidar os dados e retornar à janela principal após concluir o último item do pedido.
 - [x] Preservar o comportamento quando ainda houver itens do mesmo pedido.
 - [x] Criar regressão, validar TypeScript/build e salvar checkpoint.
+
+## Prévia aprovada no Status de Produção — em andamento
+- [x] Identificar a fonte atual da miniatura e a consulta das versões de arte.
+- [x] Usar a última versão aprovada no card de produção, mantendo o arquivo do cliente separado.
+- [x] Cobrir múltiplas versões, validar TypeScript/build e salvar checkpoint.

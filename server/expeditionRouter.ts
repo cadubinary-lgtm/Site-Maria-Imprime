@@ -239,7 +239,7 @@ export const expeditionRouter = router({
       ...row,
       itemNumber: itemIds.indexOf(row.orderItemId) + 1,
       itemTotal: itemIds.length,
-      approvedArtPreviewUrl: latestApprovedPreviewByItem.get(row.orderItemId) ?? row.artFileUrl ?? null,
+      approvedArtPreviewUrl: latestApprovedPreviewByItem.get(row.orderItemId) ?? null,
       };
     });
   }),
