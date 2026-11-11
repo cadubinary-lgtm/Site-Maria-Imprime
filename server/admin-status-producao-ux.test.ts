@@ -38,7 +38,7 @@ describe("painel administrativo de status de produção", () => {
     expect(source).not.toContain('const priorityOrders = labelPrintFilter === "printed" ? []');
     expect(source).toContain('aria-label="Controle de impressão de etiquetas"');
     expect(source).toContain("As filas pendente e já impressa permanecem disponíveis");
-    expect(source).toContain("{printedLabelCount > 0 && (");
+    expect(source).toContain('{labelPrintFilter === "printed" && printedLabelCount > 0 && (');
   });
 
   it("mantém os controles de cada item agrupados e alinhados à direita", () => {

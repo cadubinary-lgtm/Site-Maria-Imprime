@@ -334,7 +334,7 @@ export default function ProductionDashboard() {
                   <BulkThermalLabelsButton items={selectedExpeditionItems} />
                 </section>
               )}
-              {printedLabelCount > 0 && (
+              {labelPrintFilter === "printed" && printedLabelCount > 0 && (
                 <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm" aria-label="Etiquetas já impressas">
                     <div className="mb-3 flex items-center justify-between gap-3">
                     <div>

@@ -53,3 +53,8 @@
 - [x] Manter Pendentes de Etiqueta visível ao abrir Já Impressos.
 - [x] Organizar ações dos itens em uma coluna alinhada à direita.
 - [x] Criar regressão, validar TypeScript/build, inspecionar a tela renderizada e salvar checkpoint.
+
+## Visibilidade condicional de Já Impressos — concluída
+- [x] Ocultar Já Impressos quando Pendentes de Etiqueta estiver selecionado.
+- [x] Exibir Pendentes e Já Impressos juntos somente ao selecionar Já Impressos.
+- [x] Atualizar regressão, validar TypeScript/build, inspecionar a tela renderizada e salvar checkpoint.
