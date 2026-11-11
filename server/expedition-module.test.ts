@@ -24,6 +24,7 @@ describe("módulo de expedição por QR Code", () => {
     const schemaSource = projectFile("drizzle/schema.ts");
     const labelSource = projectFile("client/src/lib/expeditionLabel.ts");
     const trackingSource = projectFile("client/src/pages/expedition/ExpeditionTrackingPage.tsx");
+    const statusDialogSource = projectFile("client/src/components/orders/ExpeditionStatusConfirmationDialog.tsx");
     const securitySource = projectFile("server/expeditionSecurity.ts");
 
     expect(schemaSource).toContain("orderItemExpeditions");
@@ -56,6 +57,11 @@ describe("módulo de expedição por QR Code", () => {
     expect(labelSource).toContain("trackingUrl");
     expect(trackingSource).toContain("DeliveryConfirmationDialog");
     expect(trackingSource).toContain('if (nextStatus === "entregue")');
+    expect(trackingSource).toContain("ExpeditionStatusConfirmationDialog");
+    expect(trackingSource).toContain("setStatusConfirmation(nextStatus)");
+    expect(statusDialogSource).toContain("Confirmar pronto para retirada");
+    expect(statusDialogSource).toContain("Confirmar envio para transporte");
+    expect(statusDialogSource).toContain("Revise a operação antes de confirmar");
   });
 
   it("inclui a última arte aprovada como thumbnail da etiqueta térmica", () => {

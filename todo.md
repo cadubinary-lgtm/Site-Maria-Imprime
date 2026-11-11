@@ -20,3 +20,9 @@
 - [x] Manter o QR Code ativo em `pronto_retirada`.
 - [x] Bloquear somente em `em_transporte` e `entregue`.
 - [x] Atualizar regressão, validar TypeScript/build e salvar checkpoint.
+
+## Confirmação de retirada e transporte — em andamento
+- [x] Adicionar confirmação obrigatória antes de Pronto para retirada.
+- [x] Adicionar confirmação obrigatória antes de Em transporte.
+- [x] Preservar o protocolo obrigatório de Entregue e o bloqueio correto do QR Code.
+- [x] Atualizar regressões, validar TypeScript/build e salvar checkpoint.
