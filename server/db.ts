@@ -1,6 +1,6 @@
 import { drizzle } from "drizzle-orm/mysql2";
 import * as schema from "../drizzle/schema";
-import { InsertUser, users, products, orders, orderItems, orderItemExpeditions, orderStatusHistory, orderProductionStatusHistory, orderRefundAudits, cashFlowEntries, financialRecords, segments, categories, productCategories, variationTypes, variationOptions, productVariationOptionLinks, productVariationTypeOrders, orderItemVariations, fileChecks, customerAccounts } from "../drizzle/schema";
+import { InsertUser, users, products, orders, orderItems, orderItemExpeditions, orderArtPreviews, orderStatusHistory, orderProductionStatusHistory, orderRefundAudits, cashFlowEntries, financialRecords, segments, categories, productCategories, variationTypes, variationOptions, productVariationOptionLinks, productVariationTypeOrders, orderItemVariations, fileChecks, customerAccounts } from "../drizzle/schema";
 import { productSegments } from "../drizzle/schema";
 import type { InsertVariationType, InsertVariationOption, InsertOrderItemVariation, InsertFileCheck } from "../drizzle/schema";
 import type { InsertOrder } from "../drizzle/schema";
@@ -445,10 +445,36 @@ export async function getAllOrders(options?: { sellerId?: number; directSite?: b
       .leftJoin(orderItemExpeditions, eq(orderItemExpeditions.orderItemId, orderItems.id)),
   ]);
 
+  const approvedPreviewRows = result.length
+    ? await db.select({
+        orderItemId: orderArtPreviews.orderItemId,
+        imageUrl: orderArtPreviews.imageUrl,
+        status: orderArtPreviews.status,
+        createdAt: orderArtPreviews.createdAt,
+      })
+        .from(orderArtPreviews)
+        .where(and(
+          inArray(orderArtPreviews.orderId, result.map((order) => order.id)),
+          inArray(orderArtPreviews.status, ["arte_final_aprovada", "arte_final_aprovada_pelo_cliente", "aprovada", "approved"]),
+        ))
+        .orderBy(desc(orderArtPreviews.createdAt))
+    : [];
+  const approvedPreviewByItem = new Map<number, string>();
+  for (const preview of approvedPreviewRows) {
+    const itemId = Number(preview.orderItemId);
+    if (Number.isFinite(itemId) && itemId > 0 && preview.imageUrl && !approvedPreviewByItem.has(itemId)) {
+      approvedPreviewByItem.set(itemId, preview.imageUrl);
+    }
+  }
+  const workflowItemsWithPreview = workflowItems.map((item) => ({
+    ...item,
+    approvedPreviewUrl: approvedPreviewByItem.get(Number(item.id)) ?? null,
+    approvedArtPreviewUrl: approvedPreviewByItem.get(Number(item.id)) ?? null,
+  }));
   const newArtByOrder = new Map<number, typeof workflowItems>();
   const approvedByOrder = new Map<number, typeof workflowItems>();
-  const prepressItemsByOrder = new Map<number, typeof workflowItems>();
-  for (const item of workflowItems) {
+  const prepressItemsByOrder = new Map<number, typeof workflowItemsWithPreview>();
+  for (const item of workflowItemsWithPreview) {
     const allItems = prepressItemsByOrder.get(item.orderId) ?? [];
     allItems.push(item);
     prepressItemsByOrder.set(item.orderId, allItems);

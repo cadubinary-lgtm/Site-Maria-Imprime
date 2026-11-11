@@ -116,12 +116,16 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
   it("desmembra a fila por estágio e oferece prévia aprovada ampliável", () => {
     const source = read("client/src/pages/admin/AdminStatusProducao.tsx");
     const router = read("server/routers.ts");
+    const database = read("server/db.ts");
     expect(source).toContain("activeProductionStage");
     expect(source).toContain("visibleProductionItems");
     expect(source).toContain('approvedPreviewUrl');
     expect(source).toContain('approvedArtPreviewUrl');
     expect(source).toContain('setSelectedPreview');
     expect(source).toContain('DialogTitle>Prévia aprovada');
+    expect(source).toContain('<OrderItemSpecs');
+    expect(source).toContain('postPurchaseDisplay');
+    expect(source).toContain('aria-label={`Especificações de ${selectedPreview.productName}`}');
     expect(source).toContain('grid grid-cols-1 gap-4 sm:grid-cols-2');
     expect(source).toContain('mt-3 min-h-12 w-full min-w-0 whitespace-normal');
     expect(source).toContain('getProductionPreviewUrl');
@@ -134,6 +138,11 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
     expect(router).toContain('approvedArtPreviewUrl');
     expect(router).toContain('inArray(orderArtPreviews.status, ["arte_final_aprovada", "arte_final_aprovada_pelo_cliente", "aprovada", "approved"])');
     expect(router).toContain('.orderBy(desc(orderArtPreviews.createdAt))');
+    expect(database).toContain("orderArtPreviews");
+    expect(database).toContain("approvedPreviewByItem");
+    expect(database).toContain("approvedArtPreviewUrl");
+    expect(database).toContain('inArray(orderArtPreviews.status, ["arte_final_aprovada", "arte_final_aprovada_pelo_cliente", "aprovada", "approved"])');
+    expect(database).toContain(".orderBy(desc(orderArtPreviews.createdAt))");
   });
 
   it("ordena os cards de cada pedido por estágio operacional", () => {

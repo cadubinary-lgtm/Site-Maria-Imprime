@@ -42,3 +42,9 @@
 - [x] Corrigir a origem explícita da Pré-impressão no link de abertura do detalhe.
 - [x] Manter o operador no pedido enquanto houver outro item não enviado.
 - [x] Retornar à fila principal após o envio do último item, com 18 testes, TypeScript, build e diff check aprovados.
+
+## Imagem aprovada nos cards de Status de Produção — concluída
+- [x] Corrigir a query canônica `getAllOrders` usada pela tela para retornar a última prévia aprovada por `orderItemId`.
+- [x] Manter o arquivo bruto do cliente separado da imagem aprovada, inclusive na fila e na etiqueta.
+- [x] Preservar o modal completo ao clicar na imagem: prévia ampliada, especificações, previsão e dados pós-compra.
+- [x] Validar 19 testes focados, TypeScript, build de produção e `git diff --check`.
