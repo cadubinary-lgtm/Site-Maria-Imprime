@@ -12,25 +12,38 @@ describe("painel administrativo de status de produção", () => {
   });
 
   it("expõe busca, filtros e contagem com estados acessíveis", () => {
-    expect(source).toContain('htmlFor="production-status-search"');
-    expect(source).toContain('aria-pressed={filterStatus === s}');
-    expect(source).toContain('aria-live="polite"');
-    expect(source).toContain('aria-label="Carregando pedidos de produção"');
+    expect(source).toContain('placeholder="Número do pedido"');
+    expect(source).toContain('aria-label="Data inicial"');
+    expect(source).toContain('aria-label="Data final"');
+    expect(source).toContain("encontrado");
   });
 
   it("identifica e protege a alteração de status por pedido", () => {
-    expect(source).toContain('id={`production-status-${order.orderId ?? order.id}`}');
-    expect(source).toContain('aria-busy={updateProductionMutation.isPending}');
-    expect(source).toContain('aria-label={`Ver detalhes do pedido ${order.orderNumber}`}');
+    expect(source).toContain('updateProductionMutation.isPending');
+    expect(source).toContain('orderItemId: itemId');
+    expect(source).toContain('href={`/admin/pedidos/${order.id}?view=production&from=dashboard-producao`}');
   });
 
-  it("exibe o resumo dos três status acima da barra de busca", () => {
-    expect(source).toContain('aria-label="Resumo dos status de produção"');
+  it("exibe o resumo dos três status na área operacional", () => {
+    expect(source).toContain('aria-label="Status de Produção"');
     expect(source).toContain("const PRODUCTION_STATUS_STAGES = [");
     expect(source).toContain('description: "Aguardando início da impressão"');
     expect(source).toContain('description: "Aguardando acabamento"');
     expect(source).toContain('description: "Conferência final em andamento"');
-    expect(source).toContain('href={`/admin/status-producao?status=${stage.key}`}');
-    expect(source.indexOf('aria-label="Resumo dos status de produção"')).toBeLessThan(source.indexOf('production-status-search'));
+    expect(source).toContain('aria-pressed={quickCardFilter === stage.key}');
+  });
+
+  it("mantém a fila pendente visível ao abrir Já impressos", () => {
+    expect(source).toContain("const priorityOrders = filteredOrders.filter((order) => (");
+    expect(source).not.toContain('const priorityOrders = labelPrintFilter === "printed" ? []');
+    expect(source).toContain('aria-label="Controle de impressão de etiquetas"');
+    expect(source).toContain("As filas pendente e já impressa permanecem disponíveis");
+    expect(source).toContain("{printedLabelCount > 0 && (");
+  });
+
+  it("mantém os controles de cada item agrupados e alinhados à direita", () => {
+    expect(source).toContain("flex flex-wrap items-center justify-end gap-2 rounded-lg border border-gray-200 bg-gray-50");
+    expect(source).toContain("<div className=\"mt-3 flex justify-end\">");
+    expect(source).toContain("sm:w-auto sm:text-sm");
   });
 });

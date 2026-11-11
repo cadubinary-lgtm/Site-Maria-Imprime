@@ -48,3 +48,8 @@
 - [x] Manter o arquivo bruto do cliente separado da imagem aprovada, inclusive na fila e na etiqueta.
 - [x] Preservar o modal completo ao clicar na imagem: prévia ampliada, especificações, previsão e dados pós-compra.
 - [x] Validar 19 testes focados, TypeScript, build de produção e `git diff --check`.
+
+## Filas de etiquetas simultâneas — concluída
+- [x] Manter Pendentes de Etiqueta visível ao abrir Já Impressos.
+- [x] Organizar ações dos itens em uma coluna alinhada à direita.
+- [x] Criar regressão, validar TypeScript/build, inspecionar a tela renderizada e salvar checkpoint.
