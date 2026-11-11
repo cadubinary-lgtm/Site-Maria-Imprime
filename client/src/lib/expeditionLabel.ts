@@ -272,12 +272,13 @@ async function addThermalLabelPage(pdf: jsPDF, item: ExpeditionItem, trackingUrl
     `Itens: ${item.itemNumber && item.itemTotal ? `${item.itemNumber}/${item.itemTotal}` : "1/1"}`,
   ];
   const rightColumn = [
-    lines.technical.find((line) => line.startsWith("Prazo de produção:")) ?? "Prazo de produção: Não informado",
+    lines.technical.find((line) => line.startsWith("Previsão:")) ?? `Previsão: ${formatProductionForecast(item.prazoName, item.prazoHours, item.purchaseDate) || "Não informado"}`,
     `Pagamento: ${paymentLabel(item)}`,
     `Entrega: ${deliveryLabel(item)}`,
   ];
-  leftColumn.forEach((line, index) => pdf.text(fitText(pdf, line, 47, 1), 5, 36.5 + index * 2.8));
-  rightColumn.forEach((line, index) => pdf.text(fitText(pdf, line, 41, 1), 54, 36.5 + index * 2.8));
+  const informationLineHeight = 3.6;
+  leftColumn.forEach((line, index) => pdf.text(fitText(pdf, line, 47, 1), 5, 36.5 + index * informationLineHeight));
+  rightColumn.forEach((line, index) => pdf.text(fitText(pdf, line, 41, 1), 54, 36.5 + index * informationLineHeight));
 }
 
 async function addCompleteThermalLabel(pdf: jsPDF, item: ExpeditionItem, trackingUrl: string) {
