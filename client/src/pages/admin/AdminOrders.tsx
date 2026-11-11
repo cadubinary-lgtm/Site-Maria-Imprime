@@ -294,7 +294,7 @@ export default function AdminOrders() {
                 </>}
               </div>
 
-              <div className="flex flex-wrap items-center gap-3" aria-label="Filtrar pedidos por status">
+              <div className="flex flex-wrap items-center gap-3 border-t border-gray-200 pt-3" aria-label="Filtrar pedidos por status">
                 <Filter className="mr-1 h-4 w-4 text-gray-400" aria-hidden="true" />
                 <div className="flex flex-wrap gap-2">
                   {FILTER_OPTIONS.map((opt) => (

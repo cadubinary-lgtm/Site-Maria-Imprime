@@ -48,6 +48,11 @@ describe("listagem administrativa de pedidos", () => {
     expect(source).toContain("sellerQueryInput");
   });
 
+  it("separa visualmente período, status e refação no Desktop", () => {
+    expect(source).toContain('className="flex flex-wrap items-center gap-3 border-t border-gray-200 pt-3" aria-label="Filtrar pedidos por status"');
+    expect(source).toContain('className="basis-full border-t border-gray-200 pt-3"');
+  });
+
   it("nomeia a tabela e as ações operacionais dos pedidos", () => {
     expect(source).toContain('scope="col"');
     expect(source).toContain('aria-label={`Ver detalhes do pedido ${order.orderNumber}`}');
