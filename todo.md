@@ -1,5 +1,6 @@
 
-## Separador entre período e status — concluída
-- [x] Adicionar linha visual entre Todo período e Todos.
-- [x] Preservar o separador e o layout de Refazendo material.
-- [x] Validar regressão visual, TypeScript/build, inspeção Desktop e salvar checkpoint.
+## Lixeira de pedidos internos da Expedição — concluída
+- [x] Exibir a lixeira nos cards de Expedições Criadas somente para Superadmin.
+- [x] Exigir confirmação obrigatória antes da exclusão e validar a permissão também no servidor.
+- [x] Remover o registro interno da expedição e seus eventos de rastreamento vinculados, sem apagar o pedido ou pagamentos.
+- [x] Validar 11 testes focados, TypeScript, build, diff check e inspeção visual da tela de Expedição.

@@ -9,11 +9,13 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
+import { useAdminAuth } from '@/hooks/useAdminAuth';
 import {
   Loader2, Package, Truck, Tag, CreditCard, ExternalLink,
-  AlertCircle, CheckCircle, RefreshCw, Plus, ClipboardList, ArrowRight
+  AlertCircle, CheckCircle, RefreshCw, Plus, ClipboardList, ArrowRight, Trash2
 } from 'lucide-react';
 
 const STATUS_LABELS: Record<string, { label: string; color: string; icon?: string }> = {
@@ -51,13 +53,17 @@ const EMPTY_FORM = {
 };
 
 export function ShipmentsManager() {
+  const { adminUser } = useAdminAuth();
+  const isSuperAdmin = adminUser?.role === 'superadmin';
   const { data: shipments, isLoading, refetch } = trpc.logistics.shipments.list.useQuery({ page: 1, pageSize: 50 });
   const { data: pendingOrders, isLoading: loadingPending, refetch: refetchPending } = trpc.logistics.shipments.listPendingOrders.useQuery();
   const addToCartMutation = trpc.logistics.shipments.create.useMutation();
   const checkoutMutation = trpc.logistics.shipments.checkout.useMutation();
+  const deleteShipmentMutation = trpc.logistics.shipments.delete.useMutation();
 
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [addForm, setAddForm] = useState(EMPTY_FORM);
+  const [shipmentToDelete, setShipmentToDelete] = useState<any | null>(null);
 
   const { data: settings } = trpc.logistics.settings.get.useQuery();
 
@@ -172,6 +178,19 @@ export function ShipmentsManager() {
   const handleRefreshAll = () => {
     refetch();
     refetchPending();
+  };
+
+  const handleDeleteShipment = async () => {
+    if (!shipmentToDelete) return;
+    try {
+      await deleteShipmentMutation.mutateAsync({ id: shipmentToDelete.id, confirmed: true });
+      toast.success('Expedição interna excluída com sucesso.');
+      setShipmentToDelete(null);
+      await refetch();
+      await refetchPending();
+    } catch (err: any) {
+      toast.error(err.message || 'Não foi possível excluir a expedição.');
+    }
   };
 
   return (
@@ -353,6 +372,19 @@ export function ShipmentsManager() {
                             <RefreshCw className="w-4 h-4 mr-1" /> Buscar Etiqueta
                           </Button>
                         )}
+                        {isSuperAdmin && (
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="outline"
+                            className="h-9 w-9 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
+                            onClick={() => setShipmentToDelete(shipment)}
+                            aria-label={`Excluir pedido interno ${shipment.orderNumber || shipment.orderId}`}
+                            title="Excluir pedido interno"
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </Button>
+                        )}
                       </div>
                     </CardContent>
                   </Card>
@@ -507,6 +539,30 @@ export function ShipmentsManager() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        <AlertDialog open={Boolean(shipmentToDelete)} onOpenChange={(open) => !open && setShipmentToDelete(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Excluir pedido interno da expedição?</AlertDialogTitle>
+              <AlertDialogDescription>
+                {shipmentToDelete
+                  ? `A expedição do pedido ${shipmentToDelete.orderNumber ? shipmentToDelete.orderNumber : `interno #${shipmentToDelete.orderId}`} e seus eventos de rastreamento serão removidos desta lista. Esta ação não exclui o pedido, pagamentos ou itens vendidos e não pode ser desfeita.`
+                  : ''}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={deleteShipmentMutation.isPending}>Cancelar</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-red-600 hover:bg-red-700"
+                disabled={deleteShipmentMutation.isPending}
+                aria-busy={deleteShipmentMutation.isPending}
+                onClick={(event) => { event.preventDefault(); void handleDeleteShipment(); }}
+              >
+                {deleteShipmentMutation.isPending ? 'Excluindo...' : 'Confirmar exclusão'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </AdminLayout>
   );

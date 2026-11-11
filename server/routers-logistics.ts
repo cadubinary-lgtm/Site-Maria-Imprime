@@ -14,7 +14,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { getDb } from "./db";
 import { adminOrManusAuthProcedure } from "./routers-admin-auth";
-import { logisticsSettings, carriers, shipments, orders, localDeliveryRules, customerAccounts, orderItems } from "../drizzle/schema";
+import { logisticsSettings, carriers, shipments, trackingEvents, orders, localDeliveryRules, customerAccounts, orderItems } from "../drizzle/schema";
 import { eq, and, like, or, getTableColumns } from "drizzle-orm";
 import {
   getMeProfile,
@@ -595,6 +595,31 @@ const shipmentsRouter = router({
         .orderBy(shipments.createdAt)
         .limit(input.pageSize)
         .offset((input.page - 1) * input.pageSize);
+    }),
+
+  delete: adminProcedure
+    .input(z.object({ id: z.number(), confirmed: z.literal(true) }))
+    .mutation(async ({ input, ctx }) => {
+      if ((ctx as any).adminUser?.role !== "superadmin") {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Apenas o Superadmin pode excluir expedições." });
+      }
+
+      const db = await requireDb();
+      const [shipment] = await db
+        .select({ id: shipments.id })
+        .from(shipments)
+        .where(eq(shipments.id, input.id))
+        .limit(1);
+
+      if (!shipment) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Expedição não encontrada." });
+      }
+
+      // Remove os eventos dependentes primeiro para não deixar rastros órfãos.
+      await db.delete(trackingEvents).where(eq(trackingEvents.shipmentId, input.id));
+      await db.delete(shipments).where(eq(shipments.id, input.id));
+
+      return { success: true, shipmentId: input.id };
     }),
 
   create: adminProcedure
