@@ -25,7 +25,8 @@ describe("botão Produzir na Pré-Impressão", () => {
     expect(detail).toContain("Todos os itens foram enviados para produção. Retornando à Pré-impressão.");
     expect(detail).toContain('setLocation("/admin/pre-impressao")');
     expect(detail).toContain('isItemSentToProduction(item.preProductionStatus)');
-    expect(detail).toContain('"dashboard-producao", "pre-impressao-rework"');
+    expect(detail).toContain('"pre-impressao", "dashboard-producao", "pre-impressao-rework"');
+    expect(detail).toContain("const allItemsSent = items.length > 0");
     expect(detail).toContain("utils.admin.getAllOrders.invalidate()");
   });
 });

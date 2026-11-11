@@ -37,3 +37,8 @@
 - [x] Identificar a fonte atual da miniatura e a consulta das versões de arte.
 - [x] Usar a última versão aprovada no card de produção, mantendo o arquivo do cliente separado.
 - [x] Cobrir múltiplas versões, validar TypeScript/build e salvar checkpoint.
+
+## Retorno da Pré-impressão somente após o último item — concluída
+- [x] Corrigir a origem explícita da Pré-impressão no link de abertura do detalhe.
+- [x] Manter o operador no pedido enquanto houver outro item não enviado.
+- [x] Retornar à fila principal após o envio do último item, com 18 testes, TypeScript, build e diff check aprovados.

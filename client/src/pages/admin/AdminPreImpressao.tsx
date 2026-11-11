@@ -352,7 +352,7 @@ export default function ProductionDashboard() {
                               {getPrepressSpecificationLabel(order)}
                             </Badge>
                           )}
-                          <Link href={`/admin/pedidos/${order.id}?view=production&from=dashboard-producao`}>
+                          <Link href={`/admin/pedidos/${order.id}?view=production&from=pre-impressao`}>
                             <Button size="sm" variant="outline">Abrir pedido <ArrowRight className="ml-1 h-3.5 w-3.5" /></Button>
                           </Link>
                         </div>

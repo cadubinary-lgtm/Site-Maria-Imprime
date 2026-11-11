@@ -2691,7 +2691,7 @@ export default function AdminOrderDetail() {
   const backRoute = fromKanban ? kanbanBackRoute : menuBackRoute;
   const backLabel = fromKanban ? "Voltar para Kanban" : menuBackLabel;
   const productionOnly = searchParams.get("view") === "production";
-  const returnToPrepress = ["dashboard-producao", "pre-impressao-rework"].includes(searchParams.get("from") ?? "");
+  const returnToPrepress = ["pre-impressao", "dashboard-producao", "pre-impressao-rework"].includes(searchParams.get("from") ?? "");
   return (
     <AdminLayout>
       <OrderDetailContent orderId={orderId} backRoute={backRoute} backLabel={backLabel} productionOnly={productionOnly} returnToPrepress={returnToPrepress} />
