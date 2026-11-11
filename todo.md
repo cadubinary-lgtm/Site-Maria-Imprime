@@ -1,6 +1,5 @@
 
-## Lixeira de pedidos internos da Expedição — concluída
-- [x] Exibir a lixeira nos cards de Expedições Criadas somente para Superadmin.
-- [x] Exigir confirmação obrigatória antes da exclusão e validar a permissão também no servidor.
-- [x] Remover o registro interno da expedição e seus eventos de rastreamento vinculados, sem apagar o pedido ou pagamentos.
-- [x] Validar 11 testes focados, TypeScript, build, diff check e inspeção visual da tela de Expedição.
+## Minha Conta sem aba Meus Pedidos — concluída
+- [x] Remover somente a aba e o bloco de pedidos da página Minha Conta.
+- [x] Preservar o Perfil, o cabeçalho e a página independente de Meus Pedidos.
+- [x] Atualizar regressão, validar TypeScript/build e diff check; a rota não autenticada redireciona corretamente para o login.

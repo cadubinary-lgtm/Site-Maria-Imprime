@@ -5,23 +5,17 @@ import { trpc } from "@/lib/trpc";
 import { clearBrowserSessionState } from "@/lib/sessionCleanup";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { HOME_PRIMARY_ACTION_CLASS, HOME_SECONDARY_ACTION_CLASS } from "@/lib/homeActionStyles";
-import { ORDER_STATUS_COLORS } from "@/lib/statusStyles";
 import {
   LogOut,
   User,
-  ShoppingBag,
   Loader2,
   CheckCircle,
   AlertCircle,
-  Package,
-  Clock,
-  ChevronRight,
   Edit2,
   Save,
   X,
@@ -47,23 +41,6 @@ function formatCpfCnpjDisplay(value: string | null | undefined): string {
   return value;
 }
 
-const STATUS_LABELS: Record<string, string> = {
-  aguardando_pagamento: "Aguardando Pagamento",
-  pagamento_aprovado:  "Pagamento Aprovado",
-  pagamento_retirada:  "Pagamento na Retirada",
-  analisando:          "Analisando",
-  com_problemas:       "Com Problemas",
-  em_producao:         "Em Produção",
-  pronto_entrega:      "Pronto para Envio",
-  pronto_retirada:     "Pronto para Retirada",
-  saiu_entrega:        "Saiu para Entrega",
-  em_transporte:       "Em Transporte",
-  entregue:            "Entregue",
-  cancelado:           "Cancelado",
-};
-
-const STATUS_COLORS = ORDER_STATUS_COLORS;
-
 const EMPTY_FORM = {
   firstName: "",
   lastName: "",
@@ -88,11 +65,6 @@ export default function MyAccountPage() {
   // Buscar perfil completo (inclui endereço)
   const { data: profile, refetch: refetchProfile } = trpc.customerAuth.getProfile.useQuery(
     undefined,
-    { enabled: isAuthenticated }
-  );
-
-  const { data: ordersData, isLoading: ordersLoading } = trpc.customerAuth.getMyOrders.useQuery(
-    { status: "all", search: "", orderBy: "newest" },
     { enabled: isAuthenticated }
   );
 
@@ -208,7 +180,6 @@ export default function MyAccountPage() {
 
   if (!isAuthenticated || !customer) return null;
 
-  const orders = ordersData || [];
   const displayProfile = profile || customer;
 
   return (
@@ -253,88 +224,8 @@ export default function MyAccountPage() {
           </div>
         )}
 
-        <Tabs defaultValue="pedidos" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="pedidos" className="flex items-center gap-2">
-              <ShoppingBag className="w-4 h-4" />
-              Meus Pedidos
-            </TabsTrigger>
-            <TabsTrigger value="perfil" className="flex items-center gap-2">
-              <User className="w-4 h-4" />
-              Perfil
-            </TabsTrigger>
-          </TabsList>
-
-          {/* ── Aba Pedidos ── */}
-          <TabsContent value="pedidos">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Package className="w-5 h-5 text-pink-600" />
-                  Histórico de Pedidos
-                </CardTitle>
-                <CardDescription>Acompanhe o status dos seus pedidos</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {ordersLoading ? (
-                  <div className="flex justify-center py-12">
-                    <Loader2 className="w-8 h-8 animate-spin text-pink-600" aria-label="Carregando pedidos" />
-                  </div>
-                ) : orders.length === 0 ? (
-                  <div className="text-center py-12">
-                    <ShoppingBag className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-                    <p className="text-gray-500 font-medium">Você ainda não fez nenhum pedido</p>
-                    <p className="text-gray-400 text-sm mt-1">Explore nosso catálogo e faça seu primeiro pedido!</p>
-                    <Button asChild className={`mt-6 ${HOME_PRIMARY_ACTION_CLASS}`}>
-                      <Link href="/catalogo">Ver Catálogo</Link>
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {orders.map((order: any) => (
-                      <Link key={order.id} href={`/pedido/${order.orderNumber}`} aria-label={`Ver detalhes do pedido ${order.orderNumber}`}>
-                        <div className="flex items-center justify-between p-4 border border-gray-200 rounded-xl hover:border-pink-200 hover:bg-pink-50/30 transition cursor-pointer group">
-                          <div className="flex items-center gap-4">
-                            <div className="w-10 h-10 bg-pink-100 rounded-lg flex items-center justify-center">
-                              <Package className="w-5 h-5 text-pink-600" />
-                            </div>
-                            <div>
-                              <p className="font-semibold text-gray-900">
-                                Pedido #{order.orderNumber}
-                              </p>
-                              <div className="flex items-center gap-2 mt-1">
-                                <Clock className="w-3.5 h-3.5 text-gray-400" />
-                                <span className="text-xs text-gray-500">
-                                  {new Date(order.createdAt).toLocaleDateString("pt-BR")}
-                                </span>
-                                <span className="text-xs text-gray-400" aria-hidden="true">•</span>
-                                <span className="text-xs font-medium text-gray-700">
-                                  R$ {parseFloat(order.totalAmount || "0").toFixed(2).replace(".", ",")}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-3">
-                            <span
-                              className={`text-xs font-medium px-2.5 py-1 rounded-full ${
-                                STATUS_COLORS[order.status] || "bg-gray-100 text-gray-600"
-                              }`}
-                            >
-                              {STATUS_LABELS[order.status] || order.status}
-                            </span>
-                            <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-pink-600 transition" />
-                          </div>
-                        </div>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* ── Aba Perfil ── */}
-          <TabsContent value="perfil">
+        {/* Perfil é o conteúdo principal da página; os pedidos continuam na página dedicada. */}
+        <div>
             <Card>
               <CardHeader>
                 <div className="flex items-center justify-between">
@@ -562,8 +453,7 @@ export default function MyAccountPage() {
 
               </CardContent>
             </Card>
-          </TabsContent>
-        </Tabs>
+        </div>
       </div>
     </div>
   );

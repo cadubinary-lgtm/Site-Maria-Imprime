@@ -11,7 +11,6 @@ describe("área de conta do cliente", () => {
     expect(source).toContain("HOME_PRIMARY_ACTION_CLASS");
     expect(source).toContain("HOME_SECONDARY_ACTION_CLASS");
     expect(source).toContain("text-pink-600");
-    expect(source).toContain("bg-pink-100");
     expect(source).not.toContain("bg-orange-500 hover:bg-orange-600");
   });
 
@@ -19,9 +18,17 @@ describe("área de conta do cliente", () => {
     const source = readFileSync(resolve(root, "client/src/pages/cliente/MyAccountPage.tsx"), "utf8");
 
     expect(source).toContain('aria-label="Carregando dados da conta"');
-    expect(source).toContain('aria-label="Carregando pedidos"');
     expect(source).toContain('aria-label="Cancelar alterações do perfil"');
-    expect(source).toContain('aria-label={`Ver detalhes do pedido ${order.orderNumber}`}');
+    expect(source).toContain("Informações Pessoais");
+  });
+
+  it("mantém somente o Perfil e não duplica a página independente de pedidos", () => {
+    const source = readFileSync(resolve(root, "client/src/pages/cliente/MyAccountPage.tsx"), "utf8");
+
+    expect(source).not.toContain("Histórico de Pedidos");
+    expect(source).not.toContain("TabsTrigger");
+    expect(source).not.toContain("getMyOrders.useQuery");
+    expect(source).toContain("Perfil é o conteúdo principal da página");
   });
 
   it("associa os rótulos aos campos editáveis do perfil e endereço", () => {
