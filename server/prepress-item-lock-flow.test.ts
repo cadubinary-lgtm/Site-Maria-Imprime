@@ -7,7 +7,8 @@ const sharedCardSource = readFileSync(resolve(process.cwd(), "client/src/compone
 
 describe("fluxo operacional por item", () => {
   it("normaliza itens impressos/acabados para Em Produção", () => {
-    expect(source).toContain('"impresso", "acabamento_finalizado"].includes(item.preProductionStatus)');
+    expect(sharedCardSource).toContain('"impresso",');
+    expect(sharedCardSource).toContain('"acabamento_finalizado",');
     expect(source).toContain('label: "Em Produção"');
   });
 

@@ -12,10 +12,20 @@ describe("botão Produzir na Pré-Impressão", () => {
 
     expect(actionRowStart).toBeGreaterThan(-1);
     expect(actionRow).toContain("Arte Final Aprovada");
-    expect(actionRow).toContain("▶ Produzir");
+    expect(actionRow).toContain("Enviar para Produção");
     expect(actionRow).toContain("setShowProductionConfirm(true)");
     expect(actionRow).toContain("bg-pink-600 hover:bg-pink-700");
     expect(actionRow).not.toContain("w-full");
     expect(detail).not.toContain("Bloco fixo: Arte Final Aprovada + Produzir");
+  });
+
+  it("retorna à fila principal quando o último item é enviado", () => {
+    expect(detail).toContain("returnToPrepress");
+    expect(detail).toContain("handleProductionComplete");
+    expect(detail).toContain("Todos os itens foram enviados para produção. Retornando à Pré-impressão.");
+    expect(detail).toContain('setLocation("/admin/pre-impressao")');
+    expect(detail).toContain('isItemSentToProduction(item.preProductionStatus)');
+    expect(detail).toContain('"dashboard-producao", "pre-impressao-rework"');
+    expect(detail).toContain("utils.admin.getAllOrders.invalidate()");
   });
 });

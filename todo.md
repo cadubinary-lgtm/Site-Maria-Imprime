@@ -26,3 +26,9 @@
 - [x] Adicionar confirmação obrigatória antes de Em transporte.
 - [x] Preservar o protocolo obrigatório de Entregue e o bloqueio correto do QR Code.
 - [x] Atualizar regressões, validar TypeScript/build e salvar checkpoint.
+
+## Retorno da Pré-impressão após último envio — em andamento
+- [x] Localizar o handler de envio do item na Pré-impressão.
+- [x] Invalidar os dados e retornar à janela principal após concluir o último item do pedido.
+- [x] Preservar o comportamento quando ainda houver itens do mesmo pedido.
+- [x] Criar regressão, validar TypeScript/build e salvar checkpoint.

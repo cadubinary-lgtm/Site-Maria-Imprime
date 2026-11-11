@@ -642,7 +642,7 @@ function ArtPreviewColumn({
 
 const PROOF_TERM = `Layout para aprovação! Favor conferir todas as informações contidas no layout. A aprovação do layout é de inteira responsabilidade do cliente a verificação de possíveis erros ortográficos ou de identidade. Cores dos produtos e materiais poderão sofrer variações de 15% para mais ou 15% para menos. Após confirmação, não nos responsabilizamos por erros. Obrigado pela compreensão!`;
 function PreImpressaoColumn({
-  orderId, orderItemId, productName, preProductionStatus, correctionAction, pendingPreviewFile, pendingPreviewNotes, onPreviewUploaded, onSelectedStatusChange, orderStatus, totalItems, onCollapseItem, disabled = false, canAdminEditSentStatus = false,
+  orderId, orderItemId, productName, preProductionStatus, correctionAction, pendingPreviewFile, pendingPreviewNotes, onPreviewUploaded, onSelectedStatusChange, orderStatus, totalItems, onCollapseItem, onProductionComplete, disabled = false, canAdminEditSentStatus = false,
 }: {
   orderId: number; orderItemId: number; productName?: string | null; preProductionStatus: string; correctionAction?: string | null;
   pendingPreviewFile: File | null; pendingPreviewNotes: string;
@@ -651,6 +651,7 @@ function PreImpressaoColumn({
   orderStatus?: string;
   totalItems?: number;
   onCollapseItem?: () => void;
+  onProductionComplete?: () => void;
   disabled?: boolean;
   canAdminEditSentStatus?: boolean;
 }) {
@@ -767,13 +768,17 @@ function PreImpressaoColumn({
   });
 
   const productionMutation = trpc.admin.triggerProductionStart.useMutation({
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success("▶ Item enviado para produção!");
-      utils.checkout.getOrderById.invalidate({ id: orderId });
-      utils.checkout.getOrderItemLogs.invalidate({ orderItemId });
-      utils.admin.getPrepressMenuIndicators.invalidate();
+      await Promise.all([
+        utils.checkout.getOrderById.invalidate({ id: orderId }),
+        utils.checkout.getOrderItemLogs.invalidate({ orderItemId }),
+        utils.admin.getAllOrders.invalidate(),
+        utils.admin.getPrepressMenuIndicators.invalidate(),
+      ]);
       // Colapsa automaticamente o card deste item após aprovar
       onCollapseItem?.();
+      onProductionComplete?.();
     },
     onError: () => toast.error("Erro ao iniciar produção"),
   });
@@ -1322,7 +1327,7 @@ function ItemPreviewSection({
 // ─── Wrapper por item: Pré-Impressão e Ação de Correção (Col 3) ─────────────────
 function ItemProductionSection({
   orderId, orderItemId, productName, preProductionStatus, correctionAction, orderStatus, totalItems,
-  pendingPreviewFile, pendingPreviewNotes, onPreviewUploaded, onCollapseItem, disabled = false, canAdminEditSentStatus = false,
+  pendingPreviewFile, pendingPreviewNotes, onPreviewUploaded, onCollapseItem, onProductionComplete, disabled = false, canAdminEditSentStatus = false,
 }: {
   orderId: number; orderItemId: number; productName?: string | null; preProductionStatus: string; correctionAction?: string | null;
   orderStatus?: string;
@@ -1333,6 +1338,7 @@ function ItemProductionSection({
   pendingPreviewNotes: string;
   onPreviewUploaded: () => void;
   onCollapseItem?: () => void;
+  onProductionComplete?: () => void;
 }) {
   const [selectedStatus, setSelectedStatus] = useState(preProductionStatus);
   
@@ -1355,6 +1361,7 @@ function ItemProductionSection({
         orderStatus={orderStatus}
         totalItems={totalItems}
         onCollapseItem={onCollapseItem}
+        onProductionComplete={onProductionComplete}
         disabled={disabled}
         canAdminEditSentStatus={canAdminEditSentStatus}
       />
@@ -1365,7 +1372,7 @@ function ItemProductionSection({
 // ─── Visão compacta para operadores da Linha de Produção ────────────────────
 function ProductionOrderFocusedView({
   order, orderId, backRoute, backLabel, pendingFiles, pendingNotes, setPendingFile,
-  setPendingNote, onLightbox,
+  setPendingNote, onLightbox, onProductionComplete,
 }: {
   order: any;
   orderId: number;
@@ -1376,6 +1383,7 @@ function ProductionOrderFocusedView({
   setPendingFile: (itemId: number, file: File | null) => void;
   setPendingNote: (itemId: number, note: string) => void;
   onLightbox: (url: string) => void;
+  onProductionComplete?: (orderItemId: number) => void;
 }) {
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [collapsedFocusedItems, setCollapsedFocusedItems] = useState<Set<number>>(() => new Set(
@@ -1468,7 +1476,7 @@ function ProductionOrderFocusedView({
                       <ItemPreviewSection orderId={orderId} orderItemId={item.id} preProductionStatus={itemStatus} disabled={isItemSent} onLightbox={setLightboxUrl} orderStatus={order.status} onExternalFileChange={(file) => setPendingFile(item.id, file)} onExternalNotesChange={(notes) => setPendingNote(item.id, notes)} externalFile={pendingFiles.get(item.id) ?? null} />
                     </div>
                     <div className="min-h-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-                      <ItemProductionSection orderId={orderId} orderItemId={item.id} preProductionStatus={itemStatus} correctionAction={item.correctionAction} orderStatus={order.status} totalItems={(order.items ?? []).length} pendingPreviewFile={pendingFiles.get(item.id) ?? null} pendingPreviewNotes={pendingNotes.get(item.id) ?? ""} onPreviewUploaded={() => { setPendingFile(item.id, null); setPendingNote(item.id, ""); }} onCollapseItem={() => undefined} />
+                      <ItemProductionSection orderId={orderId} orderItemId={item.id} preProductionStatus={itemStatus} correctionAction={item.correctionAction} orderStatus={order.status} totalItems={(order.items ?? []).length} pendingPreviewFile={pendingFiles.get(item.id) ?? null} pendingPreviewNotes={pendingNotes.get(item.id) ?? ""} onPreviewUploaded={() => { setPendingFile(item.id, null); setPendingNote(item.id, ""); }} onCollapseItem={() => undefined} onProductionComplete={() => onProductionComplete?.(Number(item.id))} />
                     </div>
                     </div>
                   </div>
@@ -1492,12 +1500,14 @@ export function OrderDetailContent({
   backLabel = "Voltar para Pedidos",
   sellerMode = false,
   productionOnly = false,
+  returnToPrepress = false,
 }: {
   orderId: number | null;
   backRoute?: string;
   backLabel?: string;
   sellerMode?: boolean;
   productionOnly?: boolean;
+  returnToPrepress?: boolean;
 }) {
   const [, setLocation] = useLocation();
   const orderId = externalOrderId;
@@ -1769,6 +1779,16 @@ export function OrderDetailContent({
   const STATUS_STEPS = getAdminStatusSteps(o);
   const currentStepIndex = STATUS_STEPS.findIndex((s: any) => s.key === o.status);
   const isCancelled = o.status === "cancelado";
+  const handleProductionComplete = (sentItemId: number) => {
+    if (!returnToPrepress) return;
+    const items = (o.items ?? []) as any[];
+    const allItemsSent = items.length > 0 && items.every((item: any) => (
+      Number(item.id) === sentItemId || isItemSentToProduction(item.preProductionStatus)
+    ));
+    if (!allItemsSent) return;
+    toast.success("Todos os itens foram enviados para produção. Retornando à Pré-impressão.");
+    window.setTimeout(() => setLocation("/admin/pre-impressao"), 250);
+  };
   if (newStatus === "" && o.status) setNewStatus(o.status);
 
   if (productionOnly || isProductionRole) {
@@ -1783,6 +1803,7 @@ export function OrderDetailContent({
         setPendingFile={setPendingFile}
         setPendingNote={setPendingNote}
         onLightbox={setLightboxUrl}
+        onProductionComplete={handleProductionComplete}
       />
     );
   }
@@ -2670,9 +2691,10 @@ export default function AdminOrderDetail() {
   const backRoute = fromKanban ? kanbanBackRoute : menuBackRoute;
   const backLabel = fromKanban ? "Voltar para Kanban" : menuBackLabel;
   const productionOnly = searchParams.get("view") === "production";
+  const returnToPrepress = ["dashboard-producao", "pre-impressao-rework"].includes(searchParams.get("from") ?? "");
   return (
     <AdminLayout>
-      <OrderDetailContent orderId={orderId} backRoute={backRoute} backLabel={backLabel} productionOnly={productionOnly} />
+      <OrderDetailContent orderId={orderId} backRoute={backRoute} backLabel={backLabel} productionOnly={productionOnly} returnToPrepress={returnToPrepress} />
     </AdminLayout>
   );
 }
