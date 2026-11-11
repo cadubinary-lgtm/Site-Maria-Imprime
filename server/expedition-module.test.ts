@@ -43,7 +43,8 @@ describe("módulo de expedição por QR Code", () => {
     expect(routerSource).toContain("isValidExpeditionToken");
     expect(routerSource).toContain("expeditionPinHash");
     expect(routerSource).toContain("Este QR Code não está mais ativo porque este item já avançou na expedição ou o pedido foi cancelado.");
-    expect(routerSource).toContain('["pronto_retirada", "em_transporte", "entregue"].includes(item.expeditionStatus ?? "")');
+    expect(routerSource).toContain('["em_transporte", "entregue"].includes(item.expeditionStatus ?? "")');
+    expect(routerSource).not.toContain('["pronto_retirada", "em_transporte", "entregue"].includes(item.expeditionStatus ?? "")');
     expect(routerSource).toContain("deliveryProtocol: z.object");
     expect(routerSource).toContain("Preencha o protocolo de confirmação da entrega antes de concluir.");
     expect(securitySource).toContain("readExpeditionToken");

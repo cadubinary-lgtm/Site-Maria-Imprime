@@ -15,3 +15,8 @@
 - [x] Tornar Em Transporte inativo no próximo escaneamento, como Entregue.
 - [x] Restaurar o modal de confirmação obrigatório ao selecionar Entregue.
 - [x] Criar regressões, validar TypeScript/build, inspecionar o fluxo e salvar checkpoint.
+
+## Regra QR Code após retirada — em andamento
+- [x] Manter o QR Code ativo em `pronto_retirada`.
+- [x] Bloquear somente em `em_transporte` e `entregue`.
+- [x] Atualizar regressão, validar TypeScript/build e salvar checkpoint.

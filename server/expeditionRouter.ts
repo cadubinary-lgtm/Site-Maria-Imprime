@@ -329,7 +329,7 @@ export const expeditionRouter = router({
       if (await isExpeditionTokenExpired(input.token)) {
         throw new TRPCError({ code: "FORBIDDEN", message: "❌ Este QR Code expirou pelo tempo limite de armazenamento na expedição. Solicite uma nova etiqueta ao administrador." });
       }
-      const isBlocked = item.orderStatus === "entregue" || item.orderStatus === "cancelado" || ["pronto_retirada", "em_transporte", "entregue"].includes(item.expeditionStatus ?? "");
+      const isBlocked = item.orderStatus === "entregue" || item.orderStatus === "cancelado" || ["em_transporte", "entregue"].includes(item.expeditionStatus ?? "");
       return { ...item, isBlocked, trackingToken: input.token };
     }),
 
@@ -388,7 +388,7 @@ export const expeditionRouter = router({
       if (!item || !isValidExpeditionToken(item.orderId, input.orderItemId, input.token)) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Este QR Code não é válido ou não está autorizado." });
       }
-      if (item.orderStatus === "entregue" || item.orderStatus === "cancelado" || ["pronto_retirada", "em_transporte", "entregue"].includes(item.expeditionStatus ?? "")) {
+      if (item.orderStatus === "entregue" || item.orderStatus === "cancelado" || ["em_transporte", "entregue"].includes(item.expeditionStatus ?? "")) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Este QR Code não está mais ativo porque este item já avançou na expedição ou o pedido foi cancelado." });
       }
       if (await isExpeditionTokenExpired(input.token)) {
@@ -562,7 +562,7 @@ export const expeditionRouter = router({
       if (!operator?.pinHash || !isAllowedSector(operator.sector) || !await bcrypt.compare(input.pin, operator.pinHash)) {
         throw new TRPCError({ code: "UNAUTHORIZED", message: "PIN incorreto ou operador sem permissão para a expedição." });
       }
-      if (item.orderStatus === "entregue" || item.orderStatus === "cancelado" || ["pronto_retirada", "em_transporte", "entregue"].includes(item.expeditionStatus ?? "")) {
+      if (item.orderStatus === "entregue" || item.orderStatus === "cancelado" || ["em_transporte", "entregue"].includes(item.expeditionStatus ?? "")) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Este QR Code não está mais ativo porque este item já avançou na expedição ou o pedido foi cancelado." });
       }
       if (input.status === "entregue" && (!input.deliveryProtocol?.responsibleName?.trim() || !input.deliveryProtocol.cpf?.trim() || (input.deliveryProtocol.pickupType === "terceiros" && !input.deliveryProtocol.relationship?.trim()))) {
