@@ -16,3 +16,9 @@
 - [x] Exibir Reimpressão sobre a prévia do item refeito.
 - [x] Preservar a tag de status, filtros e fluxo atuais.
 - [x] Validar regressão, TypeScript/build e salvar checkpoint.
+
+## Padronização da tag no Status de Produção — em andamento
+## Padronização da tag no Status de Produção — concluída
+- [x] Exibir Reimpressão para qualquer estado de refação presente no card de produção.
+- [x] Manter a nomenclatura Refazer Material na Pré-impressão e nos controles administrativos de refação.
+- [x] Validar regressão, TypeScript/build e salvar checkpoint.
