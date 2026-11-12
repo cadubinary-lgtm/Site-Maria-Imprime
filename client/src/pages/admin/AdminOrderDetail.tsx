@@ -673,7 +673,6 @@ function PreImpressaoColumn({
   const [selectedWhatsAppTemplate, setSelectedWhatsAppTemplate] = useState("");
   const [activeTemplateIndexes, setActiveTemplateIndexes] = useState<number[]>([]);
   const [confirmTemplateDeletion, setConfirmTemplateDeletion] = useState(false);
-  const [selectedCommunicationAction, setSelectedCommunicationAction] = useState<"save" | "send" | null>(null);
   
   // ─── Sincronizar estado local com mudanças de orderStatus (reatividade em tempo real) ───
   useEffect(() => {
@@ -864,7 +863,6 @@ function PreImpressaoColumn({
     const normalizedName = name.trim();
     const updated = savePersistedWhatsAppTemplate(window.localStorage, whatsappTemplates, { name: normalizedName, message: whatsappMessage.trim() });
     setWhatsappTemplates(updated);
-    setSelectedCommunicationAction("save");
     toast.success("Modelo de mensagem salvo.");
   };
   const deleteWhatsAppTemplate = () => {
@@ -1016,10 +1014,10 @@ function PreImpressaoColumn({
             <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-red-600 border-red-200 hover:bg-red-50" disabled={activeTemplateIndexes.length === 0} onClick={() => setConfirmTemplateDeletion(true)} aria-label="Excluir modelos marcados">
               <Trash2 className="w-3 h-3" />
             </Button>
-            <Button type="button" size="sm" variant="outline" className={`h-7 flex-1 min-w-0 border-gray-300 px-2 text-[10px] active:bg-gray-700 active:text-white ${selectedCommunicationAction === "save" ? "bg-gray-700 text-white hover:bg-gray-800" : "text-gray-900 hover:bg-gray-100 hover:text-gray-900"}`} onClick={saveWhatsAppTemplate}>Salvar modelo</Button>
+            <Button type="button" size="sm" variant="outline" className="h-7 flex-1 min-w-0 border-gray-300 bg-white px-2 text-[10px] text-gray-900 hover:bg-gray-100 hover:text-gray-900" onClick={saveWhatsAppTemplate}>Salvar modelo</Button>
             <Button
               size="sm"
-              className={`h-7 flex-1 min-w-0 border-gray-300 px-2 text-[10px] active:bg-gray-700 active:text-white ${selectedCommunicationAction === "send" ? "bg-gray-700 text-white hover:bg-gray-800" : "bg-white text-gray-900 hover:bg-gray-100 hover:text-gray-900"}`}
+              className="h-7 flex-1 min-w-0 border-gray-300 bg-white px-2 text-[10px] text-gray-900 hover:bg-gray-100 hover:text-gray-900"
               disabled={isSendingToClient || correctionMutation.isPending || (!requireResend && !sendProof)}
               onClick={async () => {
                 setIsSendingToClient(true);
@@ -1056,7 +1054,6 @@ function PreImpressaoColumn({
                   const autoStatus = requireResend ? "aguardando_reenvio_arquivo" : "aguardando_aprovacao_cliente";
                   await mutation.mutateAsync({ orderItemId, preProductionStatus: autoStatus as any });
                   await handleWhatsAppContact();
-                  setSelectedCommunicationAction("send");
                 } catch (err: any) {
                   toast.error(err?.message || "Erro ao enviar para o cliente");
                 } finally {

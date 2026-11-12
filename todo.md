@@ -51,3 +51,8 @@
 - [x] Aplicar estado ativo cinza escuro com texto branco aos dois botões.
 - [x] Exibir Pronto para produção e botão Enviar em verde, sem alterar a lógica.
 - [x] Validar todas as ocorrências compartilhadas, TypeScript/build e checkpoint.
+
+## Correção do hover dos controles de Pré-impressão — concluída
+- [x] Remover a cor persistente após o clique dos botões superiores.
+- [x] Manter branco/cinza após clicar e cinza claro somente no hover.
+- [x] Preservar o botão Enviar verde quando habilitado e validar sem regressão.

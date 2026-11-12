@@ -81,11 +81,8 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
 
   it("padroniza os controles visuais compartilhados de pré-impressão", () => {
     const source = read("client/src/pages/admin/AdminOrderDetail.tsx");
-    expect(source).toContain("selectedCommunicationAction");
-    expect(source).toContain("border-gray-300 px-2 text-[10px]");
-    expect(source).toContain('selectedCommunicationAction === "save"');
-    expect(source).toContain('selectedCommunicationAction === "send"');
-    expect(source).toContain("active:bg-gray-700 active:text-white");
+    expect(source).not.toContain("selectedCommunicationAction");
+    expect(source).toContain("border-gray-300 bg-white px-2 text-[10px] text-gray-900 hover:bg-gray-100");
     expect(source).toContain("bg-green-600 text-white hover:bg-green-700");
     expect(source).not.toContain("border-green-200 text-green-700");
     expect(source).not.toContain("bg-pink-600 hover:bg-pink-700 text-white");
