@@ -1531,11 +1531,11 @@ export default function ProductDetail() {
               </AccordionStep>
             )}
 
-            {/* ── Enviar Arquivo ── */}
+            {/* ── Enviar minha arte ── */}
             <AccordionStep
               id="file-upload"
               number={fileStepIdx + 1}
-              title="Enviar Arquivo"
+              title="Enviar minha arte"
               isOpen={!!openSteps[fileStepIdx]}
               onToggle={() => toggleStep(fileStepIdx)}
               summary={artFiles.length ? (artFiles.length === 1 ? artFiles[0].file.name : `${artFiles.length} arquivos selecionados`) : (artLink ? 'Link enviado' : undefined)}
@@ -1554,8 +1554,8 @@ export default function ProductDetail() {
                   >
                     <Upload className="w-4 h-4" />
                     <span className="flex min-w-0 flex-col items-start text-left leading-tight">
-                      <span className="whitespace-nowrap" style={{ fontSize: "16px", height: "19px" }}>Upload de arquivos</span>
-                      <span className="text-xs font-normal text-gray-400" style={{ fontSize: "7.2px", width: "160px" }}>Envie um ou mais arquivos do seu dispositivo</span>
+                      <span className="whitespace-nowrap" style={{ fontSize: "16px", height: "19px" }}>Upload minha arte</span>
+                      <span className="text-xs font-normal text-gray-400" style={{ fontSize: "7.2px", width: "160px" }}>Clique para selecionar ou arraste seu arquivo</span>
                     </span>
                   </button>
                   <button
@@ -1569,7 +1569,7 @@ export default function ProductDetail() {
                   >
                     <Link2 className="w-4 h-4" />
                     <span className="flex min-w-0 flex-col items-start text-left leading-tight">
-                      <span className="whitespace-nowrap">Link da arte</span>
+                      <span className="whitespace-nowrap">Link da minha arte</span>
                       <span className="text-xs font-normal text-gray-400">Cole o link da sua arte</span>
                     </span>
                   </button>

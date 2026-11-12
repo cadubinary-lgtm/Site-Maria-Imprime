@@ -16,4 +16,13 @@ describe("animação do aviso de campos pendentes", () => {
     expect(productDetailSource).toContain("Quase pronto! Complete os campos acima:");
     expect(productDetailSource).not.toContain("Quase pronto! Complete os campos abaixo:");
   });
+
+  it("usa a linguagem de primeira pessoa na etapa compartilhada de envio de arte", () => {
+    expect(productDetailSource).toContain('title="Enviar minha arte"');
+    expect(productDetailSource).toContain("Upload minha arte");
+    expect(productDetailSource).toContain("Clique para selecionar ou arraste seu arquivo");
+    expect(productDetailSource).toContain("Link da minha arte");
+    expect(productDetailSource).not.toContain("Upload de arquivos");
+    expect(productDetailSource).not.toContain("Link da arte");
+  });
 });
