@@ -13,10 +13,18 @@ describe("Medidas no configurador de Novo Orçamento", () => {
   });
 
   it("aplica os limites mínimos e máximos cadastrados no produto", () => {
-    expect(form).toContain("normalizeDimension(e.target.value, itemPricing?.minWidth, itemPricing?.maxWidth)");
-    expect(form).toContain("normalizeDimension(e.target.value, itemPricing?.minHeight, itemPricing?.maxHeight)");
+    expect(form).toContain("enforceMaximumDimension(e.target.value, itemPricing?.maxWidth)");
+    expect(form).not.toContain("itemPricing?.minWidth, itemPricing?.maxWidth");
+    expect(form).not.toContain("itemPricing?.minHeight, itemPricing?.maxHeight");
     expect(pricing).toContain("minWidth: products.minWidth");
     expect(pricing).toContain("maxHeight: products.maxHeight");
+  });
+
+  it("preserva valores menores que 1 m² e não cria trava de mínimo no campo de altura", () => {
+    expect(form).toContain("const billedArea = area > 0 ? Math.max(area, 1) : 0");
+    expect(form).toContain("function enforceMaximumDimension");
+    expect(form).not.toContain("Math.max(min && min > 0 ? min : 0, parsed)");
+    expect(form).not.toContain("onBlur={(e) => {\n                                  updateSpec(\"height\"");
   });
 
   it("mantém o cálculo por área somente para m² e o cálculo unitário para pacote/unidade", () => {

@@ -20,3 +20,9 @@
 - [x] Ocultar medidas no formulário e no resumo de pacotes/unidades.
 - [x] Preservar variações, opções, limites dimensionais e cálculo conforme o produto cadastrado.
 - [x] Criar regressão e validar TypeScript, build e diff.
+
+## Área mínima apenas no preço — concluída
+- [x] Preservar no formulário e no resumo medidas reais menores que 1 m².
+- [x] Aplicar o mínimo de 1 m² somente à base de cálculo do preço.
+- [x] Remover travas de mínimo e manter apenas o limite máximo de largura da máquina.
+- [x] Validar configurador, cálculo público, TypeScript, build e diff.

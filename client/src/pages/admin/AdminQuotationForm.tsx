@@ -92,11 +92,10 @@ function formatManualTotalInput(value: string) {
   return fmt(Number.parseInt(digits, 10) / 100);
 }
 
-function normalizeDimension(value: string, min?: number | null, max?: number | null) {
+function enforceMaximumDimension(value: string, max?: number | null) {
   const parsed = Number.parseFloat(value.replace(",", "."));
-  if (!Number.isFinite(parsed) || parsed <= 0) return value;
-  const bounded = Math.min(max && max > 0 ? max : parsed, Math.max(min && min > 0 ? min : 0, parsed));
-  return bounded.toFixed(2).replace(".", ",");
+  if (!Number.isFinite(parsed) || parsed <= 0 || !max || max <= 0 || parsed <= max) return value;
+  return max.toFixed(2).replace(".", ",");
 }
 
 const specificationLabels: Record<string, string> = {
@@ -1565,12 +1564,12 @@ export default function AdminQuotationForm() {
                                 value={specs.width ?? ""}
                                 onChange={(e) => updateSpec("width", e.target.value)}
                                 onBlur={(e) => {
-                                  updateSpec("width", normalizeDimension(e.target.value, itemPricing?.minWidth, itemPricing?.maxWidth));
+                                  updateSpec("width", enforceMaximumDimension(e.target.value, itemPricing?.maxWidth));
                                 }}
                                 onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
                                 placeholder="0,00"
                               />
-                              {(itemPricing?.minWidth || itemPricing?.maxWidth) && <p className="mt-1 text-[10px] text-gray-400">Min: {itemPricing.minWidth ?? "—"}m — Máx: {itemPricing.maxWidth ?? "—"}m</p>}
+                              {itemPricing?.maxWidth && <p className="mt-1 text-[10px] text-gray-400">Máx: {itemPricing.maxWidth}m</p>}
                             </div>}
                             {showHeight && <div>
                               <label className="text-xs text-gray-500 font-medium">Altura (m)</label>
@@ -1578,13 +1577,9 @@ export default function AdminQuotationForm() {
                                 className="h-7 mt-0.5 text-sm"
                                 value={specs.height ?? ""}
                                 onChange={(e) => updateSpec("height", e.target.value)}
-                                onBlur={(e) => {
-                                  updateSpec("height", normalizeDimension(e.target.value, itemPricing?.minHeight, itemPricing?.maxHeight));
-                                }}
                                 onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
                                 placeholder="0,00"
                               />
-                              {(itemPricing?.minHeight || itemPricing?.maxHeight) && <p className="mt-1 text-[10px] text-gray-400">Min: {itemPricing.minHeight ?? "—"}m — Máx: {itemPricing.maxHeight ?? "—"}m</p>}
                             </div>}
 
                             {/* Atributos dinâmicos (ex: Impressão) */}
