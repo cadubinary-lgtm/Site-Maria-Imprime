@@ -56,3 +56,8 @@
 - [x] Remover a cor persistente após o clique dos botões superiores.
 - [x] Manter branco/cinza após clicar e cinza claro somente no hover.
 - [x] Preservar o botão Enviar verde quando habilitado e validar sem regressão.
+
+## Ações de produção em verde — concluída
+- [x] Deixar o botão Enviar verde quando habilitado.
+- [x] Deixar as confirmações Confirmar Produção verdes.
+- [x] Preservar lógica, confirmações e demais estilos sem regressão.

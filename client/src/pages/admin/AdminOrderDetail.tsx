@@ -1084,7 +1084,7 @@ function PreImpressaoColumn({
               </label>
               <Button
                 size="sm"
-                className={`h-7 shrink-0 px-2.5 text-xs transition-colors ${itemIsSentToProduction ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : arteFinalAprovada ? 'bg-green-600 text-white hover:bg-green-700' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
+                className={`h-7 shrink-0 px-2.5 text-xs transition-colors ${itemIsSentToProduction ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : arteFinalAprovada ? '!bg-green-600 !text-white hover:!bg-green-700' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
                 disabled={disabled || itemIsSentToProduction || !arteFinalAprovada || productionMutation.isPending}
                 onClick={() => {
                   // Multi-item: libera somente este item. O comando global do rodapé
@@ -1189,7 +1189,7 @@ function PreImpressaoColumn({
             </Button>
             <Button
               size="sm"
-              className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+              className="flex-1 !bg-green-600 !text-white hover:!bg-green-700"
               disabled={productionMutation.isPending}
               onClick={async () => {
                 // Se há prévia pendente, faz upload e salva antes de iniciar produção
@@ -2311,7 +2311,7 @@ export function OrderDetailContent({
                 </Button>
                 <Button
                   size="sm"
-                  className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+                  className="flex-1 !bg-green-600 !text-white hover:!bg-green-700"
                   disabled={sendToProductionMutation.isPending}
                   onClick={() => {
                     if (!orderId) return;
