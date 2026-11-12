@@ -673,6 +673,7 @@ function PreImpressaoColumn({
   const [selectedWhatsAppTemplate, setSelectedWhatsAppTemplate] = useState("");
   const [activeTemplateIndexes, setActiveTemplateIndexes] = useState<number[]>([]);
   const [confirmTemplateDeletion, setConfirmTemplateDeletion] = useState(false);
+  const [selectedCommunicationAction, setSelectedCommunicationAction] = useState<"save" | "send" | null>(null);
   
   // ─── Sincronizar estado local com mudanças de orderStatus (reatividade em tempo real) ───
   useEffect(() => {
@@ -863,6 +864,7 @@ function PreImpressaoColumn({
     const normalizedName = name.trim();
     const updated = savePersistedWhatsAppTemplate(window.localStorage, whatsappTemplates, { name: normalizedName, message: whatsappMessage.trim() });
     setWhatsappTemplates(updated);
+    setSelectedCommunicationAction("save");
     toast.success("Modelo de mensagem salvo.");
   };
   const deleteWhatsAppTemplate = () => {
@@ -1014,10 +1016,10 @@ function PreImpressaoColumn({
             <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-red-600 border-red-200 hover:bg-red-50" disabled={activeTemplateIndexes.length === 0} onClick={() => setConfirmTemplateDeletion(true)} aria-label="Excluir modelos marcados">
               <Trash2 className="w-3 h-3" />
             </Button>
-            <Button type="button" size="sm" variant="outline" className="h-7 flex-1 min-w-0 px-2 text-[10px] border-green-200 text-green-700" onClick={saveWhatsAppTemplate}>Salvar modelo</Button>
+            <Button type="button" size="sm" variant="outline" className={`h-7 flex-1 min-w-0 border-gray-300 px-2 text-[10px] active:bg-gray-700 active:text-white ${selectedCommunicationAction === "save" ? "bg-gray-700 text-white hover:bg-gray-800" : "text-gray-900 hover:bg-gray-100 hover:text-gray-900"}`} onClick={saveWhatsAppTemplate}>Salvar modelo</Button>
             <Button
               size="sm"
-              className="h-7 flex-1 min-w-0 px-2 text-[10px] bg-blue-600 hover:bg-blue-700"
+              className={`h-7 flex-1 min-w-0 border-gray-300 px-2 text-[10px] active:bg-gray-700 active:text-white ${selectedCommunicationAction === "send" ? "bg-gray-700 text-white hover:bg-gray-800" : "bg-white text-gray-900 hover:bg-gray-100 hover:text-gray-900"}`}
               disabled={isSendingToClient || correctionMutation.isPending || (!requireResend && !sendProof)}
               onClick={async () => {
                 setIsSendingToClient(true);
@@ -1054,6 +1056,7 @@ function PreImpressaoColumn({
                   const autoStatus = requireResend ? "aguardando_reenvio_arquivo" : "aguardando_aprovacao_cliente";
                   await mutation.mutateAsync({ orderItemId, preProductionStatus: autoStatus as any });
                   await handleWhatsAppContact();
+                  setSelectedCommunicationAction("send");
                 } catch (err: any) {
                   toast.error(err?.message || "Erro ao enviar para o cliente");
                 } finally {
@@ -1080,11 +1083,11 @@ function PreImpressaoColumn({
                   }}
                   className="w-3.5 h-3.5 accent-green-600 flex-shrink-0"
                 />
-                <span className="text-xs font-medium text-gray-700">Arte Final Aprovada</span>
+                <span className="text-xs font-medium text-gray-700">Pronto para produção</span>
               </label>
               <Button
                 size="sm"
-                className={`h-7 shrink-0 px-2.5 text-xs transition-colors ${itemIsSentToProduction ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : arteFinalAprovada ? 'bg-pink-600 hover:bg-pink-700 text-white' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
+                className={`h-7 shrink-0 px-2.5 text-xs transition-colors ${itemIsSentToProduction ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : arteFinalAprovada ? 'bg-green-600 text-white hover:bg-green-700' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
                 disabled={disabled || itemIsSentToProduction || !arteFinalAprovada || productionMutation.isPending}
                 onClick={() => {
                   // Multi-item: libera somente este item. O comando global do rodapé
@@ -1094,7 +1097,7 @@ function PreImpressaoColumn({
               >
                 {productionMutation.isPending
                   ? <Loader2 className="w-3 h-3 animate-spin mx-auto" />
-                  : itemIsSentToProduction ? "Item já enviado" : "Enviar para Produção"}
+                  : itemIsSentToProduction ? "Item já enviado" : "Enviar"}
               </Button>
             </div>
           )}

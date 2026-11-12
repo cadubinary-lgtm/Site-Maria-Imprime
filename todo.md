@@ -45,3 +45,9 @@
 - [x] Preservar a marca de refação em cada novo ciclo até o reenvio explícito.
 - [x] Impedir que status administrativo/global contorne a seção Refazer Material.
 - [x] Adicionar regressão e validar TypeScript/build antes do checkpoint.
+
+## Padronização visual dos controles de Pré-impressão — concluída
+- [x] Aplicar borda cinza e texto preto a Salvar modelo e Enviar para o Cliente.
+- [x] Aplicar estado ativo cinza escuro com texto branco aos dois botões.
+- [x] Exibir Pronto para produção e botão Enviar em verde, sem alterar a lógica.
+- [x] Validar todas as ocorrências compartilhadas, TypeScript/build e checkpoint.
