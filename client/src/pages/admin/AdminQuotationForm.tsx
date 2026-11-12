@@ -92,6 +92,13 @@ function formatManualTotalInput(value: string) {
   return fmt(Number.parseInt(digits, 10) / 100);
 }
 
+function normalizeDimension(value: string, min?: number | null, max?: number | null) {
+  const parsed = Number.parseFloat(value.replace(",", "."));
+  if (!Number.isFinite(parsed) || parsed <= 0) return value;
+  const bounded = Math.min(max && max > 0 ? max : parsed, Math.max(min && min > 0 ? min : 0, parsed));
+  return bounded.toFixed(2).replace(".", ",");
+}
+
 const specificationLabels: Record<string, string> = {
   width: "Largura",
   height: "Altura",
@@ -424,6 +431,20 @@ export default function AdminQuotationForm() {
   };
   // Alias para compatibilidade
   const calcItemUnitPrice = (item: QuotationItem, pricing: any | null): number => calcItemPricing(item, pricing).unitPrice;
+
+  const getItemPricing = (item: QuotationItem) => {
+    if (item.productId === null || item.isCustom) return undefined;
+    const cached = pricingCache[item.productId];
+    if (cached) return cached;
+    const product = (allProducts ?? []).find((candidate: any) => candidate.id === item.productId);
+    return product ? {
+      calculationType: product.calculationType,
+      minWidth: product.minWidth,
+      maxWidth: product.maxWidth,
+      minHeight: product.minHeight,
+      maxHeight: product.maxHeight,
+    } : undefined;
+  };
 
   // ── Calculations ─────────────────────────────────────────────────────────
   const subtotal = items.reduce((acc, i) => acc + i.totalPrice, 0);
@@ -1385,8 +1406,13 @@ export default function AdminQuotationForm() {
                   if (item.isCustom) return null;
                   const isExpanded = expandedItems.has(idx);
                   const specs = item._specsParsed ?? {};
+                  const itemPricing = getItemPricing(item);
+                  const showWidth = itemPricing?.calculationType === "m2" || itemPricing?.calculationType === "metro_linear";
+                  const showHeight = itemPricing?.calculationType === "m2";
                   const specificationSummary = Object.entries(specs)
-                    .filter(([key, value]) => key !== "itemType" && Boolean(value))
+                    .filter(([key, value]) => key !== "itemType" && key !== "width" && key !== "height" && Boolean(value))
+                    .concat(showWidth && specs.width ? [["width", specs.width] as [string, string]] : [])
+                    .concat(showHeight && specs.height ? [["height", specs.height] as [string, string]] : [])
                     .map(([key, value]) => `${specificationLabels[key] ?? key}: ${value}`)
                     .join(" · ");
                   return (
@@ -1531,37 +1557,35 @@ export default function AdminQuotationForm() {
                         };
                         return (
                           <div className="px-3 py-3 bg-white border-t border-gray-100 grid grid-cols-2 gap-3">
-                            {/* Medidas */}
-                            <div>
+                            {/* Medidas: seguem o tipo de cobrança cadastrado no produto público. */}
+                            {showWidth && <div>
                               <label className="text-xs text-gray-500 font-medium">Largura (m)</label>
                               <Input
                                 className="h-7 mt-0.5 text-sm"
                                 value={specs.width ?? ""}
                                 onChange={(e) => updateSpec("width", e.target.value)}
                                 onBlur={(e) => {
-                                  const raw = e.target.value.replace(",", ".");
-                                  const val = parseFloat(raw);
-                                  if (!isNaN(val) && val > 0) updateSpec("width", val.toFixed(2).replace(".", ","));
+                                  updateSpec("width", normalizeDimension(e.target.value, itemPricing?.minWidth, itemPricing?.maxWidth));
                                 }}
                                 onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
                                 placeholder="0,00"
                               />
-                            </div>
-                            <div>
+                              {(itemPricing?.minWidth || itemPricing?.maxWidth) && <p className="mt-1 text-[10px] text-gray-400">Min: {itemPricing.minWidth ?? "—"}m — Máx: {itemPricing.maxWidth ?? "—"}m</p>}
+                            </div>}
+                            {showHeight && <div>
                               <label className="text-xs text-gray-500 font-medium">Altura (m)</label>
                               <Input
                                 className="h-7 mt-0.5 text-sm"
                                 value={specs.height ?? ""}
                                 onChange={(e) => updateSpec("height", e.target.value)}
                                 onBlur={(e) => {
-                                  const raw = e.target.value.replace(",", ".");
-                                  const val = parseFloat(raw);
-                                  if (!isNaN(val) && val > 0) updateSpec("height", val.toFixed(2).replace(".", ","));
+                                  updateSpec("height", normalizeDimension(e.target.value, itemPricing?.minHeight, itemPricing?.maxHeight));
                                 }}
                                 onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
                                 placeholder="0,00"
                               />
-                            </div>
+                              {(itemPricing?.minHeight || itemPricing?.maxHeight) && <p className="mt-1 text-[10px] text-gray-400">Min: {itemPricing.minHeight ?? "—"}m — Máx: {itemPricing.maxHeight ?? "—"}m</p>}
+                            </div>}
 
                             {/* Atributos dinâmicos (ex: Impressão) */}
                             {opts?.attributes?.map((attr: any) => (

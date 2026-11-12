@@ -829,6 +829,10 @@ export const quotationsRouter = router({
         price: products.price,
         pricePerM2: products.pricePerM2,
         calculationType: products.calculationType,
+        minWidth: products.minWidth,
+        maxWidth: products.maxWidth,
+        minHeight: products.minHeight,
+        maxHeight: products.maxHeight,
       }).from(products).where(eq(products.id, input.productId)).limit(1);
 
       if (!product) return null;
@@ -863,6 +867,10 @@ export const quotationsRouter = router({
         price: parseFloat(product.price?.toString() ?? "0"),
         pricePerM2: parseFloat(product.pricePerM2?.toString() ?? "0"),
         calculationType: product.calculationType,
+        minWidth: product.minWidth === null ? null : parseFloat(product.minWidth?.toString() ?? "0"),
+        maxWidth: product.maxWidth === null ? null : parseFloat(product.maxWidth?.toString() ?? "0"),
+        minHeight: product.minHeight === null ? null : parseFloat(product.minHeight?.toString() ?? "0"),
+        maxHeight: product.maxHeight === null ? null : parseFloat(product.maxHeight?.toString() ?? "0"),
         variations: variationsWithPricing,
         attributes: attributesWithPricing,
       };
