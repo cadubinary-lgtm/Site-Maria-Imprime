@@ -34,3 +34,9 @@
 - [x] Não renderizar fallback de produção para pedidos que só possuem itens em refação.
 - [x] Manter o pedido na seção Refazer Material / Pronto para iniciar a produção da Pré-impressão.
 - [x] Criar regressão, validar TypeScript/build e salvar checkpoint.
+
+## Exclusão da refação ativa da fila Pendente — em andamento
+## Exclusão da refação ativa da fila Pendente — concluída
+- [x] Exigir item produtivo nas queries da fila Status de Produção.
+- [x] Preservar a elegibilidade de `refazendo_material`/`rework` na query da Pré-impressão.
+- [x] Validar regressão, TypeScript/build e salvar checkpoint.

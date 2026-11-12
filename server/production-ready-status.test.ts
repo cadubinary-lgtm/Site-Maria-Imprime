@@ -44,6 +44,12 @@ describe("status pronto por item após acabamento", () => {
     expect(productionWorkflowSource).not.toContain("sql`${orders.status} NOT IN ('pronto_entrega', 'pronto_retirada', 'saiu_entrega', 'em_transporte', 'entregue', 'cancelado')`");
   });
 
+  it("não coloca pedido que só tem refação ativa em Pendente", () => {
+    expect(productionWorkflowSource).not.toContain('eq(orders.status, "em_producao")');
+    expect(routerSource).toContain('production_items.preProductionStatus IN (\'em_producao\', \'impresso\', \'acabamento_finalizado\')');
+    expect(routerSource).not.toContain('eq(ordersTable.status, "em_producao"),\n          sql`EXISTS');
+  });
+
   it("oferece reimpressão individual no detalhe do pedido", () => {
     expect(expeditionSource).toContain('const readyStatus = item.shippingMethod === "retirada"');
     expect(expeditionSource).toContain('set({ preProductionStatus: readyStatus as any, updatedAt: now } as any)');

@@ -2511,7 +2511,6 @@ export const appRouter = router({
         ));
       } else if (input?.workflow === "production") {
         conditions.push(or(
-          eq(ordersTable.status, "em_producao"),
           sql`EXISTS (
             SELECT 1 FROM orderItems production_items
             WHERE production_items.orderId = ${ordersTable.id}

@@ -378,7 +378,6 @@ export async function getAllOrders(options?: { sellerId?: number; directSite?: b
           // impressão da etiqueta. Só deve sair após Entregue/Cancelado.
           sql`${orders.status} NOT IN ('entregue', 'cancelado')`,
           or(
-            eq(orders.status, "em_producao"),
             sql`EXISTS (
               SELECT 1 FROM orderItems production_items
               WHERE production_items.orderId = ${orders.id}
