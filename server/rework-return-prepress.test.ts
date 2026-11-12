@@ -75,4 +75,11 @@ describe("rework item return flow", () => {
     expect(customerDetail).toContain("item.approvedArtPreviewUrl ?? item.artFileUrl");
     expect(expedition).toContain("approvedArtPreviewUrl: latestApprovedPreviewByItem.get(row.orderItemId) ?? null");
   });
+
+  it("keeps the admin rework control enabled for repeated cycles in the focused production view", () => {
+    expect(detail).toContain("canAdminEditSentStatus = false");
+    expect(detail).toContain("canAdminEditSentStatus={!sellerMode && Boolean(adminUser && [\"admin\", \"superadmin\"].includes(adminUser.role) && adminUser.accountScope !== \"operator\")}");
+    expect(detail).toContain("disabled={isItemSent} canAdminEditSentStatus={canAdminEditSentStatus}");
+    expect(detail).toContain('if (v === "refazendo_material" && canAdminEditSentStatus)');
+  });
 });

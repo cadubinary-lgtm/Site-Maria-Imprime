@@ -1372,7 +1372,7 @@ function ItemProductionSection({
 // ─── Visão compacta para operadores da Linha de Produção ────────────────────
 function ProductionOrderFocusedView({
   order, orderId, backRoute, backLabel, pendingFiles, pendingNotes, setPendingFile,
-  setPendingNote, onLightbox, onProductionComplete,
+  setPendingNote, onLightbox, onProductionComplete, canAdminEditSentStatus = false,
 }: {
   order: any;
   orderId: number;
@@ -1384,6 +1384,7 @@ function ProductionOrderFocusedView({
   setPendingNote: (itemId: number, note: string) => void;
   onLightbox: (url: string) => void;
   onProductionComplete?: (orderItemId: number) => void;
+  canAdminEditSentStatus?: boolean;
 }) {
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [collapsedFocusedItems, setCollapsedFocusedItems] = useState<Set<number>>(() => new Set(
@@ -1476,7 +1477,7 @@ function ProductionOrderFocusedView({
                       <ItemPreviewSection orderId={orderId} orderItemId={item.id} preProductionStatus={itemStatus} disabled={isItemSent} onLightbox={setLightboxUrl} orderStatus={order.status} onExternalFileChange={(file) => setPendingFile(item.id, file)} onExternalNotesChange={(notes) => setPendingNote(item.id, notes)} externalFile={pendingFiles.get(item.id) ?? null} />
                     </div>
                     <div className="min-h-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-                      <ItemProductionSection orderId={orderId} orderItemId={item.id} preProductionStatus={itemStatus} correctionAction={item.correctionAction} orderStatus={order.status} totalItems={(order.items ?? []).length} pendingPreviewFile={pendingFiles.get(item.id) ?? null} pendingPreviewNotes={pendingNotes.get(item.id) ?? ""} onPreviewUploaded={() => { setPendingFile(item.id, null); setPendingNote(item.id, ""); }} onCollapseItem={() => undefined} onProductionComplete={() => onProductionComplete?.(Number(item.id))} />
+                      <ItemProductionSection orderId={orderId} orderItemId={item.id} preProductionStatus={itemStatus} correctionAction={item.correctionAction} orderStatus={order.status} totalItems={(order.items ?? []).length} pendingPreviewFile={pendingFiles.get(item.id) ?? null} pendingPreviewNotes={pendingNotes.get(item.id) ?? ""} onPreviewUploaded={() => { setPendingFile(item.id, null); setPendingNote(item.id, ""); }} onCollapseItem={() => undefined} onProductionComplete={() => onProductionComplete?.(Number(item.id))} disabled={isItemSent} canAdminEditSentStatus={canAdminEditSentStatus} />
                     </div>
                     </div>
                   </div>
@@ -1804,6 +1805,7 @@ export function OrderDetailContent({
         setPendingNote={setPendingNote}
         onLightbox={setLightboxUrl}
         onProductionComplete={handleProductionComplete}
+        canAdminEditSentStatus={!sellerMode && Boolean(adminUser && ["admin", "superadmin"].includes(adminUser.role) && adminUser.accountScope !== "operator")}
       />
     );
   }

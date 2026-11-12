@@ -40,3 +40,8 @@
 - [x] Exigir item produtivo nas queries da fila Status de Produção.
 - [x] Preservar a elegibilidade de `refazendo_material`/`rework` na query da Pré-impressão.
 - [x] Validar regressão, TypeScript/build e salvar checkpoint.
+
+## Ciclos repetidos de refação — concluída
+- [x] Preservar a marca de refação em cada novo ciclo até o reenvio explícito.
+- [x] Impedir que status administrativo/global contorne a seção Refazer Material.
+- [x] Adicionar regressão e validar TypeScript/build antes do checkpoint.
