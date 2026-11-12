@@ -41,6 +41,7 @@ describe("cabeçalho público", () => {
     const source = readFileSync(resolve(root, "client/src/components/layout/Header.tsx"), "utf8");
 
     expect(source).toContain("Olá, {customer.firstName}");
+    expect(source).toContain("Olá, {customer.firstName}!");
     expect(source).toContain('title={`Olá, ${customer.firstName}`}');
     expect(source).toContain('href="/meus-pedidos"');
     expect(source).toContain('href="/minha-conta"');

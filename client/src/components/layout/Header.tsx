@@ -188,7 +188,7 @@ export default function Header() {
                     className={`flex items-center gap-2 ${HOME_SECONDARY_ACTION_CLASS}`}
                   >
                     <UserCircle className="w-4 h-4" />
-                    <span translate="no">{customer.firstName}</span>
+                    <span translate="no">Olá, {customer.firstName}!</span>
                   </Button>
                 </Link>
                 <Button
