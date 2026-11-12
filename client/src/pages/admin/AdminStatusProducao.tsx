@@ -418,9 +418,16 @@ export default function ProductionDashboard() {
                         const stageB = PRODUCTION_STAGE_ORDER[b.preProductionStatus] ?? 99;
                         return stageA - stageB;
                       });
+                      // Um pedido que possui itens, mas todos estão em refação,
+                      // permanece exclusivamente na seção Refazer Material da
+                      // Pré-impressão. O fallback só existe para pedidos legados
+                      // sem itens retornados pela consulta operacional.
+                      const shouldShowFallback = productionItems.length === 0
+                        && ((order as any).prepressItems ?? []).length === 0
+                        && !activeProductionStage;
                       const itemsToRender = visibleProductionItems.length > 0
                         ? visibleProductionItems
-                        : (productionItems.length === 0 && !activeProductionStage ? [{ id: null, orderItemId: null, productName: "Pedido", preProductionStatus: fallbackStage === "pendente" ? "em_producao" : fallbackStage }] : []);
+                        : (shouldShowFallback ? [{ id: null, orderItemId: null, productName: "Pedido", preProductionStatus: fallbackStage === "pendente" ? "em_producao" : fallbackStage }] : []);
                       return (
                         <div key={order.id} className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
                           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(430px,520px)]">
@@ -449,7 +456,7 @@ export default function ProductionDashboard() {
                               )}
                             </div>
                             <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-gray-100 bg-gray-50/70 p-4 lg:border-l lg:border-gray-200">
-                              {(productionItems.length > 0 || order.status === "em_producao") && (
+                              {(productionItems.length > 0 || shouldShowFallback) && (
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                   {itemsToRender.map((item: any, index: number) => {
                                     const itemId = Number(item.id ?? item.orderItemId);

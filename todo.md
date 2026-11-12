@@ -28,3 +28,9 @@
 - [x] Persistir no orderItem que o material entrou em refação.
 - [x] Retornar essa marca nas queries de produção e renderizar Reimpressão no card.
 - [x] Validar migração, regressão, TypeScript/build e salvar checkpoint.
+
+## Isolamento da refação ativa no Status de Produção — em andamento
+## Isolamento da refação ativa no Status de Produção — concluída
+- [x] Não renderizar fallback de produção para pedidos que só possuem itens em refação.
+- [x] Manter o pedido na seção Refazer Material / Pronto para iniciar a produção da Pré-impressão.
+- [x] Criar regressão, validar TypeScript/build e salvar checkpoint.
