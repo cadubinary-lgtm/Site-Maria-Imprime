@@ -127,7 +127,7 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
     expect(source).toContain('postPurchaseDisplay');
     expect(source).toContain('aria-label={`Especificações de ${selectedPreview.productName}`}');
     expect(source).toContain('grid grid-cols-1 gap-4 sm:grid-cols-2');
-    expect(source).toContain('mt-3 min-h-12 w-full min-w-0 whitespace-normal');
+    expect(source).toContain('min-h-12 w-full min-w-0 max-w-full whitespace-normal');
     expect(source).toContain('getProductionPreviewUrl');
     expect(source).toContain('h-36 w-full overflow-hidden');
     expect(source).not.toContain('Status e ações');
@@ -154,5 +154,19 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
     expect(source).toContain("acabamento_finalizado: 3");
     expect(source).toContain("visibleProductionItems");
     expect(source).toContain(".slice().sort");
+  });
+
+  it("mantém refações ativas fora da fila normal e identifica reimpressões", () => {
+    const source = read("client/src/pages/admin/AdminStatusProducao.tsx");
+    expect(source).toContain('const isActiveReworkItem = (item: any) => item?.correctionAction === "rework" || item?.preProductionStatus === "refazendo_material";');
+    expect(source).toContain("!isActiveReworkItem(item)");
+    expect(source).toContain('const isReprintItem = (item: any) => item?.correctionAction === "reworked";');
+    expect(source).toContain(">Reimpressão</Badge>");
+  });
+
+  it("mantém o botão de acabamento dentro da largura do card", () => {
+    const source = read("client/src/pages/admin/AdminStatusProducao.tsx");
+    expect(source).toContain("w-full min-w-0 max-w-full whitespace-normal");
+    expect(source).not.toContain("sm:w-auto sm:text-sm");
   });
 });

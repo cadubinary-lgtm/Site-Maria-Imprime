@@ -65,10 +65,10 @@ describe("rework item return flow", () => {
     expect(detail).toContain("Confirmar Refazer Material");
     expect(detail).toContain('refetchOnMount: "always"');
     expect(label).toContain("deliveryStreet");
-    expect(label).toContain("Modo:");
+    expect(label).toContain("Entrega:");
     expect(detail).toContain("setShowProductionConfirm(true)");
     expect(router).toContain("Arte final preservada automaticamente no envio para produção.");
     expect(customerDetail).toContain("item.approvedArtPreviewUrl ?? item.artFileUrl");
-    expect(expedition).toContain("row.artFileUrl ?? null");
+    expect(expedition).toContain("approvedArtPreviewUrl: latestApprovedPreviewByItem.get(row.orderItemId) ?? null");
   });
 });

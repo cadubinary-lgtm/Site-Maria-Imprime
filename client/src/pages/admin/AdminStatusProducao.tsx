@@ -34,6 +34,9 @@ const normalizeProductionStatus = (status?: string | null) => status === "pendin
 const PRODUCTION_ORDER_STATUS = "em_producao";
 const isReadyForExpedition = (item: any) => ["pronto_retirada", "pronto_entrega"].includes(item?.preProductionStatus);
 const isUnprintedReadyItem = (item: any) => isReadyForExpedition(item) && !item?.etiquetaImpressa;
+const isActiveReworkItem = (item: any) => item?.correctionAction === "rework" || item?.preProductionStatus === "refazendo_material";
+const isReprintItem = (item: any) => item?.correctionAction === "reworked";
+const isProductionItem = (item: any) => !isActiveReworkItem(item) && (["em_producao", "impresso", "acabamento_finalizado"].includes(item?.preProductionStatus) || isUnprintedReadyItem(item));
 const getProductionStage = (status?: string | null) => isReadyForExpedition({ preProductionStatus: status }) ? "acabamento_finalizado" : status;
 const getProductionPreviewUrl = (item: any) => {
   const candidates = [
@@ -86,7 +89,10 @@ export default function ProductionDashboard() {
   const [labelPrintFilter, setLabelPrintFilter] = useState<"pending" | "printed">("pending");
   const dateRange = useMemo(() => getProductionDashboardDateRange(period, new Date(), customFrom, customTo), [period, customFrom, customTo]);
   const productionOrders = useMemo(
-    () => orders.filter((order: any) => order.status === PRODUCTION_ORDER_STATUS || (order.prepressItems ?? []).some((item: any) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus) || isUnprintedReadyItem(item))),
+    () => orders.filter((order: any) => {
+      const items = order.prepressItems ?? [];
+      return (order.status === PRODUCTION_ORDER_STATUS && (items.length === 0 || items.some(isProductionItem))) || items.some(isProductionItem);
+    }),
     [orders],
   );
   const baseFilteredOrders = useMemo(
@@ -100,11 +106,11 @@ export default function ProductionDashboard() {
     if (quickCardFilter === "new_art") return baseFilteredOrders.filter((order: any) => hasPrepressItemInStatus(order, "nova_arte_reenviada") || getEffectivePrepressStatus(order) === "nova_arte_reenviada");
     if (quickCardFilter === "approved") return baseFilteredOrders.filter((order: any) => hasPrepressItemInStatus(order, "arte_final_aprovada") || getEffectivePrepressStatus(order) === "arte_final_aprovada");
     if (quickCardFilter === "attention") return baseFilteredOrders.filter((order: any) => order.status === "com_problemas");
-    if (quickCardFilter === "production") return baseFilteredOrders.filter((order: any) => order.status === "em_producao" || (order.prepressItems ?? []).some((item: any) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus) || isUnprintedReadyItem(item)));
+    if (quickCardFilter === "production") return baseFilteredOrders.filter((order: any) => (order.prepressItems ?? []).some(isProductionItem) || (order.status === "em_producao" && (order.prepressItems ?? []).length === 0));
     if (quickCardFilter === "ready") return baseFilteredOrders.filter((order: any) => ["pronto_entrega", "pronto_retirada"].includes(order.status));
     if (["pendente", "impresso", "acabamento_finalizado"].includes(quickCardFilter)) {
       return baseFilteredOrders.filter((order: any) => {
-        const itemStages = (order.prepressItems ?? []).map((item: any) => getProductionStage(item.preProductionStatus));
+        const itemStages = (order.prepressItems ?? []).filter((item: any) => !isActiveReworkItem(item)).map((item: any) => getProductionStage(item.preProductionStatus));
         const macroStage = order.productionStatus === "pending" ? "pendente" : order.productionStatus || "pendente";
         return itemStages.some((stage: string) => stage === quickCardFilter || (quickCardFilter === "pendente" && stage === "em_producao"))
           || (itemStages.length === 0 && macroStage === quickCardFilter);
@@ -134,7 +140,7 @@ export default function ProductionDashboard() {
   const productionStatusSummary = useMemo(() => {
     const counts = { pendente: 0, impresso: 0, acabamento_finalizado: 0 };
     baseFilteredOrders.forEach((order: any) => {
-          const itemStages = (order.prepressItems ?? []).map((item: any) => getProductionStage(item.preProductionStatus));
+          const itemStages = (order.prepressItems ?? []).filter((item: any) => !isActiveReworkItem(item)).map((item: any) => getProductionStage(item.preProductionStatus));
       if (itemStages.length > 0) {
         itemStages.forEach((stage: string) => {
           const normalized = stage === "em_producao" ? "pendente" : stage;
@@ -398,7 +404,9 @@ export default function ProductionDashboard() {
                 ) : (
                   <div className="space-y-3 bg-gray-50/40 p-4">
                     {paginatedPriorityOrders.items.map((order) => {
-                      const productionItems = ((order as any).prepressItems ?? []).filter((item: any) => ["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus) || isUnprintedReadyItem(item));
+                      const productionItems = ((order as any).prepressItems ?? [])
+                        .filter((item: any) => !isActiveReworkItem(item) && (["em_producao", "impresso", "acabamento_finalizado"].includes(item.preProductionStatus) || isUnprintedReadyItem(item)))
+                        .filter((item: any, index: number, items: any[]) => items.findIndex((candidate: any) => Number(candidate.id) === Number(item.id)) === index);
                       const fallbackStage = normalizeProductionStatus((order as any).productionStatus);
                       const itemsReadyForExpedition = expeditionItemsByOrderId.get(order.id) ?? [];
                       const visibleProductionItems = (activeProductionStage
@@ -458,12 +466,15 @@ export default function ProductionDashboard() {
                                         <div className="min-w-0 pt-3">
                                           <div className="flex items-center justify-between gap-2">
                                             <span className="min-w-0 truncate text-sm font-semibold text-gray-800">{item.productName || `Item #${itemId}`}</span>
-                                            <Badge variant="outline" className="shrink-0 text-[10px]">{stage === "pendente" ? "Pendente" : stage === "impresso" ? "Impresso" : "Acabamento finalizado"}</Badge>
+                                            <div className="flex shrink-0 items-center gap-1.5">
+                                              {isReprintItem(item) && <Badge variant="outline" className="border-amber-300 bg-amber-50 text-[10px] text-amber-800">Reimpressão</Badge>}
+                                              <Badge variant="outline" className="text-[10px]">{stage === "pendente" ? "Pendente" : stage === "impresso" ? "Impresso" : "Acabamento finalizado"}</Badge>
+                                            </div>
                                           </div>
                                         </div>
                                         {nextStatus && itemId > 0 && (
                                           <div className="mt-3 flex justify-end">
-                                            <Button size="sm" variant="outline" className="min-h-12 w-full min-w-0 whitespace-normal px-3 py-2 text-center text-xs font-semibold leading-4 sm:w-auto sm:text-sm" disabled={updateProductionMutation.isPending} onClick={() => updateProductionMutation.mutate({ orderId: order.id, orderItemId: itemId, productionStatus: nextStatus })}>
+                                            <Button size="sm" variant="outline" className="min-h-12 w-full min-w-0 max-w-full whitespace-normal px-3 py-2 text-center text-xs font-semibold leading-4 sm:text-sm" disabled={updateProductionMutation.isPending} onClick={() => updateProductionMutation.mutate({ orderId: order.id, orderItemId: itemId, productionStatus: nextStatus })}>
                                               {stage === "pendente" ? "Marcar item como Impresso" : "Marcar item como Acabamento Finalizado"}
                                             </Button>
                                           </div>
