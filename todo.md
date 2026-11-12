@@ -81,3 +81,8 @@
 - [x] Abreviar o checklist para PRONTO P/ RETIRADA.
 - [x] Remover a linha horizontal duplicada na área inferior direita.
 - [x] Validar a impressão sem regressão e salvar checkpoint.
+
+## Compactação da área operacional da etiqueta — concluída
+- [x] Reduzir QR Code e quadrinhos do checklist.
+- [x] Fazer PRONTO P/ RETIRADA caber completamente na etiqueta.
+- [x] Validar impressão, regressões, TypeScript/build e checkpoint.

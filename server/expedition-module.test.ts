@@ -88,8 +88,10 @@ describe("módulo de expedição por QR Code", () => {
     expect(labelSource).toContain("const labelRows = [");
     expect(labelSource).toContain("const checklist = [\"CONFERIDO\", \"PRONTO P/ RETIRADA\", \"DESPACHADO\", \"ENTREGUE\"];");
     expect(labelSource).not.toContain("pdf.line(tableLeft, tableBottom, tableRight, tableBottom);");
+    expect(labelSource).toContain('pdf.addImage(qrCode, "PNG", 55.8, 11.4, 16.8, 16.8);');
+    expect(labelSource).toContain('pdf.rect(74.5, y - 1.55, 2.3, 2.3);');
+    expect(labelSource).toContain('pdf.text(label, 78.2, y);');
     expect(labelSource).toContain("pdf.line(tableRight, tableTop, tableRight, 48.5);");
-    expect(labelSource).toContain("pdf.text(label, 81.8, y);");
     expect(labelSource).toContain("await addThermalLabelPage(pdf, item, trackingUrl, false, 0);");
   });
 

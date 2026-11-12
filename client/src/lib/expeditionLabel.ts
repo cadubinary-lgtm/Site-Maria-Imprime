@@ -262,14 +262,14 @@ async function addThermalLabelPage(pdf: jsPDF, item: ExpeditionItem, trackingUrl
     pdf.text(fitText(pdf, line, 47, 1), 5, y + 3.7);
   });
 
-  if (qrCode) pdf.addImage(qrCode, "PNG", 54.8, 10.8, 20.5, 20.5);
+  if (qrCode) pdf.addImage(qrCode, "PNG", 55.8, 11.4, 16.8, 16.8);
   pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(4.5);
+  pdf.setFontSize(3.45);
   const checklist = ["CONFERIDO", "PRONTO P/ RETIRADA", "DESPACHADO", "ENTREGUE"];
   checklist.forEach((label, index) => {
-    const y = 13.2 + index * 5.2;
-    pdf.rect(77, y - 2.2, 3.2, 3.2);
-    pdf.text(label, 81.8, y);
+    const y = 14 + index * 4.7;
+    pdf.rect(74.5, y - 1.55, 2.3, 2.3);
+    pdf.text(label, 78.2, y);
   });
 
   const artworkX = tableRight;
