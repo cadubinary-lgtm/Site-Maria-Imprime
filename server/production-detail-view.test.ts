@@ -158,10 +158,12 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
 
   it("mantém refações ativas fora da fila normal e identifica reimpressões", () => {
     const source = read("client/src/pages/admin/AdminStatusProducao.tsx");
-    expect(source).toContain('const isActiveReworkItem = (item: any) => item?.correctionAction === "rework" || item?.preProductionStatus === "refazendo_material";');
+    expect(source).toContain('const getCorrectionAction = (item: any) => String(item?.correctionAction ?? item?.correction_action ?? "").trim().toLowerCase();');
+    expect(source).toContain('const isActiveReworkItem = (item: any) => getCorrectionAction(item) === "rework" || item?.preProductionStatus === "refazendo_material";');
     expect(source).toContain("!isActiveReworkItem(item)");
-    expect(source).toContain('const isReprintItem = (item: any) => item?.correctionAction === "reworked";');
+    expect(source).toContain('const isReprintItem = (item: any) => ["reworked", "reimpresso", "reimpressao", "reimpressão"].includes(getCorrectionAction(item));');
     expect(source).toContain(">Reimpressão</Badge>");
+    expect(source).toContain("correction_action");
   });
 
   it("mantém o botão de acabamento dentro da largura do card", () => {

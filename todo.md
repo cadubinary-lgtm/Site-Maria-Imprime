@@ -4,3 +4,9 @@
 - [x] Reposicionar o botão Acabamento finalizado dentro do card do item.
 - [x] Exibir a tag Reimpressão nos itens que retornaram da Pré-impressão.
 - [x] Criar regressões, validar TypeScript/build e salvar checkpoint.
+
+## Correção da tag Reimpressão no Status de Produção — em andamento
+## Correção da tag Reimpressão no Status de Produção — concluída
+- [x] Normalizar a identificação de itens refeitos no card de produção.
+- [x] Preservar a exclusão de refações ativas da fila normal.
+- [x] Criar regressão e validar TypeScript/build.
