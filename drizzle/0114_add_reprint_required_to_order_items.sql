@@ -1,0 +1,2 @@
+ALTER TABLE `orderItems`
+  ADD COLUMN `reprintRequired` BOOLEAN NOT NULL DEFAULT FALSE;

@@ -437,6 +437,7 @@ export async function getAllOrders(options?: { sellerId?: number; directSite?: b
         notes: orderItems.notes,
         preProductionStatus: orderItems.preProductionStatus,
         correctionAction: orderItems.correctionAction,
+        reprintRequired: orderItems.reprintRequired,
         expeditionStatus: orderItemExpeditions.status,
         etiquetaImpressa: orderItemExpeditions.etiquetaImpressa,
         labelPrintCount: orderItemExpeditions.labelPrintCount,

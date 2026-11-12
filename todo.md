@@ -22,3 +22,9 @@
 - [x] Exibir Reimpressão para qualquer estado de refação presente no card de produção.
 - [x] Manter a nomenclatura Refazer Material na Pré-impressão e nos controles administrativos de refação.
 - [x] Validar regressão, TypeScript/build e salvar checkpoint.
+
+## Marca persistente de reimpressão no item — em andamento
+## Marca persistente de reimpressão no item — concluída
+- [x] Persistir no orderItem que o material entrou em refação.
+- [x] Retornar essa marca nas queries de produção e renderizar Reimpressão no card.
+- [x] Validar migração, regressão, TypeScript/build e salvar checkpoint.

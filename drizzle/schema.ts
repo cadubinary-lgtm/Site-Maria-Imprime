@@ -463,6 +463,7 @@ export const orderItems = mysqlTable("orderItems", {
   requireClientResend: boolean("requireClientResend").default(false), // Operador exigiu reenvio do cliente
   sendProofForApproval: boolean("sendProofForApproval").default(false), // Operador enviou prova para aprovação
   correctionAction: varchar("correctionAction", { length: 50 }), // "resend" ou "proof" - ação liberada
+  reprintRequired: boolean("reprintRequired").default(false), // Material passou por refação e deve ser identificado como reimpressão
   operatorNote: longtext("operatorNote"), // Mensagem do operador para o cliente
   termText: longtext("termText"), // Termo de responsabilidade editável pelo operador
   clientRefusalNote: longtext("clientRefusalNote"), // Texto de recusa do cliente

@@ -36,7 +36,7 @@ const isReadyForExpedition = (item: any) => ["pronto_retirada", "pronto_entrega"
 const isUnprintedReadyItem = (item: any) => isReadyForExpedition(item) && !item?.etiquetaImpressa;
 const getCorrectionAction = (item: any) => String(item?.correctionAction ?? item?.correction_action ?? "").trim().toLowerCase();
 const isActiveReworkItem = (item: any) => getCorrectionAction(item) === "rework" || item?.preProductionStatus === "refazendo_material";
-const isReprintItem = (item: any) => ["rework", "reworked", "refazer", "refazendo_material", "reimpresso", "reimpressao", "reimpressão"].includes(getCorrectionAction(item)) || item?.preProductionStatus === "refazendo_material";
+const isReprintItem = (item: any) => Boolean(item?.reprintRequired) || ["rework", "reworked", "refazer", "refazendo_material", "reimpresso", "reimpressao", "reimpressão"].includes(getCorrectionAction(item)) || item?.preProductionStatus === "refazendo_material";
 const isProductionItem = (item: any) => !isActiveReworkItem(item) && (["em_producao", "impresso", "acabamento_finalizado"].includes(item?.preProductionStatus) || isUnprintedReadyItem(item));
 const getProductionStage = (status?: string | null) => isReadyForExpedition({ preProductionStatus: status }) ? "acabamento_finalizado" : status;
 const getProductionPreviewUrl = (item: any) => {

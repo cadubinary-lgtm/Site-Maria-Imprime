@@ -871,7 +871,7 @@ export const appRouter = router({
         await db.update(orderItemsT)
           .set({
             preProductionStatus: isRework ? "refazendo_material" : input.preProductionStatus,
-            ...(isRework ? { correctionAction: "rework" } : { correctionAction: null }),
+            ...(isRework ? { correctionAction: "rework", reprintRequired: true } : { correctionAction: null }),
           } as any)
           .where(eq(orderItemsT.id, input.orderItemId));
 
@@ -964,7 +964,7 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
         const { orderItems: orderItemsT, orders: ordersT, orderItemLogs: orderItemLogsT, orderArtPreviews: orderArtPreviewsT } = await import("../drizzle/schema.js");
-        const [targetItemBefore] = await db.select({ id: orderItemsT.id, orderId: orderItemsT.orderId, productName: orderItemsT.productName, artFileUrl: orderItemsT.artFileUrl, preProductionStatus: orderItemsT.preProductionStatus, correctionAction: orderItemsT.correctionAction })
+        const [targetItemBefore] = await db.select({ id: orderItemsT.id, orderId: orderItemsT.orderId, productName: orderItemsT.productName, artFileUrl: orderItemsT.artFileUrl, preProductionStatus: orderItemsT.preProductionStatus, correctionAction: orderItemsT.correctionAction, reprintRequired: orderItemsT.reprintRequired })
           .from(orderItemsT).where(eq(orderItemsT.id, input.orderItemId)).limit(1);
         if (!targetItemBefore) throw new TRPCError({ code: "NOT_FOUND", message: "Item do pedido não encontrado." });
         if (input.orderId !== undefined && targetItemBefore.orderId !== input.orderId) {
@@ -1000,6 +1000,7 @@ export const appRouter = router({
           .set({
             preProductionStatus: "em_producao",
             correctionAction: targetItemBefore.correctionAction === "rework" ? "reworked" : null,
+            reprintRequired: Boolean(targetItemBefore.reprintRequired) || targetItemBefore.correctionAction === "rework",
           } as any)
           .where(eq(orderItemsT.id, input.orderItemId));
         // 2. O status macro só avança quando todos os itens chegaram à produção.
@@ -2538,6 +2539,7 @@ export const appRouter = router({
         productName: orderItems.productName,
         preProductionStatus: orderItems.preProductionStatus,
         correctionAction: orderItems.correctionAction,
+        reprintRequired: orderItems.reprintRequired,
         artFileUrl: orderItems.artFileUrl,
       }).from(orderItems)
         .where(inArray(orderItems.orderId, orderRows.map((order) => order.id)));

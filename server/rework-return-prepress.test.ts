@@ -17,6 +17,7 @@ describe("rework item return flow", () => {
     expect(router).toContain('const isRework = input.preProductionStatus === "refazendo_material"');
     expect(router).toContain('preProductionStatus: isRework ? "refazendo_material" : input.preProductionStatus');
     expect(router).toContain('correctionAction: "rework"');
+    expect(router).toContain('reprintRequired: true');
     expect(router).toContain('status: "em_producao"');
     expect(router).toContain('where(eq(orderItemsT.id, input.orderItemId))');
   });
@@ -37,6 +38,9 @@ describe("rework item return flow", () => {
 
   it("keeps the selected item marked after it is sent again", () => {
     expect(router).toContain('correctionAction: targetItemBefore.correctionAction === "rework" ? "reworked" : null');
+    expect(router).toContain('reprintRequired: Boolean(targetItemBefore.reprintRequired) || targetItemBefore.correctionAction === "rework"');
+    expect(router).toContain('reprintRequired: orderItems.reprintRequired');
+    expect(db).toContain('reprintRequired: orderItems.reprintRequired');
     expect(expedition).toContain("correctionAction: orderItems.correctionAction");
     expect(label).toContain('item.correctionAction === "reworked"');
     expect(label).toContain("MATERIAL REFEITO");
