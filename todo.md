@@ -66,3 +66,8 @@
 - [x] Confirmar a cor verde no estado habilitado.
 - [x] Preservar cinza no estado desabilitado após o envio.
 - [x] Verificar diff e salvar checkpoint.
+
+## Tag única de Reimpressão no Status de Produção — concluída
+- [x] Remover a tag rosa sobreposta à imagem.
+- [x] Manter apenas a tag amarela ao lado do status do item.
+- [x] Validar sem alterar filtros ou lógica de reimpressão.

@@ -181,8 +181,9 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
     expect(source).toContain("&& ((order as any).prepressItems ?? []).length === 0");
     expect(source).toContain("(productionItems.length > 0 || shouldShowFallback)");
     expect(source).toContain(">Reimpressão</Badge>");
-    expect(source).toContain('absolute left-2 top-2 z-10 rounded-md bg-pink-600');
-    expect(source).toContain('<span className="absolute left-2 top-2 z-10 rounded-md bg-pink-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm">Reimpressão</span>');
+    expect(source).not.toContain('absolute left-2 top-2 z-10 rounded-md bg-pink-600');
+    expect(source).not.toContain('>Reimpressão</span>');
+    expect(source).toContain('border-amber-300 bg-amber-50 text-[10px] text-amber-800');
     expect(source).toContain("correction_action");
   });
 

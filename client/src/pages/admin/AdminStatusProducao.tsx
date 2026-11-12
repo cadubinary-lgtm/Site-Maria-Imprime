@@ -468,7 +468,6 @@ export default function ProductionDashboard() {
                                       <div key={itemId || `fallback-${index}`} className="flex min-w-0 flex-col rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
                                         {previewUrl && (
                                           <button type="button" className="group relative block h-36 w-full overflow-hidden rounded-lg border border-gray-200 bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400" onClick={() => setSelectedPreview({ url: previewUrl, productName: item.productName || `Item #${itemId}`, orderNumber: order.orderNumber, item, order })} aria-label={`Ampliar prévia aprovada de ${item.productName || `item ${itemId}`}`}>
-                                            {isReprintItem(item) && <span className="absolute left-2 top-2 z-10 rounded-md bg-pink-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm">Reimpressão</span>}
                                             <img src={previewUrl} alt={`Prévia aprovada de ${item.productName || `item ${itemId}`}`} className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.03]" />
                                           </button>
                                         )}
