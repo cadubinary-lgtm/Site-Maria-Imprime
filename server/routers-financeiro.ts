@@ -408,6 +408,45 @@ export const financeiroRouter = router({
       };
     }),
 
+  deleteEstorno: adminOrManusAuthProcedure
+    .input(z.object({
+      refundAuditId: z.number().int().positive(),
+      confirmation: z.literal(true),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const adminUser = (ctx as any).adminUser;
+      if (adminUser?.role !== "superadmin") {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Apenas Superadmin pode excluir registros de estorno." });
+      }
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível." });
+
+      const [refund] = await db.select().from(orderRefundAudits)
+        .where(eq(orderRefundAudits.id, input.refundAuditId))
+        .limit(1);
+      if (!refund) throw new TRPCError({ code: "NOT_FOUND", message: "Registro de estorno não encontrado." });
+
+      await db.delete(orderRefundAudits).where(eq(orderRefundAudits.id, input.refundAuditId));
+      await logAudit({
+        adminId: adminUser.adminId,
+        adminName: adminUser.name,
+        action: "delete_refund_audit",
+        entity: "orderRefundAudits",
+        entityId: String(input.refundAuditId),
+        before: {
+          orderId: refund.orderId,
+          refundMethod: refund.refundMethod,
+          transactionCode: refund.transactionCode,
+          amount: refund.amount,
+          reason: refund.reason,
+        },
+        after: { deletedAt: Date.now() },
+        ipAddress: ctx.req.ip,
+      });
+
+      return { success: true };
+    }),
+
   // ── Contas a Receber ────────────────────────────────────────────────────────
   getContasReceber: adminOrManusAuthProcedure
     .input(z.object({

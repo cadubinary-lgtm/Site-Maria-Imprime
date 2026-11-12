@@ -6,7 +6,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CalendarDays, ChevronLeft, ChevronRight, CircleDollarSign, FileSearch, RefreshCw, Search, WalletCards } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { CalendarDays, ChevronLeft, ChevronRight, CircleDollarSign, FileSearch, RefreshCw, Search, Trash2, WalletCards } from "lucide-react";
+import { toast } from "sonner";
+import { useAdminAuth } from "@/hooks/useAdminAuth";
 
 const METHOD_LABELS = {
   pix: "Pix",
@@ -32,6 +35,10 @@ export default function FinanceiroEstornos() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [page, setPage] = useState(1);
+  const [refundToDelete, setRefundToDelete] = useState<any | null>(null);
+  const { adminUser } = useAdminAuth();
+  const canDeleteRefund = adminUser?.role === "superadmin";
+  const utils = trpc.useUtils();
 
   const queryInput = useMemo(() => ({
     page,
@@ -42,6 +49,19 @@ export default function FinanceiroEstornos() {
     endDate: dateTimestamp(endDate, true),
   }), [page, search, refundMethod, startDate, endDate]);
   const { data, isLoading, isError, refetch } = trpc.financeiro.getEstornos.useQuery(queryInput);
+  const deleteRefundMutation = trpc.financeiro.deleteEstorno.useMutation({
+    onSuccess: async () => {
+      await utils.financeiro.getEstornos.invalidate();
+      setRefundToDelete(null);
+      toast.success("Estorno excluído", {
+        description: "O registro de estorno foi removido com sucesso.",
+        position: "top-right",
+        duration: 3500,
+        id: "delete-refund-audit",
+      });
+    },
+    onError: (error) => toast.error(error.message || "Não foi possível excluir o estorno."),
+  });
 
   const clearFilters = () => {
     setSearch("");
@@ -97,10 +117,27 @@ export default function FinanceiroEstornos() {
         <Card className="border-0 shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between pb-3"><CardTitle className="text-base">Registros de estorno</CardTitle>{data && <Badge variant="outline">Página {data.page} de {data.totalPages}</Badge>}</CardHeader>
           <CardContent className="p-0">
-            {isError ? <div className="p-10 text-center text-sm text-red-600">Não foi possível carregar os estornos. Tente atualizar.</div> : isLoading ? <div className="p-10 text-center text-sm text-gray-500">Carregando estornos...</div> : !data?.items.length ? <div className="p-10 text-center text-sm text-gray-500">Nenhum estorno encontrado para os filtros selecionados.</div> : <div className="overflow-x-auto"><table className="w-full min-w-[980px] text-sm"><thead className="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500"><tr><th className="px-5 py-3">Pedido / Cliente</th><th className="px-5 py-3">Valor</th><th className="px-5 py-3">Devolução</th><th className="px-5 py-3">Transação</th><th className="px-5 py-3">Motivo</th><th className="px-5 py-3">Registrado por</th><th className="px-5 py-3">Data</th></tr></thead><tbody>{data.items.map((item) => <tr key={item.id} className="border-t border-gray-100 align-top hover:bg-pink-50/30"><td className="px-5 py-4"><Link href={`/admin/pedidos/${item.orderId}`} className="font-mono font-semibold text-pink-700 hover:underline">{item.orderNumber || `Pedido #${item.orderId}`}</Link><p className="mt-1 text-gray-600">{item.customerName}</p></td><td className="px-5 py-4 font-semibold text-red-700">{currency(item.amount)}</td><td className="px-5 py-4"><Badge variant="outline" className="border-pink-200 text-pink-700">{METHOD_LABELS[item.refundMethod]}</Badge></td><td className="px-5 py-4 font-mono text-xs text-gray-700">{item.transactionCode}</td><td className="max-w-[260px] px-5 py-4 text-gray-600">{item.reason}</td><td className="px-5 py-4 text-gray-600">{item.createdByName || "Administrador"}</td><td className="whitespace-nowrap px-5 py-4 text-gray-500">{new Date(item.createdAt).toLocaleString("pt-BR")}</td></tr>)}</tbody></table></div>}
+            {isError ? <div className="p-10 text-center text-sm text-red-600">Não foi possível carregar os estornos. Tente atualizar.</div> : isLoading ? <div className="p-10 text-center text-sm text-gray-500">Carregando estornos...</div> : !data?.items.length ? <div className="p-10 text-center text-sm text-gray-500">Nenhum estorno encontrado para os filtros selecionados.</div> : <div className="overflow-x-auto"><table className="w-full min-w-[1040px] text-sm"><thead className="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500"><tr><th className="px-5 py-3">Pedido / Cliente</th><th className="px-5 py-3">Valor</th><th className="px-5 py-3">Devolução</th><th className="px-5 py-3">Transação</th><th className="px-5 py-3">Motivo</th><th className="px-5 py-3">Registrado por</th><th className="px-5 py-3">Data</th>{canDeleteRefund && <th className="px-5 py-3 text-right">Ações</th>}</tr></thead><tbody>{data.items.map((item) => <tr key={item.id} className="border-t border-gray-100 align-top hover:bg-pink-50/30"><td className="px-5 py-4"><Link href={`/admin/pedidos/${item.orderId}`} className="font-mono font-semibold text-pink-700 hover:underline">{item.orderNumber || `Pedido #${item.orderId}`}</Link><p className="mt-1 text-gray-600">{item.customerName}</p></td><td className="px-5 py-4 font-semibold text-red-700">{currency(item.amount)}</td><td className="px-5 py-4"><Badge variant="outline" className="border-pink-200 text-pink-700">{METHOD_LABELS[item.refundMethod]}</Badge></td><td className="px-5 py-4 font-mono text-xs text-gray-700">{item.transactionCode}</td><td className="max-w-[260px] px-5 py-4 text-gray-600">{item.reason}</td><td className="px-5 py-4 text-gray-600">{item.createdByName || "Administrador"}</td><td className="whitespace-nowrap px-5 py-4 text-gray-500">{new Date(item.createdAt).toLocaleString("pt-BR")}</td>{canDeleteRefund && <td className="px-5 py-4 text-right"><Button type="button" variant="ghost" size="icon" className="text-red-600 hover:bg-red-50 hover:text-red-700" aria-label={`Excluir estorno do ${item.orderNumber || `pedido ${item.orderId}`}`} onClick={() => setRefundToDelete(item)}><Trash2 className="h-4 w-4" aria-hidden="true" /></Button></td>}</tr>)}</tbody></table></div>}
           </CardContent>
           {data && data.totalPages > 1 && <div className="flex items-center justify-between border-t border-gray-100 px-5 py-3"><p className="text-xs text-gray-500">{data.total} registro(s) encontrado(s)</p><div className="flex gap-2"><Button type="button" size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}><ChevronLeft className="mr-1 h-4 w-4" aria-hidden="true" />Anterior</Button><Button type="button" size="sm" variant="outline" disabled={page >= data.totalPages} onClick={() => setPage((value) => Math.min(data.totalPages, value + 1))}>Próxima<ChevronRight className="ml-1 h-4 w-4" aria-hidden="true" /></Button></div></div>}
         </Card>
+        <Dialog open={Boolean(refundToDelete)} onOpenChange={(open) => { if (!deleteRefundMutation.isPending && !open) setRefundToDelete(null); }}>
+          <DialogContent className="border-red-200">
+            <DialogHeader>
+              <DialogTitle className="text-red-700">Excluir registro de estorno?</DialogTitle>
+              <DialogDescription>Esta ação é permanente e ficará registrada na auditoria administrativa.</DialogDescription>
+            </DialogHeader>
+            <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+              O estorno de <strong>{refundToDelete?.orderNumber || `Pedido #${refundToDelete?.orderId}`}</strong>, no valor de <strong>{refundToDelete ? currency(refundToDelete.amount) : ""}</strong>, será removido da lista de estornos. Somente o Superadmin pode confirmar.
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" disabled={deleteRefundMutation.isPending} onClick={() => setRefundToDelete(null)}>Cancelar</Button>
+              <Button type="button" variant="destructive" disabled={deleteRefundMutation.isPending} onClick={() => refundToDelete && deleteRefundMutation.mutate({ refundAuditId: refundToDelete.id, confirmation: true })}>
+                {deleteRefundMutation.isPending ? "Excluindo..." : "Confirmar exclusão"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </AdminLayout>
   );

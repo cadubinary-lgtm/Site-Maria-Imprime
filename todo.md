@@ -86,3 +86,8 @@
 - [x] Reduzir QR Code e quadrinhos do checklist.
 - [x] Fazer PRONTO P/ RETIRADA caber completamente na etiqueta.
 - [x] Validar impressão, regressões, TypeScript/build e checkpoint.
+
+## Lixeira de registros de estorno — concluída
+- [x] Adicionar lixeira individual com confirmação obrigatória.
+- [x] Restringir a exclusão no servidor exclusivamente ao Superadmin e registrar auditoria.
+- [x] Atualizar a lista após exclusão, validar testes/TypeScript/build e salvar checkpoint.

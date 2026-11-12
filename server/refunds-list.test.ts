@@ -29,6 +29,21 @@ describe("Todos os Estornos", () => {
     expect(page).toContain("/admin/pedidos/${item.orderId}");
   });
 
+  it("exibe a lixeira somente para Superadmin e exige confirmação no servidor", () => {
+    expect(router).toContain("deleteEstorno: adminOrManusAuthProcedure");
+    expect(router).toContain("refundAuditId: z.number().int().positive()");
+    expect(router).toContain("confirmation: z.literal(true)");
+    expect(router).toContain('adminUser?.role !== "superadmin"');
+    expect(router).toContain("delete_refund_audit");
+    expect(router).toContain("orderRefundAudits");
+    expect(page).toContain('const canDeleteRefund = adminUser?.role === "superadmin";');
+    expect(page).toContain("Excluir estorno do");
+    expect(page).toContain("Excluir registro de estorno?");
+    expect(page).toContain("Confirmar exclusão");
+    expect(page).toContain("confirmation: true");
+    expect(page).toContain("toast.success(\"Estorno excluído\"");
+  });
+
   it("mantém a navegação financeira disponível no menu e no dashboard", () => {
     expect(layout).toContain('label: "Todos os Estornos", href: "/admin/financeiro/estornos"');
     expect(dashboard).toContain('label: "Todos os Estornos"');
