@@ -12,7 +12,7 @@ describe("etiqueta de expedição — previsão", () => {
   });
 
   it("mantém espaçamento vertical ampliado entre as informações", () => {
-    expect(source).toContain("rowHeight = 5.5");
+    expect(source).toContain("rowHeight = 5.57");
     expect(source).toContain("index * rowHeight");
   });
 });

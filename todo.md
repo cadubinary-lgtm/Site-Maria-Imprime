@@ -76,3 +76,8 @@
 - [x] Reorganizar a etiqueta em cabeçalho, tabela de informações, QR Code, checklist e arte aprovada.
 - [x] Preservar dados dinâmicos de cliente, item, previsão, pagamento, entrega e reimpressão.
 - [x] Validar geração térmica, regressões, TypeScript/build e checkpoint.
+
+## Ajustes finais da etiqueta — concluída
+- [x] Abreviar o checklist para PRONTO P/ RETIRADA.
+- [x] Remover a linha horizontal duplicada na área inferior direita.
+- [x] Validar a impressão sem regressão e salvar checkpoint.

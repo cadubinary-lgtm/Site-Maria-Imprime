@@ -243,7 +243,7 @@ async function addThermalLabelPage(pdf: jsPDF, item: ExpeditionItem, trackingUrl
   const tableLeft = 1.5;
   const tableRight = 52.5;
   const tableTop = 9.5;
-  const rowHeight = 5.5;
+  const rowHeight = 5.57;
   const labelRows = [
     `Cliente: ${clientName}`,
     `Material: ${safeText(item.productName || specs.material)}`,
@@ -253,8 +253,6 @@ async function addThermalLabelPage(pdf: jsPDF, item: ExpeditionItem, trackingUrl
     `Pagamento: ${paymentLabel(item)}`,
     `Entrega: ${deliveryLabel(item)}`,
   ];
-  const rowCount = labelRows.length;
-  const tableBottom = tableTop + rowCount * rowHeight;
   pdf.line(tableRight, tableTop, tableRight, 48.5);
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(5.7);
@@ -263,12 +261,11 @@ async function addThermalLabelPage(pdf: jsPDF, item: ExpeditionItem, trackingUrl
     pdf.line(tableLeft, y, tableRight, y);
     pdf.text(fitText(pdf, line, 47, 1), 5, y + 3.7);
   });
-  pdf.line(tableLeft, tableBottom, tableRight, tableBottom);
 
   if (qrCode) pdf.addImage(qrCode, "PNG", 54.8, 10.8, 20.5, 20.5);
   pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(5.2);
-  const checklist = ["CONFERIDO", "PRONTO PARA RETIRADA", "DESPACHADO", "ENTREGUE"];
+  pdf.setFontSize(4.5);
+  const checklist = ["CONFERIDO", "PRONTO P/ RETIRADA", "DESPACHADO", "ENTREGUE"];
   checklist.forEach((label, index) => {
     const y = 13.2 + index * 5.2;
     pdf.rect(77, y - 2.2, 3.2, 3.2);
@@ -276,9 +273,10 @@ async function addThermalLabelPage(pdf: jsPDF, item: ExpeditionItem, trackingUrl
   });
 
   const artworkX = tableRight;
-  const artworkY = tableBottom;
+  const artworkY = tableTop + 4 * rowHeight;
   const artworkWidth = 46;
   const artworkHeight = 48.5 - artworkY;
+  pdf.line(tableLeft, artworkY, 98.5, artworkY);
   if (artworkHeight > 4) {
     if (artworkThumbnail) {
       pdf.addImage(artworkThumbnail, "PNG", artworkX + 0.5, artworkY + 0.5, artworkWidth - 1, artworkHeight - 1, undefined, "FAST");
