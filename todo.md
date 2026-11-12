@@ -10,3 +10,8 @@
 - [x] Alterar o contador transacional e os fallbacks para 1001.
 - [x] Renumerar pedidos existentes e snapshots vinculados mantendo a ordem cronológica.
 - [x] Validar regressões, TypeScript/build, banco e checkpoint.
+
+## Filtro Hoje em Gerenciamento de Pedidos — concluída
+- [x] Adicionar o botão Hoje mantendo o estilo dos demais períodos.
+- [x] Filtrar pedidos criados no dia atual usando o fuso America/Sao_Paulo.
+- [x] Criar regressão e validar TypeScript, build e diff.

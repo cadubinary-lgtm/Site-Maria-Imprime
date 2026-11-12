@@ -64,7 +64,7 @@ const FILTER_OPTIONS = [
   { id: "cancelado",       label: "Cancelado" },
 ];
 
-type OrderPeriod = "all" | "this_month" | "last_month" | "custom";
+type OrderPeriod = "all" | "today" | "this_month" | "last_month" | "custom";
 
 function toDateInput(date: Date) {
   const offset = date.getTimezoneOffset() * 60_000;
@@ -76,6 +76,19 @@ function getMonthRange(offset: number) {
   const start = new Date(now.getFullYear(), now.getMonth() + offset, 1);
   const end = new Date(now.getFullYear(), now.getMonth() + offset + 1, 0);
   return { startDate: toDateInput(start), endDate: toDateInput(end) };
+}
+
+function getBrasiliaDateInput(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const year = parts.find((part) => part.type === "year")?.value ?? "";
+  const month = parts.find((part) => part.type === "month")?.value ?? "";
+  const day = parts.find((part) => part.type === "day")?.value ?? "";
+  return `${year}-${month}-${day}`;
 }
 
 export default function AdminOrders() {
@@ -165,7 +178,9 @@ export default function AdminOrders() {
   const { data: trashAuditData, isLoading: isLoadingTrash } = trpc.ordersTrash.listAudits.useQuery(undefined, { enabled: canManageTrash && showTrash });
   const trashedOrders = trashAuditData?.audits ?? [];
 
-  const presetRange = period === "this_month" ? getMonthRange(0) : period === "last_month" ? getMonthRange(-1) : { startDate: undefined, endDate: undefined };
+  const presetRange = period === "today"
+    ? (() => { const today = getBrasiliaDateInput(); return { startDate: today, endDate: today }; })()
+    : period === "this_month" ? getMonthRange(0) : period === "last_month" ? getMonthRange(-1) : { startDate: undefined, endDate: undefined };
   const startDate = period === "custom" ? customStartDate || undefined : presetRange.startDate;
   const endDate = period === "custom" ? customEndDate || undefined : presetRange.endDate;
 
@@ -179,10 +194,8 @@ export default function AdminOrders() {
     if (filter !== "todos" && o.status !== filter) return false;
     if (includeReworkOnly && !isReworkOrder(o)) return false;
     if (startDate || endDate) {
-      const createdAt = o.createdAt ? new Date(o.createdAt).getTime() : NaN;
-      const start = startDate ? new Date(`${startDate}T00:00:00`).getTime() : Number.NEGATIVE_INFINITY;
-      const end = endDate ? new Date(`${endDate}T23:59:59.999`).getTime() : Number.POSITIVE_INFINITY;
-      if (!Number.isFinite(createdAt) || createdAt < start || createdAt > end) return false;
+      const createdAt = o.createdAt ? getBrasiliaDateInput(new Date(o.createdAt)) : "";
+      if (!createdAt || (startDate && createdAt < startDate) || (endDate && createdAt > endDate)) return false;
     }
     if (search) {
       const q = search.toLowerCase();
@@ -281,7 +294,7 @@ export default function AdminOrders() {
               <div className="flex flex-wrap items-end gap-3" aria-label="Filtrar pedidos por período">
                 <CalendarDays className="mr-1 h-4 w-4 text-gray-400" aria-hidden="true" />
                 <div className="flex flex-wrap gap-2">
-                  {[{ value: "all", label: "Todo período" }, { value: "this_month", label: "Este mês" }, { value: "last_month", label: "Mês passado" }].map((item) => (
+                  {[{ value: "all", label: "Todo período" }, { value: "today", label: "Hoje" }, { value: "this_month", label: "Este mês" }, { value: "last_month", label: "Mês passado" }].map((item) => (
                     <Button key={item.value} type="button" variant={period === item.value ? "default" : "outline"} size="sm" className={period === item.value ? "bg-slate-700 text-white hover:bg-slate-800" : "border-gray-200 bg-white text-gray-700 hover:bg-gray-100"} onClick={() => setPeriod(item.value as OrderPeriod)} aria-pressed={period === item.value}>{item.label}</Button>
                   ))}
                   <Button type="button" variant={period === "custom" ? "default" : "outline"} size="sm" className={period === "custom" ? "bg-slate-700 text-white hover:bg-slate-800" : "border-gray-200 bg-white text-gray-700 hover:bg-gray-100"} onClick={() => setPeriod("custom")} aria-pressed={period === "custom"}>Personalizado</Button>
