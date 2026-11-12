@@ -5,3 +5,8 @@
 - [x] Renumerar os pedidos existentes cronologicamente e atualizar snapshots financeiros/comerciais vinculados.
 - [x] Propagar o número público para buscas, O.S., etiquetas, painel e rastreamento sem alterar URLs técnicas.
 - [x] Validar banco, regressões, TypeScript/build e diff.
+
+## Ajuste do início da sequência para O.S. 1001 — concluída
+- [x] Alterar o contador transacional e os fallbacks para 1001.
+- [x] Renumerar pedidos existentes e snapshots vinculados mantendo a ordem cronológica.
+- [x] Validar regressões, TypeScript/build, banco e checkpoint.

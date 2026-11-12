@@ -10,7 +10,7 @@ INSERT INTO order_number_migration (id, oldOrderNumber, newOrderNumber)
 SELECT
   id,
   orderNumber,
-  CONCAT('O.S. ', LPAD(ROW_NUMBER() OVER (ORDER BY createdAt ASC, id ASC), 4, '0'))
+  CONCAT('O.S. ', LPAD(1000 + ROW_NUMBER() OVER (ORDER BY createdAt ASC, id ASC), 4, '0'))
 FROM orders;
 
 UPDATE orders AS o
@@ -38,9 +38,9 @@ INNER JOIN order_number_migration AS m ON m.id = c.orderId
 SET c.orderNumberSnapshot = m.newOrderNumber;
 
 UPDATE companySettings
-SET nextOsNumber = (SELECT COUNT(*) + 1 FROM order_number_migration)
+SET nextOsNumber = (SELECT COUNT(*) + 1001 FROM order_number_migration)
 WHERE id = 1;
 
 DROP TEMPORARY TABLE order_number_migration;
 
-ALTER TABLE companySettings ALTER COLUMN nextOsNumber SET DEFAULT 1;
+ALTER TABLE companySettings ALTER COLUMN nextOsNumber SET DEFAULT 1001;

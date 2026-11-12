@@ -39,7 +39,7 @@ export async function allocateNextOrderNumber(dbOverride?: any): Promise<string>
 
   return db.transaction(async (tx: any) => {
     const [rows] = await tx.execute(sql`SELECT nextOsNumber FROM companySettings WHERE id = 1 FOR UPDATE`);
-    const current = Number((rows as any[])?.[0]?.nextOsNumber ?? 1);
+    const current = Number((rows as any[])?.[0]?.nextOsNumber ?? 1001);
     if (!Number.isInteger(current) || current < 1) {
       throw new Error("O contador de O.S. está inválido.");
     }

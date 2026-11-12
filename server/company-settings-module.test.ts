@@ -7,7 +7,7 @@ describe("Módulo isolado de Dados da Empresa", () => {
     const router = readFileSync("server/companySettingsRouter.ts", "utf8");
 
     expect(schema).toContain('mysqlTable("companySettings"');
-    expect(schema).toContain('nextOsNumber: int("nextOsNumber").notNull().default(1)');
+    expect(schema).toContain('nextOsNumber: int("nextOsNumber").notNull().default(1001)');
     expect(schema).toContain('showWhatsappButton: boolean("showWhatsappButton").default(true).notNull()');
     expect(schema).toContain('useWhatsappBusinessHours: boolean("useWhatsappBusinessHours").default(false).notNull()');
     expect(router).toContain("getPublic: publicProcedure");

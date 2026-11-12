@@ -4,8 +4,8 @@ import { formatOrderNumber } from "./db";
 
 describe("numeração pública de pedidos", () => {
   it("formata a sequência com prefixo O.S. e pelo menos quatro dígitos", () => {
-    expect(formatOrderNumber(1)).toBe("O.S. 0001");
-    expect(formatOrderNumber(42)).toBe("O.S. 0042");
+    expect(formatOrderNumber(1001)).toBe("O.S. 1001");
+    expect(formatOrderNumber(1042)).toBe("O.S. 1042");
     expect(formatOrderNumber(10000)).toBe("O.S. 10000");
     expect(() => formatOrderNumber(0)).toThrow();
   });
