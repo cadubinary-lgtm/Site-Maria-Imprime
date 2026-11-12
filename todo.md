@@ -1,5 +1,5 @@
 
-## Exemplo de link de arte com IA — concluído
-- [x] Trocar o placeholder do campo para `https://chatgpt.com/minhaarte`.
-- [x] Preservar o ícone genérico, validação e envio do link.
-- [x] Atualizar regressão, validar TypeScript/build e salvar checkpoint.
+## Organização da seleção de arquivos — concluído
+- [x] Remover a instrução duplicada do botão superior Upload da minha arte.
+- [x] Manter a instrução na área de seleção, com textos adequados para arquivo único e vários arquivos.
+- [x] Validar regressões, TypeScript/build e salvar checkpoint.

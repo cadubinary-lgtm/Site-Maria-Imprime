@@ -1553,9 +1553,8 @@ export default function ProductDetail() {
                     }`} style={{ fontSize: "17px" }}
                   >
                     <Upload className="w-4 h-4" />
-                    <span className="flex min-w-0 flex-col items-start text-left leading-tight">
+                      <span className="flex min-w-0 flex-col items-start text-left leading-tight">
                       <span className="whitespace-nowrap" style={{ fontSize: "16px", height: "19px" }}>Upload da minha arte</span>
-                      <span className="text-xs font-normal text-gray-400" style={{ fontSize: "7.2px", width: "160px" }}>Clique para selecionar ou arraste seu arquivo</span>
                     </span>
                   </button>
                   <button
@@ -1593,18 +1592,14 @@ export default function ProductDetail() {
                       onDragLeave={(event) => { event.preventDefault(); setIsArtDropActive(false); }}
                       onDrop={handleArtDrop}
                     >
-                      <div className="flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-3">
-                        <div className="flex w-full min-w-0 items-start justify-center gap-3 text-left sm:w-auto sm:items-center">
-                          <Upload className="mt-0.5 h-6 w-6 flex-shrink-0 text-gray-400" />
-                          <div className="min-w-0 flex-1 sm:flex-none">
-                            <p className="break-words text-sm font-medium text-gray-600" style={{ fontSize: "13.2px" }}>{isArtDropActive ? "Solte os arquivos aqui" : artUploadMode === "single" ? "Clique para selecionar ou arraste seu arquivo" : "Clique para selecionar ou arraste vários arquivos"}</p>
+                      <div className="flex flex-col items-center justify-center gap-2 text-center">
+                        <div className="flex w-full min-w-0 flex-col items-center justify-center gap-1 text-center">
+                          <Upload className="h-6 w-6 flex-shrink-0 text-gray-400" />
+                          <div className="min-w-0 w-full">
+                            <p className="break-words text-sm font-medium text-gray-600" style={{ fontSize: "13.2px" }}>{isArtDropActive ? "Solte os arquivos aqui" : artUploadMode === "single" ? "Clique para selecionar ou arraste seu arquivo" : "Clique para selecionar ou arraste seus arquivos"}</p>
                             <p className="text-xs text-gray-400" style={{ fontSize: "10.8px" }}>PDF, PNG, JPG, CDR, PSD... — máx 100MB</p>
                           </div>
                         </div>
-                        <span className="inline-flex w-full flex-shrink-0 items-center justify-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs text-gray-600 transition hover:bg-gray-50 sm:ml-auto sm:w-auto">
-                          <FileText className="w-3.5 h-3.5" />
-                          Selecionar
-                        </span>
                       </div>
                     </div>
                     <input
