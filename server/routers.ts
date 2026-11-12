@@ -2049,8 +2049,8 @@ export const appRouter = router({
         const shippingPrice = cartItems[0]?.shippingPrice ? parseFloat(cartItems[0].shippingPrice) : 0;
         const totalPrice = subtotal + shippingPrice;
 
-        // 3. Gerar número do pedido
-        const orderNumber = `PD-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+        // 3. O número público é reservado por createOrderFromCart, com lock
+        // transacional no contador de O.S.; o ID técnico continua autoincremental.
 
         // 3b. Vendedor pode usar um cliente já cadastrado; visitantes continuam protegidos contra conflito de conta.
         let finalCustomerId = resolvedCustomerId;
@@ -2154,7 +2154,6 @@ export const appRouter = router({
           sellerName: checkoutSeller?.name ?? null,
           salesOwnerType: (checkoutSeller ? "seller" : checkoutAdmin ? "admin" : null) as "seller" | "admin" | null,
           salesOwnerName: checkoutSeller?.name ?? checkoutAdmin?.name ?? null,
-          orderNumber,
           totalPrice,
           notes: input.notes,
           deliveryStreet: input.deliveryStreet,
@@ -2215,6 +2214,8 @@ export const appRouter = router({
 
         // 6. Criar pedido
         const orderId = await createOrderFromCart(orderPayload);
+        const createdOrder = await getOrderById(orderId);
+        const orderNumber = String(createdOrder?.orderNumber ?? "");
         if (checkoutSeller) {
           const commissionDb = await getDb();
           if (!commissionDb) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Não foi possível registrar a comissão da venda." });

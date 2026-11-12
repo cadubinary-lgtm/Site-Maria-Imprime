@@ -18,7 +18,7 @@ import {
   sellers,
 } from "../drizzle/schema";
 import { authenticateAdminRequest, hashPassword, logAudit } from "./admin-auth";
-import { getDb } from "./db";
+import { allocateNextOrderNumber, getDb } from "./db";
 import { adminOrManusAuthProcedure } from "./routers-admin-auth";
 import { calculateSellerCommission } from "./sellerCommission";
 import { ensureSellerCommissionForOrder } from "./sellerCommissionService";
@@ -724,7 +724,7 @@ export const sellersRouter = router({
         if (!client) throw new TRPCError({ code: "NOT_FOUND", message: "Cliente ativo não encontrado." });
         const subtotal = input.items.reduce((total, item) => total + item.totalPrice, 0);
         const commission = calculateSellerCommission({ subtotal, discountAmount: input.discountAmount, commissionRate: money(seller.commissionRate) });
-        const orderNumber = newNumber("PD");
+        const orderNumber = await allocateNextOrderNumber(db);
         const total = commission.baseAmount + input.shippingPrice;
         const amountPaid = 0;
         const amountDue = Math.round(total * 100) / 100;

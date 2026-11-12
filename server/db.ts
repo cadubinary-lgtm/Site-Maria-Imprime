@@ -23,6 +23,31 @@ export async function getDb() {
   return _db;
 }
 
+/**
+ * Reserva um número público de O.S. sem depender do ID técnico do pedido.
+ * A leitura e o incremento acontecem na mesma transação com lock de linha,
+ * evitando números repetidos quando dois checkouts são confirmados juntos.
+ */
+export function formatOrderNumber(sequence: number): string {
+  if (!Number.isInteger(sequence) || sequence < 1) throw new Error("A sequência da O.S. deve ser um inteiro positivo.");
+  return `O.S. ${String(sequence).padStart(4, "0")}`;
+}
+
+export async function allocateNextOrderNumber(dbOverride?: any): Promise<string> {
+  const db = dbOverride ?? await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.transaction(async (tx: any) => {
+    const [rows] = await tx.execute(sql`SELECT nextOsNumber FROM companySettings WHERE id = 1 FOR UPDATE`);
+    const current = Number((rows as any[])?.[0]?.nextOsNumber ?? 1);
+    if (!Number.isInteger(current) || current < 1) {
+      throw new Error("O contador de O.S. está inválido.");
+    }
+    await tx.execute(sql`UPDATE companySettings SET nextOsNumber = ${current + 1} WHERE id = 1`);
+    return formatOrderNumber(current);
+  });
+}
+
 export async function upsertUser(user: InsertUser): Promise<void> {
   if (!user.openId) {
     throw new Error("User openId is required for upsert");
@@ -503,7 +528,10 @@ export async function createOrder(order: InsertOrder) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
-  const result = await db.insert(orders).values(order);
+  const result = await db.insert(orders).values({
+    ...order,
+    orderNumber: await allocateNextOrderNumber(db),
+  });
   return result;
 }
 
@@ -2137,7 +2165,7 @@ export async function createOrderFromCart(data: {
   guestToken?: string | null;
   guestEmail?: string | null;
   guestName?: string | null;
-  orderNumber: string;
+  orderNumber?: string;
   totalPrice: number;
   notes?: string;
   deliveryStreet: string;
@@ -2182,6 +2210,8 @@ export async function createOrderFromCart(data: {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
+  const orderNumber = await allocateNextOrderNumber(db);
+
   // Criar o pedido
   let orderId: number;
   try {
@@ -2193,7 +2223,7 @@ export async function createOrderFromCart(data: {
           deliveryCity, deliveryState, deliveryZipCode, deliveryFullName, deliveryPhone,
           guestToken, guestEmail, guestName, shippingMethod, shippingPrice, shippingLabel, payment_method
         ) VALUES (
-          ${data.clientId}, ${data.userId}, ${data.customerId ?? null}, ${data.sellerId ?? null}, ${data.sellerName ?? null}, ${data.salesOwnerType ?? null}, ${data.salesOwnerName ?? null}, ${data.orderNumber},
+          ${data.clientId}, ${data.userId}, ${data.customerId ?? null}, ${data.sellerId ?? null}, ${data.sellerName ?? null}, ${data.salesOwnerType ?? null}, ${data.salesOwnerName ?? null}, ${orderNumber},
           ${data.initialStatus ?? 'pagamento_retirada'},
           ${data.totalPrice}, 'pendente', ${data.notes ?? null},
           ${data.deliveryStreet}, ${data.deliveryNumber}, ${data.deliveryComplement ?? null},

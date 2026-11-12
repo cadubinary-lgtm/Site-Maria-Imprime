@@ -236,7 +236,8 @@ export default function AdminOSPrint() {
         pdf.addImage(imageData, "PNG", margin, margin - offset, printableWidth, renderedHeight, undefined, "FAST");
       }
 
-      pdf.save(`ordem-de-servico-${orderId ?? "documento"}.pdf`);
+      const publicOrderNumber = String(data?.order?.orderNumber ?? orderId ?? "documento").replace(/[^a-zA-Z0-9.-]+/g, "-");
+      pdf.save(`ordem-de-servico-${publicOrderNumber}.pdf`);
       toast.success("PDF da Ordem de Serviço exportado.", { id: "os-pdf-export" });
     } catch (exportError) {
       console.error("Erro ao exportar Ordem de Serviço em PDF:", exportError);
@@ -244,7 +245,7 @@ export default function AdminOSPrint() {
     } finally {
       setIsExportingPdf(false);
     }
-  }, [isExportingPdf, orderId]);
+  }, [data?.order?.orderNumber, isExportingPdf, orderId]);
 
   if (isLoading) {
     return (

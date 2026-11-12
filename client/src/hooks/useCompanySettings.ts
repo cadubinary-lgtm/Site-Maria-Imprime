@@ -32,7 +32,7 @@ export const COMPANY_SETTINGS_FALLBACK = {
   state: "RJ",
   printLogoUrl: "/manus-storage/logo-maria-imprime_acc5585b.webp",
   printLogoKey: "logo-maria-imprime_acc5585b.webp",
-  nextOsNumber: 1001,
+  nextOsNumber: 1,
   osTerms: "Confira todas as informações antes de iniciar a produção. Prazos começam a contar após aprovação da arte. Alterações solicitadas após o início da produção podem gerar custos adicionais. Em caso de dúvidas, entre em contato com nosso atendimento.",
 };
 

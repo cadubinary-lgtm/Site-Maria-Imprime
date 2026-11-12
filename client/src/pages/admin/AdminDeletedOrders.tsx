@@ -253,7 +253,7 @@ export default function AdminDeletedOrders() {
                   <label htmlFor="deleted-order-number" className="text-xs font-semibold text-slate-600">Buscar por ID do Pedido</label>
                   <div className="relative">
                     <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" aria-hidden="true" />
-                    <Input id="deleted-order-number" inputMode="numeric" value={orderNumber} onChange={(event) => setOrderNumber(event.target.value)} placeholder="Número ou PD-..." className="pl-9" />
+                    <Input id="deleted-order-number" value={orderNumber} onChange={(event) => setOrderNumber(event.target.value)} placeholder="O.S. 0001 ou número" className="pl-9" />
                   </div>
                 </div>
                 <div className="space-y-1.5">

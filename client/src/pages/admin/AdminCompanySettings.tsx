@@ -78,7 +78,7 @@ const DEFAULT_FORM: CompanyForm = {
   state: "RJ",
   printLogoUrl: "/manus-storage/logo-maria-imprime_acc5585b.webp",
   printLogoKey: "logo-maria-imprime_acc5585b.webp",
-  nextOsNumber: 1001,
+  nextOsNumber: 1,
   osTerms: "Confira todas as informações antes de iniciar a produção. Prazos começam a contar após aprovação da arte. Alterações solicitadas após o início da produção podem gerar custos adicionais. Em caso de dúvidas, entre em contato com nosso atendimento.",
 };
 
@@ -126,7 +126,7 @@ export default function AdminCompanySettings() {
       state: settings.state || "",
       printLogoUrl: settings.printLogoUrl || "",
       printLogoKey: settings.printLogoKey || "",
-      nextOsNumber: settings.nextOsNumber || 1001,
+      nextOsNumber: settings.nextOsNumber || 1,
       osTerms: settings.osTerms || "",
     };
     setForm(loaded);
@@ -419,9 +419,9 @@ export default function AdminCompanySettings() {
                     <p className="text-xs text-gray-500 mt-2">JPG, PNG ou WEBP · máximo de 2MB.</p>
                   </div>
                   <div>
-                    <Label htmlFor="nextOsNumber">Próximo Número de OS</Label>
+                    <Label htmlFor="nextOsNumber">Próximo número de O.S.</Label>
                     <Input id="nextOsNumber" type="number" min={1} value={form.nextOsNumber} onChange={(event) => setField("nextOsNumber", Number(event.target.value || 1))} className="mt-1 max-w-xs" />
-                    <p className="text-xs text-gray-500 mt-1">Contador inicial reservado para a numeração de OS. A numeração dos pedidos existentes não é alterada.</p>
+                    <p className="text-xs text-gray-500 mt-1">Contador sequencial usado para gerar O.S. 0001, O.S. 0002 e os próximos pedidos.</p>
                   </div>
                 </div>
 

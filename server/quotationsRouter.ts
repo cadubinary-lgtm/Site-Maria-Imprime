@@ -2,7 +2,7 @@ import { router, publicProcedure } from "./_core/trpc";
 import { adminOrManusAuthProcedure } from "./routers-admin-auth";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { getDb } from "./db";
+import { allocateNextOrderNumber, getDb } from "./db";
 import { eq, desc, like, and, or, sql, gte, lte } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { sendQuotationEmail } from "./emailService";
@@ -684,7 +684,7 @@ export const quotationsRouter = router({
         throw new TRPCError({ code: "CONFLICT", message: "Este orçamento já foi convertido em pedido." });
       }
 
-      const orderNumber = `PD-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+      const orderNumber = await allocateNextOrderNumber(db);
       const operatorId = (ctx as any).user?.id ?? (ctx as any).adminUser?.adminId ?? (ctx as any).adminUser?.id ?? 1;
 
       const result = await db.transaction(async (tx) => {

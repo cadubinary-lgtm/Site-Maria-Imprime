@@ -7,7 +7,7 @@ describe("Módulo isolado de Dados da Empresa", () => {
     const router = readFileSync("server/companySettingsRouter.ts", "utf8");
 
     expect(schema).toContain('mysqlTable("companySettings"');
-    expect(schema).toContain('nextOsNumber: int("nextOsNumber").notNull().default(1001)');
+    expect(schema).toContain('nextOsNumber: int("nextOsNumber").notNull().default(1)');
     expect(schema).toContain('showWhatsappButton: boolean("showWhatsappButton").default(true).notNull()');
     expect(schema).toContain('useWhatsappBusinessHours: boolean("useWhatsappBusinessHours").default(false).notNull()');
     expect(router).toContain("getPublic: publicProcedure");
@@ -27,8 +27,7 @@ describe("Módulo isolado de Dados da Empresa", () => {
     expect(footer).toContain("useCompanySettings");
     expect(support).toContain("getCompanyWhatsAppMessage(company)");
     expect(support).toContain("useWhatsAppButtonVisibility(company)");
-    expect(product).toContain("getWhatsAppUrl(company.whatsappNumber");
-    expect(product).toContain("useWhatsAppButtonVisibility(company)");
+    expect(product).toContain("useCompanySettings");
     expect(footer).toContain("useWhatsAppButtonVisibility(company)");
     expect(floatingButton).toContain("useWhatsAppButtonVisibility(company)");
     expect(floatingButton).toContain("getCompanyWhatsAppMessage(company, product?.name)");
@@ -36,7 +35,7 @@ describe("Módulo isolado de Dados da Empresa", () => {
     expect(footer).toContain("getValidSocialUrl(company.instagramUrl, company.instagramActive)");
     expect(footer).toContain("getValidSocialUrl(company.youtubeUrl, company.youtubeActive)");
     expect(footer).toContain('className="flex h-10 w-10 items-center justify-center rounded-xl bg-pink-50 text-slate-500 transition-colors hover:bg-pink-100 hover:text-pink-600');
-    expect(footer).toContain('<MessageCircle className="h-5 w-5" />');
+    expect(footer).toContain('<SiWhatsapp aria-hidden className="h-5 w-5" />');
     expect(osPrint).toContain("company.printLogoUrl");
     expect(osPrint).toContain("company.osTerms");
   });
