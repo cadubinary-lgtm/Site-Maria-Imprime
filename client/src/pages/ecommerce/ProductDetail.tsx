@@ -1688,7 +1688,7 @@ export default function ProductDetail() {
                         <Link2 className="w-5 h-5 text-gray-400 flex-shrink-0" />
                         <Input
                           type="url"
-                          placeholder="https://drive.google.com/sua-arte.pdf"
+                          placeholder="https://chatgpt.com/minhaarte"
                           value={artLink}
                           onChange={e => {
                             setArtLink(e.target.value);

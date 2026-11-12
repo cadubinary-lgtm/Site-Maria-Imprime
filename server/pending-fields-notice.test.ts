@@ -22,6 +22,8 @@ describe("animação do aviso de campos pendentes", () => {
     expect(productDetailSource).toContain("Upload da minha arte");
     expect(productDetailSource).toContain("Clique para selecionar ou arraste seu arquivo");
     expect(productDetailSource).toContain("Link da minha arte");
+    expect(productDetailSource).toContain('placeholder="https://chatgpt.com/minhaarte"');
+    expect(productDetailSource).not.toContain("drive.google.com/sua-arte.pdf");
     expect(productDetailSource).toContain("PDF, PNG, JPG, CDR, PSD... — máx 100MB");
     expect(productDetailSource).not.toContain('title="Enviar minha arte"');
     expect(productDetailSource).not.toContain("Upload minha arte");
