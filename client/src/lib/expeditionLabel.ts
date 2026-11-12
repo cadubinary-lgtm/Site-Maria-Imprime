@@ -220,17 +220,17 @@ async function addThermalLabelPage(pdf: jsPDF, item: ExpeditionItem, trackingUrl
   const qrCode = continuation ? null : await QRCode.toDataURL(trackingUrl, { errorCorrectionLevel: "M", margin: 1, width: 600, color: { dark: "#111827", light: "#FFFFFF" } });
   pdf.setDrawColor(31, 31, 31);
   pdf.setLineWidth(0.35);
+  pdf.setTextColor(17, 24, 39);
+  pdf.setFillColor(255, 255, 255);
+  pdf.rect(1.5, 1.5, 97, 47, "F");
   pdf.rect(1.5, 1.5, 97, 47);
-  pdf.setFillColor(35, 33, 34);
-  pdf.rect(1.5, 1.5, 97, 8, "F");
-  pdf.setTextColor(255, 255, 255);
   pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(9);
-  pdf.text(`MARIA IMPRIME · EXPEDIÇÃO${continuation ? " · CONTINUAÇÃO" : ""}`, 5, 6.6);
-  pdf.text(safeText(item.orderNumber), 95, 6.6, { align: "right" });
+  pdf.setFontSize(8.8);
+  pdf.text(`MARIA IMPRIME · EXPEDIÇÃO${continuation ? " · CONTINUAÇÃO" : ""}`, 5, 6.7);
+  pdf.text(safeText(item.orderNumber), 95, 6.7, { align: "right" });
+  pdf.line(1.5, 9.5, 98.5, 9.5);
 
   if (continuation) {
-    pdf.setTextColor(17, 24, 39);
     pdf.setFont("helvetica", "normal");
     pdf.setFontSize(5.4);
     [...lines.technical, ...lines.delivery, ...lines.detail]
@@ -240,45 +240,61 @@ async function addThermalLabelPage(pdf: jsPDF, item: ExpeditionItem, trackingUrl
     return;
   }
 
-  if (item.correctionAction === "reworked") {
-    pdf.setTextColor(190, 24, 93);
-    pdf.setFont("helvetica", "bold");
-    pdf.setFontSize(5.5);
-    pdf.text("MATERIAL REFEITO", 5, 12.2);
-  }
-
-  if (artworkThumbnail) {
-    pdf.setDrawColor(209, 213, 219);
-    pdf.rect(5, 11, 54, 22);
-    pdf.addImage(artworkThumbnail, "PNG", 5.5, 11.5, 53, 21, undefined, "FAST");
-  } else {
-    pdf.setTextColor(107, 114, 128);
-    pdf.setFont("helvetica", "normal");
-    pdf.setFontSize(5.5);
-    pdf.text("Arte aprovada não disponível", 31.5, 23, { align: "center" });
-  }
-
-  if (qrCode) {
-    pdf.addImage(qrCode, "PNG", 70, 10.8, 23, 23);
-  }
-
-  pdf.setTextColor(17, 24, 39);
-  pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(5.7);
-  const leftColumn = [
+  const tableLeft = 1.5;
+  const tableRight = 52.5;
+  const tableTop = 9.5;
+  const rowHeight = 5.5;
+  const labelRows = [
     `Cliente: ${clientName}`,
     `Material: ${safeText(item.productName || specs.material)}`,
     `Quantidade: ${item.quantity}`,
     `Itens: ${item.itemNumber && item.itemTotal ? `${item.itemNumber}/${item.itemTotal}` : "1/1"}`,
-  ];
-  const rightColumn = [
     lines.technical.find((line) => line.startsWith("Previsão:")) ?? `Previsão: ${formatProductionForecast(item.prazoName, item.prazoHours, item.purchaseDate) || "Não informado"}`,
     `Pagamento: ${paymentLabel(item)}`,
     `Entrega: ${deliveryLabel(item)}`,
   ];
-  const informationLineHeight = 3.6;
-  leftColumn.forEach((line, index) => pdf.text(fitText(pdf, line, 47, 1), 5, 36.5 + index * informationLineHeight));
-  rightColumn.forEach((line, index) => pdf.text(fitText(pdf, line, 41, 1), 54, 36.5 + index * informationLineHeight));
+  const rowCount = labelRows.length;
+  const tableBottom = tableTop + rowCount * rowHeight;
+  pdf.line(tableRight, tableTop, tableRight, 48.5);
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(5.7);
+  labelRows.forEach((line, index) => {
+    const y = tableTop + index * rowHeight;
+    pdf.line(tableLeft, y, tableRight, y);
+    pdf.text(fitText(pdf, line, 47, 1), 5, y + 3.7);
+  });
+  pdf.line(tableLeft, tableBottom, tableRight, tableBottom);
+
+  if (qrCode) pdf.addImage(qrCode, "PNG", 54.8, 10.8, 20.5, 20.5);
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(5.2);
+  const checklist = ["CONFERIDO", "PRONTO PARA RETIRADA", "DESPACHADO", "ENTREGUE"];
+  checklist.forEach((label, index) => {
+    const y = 13.2 + index * 5.2;
+    pdf.rect(77, y - 2.2, 3.2, 3.2);
+    pdf.text(label, 81.8, y);
+  });
+
+  const artworkX = tableRight;
+  const artworkY = tableBottom;
+  const artworkWidth = 46;
+  const artworkHeight = 48.5 - artworkY;
+  if (artworkHeight > 4) {
+    if (artworkThumbnail) {
+      pdf.addImage(artworkThumbnail, "PNG", artworkX + 0.5, artworkY + 0.5, artworkWidth - 1, artworkHeight - 1, undefined, "FAST");
+    } else {
+      pdf.setTextColor(107, 114, 128);
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(5.5);
+      pdf.text("Arte aprovada não disponível", artworkX + artworkWidth / 2, artworkY + artworkHeight / 2, { align: "center" });
+    }
+  }
+  if (item.correctionAction === "reworked") {
+    pdf.setTextColor(190, 24, 93);
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(5.2);
+    pdf.text("MATERIAL REFEITO", 95, artworkY + 3.2, { align: "right" });
+  }
 }
 
 async function addCompleteThermalLabel(pdf: jsPDF, item: ExpeditionItem, trackingUrl: string) {

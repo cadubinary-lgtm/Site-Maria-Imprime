@@ -85,8 +85,10 @@ describe("módulo de expedição por QR Code", () => {
     expect(labelSource).toContain('if (item.paymentStatus === "pago") return "Pago"');
     expect(labelSource).toContain("Pagamento: ${paymentLabel(item)}");
     expect(labelSource).toContain("Entrega: ${deliveryLabel(item)}");
-    expect(labelSource).toContain("const leftColumn = [");
-    expect(labelSource).toContain("const rightColumn = [");
+    expect(labelSource).toContain("const labelRows = [");
+    expect(labelSource).toContain("const checklist = [\"CONFERIDO\", \"PRONTO PARA RETIRADA\", \"DESPACHADO\", \"ENTREGUE\"];");
+    expect(labelSource).toContain("pdf.line(tableRight, tableTop, tableRight, 48.5);");
+    expect(labelSource).toContain("pdf.text(label, 81.8, y);");
     expect(labelSource).toContain("await addThermalLabelPage(pdf, item, trackingUrl, false, 0);");
   });
 

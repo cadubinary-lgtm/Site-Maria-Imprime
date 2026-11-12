@@ -71,3 +71,8 @@
 - [x] Remover a tag rosa sobreposta à imagem.
 - [x] Manter apenas a tag amarela ao lado do status do item.
 - [x] Validar sem alterar filtros ou lógica de reimpressão.
+
+## Novo layout da etiqueta de expedição — concluída
+- [x] Reorganizar a etiqueta em cabeçalho, tabela de informações, QR Code, checklist e arte aprovada.
+- [x] Preservar dados dinâmicos de cliente, item, previsão, pagamento, entrega e reimpressão.
+- [x] Validar geração térmica, regressões, TypeScript/build e checkpoint.
