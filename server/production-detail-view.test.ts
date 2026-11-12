@@ -163,6 +163,8 @@ describe("visão operacional dos detalhes da Linha de Produção", () => {
     expect(source).toContain("!isActiveReworkItem(item)");
     expect(source).toContain('const isReprintItem = (item: any) => ["reworked", "reimpresso", "reimpressao", "reimpressão"].includes(getCorrectionAction(item));');
     expect(source).toContain(">Reimpressão</Badge>");
+    expect(source).toContain('absolute left-2 top-2 z-10 rounded-md bg-pink-600');
+    expect(source).toContain('<span className="absolute left-2 top-2 z-10 rounded-md bg-pink-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm">Reimpressão</span>');
     expect(source).toContain("correction_action");
   });
 

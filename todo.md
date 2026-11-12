@@ -10,3 +10,9 @@
 - [x] Normalizar a identificação de itens refeitos no card de produção.
 - [x] Preservar a exclusão de refações ativas da fila normal.
 - [x] Criar regressão e validar TypeScript/build.
+
+## Tag rosa sobre a imagem no Status de Produção — em andamento
+## Tag rosa sobre a imagem no Status de Produção — concluída
+- [x] Exibir Reimpressão sobre a prévia do item refeito.
+- [x] Preservar a tag de status, filtros e fluxo atuais.
+- [x] Validar regressão, TypeScript/build e salvar checkpoint.
