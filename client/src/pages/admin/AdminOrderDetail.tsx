@@ -1090,7 +1090,7 @@ function PreImpressaoColumn({
                   // Multi-item: libera somente este item. O comando global do rodapé
                   // continua reservado para concluir a liberação do pedido completo.
                   setShowProductionConfirm(true);
-                }}
+                }} style={itemIsSentToProduction || disabled || !arteFinalAprovada ? undefined : { backgroundColor: "#00a63e" }}
               >
                 {productionMutation.isPending
                   ? <Loader2 className="w-3 h-3 animate-spin mx-auto" />

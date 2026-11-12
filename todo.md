@@ -61,3 +61,8 @@
 - [x] Deixar o botão Enviar verde quando habilitado.
 - [x] Deixar as confirmações Confirmar Produção verdes.
 - [x] Preservar lógica, confirmações e demais estilos sem regressão.
+
+## Revisão da edição visual do botão Enviar — concluída
+- [x] Confirmar a cor verde no estado habilitado.
+- [x] Preservar cinza no estado desabilitado após o envio.
+- [x] Verificar diff e salvar checkpoint.
