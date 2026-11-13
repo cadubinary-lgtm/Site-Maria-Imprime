@@ -1,5 +1,6 @@
 
-## Formatação final de proposta e impressão — concluída
-- [x] Mascarar telefone/WhatsApp e alterar o rótulo da empresa.
-- [x] Mascarar CPF/CNPJ e separar CEP do endereço da empresa, cliente e entrega.
-- [x] Preservar ORC, links, UF e quebras de linha; validar e salvar checkpoint.
+## Hierarquia do responsável e simetria da Entrega — concluída
+- [x] Ajustar rótulo RESPONSÁVEL e nome no cabeçalho da proposta.
+- [x] Reorganizar Endereço, Prazo estimado e CEP nas colunas da Entrega.
+- [x] Remover barras verticais residuais sem alterar dados ou lógica.
+- [x] Validar proposta, testes, TypeScript/build, diff e checkpoint.

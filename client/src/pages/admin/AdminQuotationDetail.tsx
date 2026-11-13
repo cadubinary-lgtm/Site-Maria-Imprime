@@ -244,7 +244,7 @@ function formatQuotationClientAddress(q: any): string {
 }
 
 function formatQuotationDeliveryAddress(q: any): string {
-  const address = stripPostalCode(String(q.deliveryAddress ?? "").trim());
+  const address = stripPostalCode(String(q.deliveryAddress ?? "").trim()).replace(/\s*\|\s*/g, ", ");
   if (!address || !q.clientState || address.toUpperCase().includes(String(q.clientState).toUpperCase())) return address;
   return `${address} - ${q.clientState}`;
 }
@@ -288,8 +288,8 @@ function printQuotationPDF(q: any, company?: any, responsible?: string) {
   .proposal-block { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:6px 10px; }
   .proposal-block h1 { font-size:16px; font-weight:800; text-transform:uppercase; letter-spacing:0.14em; color:#171717; }
   .proposal-block .responsible { margin-top:4px; display:flex; align-items:baseline; justify-content:center; gap:4px; color:#171717; text-align:center; white-space:nowrap; }
-  .proposal-block .responsible strong { color:#8f225e; font-size:6.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; }
-  .proposal-block .responsible-name { font-size:11px; font-weight:700; color:#171717; }
+  .proposal-block .responsible strong { color:#777; font-size:10px; font-weight:400; text-transform:uppercase; letter-spacing:0.03em; }
+  .proposal-block .responsible-name { font-size:14px; font-weight:700; color:#171717; }
   .doc-info { display:flex; flex-direction:column; align-items:flex-end; justify-content:center; padding:6px 10px; text-align:right; }
   .doc-info .doc-label { font-size:8px; font-weight:800; text-transform:uppercase; letter-spacing:0.1em; color:#8f225e; }
   .doc-info .num { margin-top:2px; font-size:15px; font-weight:800; color:#171717; }
@@ -415,8 +415,8 @@ function printQuotationPDF(q: any, company?: any, responsible?: string) {
 	      <div class="info-grid">
 	        <div class="info-item"><label>Método</label><span>${q.shippingLabel ?? q.shippingMethod ?? "Retirada na loja"}</span></div>
 	        <div class="info-item"><label>Valor do frete</label><span>${fmt(q.shippingPrice)}</span></div>
-	        ${q.shippingEstimatedDays ? `<div class="info-item"><label>Prazo estimado</label><span>${q.shippingEstimatedDays} dias</span></div>` : ""}
         ${q.deliveryAddress ? `<div class="info-item"><label>Endereço</label><span>${formatQuotationDeliveryAddress(q)}</span></div>` : ""}
+        ${q.shippingEstimatedDays ? `<div class="info-item"><label>Prazo estimado</label><span>${q.shippingEstimatedDays} dias</span></div>` : ""}
         ${q.deliveryAddress && getQuotationDeliveryPostalCode(q) ? `<div class="info-item"><label>CEP</label><span>${getQuotationDeliveryPostalCode(q)}</span></div>` : ""}
 	      </div>
 	    </div>
@@ -651,8 +651,8 @@ export default function AdminQuotationDetail(_routeProps?: unknown) {
             {responsibleName && (
               <p className="mt-2 flex flex-wrap items-center justify-center gap-x-1.5 text-xs text-gray-600">
                 <User className="h-3.5 w-3.5 text-pink-600" aria-hidden="true" />
-                <span className="font-extrabold uppercase tracking-[0.08em] text-pink-800">{q.sellerId ? "Vendedor responsável" : "Administrador responsável"}:</span>
-                <span className="font-semibold text-gray-800">{responsibleName}</span>
+                <span className="text-[10px] font-normal uppercase tracking-[0.04em] text-gray-500">Responsável:</span>
+                <span className="text-[15px] font-semibold text-gray-900">{responsibleName}</span>
               </p>
             )}
             <span aria-hidden="true" className="absolute inset-y-5 right-0 hidden w-px bg-[#b9b9b9] md:block" />
@@ -711,7 +711,7 @@ export default function AdminQuotationDetail(_routeProps?: unknown) {
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <section className="bg-white rounded-lg border border-gray-200 p-3"><div className="flex items-center gap-2 mb-2"><Truck className="w-4 h-4 text-pink-600" /><h2 className="font-semibold text-gray-800">Entrega</h2></div><div className="grid grid-cols-2 gap-2 text-sm"><div><span className="text-gray-400 text-xs block">Método</span><span>{q.shippingLabel ?? q.shippingMethod ?? "Retirada na loja"}</span></div><div><span className="text-gray-400 text-xs block">Valor do frete</span><span>{fmt(q.shippingPrice)}</span></div>{q.shippingEstimatedDays && <div><span className="text-gray-400 text-xs block">Prazo estimado</span><span>{q.shippingEstimatedDays} dias</span></div>}{q.deliveryAddress && <><div><span className="text-gray-400 text-xs block">Endereço</span><span>{formatQuotationDeliveryAddress(q)}</span></div>{getQuotationDeliveryPostalCode(q) && <div><span className="text-gray-400 text-xs block">CEP</span><span>{getQuotationDeliveryPostalCode(q)}</span></div>}</>}</div></section>
+        <section className="bg-white rounded-lg border border-gray-200 p-3"><div className="flex items-center gap-2 mb-2"><Truck className="w-4 h-4 text-pink-600" /><h2 className="font-semibold text-gray-800">Entrega</h2></div><div className="grid grid-cols-2 gap-2 text-sm"><div><span className="text-gray-400 text-xs block">Método</span><span>{q.shippingLabel ?? q.shippingMethod ?? "Retirada na loja"}</span></div><div><span className="text-gray-400 text-xs block">Valor do frete</span><span>{fmt(q.shippingPrice)}</span></div>{q.deliveryAddress && <div><span className="text-gray-400 text-xs block">Endereço</span><span>{formatQuotationDeliveryAddress(q)}</span></div>}{q.shippingEstimatedDays && <div><span className="text-gray-400 text-xs block">Prazo estimado</span><span>{q.shippingEstimatedDays} dias</span></div>}{q.deliveryAddress && getQuotationDeliveryPostalCode(q) && <div><span className="text-gray-400 text-xs block">CEP</span><span>{getQuotationDeliveryPostalCode(q)}</span></div>}</div></section>
         <section className="bg-white rounded-lg border border-gray-200 p-3"><div className="flex items-center gap-2 mb-2"><CreditCard className="w-4 h-4 text-pink-600" /><h2 className="font-semibold text-gray-800">Condições Comerciais</h2></div><div className="grid grid-cols-2 gap-2 text-sm"><div><span className="text-gray-400 text-xs block">Forma de pagamento</span><span>{PAYMENT_LABELS[q.paymentMethod ?? ""] ?? q.paymentMethod ?? ""}</span></div>{q.productionDeadline && <div><span className="text-gray-400 text-xs block">Prazo de produção</span><span>{q.productionDeadline} dias úteis</span></div>}{q.quotationValidity && <div><span className="text-gray-400 text-xs block">Validade</span><span>{q.quotationValidity} dias</span></div>}<div><span className="text-gray-400 text-xs block">Expira em</span><span>{fmtDate(q.expiresAt)}</span></div></div></section>
       </div>
 
