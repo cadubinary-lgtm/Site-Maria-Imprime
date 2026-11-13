@@ -15,7 +15,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useLocation } from "wouter";
 
-type Client = { id: number; name: string; email?: string | null; phone?: string | null; whatsapp?: string | null };
+type Client = { id: number; name: string; email?: string | null; phone?: string | null; whatsapp?: string | null; cpfCnpj?: string | null; source?: string };
 type Product = { id: number; name: string; isActive?: boolean; imageUrl?: string | null; pixPrice?: string | number | null; cardPrice?: string | number | null; resellerPrice?: string | number | null; price?: string | number | null; pricePerM2?: string | number | null; pixPricePerM2?: string | number | null; cardPricePerM2?: string | number | null; resellerPricePerM2?: string | number | null; calculationType?: string | null; cardDescription?: string | null; productionDays?: number | null; minWidth?: string | number | null; maxWidth?: string | number | null; minHeight?: string | number | null; maxHeight?: string | number | null; weight?: string | number | null; width?: string | number | null; height?: string | number | null; length?: string | number | null; requiresAreaCalculation?: boolean; allowPickup?: boolean; allowMotoExpress?: boolean };
 type Segment = { id: number; name: string };
 type DeliveryOption = { id: number | string; name?: string; label?: string; company?: string; logoUrl?: string | null; price?: string | number | null; pricePerM2?: string | number | null; type?: string; fixedType?: string; isFixed?: boolean; daysToDeliver?: number | null; deliveryDays?: number | null };
@@ -30,7 +30,6 @@ export default function SellerSales() {
   const { data: segments = [], isLoading: loadingSegments } = trpc.productSegments.getAllSegments.useQuery();
   const [selectedSegmentId, setSelectedSegmentId] = useState<number | null>(null);
   const { data: segmentProducts = [], isLoading: loadingSegmentProducts } = trpc.productSegments.getProductsBySegment.useQuery(selectedSegmentId ?? 0, { enabled: selectedSegmentId !== null });
-  const { data: clients = [] } = trpc.sellers.seller.clients.useQuery();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [productSearch, setProductSearch] = useState("");
   const [quantity, setQuantity] = useState(1);
@@ -39,6 +38,10 @@ export default function SellerSales() {
   const [selectedAttributes, setSelectedAttributes] = useState<Record<number, { valueIds: number[] }>>({});
   const [clientSearch, setClientSearch] = useState("");
   const [clientId, setClientId] = useState("");
+  const { data: searchedClients = [] } = trpc.quotations.searchClients.useQuery(
+    { search: clientSearch.trim() },
+    { enabled: clientSearch.trim().length >= 2 },
+  );
   const [paymentPlan, setPaymentPlan] = useState<"integral" | "sinal_50">("integral");
   const [clientDialog, setClientDialog] = useState(false);
   const [newClient, setNewClient] = useState({ name: "", email: "", phone: "", cpfCnpj: "" });
@@ -76,10 +79,8 @@ export default function SellerSales() {
     return source.filter(product => product.isActive !== false && (!term || product.name.toLocaleLowerCase().includes(term)));
   }, [products, segmentProducts, selectedSegmentId, productSearch]);
   const filteredClients = useMemo(() => {
-    const term = clientSearch.trim().toLocaleLowerCase();
-    if (!term) return (clients as Client[]).slice(0, 8);
-    return (clients as Client[]).filter(client => [client.name, client.email, client.phone, client.whatsapp].some(value => value?.toLocaleLowerCase().includes(term))).slice(0, 8);
-  }, [clients, clientSearch]);
+    return (searchedClients as Client[]).slice(0, 8);
+  }, [searchedClients]);
   const attributeState = useMemo(() => {
     const attributes = productAttributes as ProductAttribute[];
     const selectedValues = new Map<number, number>();
@@ -123,7 +124,7 @@ export default function SellerSales() {
     ? getNextTierMessage(selectedProductPriceTiers as any, quantity)
     : null;
   const signal = total / 2;
-  const selectedClient = (clients as Client[]).find(client => String(client.id) === clientId);
+  const selectedClient = (searchedClients as Client[]).find(client => String(client.id) === clientId);
   const catalogLoading = loadingProducts || (selectedSegmentId !== null && loadingSegmentProducts);
   const dimensionsRequired = Boolean(selectedProduct?.minWidth || selectedProduct?.minHeight || selectedProduct?.requiresAreaCalculation);
   const requiredVariationsComplete = (variationTypes as any[]).filter(type => type.isRequired !== false).every(type => Boolean(selectedOptions[type.id]));
@@ -222,7 +223,7 @@ export default function SellerSales() {
 
   return <SellerLayout title="Vendas" description="Venda rápida de balcão com o mesmo catálogo da loja online.">
     <div className="space-y-6">
-      <Card className="border-pink-100 bg-gradient-to-r from-white to-pink-50/60 shadow-sm"><CardContent className="flex flex-col gap-4 p-5 lg:flex-row lg:items-end"><div className="flex-1 space-y-2"><Label>Associar Cliente</Label><div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" /><Input value={clientSearch} onChange={event => { setClientSearch(event.target.value); if (!event.target.value) setClientId(""); }} placeholder="Nome, e-mail, telefone ou CPF/CNPJ" className="pl-9" />{clientSearch && !clientId && <div className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-xl border bg-white p-1 shadow-xl">{filteredClients.map(client => <button type="button" key={client.id} onClick={() => { setClientId(String(client.id)); setClientSearch(client.name); }} className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm hover:bg-pink-50"><span className="font-medium">{client.name}</span><span className="text-xs text-slate-400">{client.email ?? client.phone ?? ""}</span></button>)}{filteredClients.length === 0 && <p className="p-3 text-sm text-slate-500">Nenhum cliente encontrado.</p>}</div>}</div>{selectedClient && <p className="text-xs text-emerald-700"><Check className="mr-1 inline h-3.5 w-3.5" />{selectedClient.name} associado</p>}</div><Button variant="outline" className="h-10 border-pink-200 text-pink-700 hover:bg-pink-50" onClick={() => setClientDialog(true)}><UserPlus className="mr-2 h-4 w-4" />Cadastrar Cliente</Button></CardContent></Card>
+      <Card className="border-pink-100 bg-gradient-to-r from-white to-pink-50/60 shadow-sm"><CardContent className="flex flex-col gap-4 p-5 lg:flex-row lg:items-end"><div className="flex-1 space-y-2"><Label>Associar Cliente</Label><div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" /><Input name="seller-customer-system-lookup" autoComplete="new-password" aria-autocomplete="list" value={clientSearch} onChange={event => { setClientSearch(event.target.value); if (!event.target.value) setClientId(""); }} placeholder="Nome, CPF/CNPJ ou e-mail" className="pl-9" />{clientSearch && !clientId && <div className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-xl border bg-white p-1 shadow-xl">{filteredClients.map(client => <button type="button" key={`${client.source ?? "crm"}-${client.id}`} onClick={() => { setClientId(String(client.id)); setClientSearch(client.name); }} className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm hover:bg-pink-50"><span><span className="block font-medium">{client.name}</span><span className="block text-xs text-slate-500">{client.cpfCnpj || "CPF/CNPJ não informado"}</span><span className="block text-[11px] text-slate-400">{client.email || "E-mail não informado"}</span></span></button>)}{filteredClients.length === 0 && clientSearch.trim().length >= 2 && <p className="p-3 text-sm text-slate-500">Nenhum cliente encontrado.</p>}</div>}</div>{selectedClient && <p className="text-xs text-emerald-700"><Check className="mr-1 inline h-3.5 w-3.5" />{selectedClient.name} associado</p>}</div><Button variant="outline" className="h-10 border-pink-200 text-pink-700 hover:bg-pink-50" onClick={() => setClientDialog(true)}><UserPlus className="mr-2 h-4 w-4" />Cadastrar Cliente</Button></CardContent></Card>
 
       <div className="grid gap-6 xl:grid-cols-[220px_minmax(520px,2.25fr)_minmax(360px,0.9fr)_300px]">
         <Card className="h-fit"><CardHeader className="pb-3"><CardTitle className="text-base">Segmentos</CardTitle><CardDescription>Filtre o catálogo por categoria.</CardDescription></CardHeader><CardContent className="space-y-2 p-3"><Button type="button" variant={selectedSegmentId === null ? "default" : "outline"} className={`w-full justify-start ${selectedSegmentId === null ? "bg-pink-600 hover:bg-pink-700" : ""}`} onClick={() => chooseSegment(null)}>Todos os segmentos</Button>{loadingSegments ? <p className="px-2 py-3 text-xs text-slate-500">Carregando segmentos...</p> : (segments as Segment[]).map(segment => <Button key={segment.id} type="button" variant="outline" className={`w-full justify-start ${selectedSegmentId === segment.id ? "border-pink-500 bg-pink-50 text-pink-700" : ""}`} onClick={() => chooseSegment(segment.id)}>{segment.name}</Button>)}</CardContent></Card>

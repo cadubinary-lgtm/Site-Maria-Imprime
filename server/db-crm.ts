@@ -115,14 +115,28 @@ export async function getOperationalCrmDashboard(options: {
   offset?: number;
   clientType?: string;
   isActive?: boolean;
+  search?: string;
 }) {
-  const { limit = 100, offset = 0, clientType, isActive } = options;
+  const { limit = 100, offset = 0, clientType, isActive, search } = options;
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
   const conditions: any[] = [];
   if (isActive !== undefined) conditions.push(eq(clients.isActive, isActive));
   if (clientType) conditions.push(eq(clients.clientType, clientType as any));
+  const searchTerm = search?.trim();
+  if (searchTerm) {
+    const textLike = `%${searchTerm}%`;
+    const normalizedDocument = searchTerm.replace(/\D/g, "");
+    const searchConditions = [
+      like(clients.name, textLike),
+      like(clients.email, textLike),
+      like(clients.phone, textLike),
+      like(clients.whatsapp, textLike),
+      ...(normalizedDocument ? [sql`REPLACE(REPLACE(REPLACE(REPLACE(TRIM(${clients.cpfCnpj}), '.', ''), '-', ''), '/', ''), ' ', '') LIKE ${`%${normalizedDocument}%`}`] : []),
+    ];
+    conditions.push(or(...searchConditions));
+  }
 
   // Clientes Site é uma lista estrita de contas da loja virtual. Registros da
   // tabela legacy `clients`, mesmo se possuírem um tipo antigo "site", não
@@ -146,6 +160,13 @@ export async function getOperationalCrmDashboard(options: {
   const requestedAccountType = clientType ? accountTypeByClientType[clientType] : undefined;
   const shouldLoadAccounts = !clientType || Boolean(requestedAccountType);
 
+  const normalizedAccountDocument = searchTerm?.replace(/\D/g, "");
+  const accountSearchCondition = searchTerm ? or(
+    like(sql`CONCAT(${customerAccounts.firstName}, ' ', ${customerAccounts.lastName})`, `%${searchTerm}%`),
+    like(customerAccounts.email, `%${searchTerm}%`),
+    like(customerAccounts.phone, `%${searchTerm}%`),
+    ...(normalizedAccountDocument ? [sql`REPLACE(REPLACE(REPLACE(REPLACE(TRIM(${customerAccounts.cpfCnpj}), '.', ''), '-', ''), '/', ''), ' ', '') LIKE ${`%${normalizedAccountDocument}%`}`] : []),
+  ) : undefined;
   const siteAccountRows = shouldLoadAccounts
     ? await db
       .select({
@@ -163,7 +184,7 @@ export async function getOperationalCrmDashboard(options: {
         createdAt: customerAccounts.createdAt,
       })
       .from(customerAccounts)
-      .where(requestedAccountType ? eq(customerAccounts.accountType, requestedAccountType) : undefined)
+      .where(requestedAccountType && accountSearchCondition ? and(eq(customerAccounts.accountType, requestedAccountType), accountSearchCondition) : requestedAccountType ? eq(customerAccounts.accountType, requestedAccountType) : accountSearchCondition)
       .orderBy(asc(customerAccounts.firstName), asc(customerAccounts.lastName), asc(customerAccounts.id))
     : [];
 

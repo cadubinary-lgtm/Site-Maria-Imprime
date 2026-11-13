@@ -90,6 +90,7 @@ export const crmRouter = router({
         limit: z.number().default(100),
         offset: z.number().default(0),
         clientType: z.string().optional(),
+        search: z.string().optional(),
       })
     )
     .query(async ({ input }) => {

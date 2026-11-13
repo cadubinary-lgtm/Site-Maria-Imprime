@@ -970,7 +970,15 @@ export const quotationsRouter = router({
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
       const { clients, customerAccounts, users } = await import("../drizzle/schema.js");
-      const s = `%${input.search}%`;
+      const searchTerm = input.search.trim();
+      const s = `%${searchTerm}%`;
+      const normalizedDocument = searchTerm.replace(/\D/g, "");
+      const crmSearchConditions = [
+        like(clients.name, s),
+        like(clients.email, s),
+        like(clients.phone, s),
+        ...(normalizedDocument ? [sql`REPLACE(REPLACE(REPLACE(REPLACE(TRIM(${clients.cpfCnpj}), '.', ''), '-', ''), '/', ''), ' ', '') LIKE ${`%${normalizedDocument}%`}`] : []),
+      ];
 
       // 1. Buscar na tabela clients (CRM)
       const crmRows = await db
@@ -992,10 +1000,17 @@ export const quotationsRouter = router({
           source: sql<string>`'crm'`,
         })
         .from(clients)
-        .where(or(like(clients.name, s), like(clients.email, s), like(clients.phone, s)))
-        .limit(8);
+        .where(or(...crmSearchConditions))
+        .orderBy(clients.name)
+        .limit(12);
 
       // 2. Buscar na tabela customer_accounts (clientes da loja)
+      const accountSearchConditions = [
+        like(sql`CONCAT(${customerAccounts.firstName}, ' ', ${customerAccounts.lastName})`, s),
+        like(customerAccounts.email, s),
+        like(customerAccounts.phone, s),
+        ...(normalizedDocument ? [sql`REPLACE(REPLACE(REPLACE(REPLACE(TRIM(${customerAccounts.cpfCnpj}), '.', ''), '-', ''), '/', ''), ' ', '') LIKE ${`%${normalizedDocument}%`}`] : []),
+      ];
       const caRows = await db
         .select({
           id: customerAccounts.id,
@@ -1003,6 +1018,7 @@ export const quotationsRouter = router({
           email: customerAccounts.email,
           phone: customerAccounts.phone,
           whatsapp: sql<string | null>`NULL`,
+          cpfCnpj: customerAccounts.cpfCnpj,
           clientType: sql<string>`CASE ${customerAccounts.accountType}
             WHEN 'balcao' THEN 'balcao'
             WHEN 'reseller' THEN 'revendedor'
@@ -1012,14 +1028,9 @@ export const quotationsRouter = router({
           source: sql<string>`'customer_accounts'`,
         })
         .from(customerAccounts)
-        .where(
-          or(
-            like(sql`CONCAT(${customerAccounts.firstName}, ' ', ${customerAccounts.lastName})`, s),
-            like(customerAccounts.email, s),
-            like(customerAccounts.phone, s),
-          )
-        )
-        .limit(8);
+        .where(or(...accountSearchConditions))
+        .orderBy(customerAccounts.firstName, customerAccounts.lastName)
+        .limit(12);
 
       // 3. Buscar na tabela users (usuários Manus OAuth com role=user)
       const userRows = await db
@@ -1029,6 +1040,7 @@ export const quotationsRouter = router({
           email: users.email,
           phone: sql<string | null>`NULL`,
           whatsapp: sql<string | null>`NULL`,
+          cpfCnpj: sql<string | null>`NULL`,
           clientType: sql<string>`'site'`,
           source: sql<string>`'users'`,
         })
@@ -1039,7 +1051,7 @@ export const quotationsRouter = router({
             sql`${users.role} = 'user'`
           )
         )
-        .limit(5);
+        .limit(8);
 
       // Combinar e deduplicar por email
       const seen = new Set<string>();
@@ -1049,12 +1061,13 @@ export const quotationsRouter = router({
         email: string | null;
         phone: string | null;
         whatsapp: string | null;
+        cpfCnpj: string | null;
         clientType: string;
         source: string;
       }> = [];
 
       for (const row of [...crmRows, ...caRows, ...userRows]) {
-        const key = row.email ?? `${row.source}-${row.id}`;
+        const key = row.email?.trim().toLowerCase() ?? `${row.source}-${row.id}`;
         if (!seen.has(key)) {
           seen.add(key);
           combined.push(row as any);
@@ -1062,6 +1075,6 @@ export const quotationsRouter = router({
         if (combined.length >= 10) break;
       }
 
-      return combined;
+      return combined.sort((left, right) => (left.name ?? "").localeCompare(right.name ?? "", "pt-BR", { sensitivity: "base" }));
     }),
 });

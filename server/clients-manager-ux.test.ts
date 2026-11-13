@@ -13,7 +13,7 @@ describe("listagem administrativa de clientes", () => {
   });
 
   it("rotula os filtros e anuncia a quantidade encontrada", () => {
-    expect(source).toContain('aria-label="Buscar clientes por nome, e-mail ou telefone"');
+    expect(source).toContain('aria-label="Buscar clientes por nome, CPF/CNPJ ou e-mail"');
     expect(source).toContain('aria-labelledby="customer-type-filter-label"');
     expect(source).toContain('aria-labelledby="customer-activity-filter-label"');
     expect(source).toContain('aria-live="polite"');

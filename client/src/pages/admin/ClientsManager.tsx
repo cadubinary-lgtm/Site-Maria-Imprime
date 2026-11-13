@@ -43,6 +43,8 @@ const OPERATIONAL_STATUS_STYLES: Record<string, string> = {
 const currencyFormatter = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const formatCurrency = (value: unknown) => currencyFormatter.format(Number(value) || 0);
 const formatDate = (value: Date | string | null | undefined) => value ? new Date(value).toLocaleDateString("pt-BR") : "Sem compras";
+const normalizeCustomerLookup = (value: unknown) => String(value ?? "").trim().toLocaleLowerCase("pt-BR");
+const normalizeCustomerDocument = (value: unknown) => String(value ?? "").replace(/\D/g, "");
 
 function CustomerDetailsDialog({ selectedClient, open, onClose, onRefetch }: { selectedClient: any | null; open: boolean; onClose: () => void; onRefetch: () => void }) {
   const isStoreAccount = selectedClient?.source === "site";
@@ -201,6 +203,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
     limit: 100,
     offset: 0,
     clientType: filterType || undefined,
+    search: search.trim() || undefined,
   });
   const { data: topCustomersData, isLoading: isLoadingTopCustomers } = trpc.crm.getTopCustomersLastTwoMonths.useQuery(
     { limit: 30 },
@@ -369,8 +372,13 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
     const matchesActivity = activityFilter === "todos" || c.operationalStatus === activityFilter;
     if (!matchesActivity) return false;
     if (!search.trim()) return true;
-    const q = search.toLowerCase();
-    return c.name?.toLowerCase().includes(q) || c.email?.toLowerCase().includes(q) || c.phone?.includes(q) || c.whatsapp?.includes(q);
+    const q = normalizeCustomerLookup(search);
+    const documentQuery = normalizeCustomerDocument(search);
+    return normalizeCustomerLookup(c.name).includes(q)
+      || normalizeCustomerLookup(c.email).includes(q)
+      || normalizeCustomerLookup(c.phone).includes(q)
+      || normalizeCustomerLookup(c.whatsapp).includes(q)
+      || (documentQuery.length > 0 && normalizeCustomerDocument(c.cpfCnpj).includes(documentQuery));
   }), [activityFilter, clients, quickStatusFilter, search]);
   const hasActiveFilters = Boolean(search) || Boolean(filterType) || activityFilter !== "todos" || quickStatusFilter !== "todos" || (isDashboardView && dashboardCardFilter !== "all");
   const clearClientFilters = () => {
@@ -482,8 +490,8 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
           <div className="flex gap-2 flex-1 min-w-[200px]">
             <Input
               id="customer-search"
-              aria-label="Buscar clientes por nome, e-mail ou telefone"
-              placeholder="Buscar por nome, e-mail ou telefone..."
+              aria-label="Buscar clientes por nome, CPF/CNPJ ou e-mail"
+              placeholder="Buscar por nome, CPF/CNPJ ou e-mail..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="flex-1"

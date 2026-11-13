@@ -1078,7 +1078,10 @@ export default function AdminQuotationForm() {
                 {!clientId && <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                   <Input
-                    placeholder="Buscar cliente por nome, e-mail ou telefone..."
+                    name="customer-system-lookup"
+                    autoComplete="new-password"
+                    aria-autocomplete="list"
+                    placeholder="Buscar cliente por nome, CPF/CNPJ ou e-mail..."
                     className="pl-9"
                     value={clientId ? clientName : clientSearch}
                     onChange={(e) => {
@@ -1103,7 +1106,7 @@ export default function AdminQuotationForm() {
                       </div>
                     ) : (clientResults ?? []).map((c: any) => (
                       <button
-                        key={c.id}
+                        key={`${c.source ?? "crm"}-${c.id}`}
                         className="w-full text-left px-4 py-2.5 hover:bg-gray-50 border-b border-gray-50 last:border-0"
                         onClick={() => {
                           setClientId(c.id);
@@ -1127,7 +1130,8 @@ export default function AdminQuotationForm() {
                         <div className="flex items-center justify-between">
                           <div>
                             <p className="font-medium text-sm text-gray-800">{c.name}</p>
-                            <p className="text-xs text-gray-400">{c.email ?? c.phone ?? ""}</p>
+                            <p className="text-xs text-gray-500">{c.cpfCnpj || "CPF/CNPJ não informado"}</p>
+                            <p className="text-[11px] text-gray-400">{c.email || "E-mail não informado"}</p>
                           </div>
                           <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
                             c.source === "customer_accounts" ? "bg-blue-100 text-blue-700"
