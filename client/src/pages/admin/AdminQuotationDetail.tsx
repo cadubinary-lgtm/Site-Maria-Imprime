@@ -248,8 +248,9 @@ function printQuotationPDF(q: any, company?: any, responsible?: string) {
   .brand::after, .proposal-block::after { content:""; position:absolute; top:10px; bottom:10px; right:0; width:1px; background:#b9b9b9; }
   .proposal-block { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:6px 10px; }
   .proposal-block h1 { font-size:16px; font-weight:800; text-transform:uppercase; letter-spacing:0.14em; color:#171717; }
-  .proposal-block .responsible { margin-top:4px; font-size:8px; font-weight:600; color:#6b7280; text-align:center; }
-  .proposal-block .responsible strong { color:#8f225e; text-transform:uppercase; letter-spacing:0.07em; }
+  .proposal-block .responsible { margin-top:4px; display:flex; align-items:baseline; justify-content:center; gap:4px; color:#171717; text-align:center; white-space:nowrap; }
+  .proposal-block .responsible strong { color:#8f225e; font-size:6.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; }
+  .proposal-block .responsible-name { font-size:11px; font-weight:700; color:#171717; }
   .doc-info { display:flex; flex-direction:column; align-items:flex-end; justify-content:center; padding:6px 10px; text-align:right; }
   .doc-info .doc-label { font-size:8px; font-weight:800; text-transform:uppercase; letter-spacing:0.1em; color:#8f225e; }
   .doc-info .num { margin-top:2px; font-size:15px; font-weight:800; color:#171717; }
@@ -299,7 +300,7 @@ function printQuotationPDF(q: any, company?: any, responsible?: string) {
 	  <header class="header">
 	    <div class="header-top">
 	      <div class="brand"><img src="https://graficaapp-uwgro8uv.manus.space/manus-storage/logo-maria-imprime_acc5585b.webp" alt="Maria Imprime" /></div>
-      <div class="proposal-block"><h1>Proposta Comercial</h1>${responsibleName ? `<div class="responsible"><strong>${q.sellerId ? "Vendedor responsável" : "Administrador responsável"}:</strong> ${escapeHtml(responsibleName)}</div>` : ""}</div>
+      <div class="proposal-block"><h1>Proposta Comercial</h1>${responsibleName ? `<div class="responsible"><strong>${q.sellerId ? "Vendedor responsável" : "Administrador responsável"}:</strong><span class="responsible-name">${escapeHtml(responsibleName)}</span></div>` : ""}</div>
         <div class="doc-info">
           <div class="doc-label">Identificação do orçamento</div>
           <div class="num">${q.quotationNumber}</div>

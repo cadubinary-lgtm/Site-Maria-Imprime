@@ -8,3 +8,8 @@
 ## Rótulo do prazo após produção — concluída
 - [x] Atualizar o texto no bloco Entrega sem alterar valor ou lógica.
 - [x] Validar TypeScript, build, diff e salvar checkpoint.
+
+## Hierarquia visual do responsável na proposta — concluída
+- [x] Reduzir o rótulo Administrador responsável.
+- [x] Aumentar o destaque do nome do responsável.
+- [x] Validar PDF, TypeScript/build, diff e checkpoint.

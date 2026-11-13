@@ -14,6 +14,8 @@ describe("cabeçalho comercial da proposta", () => {
 
   it("mantém a identificação do responsável também no PDF", () => {
     expect(source).toContain('class="responsible"');
+    expect(source).toContain('class="responsible-name"');
+    expect(source).toContain(".proposal-block .responsible strong { color:#8f225e; font-size:6.5px");
     expect(source).toContain('q.sellerId ? "Vendedor responsável" : "Administrador responsável"');
     expect(source).toContain('escapeHtml(responsibleName)');
   });
