@@ -969,7 +969,7 @@ export const quotationsRouter = router({
     .query(async ({ input }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
-      const { clients, customerAccounts, users } = await import("../drizzle/schema.js");
+      const { clients } = await import("../drizzle/schema.js");
       const searchTerm = input.search.trim();
       const s = `%${searchTerm}%`;
       const normalizedDocument = searchTerm.replace(/\D/g, "");
@@ -980,7 +980,9 @@ export const quotationsRouter = router({
         ...(normalizedDocument ? [sql`REPLACE(REPLACE(REPLACE(REPLACE(TRIM(${clients.cpfCnpj}), '.', ''), '-', ''), '/', ''), ' ', '') LIKE ${`%${normalizedDocument}%`}`] : []),
       ];
 
-      // 1. Buscar na tabela clients (CRM)
+      // O orçamento usa exclusivamente a mesma fonte oficial de Clientes do CRM.
+       // Não consultar fontes externas evita trazer leads e cadastros históricos
+       // que não aparecem na tela Todos os Clientes.
       const crmRows = await db
         .select({
           id: clients.id,
@@ -1000,81 +1002,10 @@ export const quotationsRouter = router({
           source: sql<string>`'crm'`,
         })
         .from(clients)
-        .where(or(...crmSearchConditions))
+        .where(and(eq(clients.isActive, true), or(...crmSearchConditions)))
         .orderBy(clients.name)
-        .limit(12);
+        .limit(10);
 
-      // 2. Buscar na tabela customer_accounts (clientes da loja)
-      const accountSearchConditions = [
-        like(sql`CONCAT(${customerAccounts.firstName}, ' ', ${customerAccounts.lastName})`, s),
-        like(customerAccounts.email, s),
-        like(customerAccounts.phone, s),
-        ...(normalizedDocument ? [sql`REPLACE(REPLACE(REPLACE(REPLACE(TRIM(${customerAccounts.cpfCnpj}), '.', ''), '-', ''), '/', ''), ' ', '') LIKE ${`%${normalizedDocument}%`}`] : []),
-      ];
-      const caRows = await db
-        .select({
-          id: customerAccounts.id,
-          name: sql<string>`CONCAT(${customerAccounts.firstName}, ' ', ${customerAccounts.lastName})`,
-          email: customerAccounts.email,
-          phone: customerAccounts.phone,
-          whatsapp: sql<string | null>`NULL`,
-          cpfCnpj: customerAccounts.cpfCnpj,
-          clientType: sql<string>`CASE ${customerAccounts.accountType}
-            WHEN 'balcao' THEN 'balcao'
-            WHEN 'reseller' THEN 'revendedor'
-            WHEN 'agency' THEN 'agencia'
-            ELSE 'site'
-          END`,
-          source: sql<string>`'customer_accounts'`,
-        })
-        .from(customerAccounts)
-        .where(or(...accountSearchConditions))
-        .orderBy(customerAccounts.firstName, customerAccounts.lastName)
-        .limit(12);
-
-      // 3. Buscar na tabela users (usuários Manus OAuth com role=user)
-      const userRows = await db
-        .select({
-          id: users.id,
-          name: users.name,
-          email: users.email,
-          phone: sql<string | null>`NULL`,
-          whatsapp: sql<string | null>`NULL`,
-          cpfCnpj: sql<string | null>`NULL`,
-          clientType: sql<string>`'site'`,
-          source: sql<string>`'users'`,
-        })
-        .from(users)
-        .where(
-          and(
-            or(like(users.name, s), like(users.email, s)),
-            sql`${users.role} = 'user'`
-          )
-        )
-        .limit(8);
-
-      // Combinar e deduplicar por email
-      const seen = new Set<string>();
-      const combined: Array<{
-        id: number;
-        name: string | null;
-        email: string | null;
-        phone: string | null;
-        whatsapp: string | null;
-        cpfCnpj: string | null;
-        clientType: string;
-        source: string;
-      }> = [];
-
-      for (const row of [...crmRows, ...caRows, ...userRows]) {
-        const key = row.email?.trim().toLowerCase() ?? `${row.source}-${row.id}`;
-        if (!seen.has(key)) {
-          seen.add(key);
-          combined.push(row as any);
-        }
-        if (combined.length >= 10) break;
-      }
-
-      return combined.sort((left, right) => (left.name ?? "").localeCompare(right.name ?? "", "pt-BR", { sensitivity: "base" }));
+      return crmRows;
     }),
 });

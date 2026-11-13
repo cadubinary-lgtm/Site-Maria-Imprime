@@ -6,18 +6,26 @@ const root = path.resolve(process.cwd());
 const read = (relativePath: string) => fs.readFileSync(path.join(root, relativePath), "utf8");
 
 describe("busca unificada de clientes", () => {
-  it("pesquisa CPF/CNPJ normalizado em todas as origens do autocomplete", () => {
+  it("pesquisa CPF/CNPJ normalizado somente na fonte oficial de clientes ativos", () => {
     const source = read("server/quotationsRouter.ts");
-    expect(source).toContain("REPLACE(REPLACE(REPLACE(REPLACE(TRIM(${clients.cpfCnpj})");
-    expect(source).toContain("REPLACE(REPLACE(REPLACE(REPLACE(TRIM(${customerAccounts.cpfCnpj})");
-    expect(source).toContain("orderBy(clients.name)");
-    expect(source).toContain("orderBy(customerAccounts.firstName, customerAccounts.lastName)");
+    const searchProcedure = source.slice(source.indexOf("searchClients:"));
+    expect(searchProcedure).toContain("REPLACE(REPLACE(REPLACE(REPLACE(TRIM(${clients.cpfCnpj})");
+    expect(searchProcedure).toContain("and(eq(clients.isActive, true), or(...crmSearchConditions))");
+    expect(searchProcedure).not.toContain("customerAccounts");
+    expect(searchProcedure).not.toContain("users");
+    expect(searchProcedure).toContain("orderBy(clients.name)");
   });
 
   it("mantém o autocomplete nativo desativado no orçamento e na venda rápida", () => {
-    expect(read("client/src/pages/admin/AdminQuotationForm.tsx")).toContain('autoComplete="new-password"');
+    expect(read("client/src/pages/admin/AdminQuotationForm.tsx")).toContain('type="search"');
+    expect(read("client/src/pages/admin/AdminQuotationForm.tsx")).toContain('name="filtro_busca_interna_xyz"');
+    expect(read("client/src/pages/admin/AdminQuotationForm.tsx")).toContain('autoComplete="off"');
+    expect(read("client/src/pages/admin/AdminQuotationForm.tsx")).toContain("readOnly={!clientSearchReady}");
+    expect(read("client/src/pages/admin/AdminQuotationForm.tsx")).not.toMatch(/<form[^>]*autoComplete={[^}]*true/i);
     expect(read("client/src/pages/admin/AdminQuotationForm.tsx")).toContain("Buscar cliente por nome, CPF/CNPJ ou e-mail");
-    expect(read("client/src/pages/seller/SellerSales.tsx")).toContain('name="seller-customer-system-lookup"');
+    expect(read("client/src/pages/seller/SellerSales.tsx")).toContain('name="filtro_busca_interna_xyz_vendedor"');
+    expect(read("client/src/pages/seller/SellerSales.tsx")).toContain('autoComplete="off"');
+    expect(read("client/src/pages/seller/SellerSales.tsx")).not.toMatch(/<form[^>]*autoComplete={[^}]*true/i);
     expect(read("client/src/pages/seller/SellerSales.tsx")).toContain("trpc.quotations.searchClients.useQuery");
   });
 

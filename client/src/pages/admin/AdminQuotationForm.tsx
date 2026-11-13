@@ -124,6 +124,7 @@ export default function AdminQuotationForm() {
   const [clientId, setClientId] = useState<number | null>(null);
   const [clientName, setClientName] = useState("");
   const [clientSearch, setClientSearch] = useState("");
+  const [clientSearchReady, setClientSearchReady] = useState(false);
   const [showClientSearch, setShowClientSearch] = useState(false);
 
   const [items, setItems] = useState<QuotationItem[]>([]);
@@ -1078,18 +1079,20 @@ export default function AdminQuotationForm() {
                 {!clientId && <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                   <Input
-                    name="customer-system-lookup"
-                    autoComplete="new-password"
+                    type="search"
+                    name="filtro_busca_interna_xyz"
+                    autoComplete="off"
+                    readOnly={!clientSearchReady}
                     aria-autocomplete="list"
                     placeholder="Buscar cliente por nome, CPF/CNPJ ou e-mail..."
                     className="pl-9"
+                    onFocus={() => { setClientSearchReady(true); setShowClientSearch(true); }}
                     value={clientId ? clientName : clientSearch}
                     onChange={(e) => {
                       if (clientId) { setClientId(null); setClientName(""); }
                       setClientSearch(e.target.value);
                       setShowClientSearch(true);
                     }}
-                    onFocus={() => setShowClientSearch(true)}
                   />
                 </div>}
                 {!clientId && showClientSearch && clientSearch.length >= 2 && (
