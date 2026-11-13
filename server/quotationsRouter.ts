@@ -829,7 +829,7 @@ export const quotationsRouter = router({
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
       const { products } = await import("../drizzle/schema.js");
-      const { getProductVariationConfiguration } = await import("./db.js");
+      const { getProductVariationConfiguration, getDeliveryOptionsByProduct } = await import("./db.js");
       const { getProductAttributes } = await import("./db-attributes.js");
 
       // Dados base do produto
@@ -861,6 +861,16 @@ export const quotationsRouter = router({
 
       // Atributos com priceModifier
       const attrs = await getProductAttributes(input.productId);
+      const deliveryOptions = (await getDeliveryOptionsByProduct(input.productId))
+        .filter((option: any) => option.isActive !== false)
+        .map((option: any) => ({
+          id: option.id,
+          name: option.name,
+          daysToDeliver: Number(option.daysToDeliver) || 0,
+          pricePerM2: Number(option.pricePerM2) || 0,
+          isActive: option.isActive !== false,
+          order: Number(option.order) || 0,
+        }));
       const attributesWithPricing = attrs.map((pa: any) => ({
         attributeId: pa.attributeId,
         name: pa.attribute?.name ?? "",
@@ -882,6 +892,7 @@ export const quotationsRouter = router({
         maxHeight: product.maxHeight === null ? null : parseFloat(product.maxHeight?.toString() ?? "0"),
         variations: variationsWithPricing,
         attributes: attributesWithPricing,
+        deliveryOptions,
       };
     }),
 

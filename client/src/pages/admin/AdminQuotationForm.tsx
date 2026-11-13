@@ -45,6 +45,7 @@ import { getAdminMenuParentTarget } from "@/lib/adminNavigation";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { parseQuotationCurrency, resolveQuotationItemTotal, roundQuotationMoney } from "@/lib/quotationItemPricing";
 import { QUOTATION_AUTO_ADVANCE_MS, scheduleQuotationAutoAdvance } from "@/lib/quotationAutoAdvance";
+import { ProductionDeadlineSelector } from "@/components/products/ProductionDeadlineSelector";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 interface QuotationItem {
@@ -105,6 +106,7 @@ const specificationLabels: Record<string, string> = {
   material: "Tipo de material",
   thickness: "Tipo de espessura",
   finish: "Tipo de acabamento",
+  productionDeadline: "Prazo",
 };
 const CUSTOM_ITEM_NAME_MAX_LENGTH = 80;
 
@@ -295,8 +297,34 @@ export default function AdminQuotationForm() {
   useEffect(() => {
     if (activePricingProductId && activePricingData) {
       setPricingCache(prev => ({ ...prev, [activePricingProductId]: activePricingData }));
+      const firstActiveDeadline = (activePricingData.deliveryOptions ?? []).find((option: any) => option.isActive !== false);
+      if (firstActiveDeadline) {
+        setItems((prev) => prev.map((item) => {
+          if (item.productId !== activePricingProductId || item.isCustom) return item;
+          const specs = item._specsParsed ?? {};
+          if (specs.productionDeadlineOptionId) return item;
+          const nextSpecs = {
+            ...specs,
+            productionDeadlineOptionId: String(firstActiveDeadline.id),
+            productionDeadlineName: firstActiveDeadline.name,
+            productionDeadlineDays: String(firstActiveDeadline.daysToDeliver ?? 0),
+          };
+          return { ...item, specifications: JSON.stringify(nextSpecs), _specsParsed: nextSpecs };
+        }));
+      }
     }
   }, [activePricingData, activePricingProductId]);
+
+  useEffect(() => {
+    const deadlines = items.map((item) => {
+      if (item.productId === null || item.isCustom) return null;
+      const pricing = pricingCache[item.productId];
+      const selectedId = item._specsParsed?.productionDeadlineOptionId;
+      const option = pricing?.deliveryOptions?.find((candidate: any) => String(candidate.id) === String(selectedId));
+      return option ? Number(option.daysToDeliver) || 0 : null;
+    }).filter((days): days is number => days !== null);
+    if (deadlines.length > 0) setProductionDeadline(Math.max(...deadlines));
+  }, [items, pricingCache]);
 
   // ── Client search ────────────────────────────────────────────────────────
   const { data: clientResults } = trpc.quotations.searchClients.useQuery(
@@ -374,6 +402,10 @@ export default function AdminQuotationForm() {
     const h = parseFloat((specs.height ?? specs.altura ?? "0").replace(",", ".")) || 0;
     const area = w * h;
     const billedArea = area > 0 ? Math.max(area, 1) : 0;
+    const selectedDeadline = (pricing.deliveryOptions ?? []).find((option: any) =>
+      String(option.id) === String(specs.productionDeadlineOptionId) && option.isActive !== false
+    );
+    const deliverySurcharge = selectedDeadline ? Number(selectedDeadline.pricePerM2) || 0 : 0;
 
     if ((pricing.calculationType === "m2" || pricing.calculationType === "metro_linear") && pricing.pricePerM2 > 0) {
       const baseArea = pricing.calculationType === "metro_linear" ? (w > 0 ? w : 1) : billedArea;
@@ -411,6 +443,7 @@ export default function AdminQuotationForm() {
           fixedModifiers += mod * item.quantity;
         }
       });
+      pricePerM2 += deliverySurcharge;
 
       const unitPrice = Math.max(0, pricePerM2);
       // TOTAL = (preço/m² × área × quantidade) + modificadores fixos
@@ -426,6 +459,7 @@ export default function AdminQuotationForm() {
       const opt = (vt.options ?? []).find((o: any) => o.name === selectedName);
       if (opt) unitPrice += parseFloat(opt.priceModifier?.toString() ?? "0");
     });
+    unitPrice += deliverySurcharge;
     unitPrice = Math.max(0, unitPrice);
     return { unitPrice, totalPrice: unitPrice * item.quantity };
   };
@@ -516,17 +550,34 @@ export default function AdminQuotationForm() {
   };
 
   const addProductToQuote = (product: any) => {
+    const cachedPricing = pricingCache[product.id];
+    const firstActiveDeadline = cachedPricing?.deliveryOptions?.find((option: any) => option.isActive !== false);
+    const initialSpecs: Record<string, string> = {
+      material: "",
+      finish: "",
+      printingType: "",
+      ...(firstActiveDeadline ? {
+        productionDeadlineOptionId: String(firstActiveDeadline.id),
+        productionDeadlineName: firstActiveDeadline.name,
+        productionDeadlineDays: String(firstActiveDeadline.daysToDeliver ?? 0),
+      } : {}),
+    };
     const newItem: QuotationItem = {
       productId: product.id,
       productName: product.name,
       productImage: product.imageUrl ?? product.image,
-      specifications: JSON.stringify({ material: "", finish: "", printingType: "" }),
+      specifications: JSON.stringify(initialSpecs),
       quantity: 1,
       unitPrice: Number(product.basePrice ?? 0),
       totalPrice: Number(product.basePrice ?? 0),
-      _specsParsed: {},
+      _specsParsed: initialSpecs,
     };
-    setItems((prev) => [...prev, newItem]);
+    const initialPricing = cachedPricing ? calcItemPricing(newItem, cachedPricing) : null;
+    setItems((prev) => [...prev, initialPricing ? {
+      ...newItem,
+      unitPrice: roundQuotationMoney(initialPricing.unitPrice),
+      totalPrice: roundQuotationMoney(initialPricing.totalPrice),
+    } : newItem]);
     setExpandedItems(new Set([items.length]));
     setShowAddProduct(false);
     setProductSearch("");
@@ -1416,9 +1467,10 @@ export default function AdminQuotationForm() {
                   const showWidth = itemPricing?.calculationType === "m2" || itemPricing?.calculationType === "metro_linear";
                   const showHeight = itemPricing?.calculationType === "m2";
                   const specificationSummary = Object.entries(specs)
-                    .filter(([key, value]) => key !== "itemType" && key !== "width" && key !== "height" && Boolean(value))
+                    .filter(([key, value]) => key !== "itemType" && key !== "width" && key !== "height" && key !== "productionDeadlineOptionId" && key !== "productionDeadlineDays" && Boolean(value))
                     .concat(showWidth && specs.width ? [["width", specs.width] as [string, string]] : [])
                     .concat(showHeight && specs.height ? [["height", specs.height] as [string, string]] : [])
+                    .concat(specs.productionDeadlineName ? [["productionDeadline", specs.productionDeadlineName] as [string, string]] : [])
                     .map(([key, value]) => `${specificationLabels[key] ?? key}: ${value}`)
                     .join(" · ");
                   return (
@@ -1653,6 +1705,26 @@ export default function AdminQuotationForm() {
                                 </Select>
                               </div>
                             ))}
+
+                            {itemPricing?.deliveryOptions?.length > 0 && (
+                              <ProductionDeadlineSelector
+                                options={itemPricing.deliveryOptions}
+                                selectedId={specs.productionDeadlineOptionId}
+                                calculationType={itemPricing.calculationType}
+                                compact
+                                name={`quotation-production-deadline-${idx}`}
+                                onChange={(optionId) => {
+                                  const option = itemPricing.deliveryOptions.find((candidate: any) => String(candidate.id) === String(optionId));
+                                  const nextSpecs = {
+                                    ...specs,
+                                    productionDeadlineOptionId: String(optionId),
+                                    productionDeadlineName: option?.name ?? "",
+                                    productionDeadlineDays: String(option?.daysToDeliver ?? 0),
+                                  };
+                                  updateItem(idx, { specifications: JSON.stringify(nextSpecs), _specsParsed: nextSpecs });
+                                }}
+                              />
+                            )}
 
                             <div className="col-span-2">
                               <label className="text-xs text-gray-500 font-medium mb-1 block">Arte / Layout</label>
