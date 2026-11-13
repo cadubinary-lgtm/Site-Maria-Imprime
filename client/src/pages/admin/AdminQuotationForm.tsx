@@ -1958,7 +1958,7 @@ export default function AdminQuotationForm() {
                 />
               </div>
               <div>
-                <label className="text-xs text-gray-500 font-medium">Prazo estimado (dias)</label>
+                <label className="text-xs text-gray-500 font-medium">Prazo estimado após produção (dias)</label>
                 <Input
                   type="number"
                   min={0}
