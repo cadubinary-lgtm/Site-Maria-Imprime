@@ -126,13 +126,13 @@ export async function getOperationalCrmDashboard(options: {
   if (clientType) conditions.push(eq(clients.clientType, clientType as any));
   const searchTerm = search?.trim();
   if (searchTerm) {
-    const textLike = `%${searchTerm}%`;
+    const textLike = `%${searchTerm.toLocaleLowerCase("pt-BR")}%`;
     const normalizedDocument = searchTerm.replace(/\D/g, "");
     const searchConditions = [
-      like(clients.name, textLike),
-      like(clients.email, textLike),
-      like(clients.phone, textLike),
-      like(clients.whatsapp, textLike),
+      sql`LOWER(${clients.name}) LIKE ${textLike}`,
+      sql`LOWER(COALESCE(${clients.email}, '')) LIKE ${textLike}`,
+      sql`LOWER(COALESCE(${clients.phone}, '')) LIKE ${textLike}`,
+      sql`LOWER(COALESCE(${clients.whatsapp}, '')) LIKE ${textLike}`,
       ...(normalizedDocument ? [sql`REPLACE(REPLACE(REPLACE(REPLACE(TRIM(${clients.cpfCnpj}), '.', ''), '-', ''), '/', ''), ' ', '') LIKE ${`%${normalizedDocument}%`}`] : []),
     ];
     conditions.push(or(...searchConditions));
@@ -161,12 +161,21 @@ export async function getOperationalCrmDashboard(options: {
   const shouldLoadAccounts = !clientType || Boolean(requestedAccountType);
 
   const normalizedAccountDocument = searchTerm?.replace(/\D/g, "");
+  const accountTextLike = searchTerm ? `%${searchTerm.toLocaleLowerCase("pt-BR")}%` : undefined;
   const accountSearchCondition = searchTerm ? or(
-    like(sql`CONCAT(${customerAccounts.firstName}, ' ', ${customerAccounts.lastName})`, `%${searchTerm}%`),
-    like(customerAccounts.email, `%${searchTerm}%`),
-    like(customerAccounts.phone, `%${searchTerm}%`),
+    sql`LOWER(CONCAT(COALESCE(${customerAccounts.firstName}, ''), ' ', COALESCE(${customerAccounts.lastName}, ''))) LIKE ${accountTextLike}`,
+    sql`LOWER(COALESCE(${customerAccounts.email}, '')) LIKE ${accountTextLike}`,
+    sql`LOWER(COALESCE(${customerAccounts.phone}, '')) LIKE ${accountTextLike}`,
     ...(normalizedAccountDocument ? [sql`REPLACE(REPLACE(REPLACE(REPLACE(TRIM(${customerAccounts.cpfCnpj}), '.', ''), '-', ''), '/', ''), ' ', '') LIKE ${`%${normalizedAccountDocument}%`}`] : []),
   ) : undefined;
+  const accountStatusCondition = isActive === undefined
+    ? undefined
+    : eq(customerAccounts.status, isActive ? "active" : "inactive");
+  const accountConditions = [
+    requestedAccountType ? eq(customerAccounts.accountType, requestedAccountType) : undefined,
+    accountSearchCondition,
+    accountStatusCondition,
+  ].filter(Boolean) as any[];
   const siteAccountRows = shouldLoadAccounts
     ? await db
       .select({
@@ -184,7 +193,7 @@ export async function getOperationalCrmDashboard(options: {
         createdAt: customerAccounts.createdAt,
       })
       .from(customerAccounts)
-      .where(requestedAccountType && accountSearchCondition ? and(eq(customerAccounts.accountType, requestedAccountType), accountSearchCondition) : requestedAccountType ? eq(customerAccounts.accountType, requestedAccountType) : accountSearchCondition)
+      .where(accountConditions.length > 1 ? and(...accountConditions) : accountConditions[0])
       .orderBy(asc(customerAccounts.firstName), asc(customerAccounts.lastName), asc(customerAccounts.id))
     : [];
 

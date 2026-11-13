@@ -967,45 +967,21 @@ export const quotationsRouter = router({
   searchClients: adminAnyProcedure
     .input(z.object({ search: z.string().min(1) }))
     .query(async ({ input }) => {
-      const db = await getDb();
-      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
-      const { clients } = await import("../drizzle/schema.js");
-      const searchTerm = input.search.trim();
-      const s = `%${searchTerm}%`;
-      const normalizedDocument = searchTerm.replace(/\D/g, "");
-      const crmSearchConditions = [
-        like(clients.name, s),
-        like(clients.email, s),
-        like(clients.phone, s),
-        ...(normalizedDocument ? [sql`REPLACE(REPLACE(REPLACE(REPLACE(TRIM(${clients.cpfCnpj}), '.', ''), '-', ''), '/', ''), ' ', '') LIKE ${`%${normalizedDocument}%`}`] : []),
-      ];
+      // Reutiliza exatamente a mesma consulta consolidada da tela Todos os
+      // Clientes: CRM legado + contas de loja, sem usuários administrativos.
+      const { getOperationalCrmDashboard } = await import("./db-crm");
+      const dashboard = await getOperationalCrmDashboard({
+        limit: 10,
+        offset: 0,
+        isActive: true,
+        search: input.search,
+      });
 
-      // O orçamento usa exclusivamente a mesma fonte oficial de Clientes do CRM.
-       // Não consultar fontes externas evita trazer leads e cadastros históricos
-       // que não aparecem na tela Todos os Clientes.
-      const crmRows = await db
-        .select({
-          id: clients.id,
-          name: clients.name,
-          email: clients.email,
-          phone: clients.phone,
-          whatsapp: clients.whatsapp,
-          cpfCnpj: clients.cpfCnpj,
-          addressZipCode: clients.addressZipCode,
-          addressStreet: clients.addressStreet,
-          addressNumber: clients.addressNumber,
-          addressComplement: clients.addressComplement,
-          addressNeighborhood: clients.addressNeighborhood,
-          addressCity: clients.addressCity,
-          addressState: clients.addressState,
-          clientType: clients.clientType,
-          source: sql<string>`'crm'`,
-        })
-        .from(clients)
-        .where(and(eq(clients.isActive, true), or(...crmSearchConditions)))
-        .orderBy(clients.name)
-        .limit(10);
-
-      return crmRows;
+      return dashboard.clients
+        .filter((client: any) => client.isActive === true)
+        .map((client: any) => ({
+          ...client,
+          source: client.source,
+        }));
     }),
 });

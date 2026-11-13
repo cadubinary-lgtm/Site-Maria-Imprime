@@ -9,11 +9,15 @@ describe("busca unificada de clientes", () => {
   it("pesquisa CPF/CNPJ normalizado somente na fonte oficial de clientes ativos", () => {
     const source = read("server/quotationsRouter.ts");
     const searchProcedure = source.slice(source.indexOf("searchClients:"));
-    expect(searchProcedure).toContain("REPLACE(REPLACE(REPLACE(REPLACE(TRIM(${clients.cpfCnpj})");
-    expect(searchProcedure).toContain("and(eq(clients.isActive, true), or(...crmSearchConditions))");
+    expect(searchProcedure).toContain("getOperationalCrmDashboard");
+    expect(searchProcedure).toContain("isActive: true");
+    expect(searchProcedure).toContain("search: input.search");
     expect(searchProcedure).not.toContain("customerAccounts");
     expect(searchProcedure).not.toContain("users");
-    expect(searchProcedure).toContain("orderBy(clients.name)");
+    const crmSource = read("server/db-crm.ts");
+    expect(crmSource).toContain("LOWER(${clients.name}) LIKE");
+    expect(crmSource).toContain("LOWER(CONCAT(COALESCE(${customerAccounts.firstName}");
+    expect(crmSource).toContain("eq(customerAccounts.status, isActive ? \"active\" : \"inactive\")");
   });
 
   it("mantém o autocomplete nativo desativado no orçamento e na venda rápida", () => {
