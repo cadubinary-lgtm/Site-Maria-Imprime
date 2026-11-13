@@ -686,15 +686,24 @@ export const quotationsRouter = router({
 
       const orderNumber = await allocateNextOrderNumber(db);
       const operatorId = (ctx as any).user?.id ?? (ctx as any).adminUser?.adminId ?? (ctx as any).adminUser?.id ?? 1;
+      // A conversão aprovada segue a mesma primeira triagem do checkout.
+      // A aprovação comercial não simula pagamento: paymentStatus permanece pendente.
+      const initialOrderStatus = q.paymentMethod === "pagar_na_retirada"
+        ? "pagamento_retirada"
+        : "pagamento_aprovado";
+      const responsibleName = q.responsibleName ?? null;
 
       const result = await db.transaction(async (tx) => {
         const [orderResult] = await tx.insert(orders).values({
           clientId: q.clientId,
           userId: operatorId,
           sellerId: q.sellerId,
+          sellerName: q.sellerId ? responsibleName : null,
+          salesOwnerType: q.sellerId ? "seller" : "admin",
+          salesOwnerName: responsibleName,
           quotationId: input.id,
           orderNumber,
-          status: "analisando",
+          status: initialOrderStatus,
           totalPrice: q.total,
           paymentMethod: q.paymentMethod,
           notes: `Convertido do orçamento ${q.quotationNumber}. ${q.commercialNotes ?? ""}`,

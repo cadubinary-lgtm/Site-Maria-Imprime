@@ -26,3 +26,8 @@
 - [x] Aplicar o mínimo de 1 m² somente à base de cálculo do preço.
 - [x] Remover travas de mínimo e manter apenas o limite máximo de largura da máquina.
 - [x] Validar configurador, cálculo público, TypeScript, build e diff.
+
+## Orçamentos convertidos em Novos Pedidos — concluída
+- [x] Enviar conversões aprovadas para o mesmo status inicial da triagem do checkout.
+- [x] Garantir contador da sidebar e fila de Novos Pedidos sem alterar a produção posterior.
+- [x] Preservar vendedor/responsável comercial e validar regressões, TypeScript/build e checkpoint.
