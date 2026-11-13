@@ -98,6 +98,22 @@ function enforceMaximumDimension(value: string, max?: number | null) {
   return max.toFixed(2).replace(".", ",");
 }
 
+function formatQuotationDeliveryAddress(fields: {
+  street?: string;
+  number?: string;
+  complement?: string;
+  neighborhood?: string;
+  city?: string;
+  state?: string;
+  zipCode?: string;
+}) {
+  const street = [fields.street, fields.number].filter(Boolean).join(", ");
+  const streetLine = [street, fields.complement].filter(Boolean).join(" - ");
+  const cityLine = [fields.neighborhood, fields.city].filter(Boolean).join(" - ");
+  const region = [cityLine, fields.state].filter(Boolean).join("/");
+  return [streetLine, region, fields.zipCode ? `CEP ${fields.zipCode}` : ""].filter(Boolean).join(" | ");
+}
+
 const specificationLabels: Record<string, string> = {
   width: "Largura",
   height: "Altura",
@@ -244,6 +260,18 @@ export default function AdminQuotationForm() {
     const q = existingQuotation;
     setClientId(q.clientId);
     setClientName(q.clientName ?? "");
+    setNewClientName(q.clientName ?? "");
+    setNewClientEmail(q.clientEmail ?? "");
+    setNewClientPhone(q.clientPhone ?? "");
+    setNewClientWhatsapp(q.clientWhatsapp ?? q.clientPhone ?? "");
+    setNewClientCpfCnpj(q.clientCpfCnpj ?? "");
+    setNewClientZipCode(q.clientZipCode ?? "");
+    setNewClientStreet(q.clientStreet ?? "");
+    setNewClientNumber(q.clientNumber ?? "");
+    setNewClientComplement(q.clientComplement ?? "");
+    setNewClientNeighborhood(q.clientNeighborhood ?? "");
+    setNewClientCity(q.clientCity ?? "");
+    setNewClientState(q.clientState ?? "");
     setDiscountType((q.discountType as any) ?? "fixo");
     setDiscountValue(Number(q.discountValue ?? 0));
     setShippingPrice(Number(q.shippingPrice ?? 0));
@@ -275,6 +303,24 @@ export default function AdminQuotationForm() {
       };
     }));
   }, [existingQuotation]);
+
+  useEffect(() => {
+    if (shippingMethod === "pickup") {
+      setDeliveryAddress("");
+      return;
+    }
+    if (!clientId) return;
+    const address = formatQuotationDeliveryAddress({
+      street: newClientStreet,
+      number: newClientNumber,
+      complement: newClientComplement,
+      neighborhood: newClientNeighborhood,
+      city: newClientCity,
+      state: newClientState,
+      zipCode: newClientZipCode,
+    });
+    if (address) setDeliveryAddress(address);
+  }, [clientId, shippingMethod, newClientStreet, newClientNumber, newClientComplement, newClientNeighborhood, newClientCity, newClientState, newClientZipCode]);
 
   // ── Product options (variações e atributos) ─────────────────────────────
   const { data: activeProductOptions } = trpc.quotations.getProductOptions.useQuery(
@@ -1163,7 +1209,11 @@ export default function AdminQuotationForm() {
                       <Input value={newClientCpfCnpj} onChange={(e) => setNewClientCpfCnpj(formatCpfCnpj(e.target.value))} placeholder="CPF / CNPJ" className="h-8 bg-white text-sm" />
                       <Input value={newClientEmail} onChange={(e) => setNewClientEmail(e.target.value)} placeholder="E-mail" className="h-8 bg-white text-sm" />
                       <Input value={newClientWhatsapp || newClientPhone} onChange={(e) => setNewClientWhatsapp(formatPhone(e.target.value))} placeholder="Telefone / WhatsApp" className="h-8 bg-white text-sm" />
-                      <Input value={newClientStreet} onChange={(e) => setNewClientStreet(e.target.value)} placeholder="Endereço" className="h-8 bg-white text-sm sm:col-span-2" />
+                      <Input value={newClientZipCode} onChange={(e) => setNewClientZipCode(formatCep(e.target.value))} placeholder="CEP" className="h-8 bg-white text-sm" />
+                      <Input value={newClientStreet} onChange={(e) => setNewClientStreet(e.target.value)} placeholder="Rua / Avenida" className="h-8 bg-white text-sm" />
+                      <Input value={newClientNumber} onChange={(e) => setNewClientNumber(e.target.value)} placeholder="Número" className="h-8 bg-white text-sm" />
+                      <Input value={newClientComplement} onChange={(e) => setNewClientComplement(e.target.value)} placeholder="Complemento" className="h-8 bg-white text-sm" />
+                      <Input value={newClientNeighborhood} onChange={(e) => setNewClientNeighborhood(e.target.value)} placeholder="Bairro" className="h-8 bg-white text-sm" />
                       <Input value={newClientCity} onChange={(e) => setNewClientCity(e.target.value)} placeholder="Cidade" className="h-8 bg-white text-sm" />
                       <Input value={newClientState} onChange={(e) => setNewClientState(e.target.value)} placeholder="UF" className="h-8 bg-white text-sm" />
                     </div>

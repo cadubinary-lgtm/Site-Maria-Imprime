@@ -28,6 +28,13 @@ export type SiteCustomerAccountRow = {
   emailVerified: boolean;
   phone: string | null;
   cpfCnpj: string | null;
+  addressZipCode: string | null;
+  addressStreet: string | null;
+  addressNumber: string | null;
+  addressComplement: string | null;
+  addressNeighborhood: string | null;
+  addressCity: string | null;
+  addressState: string | null;
   status: string;
   accountType: "customer" | "balcao" | "reseller" | "agency";
   priceTier: "final" | "reseller";
@@ -46,6 +53,13 @@ export function toSiteDashboardClients(accounts: SiteCustomerAccountRow[]): CrmC
     emailVerified: account.emailVerified,
     phone: account.phone,
     cpfCnpj: account.cpfCnpj,
+    addressZipCode: account.addressZipCode,
+    addressStreet: account.addressStreet,
+    addressNumber: account.addressNumber,
+    addressComplement: account.addressComplement,
+    addressNeighborhood: account.addressNeighborhood,
+    addressCity: account.addressCity,
+    addressState: account.addressState,
     accountStatus: account.status,
     clientType: account.accountType === "balcao" ? "balcao" : account.accountType === "reseller" ? "revendedor" : account.accountType === "agency" ? "agencia" : "site",
     priceTier: account.priceTier,
