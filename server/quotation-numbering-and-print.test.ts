@@ -30,4 +30,14 @@ const schema = readFileSync(resolve(process.cwd(), "drizzle/schema.ts"), "utf8")
     expect(quotationDetail).toContain("${q.clientCity}${q.clientState ? ` - ${q.clientState}` : \"\"}");
     expect(quotationDetail).toContain("formatQuotationDeliveryAddress(q)");
   });
+
+  it("padroniza telefone, documentos e CEP em campos próprios", () => {
+    expect(quotationDetail).toContain("Telefone / WhatsApp");
+    expect(quotationDetail).toContain("formatBrazilPhone(company.whatsappNumber)");
+    expect(quotationDetail).toContain("formatCpfCnpj(q.clientCpfCnpj)");
+    expect(quotationDetail).toContain("formatPostalCode(q.clientZipCode)");
+    expect(quotationDetail).toContain("formatPostalCode(company.zipCode)");
+    expect(quotationDetail).toContain("getQuotationDeliveryPostalCode(q)");
+    expect(quotationDetail).not.toContain("<label>WhatsApp</label>");
+  });
 });
