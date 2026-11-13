@@ -669,7 +669,7 @@ export default function AdminOSPrint() {
                       <td style={{ padding: "6px 8px", verticalAlign: "top", paddingTop: "8px" }}>
                         <div style={{ fontSize: "10px", fontWeight: 700, color: "#111827" }}>{item.productName}</div>
                         {item.notes && (
-                          <div style={{ fontSize: "8px", color: "#c2410c", backgroundColor: "#fff7ed", borderRadius: "3px", padding: "1px 4px", marginTop: "2px", display: "inline-block" }}>
+                          <div style={{ fontSize: "8px", color: "#c2410c", backgroundColor: "#fff7ed", borderRadius: "3px", padding: "1px 4px", marginTop: "2px", display: "inline-block", whiteSpace: "pre-line" }}>
                             {item.notes}
                           </div>
                         )}
@@ -690,7 +690,7 @@ export default function AdminOSPrint() {
                             specs.map((s, si) => (
                               <div key={si}>
                                 <span style={{ color: "#6b7280", fontSize: "9px" }}>{s.name}:</span>{" "}
-                                <strong style={{ fontSize: "9px" }}>{s.value}</strong>
+                                <strong style={{ fontSize: "9px", whiteSpace: "pre-line" }}>{s.value}</strong>
                               </div>
                             ))
                           ) : (

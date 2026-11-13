@@ -48,6 +48,25 @@ export async function allocateNextOrderNumber(dbOverride?: any): Promise<string>
   });
 }
 
+/** Reserva um número público curto de orçamento sem alterar o ID técnico. */
+export function formatQuotationNumber(sequence: number): string {
+  if (!Number.isInteger(sequence) || sequence < 1) throw new Error("A sequência do orçamento deve ser um inteiro positivo.");
+  return `ORC-${String(sequence).padStart(4, "0")}`;
+}
+
+export async function allocateNextQuotationNumber(dbOverride?: any): Promise<string> {
+  const db = dbOverride ?? await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.transaction(async (tx: any) => {
+    const [rows] = await tx.execute(sql`SELECT nextQuotationNumber FROM companySettings WHERE id = 1 FOR UPDATE`);
+    const current = Number((rows as any[])?.[0]?.nextQuotationNumber ?? 1001);
+    if (!Number.isInteger(current) || current < 1) throw new Error("O contador de orçamento está inválido.");
+    await tx.execute(sql`UPDATE companySettings SET nextQuotationNumber = ${current + 1} WHERE id = 1`);
+    return formatQuotationNumber(current);
+  });
+}
+
 export async function upsertUser(user: InsertUser): Promise<void> {
   if (!user.openId) {
     throw new Error("User openId is required for upsert");

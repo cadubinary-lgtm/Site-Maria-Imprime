@@ -2,7 +2,7 @@ import { router, publicProcedure } from "./_core/trpc";
 import { adminOrManusAuthProcedure } from "./routers-admin-auth";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { allocateNextOrderNumber, getDb } from "./db";
+import { allocateNextOrderNumber, allocateNextQuotationNumber, getDb } from "./db";
 import { eq, desc, like, and, or, sql, gte, lte } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { sendQuotationEmail } from "./emailService";
@@ -13,12 +13,6 @@ import { ensureSellerCommissionForOrder } from "./sellerCommissionService";
 const adminAnyProcedure = adminOrManusAuthProcedure;
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
-
-function generateQuotationNumber(): string {
-  const ts = Date.now();
-  const rand = Math.floor(Math.random() * 1000).toString().padStart(3, "0");
-  return `ORC-${ts}-${rand}`;
-}
 
 function calcDiscount(
   subtotal: number,
@@ -325,7 +319,7 @@ export const quotationsRouter = router({
       const seller = await getSellerQuotationScope(ctx, db);
 
       const operatorId = (ctx as any).user?.id ?? (ctx as any).adminUser?.adminId ?? (ctx as any).adminUser?.id ?? 1;
-      const quotationNumber = generateQuotationNumber();
+      const quotationNumber = await allocateNextQuotationNumber(db);
 
       const subtotal = input.items.reduce((acc, i) => acc + i.totalPrice, 0);
       const discountAmount = calcDiscount(subtotal, input.discountType, input.discountValue);
@@ -624,7 +618,7 @@ export const quotationsRouter = router({
       const originalItems = await db.select().from(quotationItems).where(eq(quotationItems.quotationId, input.id));
 
       const operatorId = (ctx as any).user?.id ?? (ctx as any).adminUser?.id ?? 1;
-      const newNumber = generateQuotationNumber();
+      const newNumber = await allocateNextQuotationNumber(db);
       const expiresAt = new Date(Date.now() + (original.quotationValidity ?? 30) * 24 * 60 * 60 * 1000);
 
       const [result] = await db.insert(quotations).values({

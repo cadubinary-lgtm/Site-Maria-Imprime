@@ -210,6 +210,25 @@ function fmtDate(d: Date | string | null | undefined) {
   return new Date(d).toLocaleDateString("pt-BR");
 }
 
+function formatQuotationClientAddress(q: any): string {
+  return [
+    q.clientStreet,
+    q.clientNumber,
+    q.clientComplement,
+    q.clientNeighborhood,
+    q.clientCity ? `${q.clientCity}${q.clientState ? ` - ${q.clientState}` : ""}` : q.clientState,
+    q.clientZipCode ? `CEP ${q.clientZipCode}` : "",
+  ].filter(Boolean).join(", ");
+}
+
+function formatQuotationDeliveryAddress(q: any): string {
+  const address = String(q.deliveryAddress ?? "").trim();
+  if (!address || !q.clientState || address.toUpperCase().includes(String(q.clientState).toUpperCase())) return address;
+  const cepIndex = address.toUpperCase().lastIndexOf("CEP ");
+  if (cepIndex > 0) return `${address.slice(0, cepIndex).replace(/[ ,]+$/, "")} - ${q.clientState}, ${address.slice(cepIndex)}`;
+  return `${address} - ${q.clientState}`;
+}
+
 function formatBrazilPhone(value: string | number | null | undefined) {
   const digits = String(value ?? "").replace(/\D/g, "");
   const localNumber = digits.startsWith("55") && digits.length >= 12 ? digits.slice(2) : digits;
@@ -228,7 +247,7 @@ function printQuotationPDF(q: any, company?: any, responsible?: string) {
   const responsibleName = q.responsibleName?.trim() || responsible?.trim();
   const legalTermsHtml = formatLegalTermsForPrint(resolveQuotationLegalTerms(q.legalTerms));
   const specs = (s: string) => buildSpecPairs(s)
-    .map(({ label, value }) => `<div>${label ? `<span style="color:#777">${label}</span> ` : ""}<span>${value}</span></div>`)
+    .map(({ label, value }) => `<div>${label ? `<span style="color:#777">${label}</span> ` : ""}<span${label ? "" : " class=\"preserve-lines\""}>${value}</span></div>`)
     .join("");
 
   const html = `<!DOCTYPE html>
@@ -272,6 +291,7 @@ function printQuotationPDF(q: any, company?: any, responsible?: string) {
   .empty-image { width:36px; height:36px; display:inline-block; border-radius:4px; background:#f5f5f5; }
   .td-specs { color:#666; font-size:10px; line-height:1.3; overflow-wrap:anywhere; }
   .td-specs div { display:block; margin-bottom:2px; }
+  .td-specs .preserve-lines { white-space:pre-line; }
   .td-right { text-align:right; }
   .totals { margin-top:8px; border-top:2px solid #e0e0e0; padding-top:8px; }
   .total-row { display:flex; justify-content:space-between; font-size:11px; padding:2px 0; }
@@ -326,7 +346,7 @@ function printQuotationPDF(q: any, company?: any, responsible?: string) {
 	          ${q.clientEmail ? `<div class="info-item"><label>E-mail</label><span>${q.clientEmail}</span></div>` : ""}
 	          ${q.clientCpfCnpj ? `<div class="info-item"><label>CPF / CNPJ</label><span>${q.clientCpfCnpj}</span></div>` : ""}
 	          ${q.clientPhone || q.clientWhatsapp ? `<div class="info-item"><label>Telefone / WhatsApp</label><span>${formatBrazilPhone(q.clientPhone ?? q.clientWhatsapp)}</span></div>` : ""}
-	          ${(q.clientStreet || q.clientCity || q.clientZipCode) ? `<div class="info-item" style="grid-column:1 / -1"><label>Endereço</label><span>${[q.clientStreet, q.clientNumber, q.clientComplement, q.clientNeighborhood, [q.clientCity, q.clientState].filter(Boolean).join("/"), q.clientZipCode ? `CEP ${q.clientZipCode}` : ""].filter(Boolean).join(", ")}</span></div>` : ""}
+          ${(q.clientStreet || q.clientCity || q.clientZipCode) ? `<div class="info-item" style="grid-column:1 / -1"><label>Endereço</label><span>${formatQuotationClientAddress(q)}</span></div>` : ""}
 	        </div>
 	      </section>
 	    </div>
@@ -374,7 +394,7 @@ function printQuotationPDF(q: any, company?: any, responsible?: string) {
 	        <div class="info-item"><label>Método</label><span>${q.shippingLabel ?? q.shippingMethod ?? "Retirada na loja"}</span></div>
 	        <div class="info-item"><label>Valor do frete</label><span>${fmt(q.shippingPrice)}</span></div>
 	        ${q.shippingEstimatedDays ? `<div class="info-item"><label>Prazo estimado</label><span>${q.shippingEstimatedDays} dias</span></div>` : ""}
-	        ${q.deliveryAddress ? `<div class="info-item"><label>Endereço</label><span>${q.deliveryAddress}</span></div>` : ""}
+        ${q.deliveryAddress ? `<div class="info-item"><label>Endereço</label><span>${formatQuotationDeliveryAddress(q)}</span></div>` : ""}
 	      </div>
 	    </div>
 	    <div class="section">
@@ -634,7 +654,7 @@ export default function AdminQuotationDetail(_routeProps?: unknown) {
               {q.clientEmail && <div><span className="text-gray-400 text-xs block">E-mail</span><span>{q.clientEmail}</span></div>}
               {q.clientCpfCnpj && <div><span className="text-gray-400 text-xs block">CPF / CNPJ</span><span>{q.clientCpfCnpj}</span></div>}
               {(q.clientPhone || q.clientWhatsapp) && <div><span className="text-gray-400 text-xs block">Telefone / WhatsApp</span><span>{q.clientPhone || q.clientWhatsapp}</span></div>}
-              {(q.clientStreet || q.clientCity || q.clientZipCode) && <div className="sm:col-span-2"><span className="text-gray-400 text-xs block">Endereço</span><span className="leading-relaxed">{[q.clientStreet, q.clientNumber, q.clientComplement, q.clientNeighborhood, [q.clientCity, q.clientState].filter(Boolean).join("/"), q.clientZipCode ? `CEP ${q.clientZipCode}` : ""].filter(Boolean).join(", ")}</span></div>}
+              {(q.clientStreet || q.clientCity || q.clientZipCode) && <div className="sm:col-span-2"><span className="text-gray-400 text-xs block">Endereço</span><span className="leading-relaxed">{formatQuotationClientAddress(q)}</span></div>}
             </div>
           </section>
         </div>
@@ -651,7 +671,7 @@ export default function AdminQuotationDetail(_routeProps?: unknown) {
                 return <tr key={item.id}>
                   <td className="py-1.5 px-2">{item.productImage ? <button type="button" className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300" onClick={() => setLightboxImg(item.productImage)} aria-label={`Ampliar imagem de ${item.productName}`}><img src={item.productImage} alt="" className="w-8 h-8 object-contain rounded border border-gray-100" /></button> : <div className="w-8 h-8 bg-gray-100 rounded flex items-center justify-center"><ImageIcon className="w-4 h-4 text-gray-300" aria-hidden="true" /></div>}</td>
                   <td className="py-1.5 px-2 font-semibold text-gray-800 align-top">{item.productName}</td>
-                  <td className="py-1.5 px-2 text-[11px] text-gray-600 max-w-72 leading-4 align-top">{specPairs.length > 0 && <div className="space-y-0.5">{specPairs.map((pair, index) => <p key={index} className="block">{pair.label && <span className="text-gray-500">{pair.label} </span>}<span className={pair.label ? "text-gray-700" : "text-gray-600"}>{pair.value}</span></p>)}</div>}</td>
+                  <td className="py-1.5 px-2 text-[11px] text-gray-600 max-w-72 leading-4 align-top">{specPairs.length > 0 && <div className="space-y-0.5">{specPairs.map((pair, index) => <p key={index} className="block">{pair.label && <span className="text-gray-500">{pair.label} </span>}<span className={pair.label ? "text-gray-700" : "whitespace-pre-line text-gray-600"}>{pair.value}</span></p>)}</div>}</td>
                   <td className="py-1.5 px-2 align-top">{item.artFileUrl && <button type="button" className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300" onClick={() => setLightboxImg(item.artFileUrl)} aria-label={`Ampliar arte de ${item.productName}`}><img src={item.artFileUrl} alt="" className="w-10 h-10 object-contain rounded border border-gray-100" /></button>}</td>
                   <td className="py-1.5 px-2 text-center align-top">{item.quantity}</td><td className="py-1.5 px-2 text-right align-top">{fmt(item.unitPrice)}</td><td className="py-1.5 px-2 font-semibold text-right align-top">{fmt(item.totalPrice)}</td>
                 </tr>;
@@ -666,7 +686,7 @@ export default function AdminQuotationDetail(_routeProps?: unknown) {
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <section className="bg-white rounded-lg border border-gray-200 p-3"><div className="flex items-center gap-2 mb-2"><Truck className="w-4 h-4 text-pink-600" /><h2 className="font-semibold text-gray-800">Entrega</h2></div><div className="grid grid-cols-2 gap-2 text-sm"><div><span className="text-gray-400 text-xs block">Método</span><span>{q.shippingLabel ?? q.shippingMethod ?? "Retirada na loja"}</span></div><div><span className="text-gray-400 text-xs block">Valor do frete</span><span>{fmt(q.shippingPrice)}</span></div>{q.shippingEstimatedDays && <div><span className="text-gray-400 text-xs block">Prazo estimado</span><span>{q.shippingEstimatedDays} dias</span></div>}{q.deliveryAddress && <div className="col-span-2"><span className="text-gray-400 text-xs block">Endereço</span><span>{q.deliveryAddress}</span></div>}</div></section>
+        <section className="bg-white rounded-lg border border-gray-200 p-3"><div className="flex items-center gap-2 mb-2"><Truck className="w-4 h-4 text-pink-600" /><h2 className="font-semibold text-gray-800">Entrega</h2></div><div className="grid grid-cols-2 gap-2 text-sm"><div><span className="text-gray-400 text-xs block">Método</span><span>{q.shippingLabel ?? q.shippingMethod ?? "Retirada na loja"}</span></div><div><span className="text-gray-400 text-xs block">Valor do frete</span><span>{fmt(q.shippingPrice)}</span></div>{q.shippingEstimatedDays && <div><span className="text-gray-400 text-xs block">Prazo estimado</span><span>{q.shippingEstimatedDays} dias</span></div>}{q.deliveryAddress && <div className="col-span-2"><span className="text-gray-400 text-xs block">Endereço</span><span>{formatQuotationDeliveryAddress(q)}</span></div>}</div></section>
         <section className="bg-white rounded-lg border border-gray-200 p-3"><div className="flex items-center gap-2 mb-2"><CreditCard className="w-4 h-4 text-pink-600" /><h2 className="font-semibold text-gray-800">Condições Comerciais</h2></div><div className="grid grid-cols-2 gap-2 text-sm"><div><span className="text-gray-400 text-xs block">Forma de pagamento</span><span>{PAYMENT_LABELS[q.paymentMethod ?? ""] ?? q.paymentMethod ?? ""}</span></div>{q.productionDeadline && <div><span className="text-gray-400 text-xs block">Prazo de produção</span><span>{q.productionDeadline} dias úteis</span></div>}{q.quotationValidity && <div><span className="text-gray-400 text-xs block">Validade</span><span>{q.quotationValidity} dias</span></div>}<div><span className="text-gray-400 text-xs block">Expira em</span><span>{fmtDate(q.expiresAt)}</span></div></div></section>
       </div>
 

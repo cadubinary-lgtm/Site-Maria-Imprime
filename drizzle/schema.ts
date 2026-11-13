@@ -148,6 +148,7 @@ export const companySettings = mysqlTable("companySettings", {
   printLogoUrl: text("printLogoUrl"),
   printLogoKey: varchar("printLogoKey", { length: 255 }),
   nextOsNumber: int("nextOsNumber").notNull().default(1001),
+  nextQuotationNumber: int("nextQuotationNumber").notNull().default(1001),
   osTerms: longtext("osTerms"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
