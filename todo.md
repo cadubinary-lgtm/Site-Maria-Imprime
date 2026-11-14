@@ -1,6 +1,5 @@
 
-## Clientes unificados por tipo — concluída
-- [x] Fazer Clientes Site, Balcão, Revendedores e Agências usarem a fonte oficial unificada com filtro por tipo.
-- [x] Padronizar + Novo Cliente com tipo inicial conforme a aba.
-- [x] Bloquear autofill no cadastro/edição, incluindo senha temporária.
-- [x] Criar regressões, validar permissões, TypeScript/build e checkpoint.
+## Autofill visual e vínculo e-mail/senha — concluída
+- [x] Permitir autofill de e-mail e manter a senha sem preenchimento prematuro.
+- [x] Limpar o fundo azul do autofill da senha nos logins claro e escuro.
+- [x] Aplicar nos três logins, criar regressão e validar TypeScript/build/checkpoint.
