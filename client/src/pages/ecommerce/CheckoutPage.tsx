@@ -173,6 +173,8 @@ export default function CheckoutPage() {
 
   // Convidado / conta opcional
   const [guestEmail, setGuestEmail] = useState("");
+  const [showInlineLogin, setShowInlineLogin] = useState(false);
+  const [inlineLoginPassword, setInlineLoginPassword] = useState("");
   const [associatedClient, setAssociatedClient] = useState<AssociatedSellerClient | null>(null);
   const [createAccountPassword, setCreateAccountPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -196,6 +198,18 @@ export default function CheckoutPage() {
   );
   const trpcUtils = trpc.useUtils();
   const { data: cardPricing } = trpc.cardPricing.getPublic.useQuery();
+  const customerLoginMutation = trpc.customerAuth.login.useMutation({
+    onSuccess: async () => {
+      await Promise.all([
+        trpcUtils.customerAuth.me.invalidate(),
+        trpcUtils.customerAuth.getProfile.invalidate(),
+      ]);
+      setInlineLoginPassword("");
+      setShowInlineLogin(false);
+      toast.success("Login realizado. Seus dados foram carregados no checkout.");
+    },
+    onError: (error) => toast.error(error.message || "E-mail ou senha incorretos."),
+  });
 
   useEffect(() => {
     if (!isSellerCheckout) return;
@@ -266,6 +280,27 @@ export default function CheckoutPage() {
     if (addressCity) setCity(addressCity);
     if (addressState) setStateUF(addressState);
   }, [customerProfile, isSellerCheckout]);
+
+  const hydratedCartShippingRef = useRef(false);
+  useEffect(() => {
+    if (hydratedCartShippingRef.current || !cartItems?.length) return;
+    const item = cartItems[0] as any;
+    if (!item.shippingMethod) {
+      hydratedCartShippingRef.current = true;
+      return;
+    }
+    const isPickup = item.shippingMethod === "retirada" || item.shippingMethod === "pickup";
+    setSelectedFrete({
+      id: isPickup ? "retirada" : String(item.shippingMethod),
+      name: isPickup ? "Retirar na Loja" : (item.shippingLabel || "Entrega selecionada"),
+      description: isPickup ? "Retire seu pedido diretamente em nossa loja" : "Forma de envio escolhida na configuração do produto",
+      price: Number(item.shippingPrice ?? 0),
+      days: item.forecastLabel || "Conforme configuração do produto",
+      logo: isPickup ? "🏪" : "📦",
+    });
+    if (item.cepDestino) setZipCode(formatCep(item.cepDestino));
+    hydratedCartShippingRef.current = true;
+  }, [cartItems]);
 
   const getSelectedItemUnitPrice = (item: any) => {
     const pixOrResellerBase = Number(item.pixPriceAtCart ?? item.priceAtCart) || 0;
@@ -994,6 +1029,50 @@ export default function CheckoutPage() {
                             onChange={(e) => setGuestEmail(e.target.value)}
                           />
                           <p className="text-xs text-gray-500">{isSellerCheckout ? "O cliente receberá a confirmação e as atualizações do pedido neste e-mail." : "Você receberá a confirmação e o link de acompanhamento neste e-mail"}</p>
+                          {!isSellerCheckout && !customerProfile && (
+                            <div className="rounded-lg border border-pink-100 bg-pink-50/50 p-3">
+                              {!showInlineLogin ? (
+                                <button
+                                  type="button"
+                                  className="text-sm font-semibold text-pink-600 hover:text-pink-700"
+                                  onClick={() => setShowInlineLogin(true)}
+                                >
+                                  Já tenho cadastro — fazer login sem perder o pedido
+                                </button>
+                              ) : (
+                                <div className="space-y-3">
+                                  <p className="text-sm font-medium text-gray-700">Entrar para carregar meus dados</p>
+                                  <Input
+                                    type="password"
+                                    name="checkout-login-password"
+                                    autoComplete="current-password"
+                                    placeholder="Sua senha"
+                                    value={inlineLoginPassword}
+                                    onChange={(event) => setInlineLoginPassword(event.target.value)}
+                                    onKeyDown={(event) => {
+                                      if (event.key === "Enter" && guestEmail.trim() && inlineLoginPassword) {
+                                        customerLoginMutation.mutate({ email: guestEmail.trim(), password: inlineLoginPassword });
+                                      }
+                                    }}
+                                  />
+                                  <div className="flex items-center gap-2">
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      className="bg-pink-600 hover:bg-pink-700"
+                                      disabled={!guestEmail.trim() || !inlineLoginPassword || customerLoginMutation.isPending}
+                                      onClick={() => customerLoginMutation.mutate({ email: guestEmail.trim(), password: inlineLoginPassword })}
+                                    >
+                                      {customerLoginMutation.isPending ? "Entrando..." : "Entrar e continuar"}
+                                    </Button>
+                                    <button type="button" className="text-xs text-gray-500 hover:text-gray-700" onClick={() => setShowInlineLogin(false)}>
+                                      Cancelar
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </div>
 
                         <div className={isSellerCheckout ? "hidden" : "border border-dashed border-orange-200 rounded-lg p-4 bg-orange-50/50 space-y-3"}>
@@ -1543,7 +1622,7 @@ export default function CheckoutPage() {
                 </div>
 
                 {/* Alterar frete */}
-                {selectedFrete && step !== "entrega" && (
+                {selectedFrete && (
                   <button
                     type="button"
                     onClick={() => {

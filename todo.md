@@ -1,6 +1,6 @@
 
-## Redefinição de senha — concluída
-- [x] Remover detalhes técnicos dos erros exibidos ao cliente.
-- [x] Validar a senha no frontend antes de enviar ao servidor.
-- [x] Aceitar token copiado com espaços extras e cobrir o fluxo com regressão.
-- [x] Validar TypeScript, build e diff.
+## Checkout — login inline e preservação do envio — concluído
+- [x] Adicionar login na etapa Dados sem limpar carrinho ou reiniciar checkout.
+- [x] Carregar automaticamente o frete escolhido no configurador no resumo e na etapa Entrega.
+- [x] Manter Alterar forma de envio sempre visível.
+- [x] Validar testes de checkout, TypeScript, build e diff.
