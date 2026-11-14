@@ -14,6 +14,8 @@ export default function SellerLogin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [emailReadOnly, setEmailReadOnly] = useState(true);
+  const [passwordReadOnly, setPasswordReadOnly] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const customerLogout = trpc.customerAuth.logout.useMutation();
   const sellerLogin = trpc.adminAuth.loginSeller.useMutation({
@@ -69,13 +71,13 @@ export default function SellerLogin() {
                 <Label htmlFor="seller-email" className="text-slate-300">E-mail</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
-                  <Input id="seller-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" required disabled={isPending} className="bg-slate-800 border-slate-700 pl-10 text-white" />
+                  <Input id="seller-email" name="acesso_usuario_campo" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" readOnly={emailReadOnly} onFocus={(e) => { e.currentTarget.removeAttribute("readOnly"); setEmailReadOnly(false); }} required disabled={isPending} className="bg-slate-800 border-slate-700 pl-10 text-white" />
                 </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="seller-password" className="text-slate-300">Senha</Label>
                 <div className="relative">
-                  <Input id="seller-password" type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="off" required disabled={isPending} className="bg-slate-800 border-slate-700 pr-10 text-white" />
+                  <Input id="seller-password" name="acesso_chave_campo" type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" readOnly={passwordReadOnly} onFocus={(e) => { e.currentTarget.removeAttribute("readOnly"); setPasswordReadOnly(false); }} required disabled={isPending} className="bg-slate-800 border-slate-700 pr-10 text-white" />
                   <button type="button" onClick={() => setShowPassword((value) => !value)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300" aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}>
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
