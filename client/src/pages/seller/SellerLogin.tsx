@@ -63,19 +63,19 @@ export default function SellerLogin() {
             <CardDescription className="text-slate-400">Use as credenciais da sua conta de vendedor.</CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4" autoComplete="on">
+            <form onSubmit={handleSubmit} className="space-y-4" autoComplete="off">
               {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
               <div className="space-y-2">
                 <Label htmlFor="seller-email" className="text-slate-300">E-mail</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
-                  <Input id="seller-email" name="username" type="email" value={email} onChange={(e) => { setEmail(e.target.value); if (email && email !== e.target.value) setPassword(""); }} autoComplete="username" required disabled={isPending} className="bg-slate-800 border-slate-700 pl-10 text-white login-dark-autofill-field" />
+                  <Input id="seller-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" required disabled={isPending} className="bg-slate-800 border-slate-700 pl-10 text-white" />
                 </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="seller-password" className="text-slate-300">Senha</Label>
                 <div className="relative">
-                  <Input id="seller-password" name="current-password" type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required disabled={!email.trim() || isPending} className="bg-slate-800 border-slate-700 pr-10 text-white login-password-autofill-dark disabled:cursor-not-allowed disabled:opacity-70" />
+                  <Input id="seller-password" type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="off" required disabled={isPending} className="bg-slate-800 border-slate-700 pr-10 text-white" />
                   <button type="button" onClick={() => setShowPassword((value) => !value)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300" aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}>
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>

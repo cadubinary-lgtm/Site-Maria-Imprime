@@ -68,11 +68,6 @@ export default function AdminLogin() {
     }
   };
 
-  const handleEmailChange = (value: string) => {
-    setEmail(value);
-    if (email && email !== value) setPassword("");
-  };
-
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-950">
@@ -109,7 +104,7 @@ export default function AdminLogin() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4" autoComplete="on">
+            <form onSubmit={handleSubmit} className="space-y-4">
               {errorMessage && (
                 <Alert variant="destructive" className="bg-red-950/50 border-red-800 text-red-300">
                   <AlertCircle className="h-4 w-4" />
@@ -123,12 +118,11 @@ export default function AdminLogin() {
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" aria-hidden="true" />
                   <Input
                     id="email"
-                    name="username"
                     type="email"
                     value={email}
-                    onChange={e => handleEmailChange(e.target.value)}
+                    onChange={e => setEmail(e.target.value)}
                     className="pl-10 bg-slate-800 border-slate-700 text-white placeholder:text-slate-500 focus:border-pink-500 focus:ring-pink-500/20"
-                    autoComplete="username"
+                    autoComplete="off"
                     disabled={isLoggingIn}
                   />
                 </div>
@@ -140,13 +134,12 @@ export default function AdminLogin() {
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" aria-hidden="true" />
                   <Input
                     id="password"
-                    name="current-password"
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={e => setPassword(e.target.value)}
-                    className="login-password-autofill-dark pl-10 pr-10 bg-slate-800 border-slate-700 text-white placeholder:text-slate-500 focus:border-pink-500 focus:ring-pink-500/20 disabled:cursor-not-allowed disabled:opacity-70"
-                    autoComplete="current-password"
-                    disabled={!email.trim() || isLoggingIn}
+                    className="pl-10 pr-10 bg-slate-800 border-slate-700 text-white placeholder:text-slate-500 focus:border-pink-500 focus:ring-pink-500/20"
+                    autoComplete="off"
+                    disabled={isLoggingIn}
                   />
                   <button
                     type="button"

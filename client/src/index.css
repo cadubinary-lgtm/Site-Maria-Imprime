@@ -1,20 +1,672 @@
+@import "tailwindcss";
+@import "tw-animate-css";
 
+@custom-variant dark (&:is(.dark *));
 
-/* Campos de senha dos três acessos: preserva o autofill correto sem o fundo azul do navegador. */
-input.login-password-autofill-light:-webkit-autofill,
-input.login-password-autofill-light:-webkit-autofill:hover,
-input.login-password-autofill-light:-webkit-autofill:focus {
-  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
-  box-shadow: 0 0 0 1000px #ffffff inset !important;
-  -webkit-text-fill-color: #111827 !important;
-  caret-color: #111827;
+/*
+ * ═══════════════════════════════════════════════════════════════════
+ *  DESIGN TOKENS — Identidade Visual Oficial
+ *
+ *  Rosa Magenta Oficial: #E6005C
+ *  OKLCH: oklch(0.591 0.236 10.2)
+ *
+ *  Registrado como 'brand-pink' — fonte única de verdade para
+ *  toda a paleta de cor primária do site.
+ *
+ *  ESTRATÉGIA DE REMAPEAMENTO:
+ *  - orange-* → brand-pink (componentes legados que usavam laranja)
+ *  - pink-*   → brand-pink (componentes que usavam pink genérico)
+ *  Ambas as escalas agora apontam para o Rosa Magenta oficial.
+ * ═══════════════════════════════════════════════════════════════════
+ */
+
+@theme inline {
+  /* Radius */
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  /* Cores semânticas shadcn/ui */
+  --color-background:              var(--background);
+  --color-foreground:              var(--foreground);
+  --color-card:                    var(--card);
+  --color-card-foreground:         var(--card-foreground);
+  --color-popover:                 var(--popover);
+  --color-popover-foreground:      var(--popover-foreground);
+  --color-primary:                 var(--primary);
+  --color-primary-foreground:      var(--primary-foreground);
+  --color-secondary:               var(--secondary);
+  --color-secondary-foreground:    var(--secondary-foreground);
+  --color-muted:                   var(--muted);
+  --color-muted-foreground:        var(--muted-foreground);
+  --color-accent:                  var(--accent);
+  --color-accent-foreground:       var(--accent-foreground);
+  --color-destructive:             var(--destructive);
+  --color-destructive-foreground:  var(--destructive-foreground);
+  --color-border:                  var(--border);
+  --color-input:                   var(--input);
+  --color-ring:                    var(--ring);
+  --color-chart-1:                 var(--chart-1);
+  --color-chart-2:                 var(--chart-2);
+  --color-chart-3:                 var(--chart-3);
+  --color-chart-4:                 var(--chart-4);
+  --color-chart-5:                 var(--chart-5);
+  --color-sidebar:                 var(--sidebar);
+  --color-sidebar-foreground:      var(--sidebar-foreground);
+  --color-sidebar-primary:         var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent:          var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border:          var(--sidebar-border);
+  --color-sidebar-ring:            var(--sidebar-ring);
+
+  /* ─────────────────────────────────────────────────────────────────
+   *  BRAND-PINK — Escala oficial baseada em #E6005C
+   *  Disponível como bg-brand-pink-*, text-brand-pink-*, etc.
+   * ───────────────────────────────────────────────────────────────── */
+  --color-brand-pink-50:  oklch(0.97 0.02 10.2);
+  --color-brand-pink-100: oklch(0.94 0.05 10.2);
+  --color-brand-pink-200: oklch(0.88 0.10 10.2);
+  --color-brand-pink-300: oklch(0.80 0.15 10.2);
+  --color-brand-pink-400: oklch(0.72 0.20 10.2);
+  --color-brand-pink-500: oklch(0.65 0.23 10.2);
+  --color-brand-pink-600: oklch(0.591 0.236 10.2); /* #E6005C — COR OFICIAL */
+  --color-brand-pink-700: oklch(0.50 0.22 10.2);
+  --color-brand-pink-800: oklch(0.40 0.18 10.2);
+  --color-brand-pink-900: oklch(0.30 0.14 10.2);
+  --color-brand-pink-950: oklch(0.20 0.10 10.2);
+
+  /* ─────────────────────────────────────────────────────────────────
+   *  REMAPEAMENTO: orange-* → brand-pink
+   *  Todos os bg-orange-*, text-orange-*, border-orange-* etc.
+   *  passam a usar o Rosa Magenta oficial automaticamente.
+   * ───────────────────────────────────────────────────────────────── */
+  --color-orange-50:  oklch(0.97 0.02 10.2);
+  --color-orange-100: oklch(0.94 0.05 10.2);
+  --color-orange-200: oklch(0.88 0.10 10.2);
+  --color-orange-300: oklch(0.80 0.15 10.2);
+  --color-orange-400: oklch(0.72 0.20 10.2);
+  --color-orange-500: oklch(0.65 0.23 10.2);
+  --color-orange-600: oklch(0.591 0.236 10.2);
+  --color-orange-700: oklch(0.50 0.22 10.2);
+  --color-orange-800: oklch(0.40 0.18 10.2);
+  --color-orange-900: oklch(0.30 0.14 10.2);
+  --color-orange-950: oklch(0.20 0.10 10.2);
+
+  /* ─────────────────────────────────────────────────────────────────
+   *  REMAPEAMENTO: pink-* → brand-pink
+   *  Todos os bg-pink-*, text-pink-*, border-pink-* etc.
+   *  passam a usar o Rosa Magenta oficial automaticamente.
+   * ───────────────────────────────────────────────────────────────── */
+  --color-pink-50:  oklch(0.97 0.02 10.2);
+  --color-pink-100: oklch(0.94 0.05 10.2);
+  --color-pink-200: oklch(0.88 0.10 10.2);
+  --color-pink-300: oklch(0.80 0.15 10.2);
+  --color-pink-400: oklch(0.72 0.20 10.2);
+  --color-pink-500: oklch(0.65 0.23 10.2);
+  --color-pink-600: oklch(0.591 0.236 10.2);
+  --color-pink-700: oklch(0.50 0.22 10.2);
+  --color-pink-800: oklch(0.40 0.18 10.2);
+  --color-pink-900: oklch(0.30 0.14 10.2);
+  --color-pink-950: oklch(0.20 0.10 10.2);
+
+  /* ─────────────────────────────────────────────────────────────────
+   *  REMAPEAMENTO: rose-* → brand-pink
+   * ───────────────────────────────────────────────────────────────── */
+  --color-rose-50:  oklch(0.97 0.02 10.2);
+  --color-rose-100: oklch(0.94 0.05 10.2);
+  --color-rose-200: oklch(0.88 0.10 10.2);
+  --color-rose-300: oklch(0.80 0.15 10.2);
+  --color-rose-400: oklch(0.72 0.20 10.2);
+  --color-rose-500: oklch(0.65 0.23 10.2);
+  --color-rose-600: oklch(0.591 0.236 10.2);
+  --color-rose-700: oklch(0.50 0.22 10.2);
+  --color-rose-800: oklch(0.40 0.18 10.2);
+  --color-rose-900: oklch(0.30 0.14 10.2);
+  --color-rose-950: oklch(0.20 0.10 10.2);
+
+  /* ─────────────────────────────────────────────────────────────────
+   *  REMAPEAMENTO: fuchsia-* → brand-pink
+   * ───────────────────────────────────────────────────────────────── */
+  --color-fuchsia-50:  oklch(0.97 0.02 10.2);
+  --color-fuchsia-100: oklch(0.94 0.05 10.2);
+  --color-fuchsia-200: oklch(0.88 0.10 10.2);
+  --color-fuchsia-300: oklch(0.80 0.15 10.2);
+  --color-fuchsia-400: oklch(0.72 0.20 10.2);
+  --color-fuchsia-500: oklch(0.65 0.23 10.2);
+  --color-fuchsia-600: oklch(0.591 0.236 10.2);
+  --color-fuchsia-700: oklch(0.50 0.22 10.2);
+  --color-fuchsia-800: oklch(0.40 0.18 10.2);
+  --color-fuchsia-900: oklch(0.30 0.14 10.2);
+  --color-fuchsia-950: oklch(0.20 0.10 10.2);
 }
 
-input.login-password-autofill-dark:-webkit-autofill,
-input.login-password-autofill-dark:-webkit-autofill:hover,
-input.login-password-autofill-dark:-webkit-autofill:focus {
-  -webkit-box-shadow: 0 0 0 1000px rgb(30 41 59) inset !important;
-  box-shadow: 0 0 0 1000px rgb(30 41 59) inset !important;
-  -webkit-text-fill-color: #f8fafc !important;
-  caret-color: #f8fafc;
+:root {
+  /* ── Cor primária: Rosa Magenta Oficial #E6005C ── */
+  --primary:            oklch(0.591 0.236 10.2);
+  --primary-foreground: oklch(0.98 0 0);
+
+  /* ── Radius base ── */
+  --radius: 0.65rem;
+
+  /* ── Backgrounds ── */
+  --background:         oklch(0.99 0 0);
+  --foreground:         oklch(0.15 0.01 0);
+
+  /* ── Card ── */
+  --card:               oklch(1 0 0);   /* branco puro — sem cor */
+  --card-foreground:    oklch(0.15 0.01 0);
+  --card-border:        oklch(0.92 0.001 0); /* borda sutil neutra */
+
+  /* ── Popover ── */
+  --popover:            oklch(1 0 0);
+  --popover-foreground: oklch(0.15 0.01 0);
+
+  /* ── Secondary ── */
+  --secondary:            oklch(0.591 0.236 10.2);
+  --secondary-foreground: oklch(0.98 0 0);
+
+  /* ── Muted ── */
+  --muted:            oklch(0.96 0.001 0);
+  --muted-foreground: oklch(0.5 0.01 0);
+
+  /* ── Accent ── */
+  --accent:            oklch(0.591 0.236 10.2);
+  --accent-foreground: oklch(0.98 0 0);
+
+  /* ── Destructive ── */
+  --destructive:            oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0 0);
+
+  /* ── Border / Input / Ring ── */
+  --border: oklch(0.92 0.001 0);
+  --input:  oklch(0.97 0.001 0);
+  --ring:   oklch(0.591 0.236 10.2);
+
+  /* ── Charts ── */
+  --chart-1: oklch(0.591 0.236 10.2);
+  --chart-2: oklch(0.55 0.25 240);
+  --chart-3: oklch(0.45 0.25 240);
+  --chart-4: oklch(0.35 0.20 240);
+  --chart-5: oklch(0.25 0.15 240);
+
+  /* ── Sidebar ── */
+  --sidebar:                    oklch(0.99 0 0);
+  --sidebar-foreground:         oklch(0.15 0.01 0);
+  --sidebar-primary:            oklch(0.591 0.236 10.2);
+  --sidebar-primary-foreground: oklch(0.98 0 0);
+  --sidebar-accent:             oklch(0.591 0.236 10.2);
+  --sidebar-accent-foreground:  oklch(0.98 0 0);
+  --sidebar-border:             oklch(0.92 0.001 0);
+  --sidebar-ring:               oklch(0.591 0.236 10.2);
+}
+
+.dark {
+  --primary:            oklch(0.68 0.24 10.2);
+  --primary-foreground: oklch(0.98 0 0);
+  --background:         oklch(0.08 0.001 0);
+  --foreground:         oklch(0.98 0.001 0);
+  --card:               oklch(0.15 0.001 0);
+  --card-foreground:    oklch(0.98 0.001 0);
+  --popover:            oklch(0.08 0.001 0);
+  --popover-foreground: oklch(0.98 0.001 0);
+  --secondary:          oklch(0.68 0.24 10.2);
+  --secondary-foreground: oklch(0.98 0 0);
+  --muted:              oklch(0.25 0.001 0);
+  --muted-foreground:   oklch(0.7 0.005 65);
+  --accent:             oklch(0.68 0.24 10.2);
+  --accent-foreground:  oklch(0.08 0.001 0);
+  --destructive:        oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border:             oklch(1 0 0 / 10%);
+  --input:              oklch(1 0 0 / 15%);
+  --ring:               oklch(0.68 0.24 10.2);
+  --chart-1:            oklch(0.68 0.24 10.2);
+  --chart-2:            oklch(0.55 0.25 240);
+  --chart-3:            oklch(0.45 0.25 240);
+  --chart-4:            oklch(0.35 0.20 240);
+  --chart-5:            oklch(0.25 0.15 240);
+  --sidebar:            oklch(0.15 0.001 0);
+  --sidebar-foreground: oklch(0.98 0.001 0);
+  --sidebar-primary:    oklch(0.68 0.24 10.2);
+  --sidebar-primary-foreground: oklch(0.98 0 0);
+  --sidebar-accent:     oklch(0.68 0.24 10.2);
+  --sidebar-accent-foreground: oklch(0.98 0 0);
+  --sidebar-border:     oklch(1 0 0 / 10%);
+  --sidebar-ring:       oklch(0.68 0.24 10.2);
+}
+
+@layer base {
+  html:has(.admin-visual-system),
+  body:has(.admin-visual-system),
+  #root:has(.admin-visual-system) {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'Bahnschrift', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [type="button"]:not(:disabled),
+  [type="submit"]:not(:disabled),
+  [type="reset"]:not(:disabled),
+  a[href],
+  select:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled) {
+    @apply cursor-pointer;
+  }
+}
+
+@layer components {
+  .product-card-currency {
+    display: inline-block;
+    margin-right: 0.125em;
+    font-size: 0.625em;
+    vertical-align: 0.16em;
+  }
+
+  .product-card-area-unit {
+    display: inline-block;
+    font-size: 2em;
+    vertical-align: 0.08em;
+  }
+
+  /*
+   * ─── CARDS GLOBAIS — Estilo limpo, sem cor de fundo ───────────────
+   * Todos os cards do sistema seguem este padrão:
+   * fundo branco, borda sutil, sombra mínima, sem gradientes ou cores.
+   * ──────────────────────────────────────────────────────────────────
+   */
+  [data-slot="card"],
+  .card-clean {
+    background-color: white;
+    border: 1px solid oklch(0.92 0.001 0);
+    box-shadow: 0 1px 3px oklch(0 0 0 / 6%), 0 1px 2px oklch(0 0 0 / 4%);
+    border-radius: var(--radius-lg);
+  }
+
+  /* Sub-cards e seções internas dos cards de detalhe */
+  .rounded-xl.border.border-gray-200.bg-gray-50,
+  .rounded-xl.border.border-gray-200.overflow-hidden {
+    background-color: white !important;
+    border-color: oklch(0.92 0.001 0) !important;
+  }
+
+  /* Linhas internas dos cards de detalhe */
+  .rounded-xl.border.border-gray-200 .bg-white,
+  .rounded-xl.border.border-gray-200.overflow-hidden .bg-white {
+    background-color: white !important;
+  }
+
+  /* Badges coloridos nos cards — mantém cor mas sem fundo saturado */
+  .rounded-xl.border.border-gray-200 .bg-purple-100 {
+    background-color: oklch(0.97 0.01 300) !important;
+  }
+  .rounded-xl.border.border-gray-200 .bg-teal-50 {
+    background-color: oklch(0.98 0.01 180) !important;
+  }
+
+  /* ─── PAINEL ADMINISTRATIVO — padrão de Orçamentos ────────────────
+   * Mantém a estrutura de cada página e centraliza apenas as cores
+   * interativas: campos neutros com foco rosa e ícones cinza/rosa.
+   * ───────────────────────────────────────────────────────────────── */
+  .admin-visual-system input:not([type="checkbox"]):not([type="radio"]),
+  .admin-visual-system textarea,
+  .admin-visual-system [data-slot="select-trigger"] {
+    border-color: oklch(0.87 0.002 0);
+    background-color: white;
+  }
+
+  .admin-visual-system input:not([type="checkbox"]):not([type="radio"]):focus,
+  .admin-visual-system textarea:focus,
+  .admin-visual-system [data-slot="select-trigger"]:focus-visible {
+    border-color: oklch(0.591 0.236 10.2) !important;
+    box-shadow: 0 0 0 3px oklch(0.94 0.05 10.2) !important;
+    outline: none;
+  }
+
+  .admin-visual-system .admin-icon-action,
+  .admin-visual-system button:has(> svg:only-child):not([data-admin-keep-color="true"]) {
+    color: oklch(0.58 0.005 0) !important;
+    background-color: transparent !important;
+    border-color: transparent !important;
+    transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+  }
+
+  .admin-visual-system .admin-icon-action:hover,
+  .admin-visual-system button:has(> svg:only-child):not([data-admin-keep-color="true"]):hover {
+    color: oklch(0.591 0.236 10.2) !important;
+    background-color: oklch(0.97 0.02 10.2) !important;
+    border-color: oklch(0.94 0.05 10.2) !important;
+  }
+
+  .admin-visual-system .admin-icon-action:focus-visible,
+  .admin-visual-system button:has(> svg:only-child):not([data-admin-keep-color="true"]):focus-visible {
+    color: oklch(0.591 0.236 10.2) !important;
+    background-color: oklch(0.97 0.02 10.2) !important;
+    box-shadow: 0 0 0 3px oklch(0.94 0.05 10.2) !important;
+    outline: none;
+  }
+
+  .admin-visual-system .admin-primary-action,
+  .admin-visual-system button[class*="bg-blue-"],
+  .admin-visual-system button[class*="bg-green-"],
+  .admin-visual-system button[class*="bg-orange-"] {
+    background-color: oklch(0.591 0.236 10.2) !important;
+    color: white !important;
+    border-color: oklch(0.591 0.236 10.2) !important;
+    box-shadow: 0 1px 2px oklch(0.591 0.236 10.2 / 16%);
+    transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  }
+
+  .admin-visual-system .admin-primary-action:hover,
+  .admin-visual-system button[class*="bg-blue-"]:hover,
+  .admin-visual-system button[class*="bg-green-"]:hover,
+  .admin-visual-system button[class*="bg-orange-"]:hover {
+    background-color: oklch(0.50 0.22 10.2) !important;
+    border-color: oklch(0.50 0.22 10.2) !important;
+    box-shadow: 0 4px 10px oklch(0.591 0.236 10.2 / 22%);
+  }
+
+  .admin-visual-system .admin-primary-action:focus-visible,
+  .admin-visual-system button[class*="bg-blue-"]:focus-visible,
+  .admin-visual-system button[class*="bg-green-"]:focus-visible,
+  .admin-visual-system button[class*="bg-orange-"]:focus-visible {
+    box-shadow: 0 0 0 3px oklch(0.94 0.05 10.2), 0 4px 10px oklch(0.591 0.236 10.2 / 22%) !important;
+    outline: none;
+  }
+
+  /* Dialogs de shadcn são renderizados em um portal fora do AdminLayout.
+   * Este escopo mantém campos, ícones e ações internas no mesmo padrão. */
+  body:has(.admin-visual-system) [data-slot="dialog-content"] input:not([type="checkbox"]):not([type="radio"]),
+  body:has(.admin-visual-system) [data-slot="dialog-content"] textarea,
+  body:has(.admin-visual-system) [data-slot="dialog-content"] [data-slot="select-trigger"] {
+    border-color: oklch(0.87 0.002 0);
+    background-color: white;
+  }
+
+  body:has(.admin-visual-system) [data-slot="dialog-content"] input:not([type="checkbox"]):not([type="radio"]):focus,
+  body:has(.admin-visual-system) [data-slot="dialog-content"] textarea:focus,
+  body:has(.admin-visual-system) [data-slot="dialog-content"] [data-slot="select-trigger"]:focus-visible {
+    border-color: oklch(0.591 0.236 10.2) !important;
+    box-shadow: 0 0 0 3px oklch(0.94 0.05 10.2) !important;
+    outline: none;
+  }
+
+  body:has(.admin-visual-system) [data-slot="dialog-content"] .admin-icon-action,
+  body:has(.admin-visual-system) [data-slot="dialog-content"] button:has(> svg:only-child):not([data-admin-keep-color="true"]) {
+    color: oklch(0.58 0.005 0) !important;
+    background-color: transparent !important;
+    border-color: transparent !important;
+  }
+
+  body:has(.admin-visual-system) [data-slot="dialog-content"] .admin-icon-action:hover,
+  body:has(.admin-visual-system) [data-slot="dialog-content"] button:has(> svg:only-child):not([data-admin-keep-color="true"]):hover {
+    color: oklch(0.591 0.236 10.2) !important;
+    background-color: oklch(0.97 0.02 10.2) !important;
+    border-color: oklch(0.94 0.05 10.2) !important;
+  }
+
+  body:has(.admin-visual-system) [data-slot="dialog-content"] .admin-primary-action,
+  body:has(.admin-visual-system) [data-slot="dialog-content"] button[class*="bg-blue-"],
+  body:has(.admin-visual-system) [data-slot="dialog-content"] button[class*="bg-green-"],
+  body:has(.admin-visual-system) [data-slot="dialog-content"] button[class*="bg-orange-"] {
+    background-color: oklch(0.591 0.236 10.2) !important;
+    color: white !important;
+    border-color: oklch(0.591 0.236 10.2) !important;
+  }
+
+  /* ─── PAINEL ADMINISTRATIVO — ergonomia móvel ────────────────────── */
+  @media (max-width: 640px) {
+    .admin-visual-system input:not([type="checkbox"]):not([type="radio"]),
+    .admin-visual-system textarea,
+    .admin-visual-system [data-slot="select-trigger"] {
+      width: 100%;
+      min-height: 44px;
+      font-size: 16px;
+    }
+
+    .admin-visual-system textarea {
+      min-height: 96px;
+    }
+
+    body:has(.admin-visual-system) [data-slot="dialog-content"] input:not([type="checkbox"]):not([type="radio"]),
+    body:has(.admin-visual-system) [data-slot="dialog-content"] textarea,
+    body:has(.admin-visual-system) [data-slot="dialog-content"] [data-slot="select-trigger"] {
+      width: 100%;
+      min-height: 44px;
+      font-size: 16px;
+    }
+
+    body:has(.admin-visual-system) [data-slot="dialog-content"] .grid-cols-2,
+    body:has(.admin-visual-system) [data-slot="dialog-content"] .grid-cols-3,
+    body:has(.admin-visual-system) [data-slot="dialog-content"] .grid-cols-4 {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    body:has(.admin-visual-system) [data-slot="dialog-content"] button:has(> svg:only-child):not([data-admin-keep-color="true"]) {
+      min-inline-size: 44px;
+      min-block-size: 44px;
+    }
+
+    .admin-visual-system .grid-cols-2,
+    .admin-visual-system .grid-cols-3,
+    .admin-visual-system .grid-cols-4 {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    .admin-visual-system .admin-primary-action,
+    .admin-visual-system button[class*="bg-blue-"],
+    .admin-visual-system button[class*="bg-green-"],
+    .admin-visual-system button[class*="bg-orange-"] {
+      min-height: 44px;
+      max-width: 100%;
+      white-space: normal;
+    }
+
+    .admin-visual-system .admin-icon-action,
+    .admin-visual-system button:has(> svg:only-child):not([data-admin-keep-color="true"]) {
+      min-inline-size: 44px;
+      min-block-size: 44px;
+    }
+
+    .admin-visual-system .flex > button,
+    .admin-visual-system .flex > [role="button"] {
+      flex-shrink: 0;
+    }
+
+    .admin-visual-system > main > .p-6 {
+      padding: 1rem;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .admin-visual-system[data-admin-sidebar-open="true"] > aside {
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 60;
+      width: min(16rem, calc(100vw - 3rem)) !important;
+      box-shadow: 14px 0 32px oklch(0 0 0 / 24%);
+    }
+  }
+
+  .container {
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .flex {
+    min-height: 0;
+    min-width: 0;
+  }
+
+  @media (min-width: 640px) {
+    .container {
+      padding-left: 1.5rem;
+      padding-right: 1.5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .container {
+      padding-left: 2rem;
+      padding-right: 2rem;
+      max-width: 1280px;
+    }
+  }
+
+  .customer-list-standard {
+    width: max-content;
+    min-width: 100%;
+    table-layout: auto;
+    border-collapse: collapse;
+  }
+
+  .customer-list-standard th,
+  .customer-list-standard td {
+    min-width: max-content;
+    vertical-align: top;
+    overflow-wrap: normal;
+    word-break: normal;
+    white-space: nowrap;
+  }
+
+  .customer-list-standard th {
+    padding: 0.75rem 0.5rem;
+    font-size: 0.7rem;
+    line-height: 1rem;
+  }
+
+  .customer-list-standard td {
+    padding: 0.75rem 0.5rem;
+    line-height: 1.2rem;
+  }
+
+  .customer-list-standard [data-customer-actions] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
+
+  /* Mantém o conteúdo dos cards da vitrine legível quando a grade se adensa. */
+  @media (max-width: 1535px) {
+    .featured-products-grid .product-tag-badge {
+      gap: 0.25rem;
+      padding: 0.125rem 0.5rem;
+      font-size: 0.625rem;
+      line-height: 0.875rem;
+    }
+
+    .featured-products-grid .product-card-action {
+      width: 50%;
+      height: 1rem;
+      margin: 0.5rem auto 0;
+      font-size: 0.5rem;
+    }
+  }
+
+  /* Seis cards compartilham a mesma largura útil do carrossel Acesso rápido. */
+  @media (min-width: 1280px) and (max-width: 1535px) {
+    .featured-products-grid .product-card-content {
+      padding: 0.5rem 0.5rem 0.75rem;
+    }
+
+    .featured-products-grid .product-card-title {
+      font-size: 0.875rem;
+    }
+
+    .featured-products-grid .product-card-pix-price {
+      white-space: nowrap;
+      font-size: 0.8125rem;
+      letter-spacing: -0.04em;
+    }
+
+    .featured-products-grid .product-card-card-price {
+      white-space: nowrap;
+      font-size: 0.8125rem;
+      letter-spacing: -0.035em;
+    }
+
+    .featured-products-grid .product-card-pix-caption,
+    .featured-products-grid .product-card-card-caption {
+      font-size: 0.4375rem;
+    }
+
+    .featured-products-grid .product-card-urgency-content {
+      font-size: 0.375rem;
+    }
+
+    .featured-products-grid .product-card-urgency {
+      font-size: 0.5rem;
+    }
+
+    .featured-products-grid .product-card-action {
+      width: 50%;
+      height: 1rem;
+      margin: 0.25rem auto 0;
+      font-size: 0.5rem;
+    }
+  }
+}
+
+/* Alinhamento exclusivo das colunas compartilhadas em Recibos Emitidos e Avulsos. */
+@media (min-width: 1024px) {
+  .financeiro-recibos .receipt-table {
+    table-layout: fixed;
+  }
+
+  .financeiro-recibos .receipt-table--linked th:nth-child(1),
+  .financeiro-recibos .receipt-table--linked td:nth-child(1) { width: 9%; }
+  .financeiro-recibos .receipt-table--linked th:nth-child(2),
+  .financeiro-recibos .receipt-table--linked td:nth-child(2) { width: 14%; }
+  .financeiro-recibos .receipt-table--linked th:nth-child(3),
+  .financeiro-recibos .receipt-table--linked td:nth-child(3),
+  .financeiro-recibos .receipt-table--standalone th:nth-child(2),
+  .financeiro-recibos .receipt-table--standalone td:nth-child(2) { width: 25%; }
+  .financeiro-recibos .receipt-table--linked th:nth-child(4),
+  .financeiro-recibos .receipt-table--linked td:nth-child(4),
+  .financeiro-recibos .receipt-table--standalone th:nth-child(3),
+  .financeiro-recibos .receipt-table--standalone td:nth-child(3) { width: 17%; }
+  .financeiro-recibos .receipt-table--linked th:nth-child(5),
+  .financeiro-recibos .receipt-table--linked td:nth-child(5),
+  .financeiro-recibos .receipt-table--standalone th:nth-child(4),
+  .financeiro-recibos .receipt-table--standalone td:nth-child(4) { width: 10%; }
+  .financeiro-recibos .receipt-table--linked th:nth-child(6),
+  .financeiro-recibos .receipt-table--linked td:nth-child(6),
+  .financeiro-recibos .receipt-table--standalone th:nth-child(5),
+  .financeiro-recibos .receipt-table--standalone td:nth-child(5) { width: 10%; }
+  .financeiro-recibos .receipt-table--linked th:nth-child(7),
+  .financeiro-recibos .receipt-table--linked td:nth-child(7),
+  .financeiro-recibos .receipt-table--standalone th:nth-child(6),
+  .financeiro-recibos .receipt-table--standalone td:nth-child(6) { width: 15%; }
+  .financeiro-recibos .receipt-table--standalone th:nth-child(1),
+  .financeiro-recibos .receipt-table--standalone td:nth-child(1) { width: 23%; }
+
+  .financeiro-recibos .receipt-table td:last-child > div {
+    gap: 0.25rem;
+  }
+
+  .financeiro-recibos .receipt-table td:last-child button {
+    width: 1.75rem;
+    height: 1.75rem;
+    padding-inline: 0;
+  }
+
+  .financeiro-recibos .receipt-table--linked td:nth-child(6),
+  .financeiro-recibos .receipt-table--standalone td:nth-child(5) {
+    white-space: normal;
+    line-height: 1.25;
+  }
 }

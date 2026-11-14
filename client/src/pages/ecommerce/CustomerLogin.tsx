@@ -47,9 +47,7 @@ export default function CustomerLogin() {
   });
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const { name, value } = e.target;
-    setForm((prev) => name === "email"
-      ? { ...prev, email: value, password: prev.email && prev.email !== value ? "" : prev.password }
-      : { ...prev, [name]: value });
+    setForm((prev) => ({ ...prev, [name]: value }));
   }
 
   function handleSubmit(e: React.FormEvent) {
@@ -82,7 +80,7 @@ export default function CustomerLogin() {
             <CardDescription>Entre com seu email e senha</CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4" autoComplete="on">
+            <form onSubmit={handleSubmit} className="space-y-4">
               {error && (
                 <Alert variant="destructive">
                   <AlertDescription>{error}</AlertDescription>
@@ -119,7 +117,7 @@ export default function CustomerLogin() {
                     onChange={handleChange}
                     placeholder="seu@email.com"
                     required
-                    autoComplete="username"
+                    autoComplete="email"
                     className="pl-10"
                   />
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" aria-hidden="true" />
@@ -143,8 +141,7 @@ export default function CustomerLogin() {
                     placeholder="Sua senha"
                     required
                     autoComplete="current-password"
-                    disabled={!form.email.trim() || login.isPending}
-                    className="login-password-autofill-light pr-10 disabled:cursor-not-allowed disabled:opacity-70"
+                    className="pr-10"
                   />
                   <button
                     type="button"
