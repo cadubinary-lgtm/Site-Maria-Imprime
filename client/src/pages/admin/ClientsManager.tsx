@@ -618,9 +618,9 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
         )}
 
         {/* Botão para criar novo cliente */}
-        {!isDashboardView && !showForm && filterType !== "site" && (
+        {!isDashboardView && !showForm && (
           <div className="mb-6 flex flex-wrap gap-2">
-            <Button onClick={() => setLocation("/admin/clientes-loja?novo=cliente")}>
+            <Button onClick={() => setLocation(`/admin/clientes-loja?novo=cliente&tipo=${defaultType === "site" ? "site" : defaultType === "revendedor" ? "revendedor" : defaultType === "agencia" ? "agencia" : "balcao"}`)}>
               <Plus className="w-4 h-4 mr-2" />
               Novo Cliente
             </Button>

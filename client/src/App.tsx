@@ -80,8 +80,9 @@ import AdminPreImpressao from "./pages/admin/AdminPreImpressao";
 import AdminStatusProducao from "./pages/admin/AdminStatusProducao";
 import ClientsManager from "./pages/admin/ClientsManager";
 import AdminCustomers from "./pages/admin/AdminCustomers";
-import ClientesBalcao from "./pages/admin/ClientesBalcao";
 import ClientesSite from "./pages/admin/ClientesSite";
+import ClientesBalcaoUnificado from "./pages/admin/ClientesBalcaoUnificado";
+import { AgenciasUnificadas, RevendedoresUnificados } from "./pages/admin/ClientesParceirosUnificados";
 import FileValidationManager from "./pages/admin/FileValidationManager";
 import { LogisticsDashboard } from "./pages/admin/LogisticsDashboard";
 import { CarriersManager } from "./pages/admin/CarriersManager";
@@ -212,8 +213,10 @@ const ADMIN_ROUTES: Array<{ path: string; component: ComponentType<any> }> = [
   { path: "/admin/status-producao", component: AdminStatusProducao },
   { path: "/admin/clientes", component: ClientsManager },
   { path: "/admin/clientes-loja", component: AdminCustomers },
-  { path: "/admin/clientes-balcao", component: ClientesBalcao },
+  { path: "/admin/clientes-balcao", component: ClientesBalcaoUnificado },
   { path: "/admin/clientes-site", component: ClientesSite },
+  { path: "/admin/clientes-revendedores", component: RevendedoresUnificados },
+  { path: "/admin/clientes-agencias", component: AgenciasUnificadas },
   { path: "/admin/validacao-arquivos", component: FileValidationManager },
   { path: "/admin/erp", component: ERPDashboard },
   { path: "/admin/financeiro", component: FinancialDashboard },
@@ -306,8 +309,10 @@ const ADMIN_ROUTES: Array<{ path: string; component: ComponentType<any> }> = [
  <Route path="/admin/status-producao" component={AdminStatusProducao} />
  <Route path="/admin/clientes" component={ClientsManager} />
  <Route path="/admin/clientes-loja" component={AdminCustomers} />
- <Route path="/admin/clientes-balcao" component={ClientesBalcao} />
+ <Route path="/admin/clientes-balcao" component={ClientesBalcaoUnificado} />
  <Route path="/admin/clientes-site" component={ClientesSite} />
+ <Route path="/admin/clientes-revendedores" component={RevendedoresUnificados} />
+ <Route path="/admin/clientes-agencias" component={AgenciasUnificadas} />
  <Route path="/admin/validacao-arquivos" component={FileValidationManager} />
  <Route path="/admin/erp" component={ERPDashboard} />
  <Route path="/admin/financeiro" component={FinancialDashboard} />

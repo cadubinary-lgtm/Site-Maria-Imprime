@@ -209,7 +209,7 @@ export function BalcaoEditDialog({ client, open, onClose, onSaved }: { client: a
   const field = (key: keyof typeof form, label: string, placeholder: string, className = "", type = "text") => (
     <label className={`grid gap-1.5 text-sm font-medium text-gray-700 ${className}`}>
       <span>{label}</span>
-      <Input type={type} placeholder={placeholder} value={form[key] as string} onChange={(event) => { const value = key === "phone" || key === "whatsapp" ? formatPhone(event.target.value) : key === "cpfCnpj" ? formatCpfCnpj(event.target.value) : key === "addressZipCode" ? formatCep(event.target.value) : event.target.value; setForm({ ...form, [key]: value }); }} />
+      <Input type={type === "email" ? "text" : type} name={`edicao_balcao_${String(key)}`} autoComplete="off" readOnly onFocus={(event) => event.currentTarget.removeAttribute("readonly")} placeholder={placeholder} value={form[key] as string} onChange={(event) => { const value = key === "phone" || key === "whatsapp" ? formatPhone(event.target.value) : key === "cpfCnpj" ? formatCpfCnpj(event.target.value) : key === "addressZipCode" ? formatCep(event.target.value) : event.target.value; setForm({ ...form, [key]: value }); }} />
     </label>
   );
 
@@ -217,7 +217,7 @@ export function BalcaoEditDialog({ client, open, onClose, onSaved }: { client: a
     <Dialog open={open} onOpenChange={(value) => { if (!value) onClose(); }}>
       <DialogContent className="admin-visual-system max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader><DialogTitle>Editar Cliente Balcão</DialogTitle><p className="text-sm text-gray-500">Atualize os dados cadastrados e a tabela comercial.</p></DialogHeader>
-        <form className="space-y-5" onSubmit={(event) => { event.preventDefault(); if (client) updateClient.mutate({ clientId: client.id, ...form }); }}>
+        <form autoComplete="off" className="space-y-5" onSubmit={(event) => { event.preventDefault(); if (client) updateClient.mutate({ clientId: client.id, ...form }); }}>
           <section className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
             <div className="mb-4"><h3 className="font-semibold text-gray-900">Dados Pessoais</h3><p className="text-xs text-gray-500">Informações de atendimento e contato do cliente.</p></div>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
