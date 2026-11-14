@@ -195,6 +195,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
     email: "",
     phone: "",
     whatsapp: "",
+    initialPassword: "",
     clientType: (defaultType ?? "balcao") as any,
   });
 
@@ -224,7 +225,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
   const createClientMutation = trpc.crm.createClient.useMutation({
     onSuccess: () => {
       toast.success("Cliente criado com sucesso!");
-      setFormData({ name: "", email: "", phone: "", whatsapp: "", clientType: "balcao" });
+      setFormData({ name: "", email: "", phone: "", whatsapp: "", initialPassword: "", clientType: "balcao" });
       setShowForm(false);
       refetch();
     },
@@ -237,7 +238,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
     onSuccess: () => {
       toast.success("Cliente atualizado com sucesso!");
       setEditingId(null);
-      setFormData({ name: "", email: "", phone: "", whatsapp: "", clientType: "balcao" });
+      setFormData({ name: "", email: "", phone: "", whatsapp: "", initialPassword: "", clientType: "balcao" });
       refetch();
     },
     onError: (error) => {
@@ -289,9 +290,10 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
     }
 
     if (editingId) {
+      const { initialPassword: _initialPassword, ...customerData } = formData;
       await updateClientMutation.mutateAsync({
         clientId: editingId,
-        data: formData,
+        data: customerData,
       });
     } else {
       await createClientMutation.mutateAsync(formData);
@@ -357,7 +359,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
   const handleCancel = () => {
     setShowForm(false);
     setEditingId(null);
-    setFormData({ name: "", email: "", phone: "", whatsapp: "", clientType: (defaultType ?? "balcao") as any });
+    setFormData({ name: "", email: "", phone: "", whatsapp: "", initialPassword: "", clientType: (defaultType ?? "balcao") as any });
   };
 
   // Filtro local por busca de texto
@@ -603,6 +605,23 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
                       </SelectContent>
                     </Select>
                   </div>
+                  {formData.clientType === "site" && (
+                    <div className="md:col-span-2">
+                      <Label htmlFor="initial-access-key">Senha inicial (opcional)</Label>
+                      <Input
+                        id="initial-access-key"
+                        type="text"
+                        name="cadastro_cliente_access_key"
+                        autoComplete="new-password"
+                        readOnly
+                        onFocus={(event) => event.currentTarget.removeAttribute("readonly")}
+                        value={formData.initialPassword}
+                        onChange={(event) => setFormData({ ...formData, initialPassword: event.target.value })}
+                        placeholder="Deixe em branco para enviar um link por e-mail"
+                      />
+                      <p className="mt-1 text-xs text-gray-500">Sem senha, um link de ativação será enviado ao e-mail informado.</p>
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex gap-2">

@@ -53,6 +53,8 @@ export const crmRouter = router({
       })
     )
     .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
       const uppercase = (value?: string | null) => value?.trim().toUpperCase() || undefined;
       if (input.clientType === "site" && !input.email?.trim() && !input.cpfCnpj?.replace(/\D/g, "")) {
         throw new TRPCError({ code: "BAD_REQUEST", message: "Para cadastrar Cliente site, informe e-mail ou CPF/CNPJ." });
@@ -70,6 +72,60 @@ export const crmRouter = router({
         addressNeighborhood: uppercase(input.addressNeighborhood),
         addressCity: uppercase(input.addressCity),
       });
+      if (input.clientType === "site") {
+        const { customerAccounts } = await import("../drizzle/schema.js");
+        const email = input.email?.trim().toLowerCase() || null;
+        const cpfCnpj = input.cpfCnpj?.replace(/\D/g, "") || null;
+        const accountConditions: any[] = [];
+        if (email) accountConditions.push(eq(customerAccounts.email, email));
+        if (cpfCnpj) accountConditions.push(eq(customerAccounts.cpfCnpj, cpfCnpj));
+        const [existingAccount] = await db.select().from(customerAccounts)
+          .where(accountConditions.length === 1 ? accountConditions[0] : or(...accountConditions))
+          .limit(1);
+        if (!input.initialPassword && !email && !existingAccount?.passwordHash) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Informe um e-mail para ativação ou defina uma senha inicial." });
+        }
+        const nameParts = (input.name || "Cliente").trim().split(/\s+/);
+        const firstName = nameParts.shift() || "Cliente";
+        const lastName = nameParts.join(" ") || "Cliente";
+        const now = Date.now();
+        const resetToken = input.initialPassword ? null : nanoid(64);
+        const accountData: any = {
+          firstName,
+          lastName,
+          email,
+          phone: input.phone?.replace(/\D/g, "") || existingAccount?.phone || null,
+          cpfCnpj: cpfCnpj || existingAccount?.cpfCnpj || null,
+          passwordHash: input.initialPassword ? await bcrypt.hash(input.initialPassword, CRM_PASSWORD_SALT_ROUNDS) : existingAccount?.passwordHash ?? null,
+          emailVerified: input.initialPassword ? true : existingAccount?.emailVerified ?? false,
+          emailVerificationToken: null,
+          emailVerificationExpires: null,
+          resetPasswordToken: resetToken,
+          resetPasswordExpires: resetToken ? now + CRM_RESET_EXPIRES_MS : null,
+          activationAt: now,
+          activationMethod: email ? "email" : "cpf",
+          activationSource: "crm_resgate_direto",
+          status: "active",
+          accountType: "customer",
+          priceTier: input.priceTier ?? "final",
+          addressZipCode: input.addressZipCode?.replace(/\D/g, "") || null,
+          addressStreet: input.addressStreet?.trim() || null,
+          addressNumber: input.addressNumber?.trim() || null,
+          addressComplement: input.addressComplement?.trim() || null,
+          addressNeighborhood: input.addressNeighborhood?.trim() || null,
+          addressCity: input.addressCity?.trim() || null,
+          addressState: input.addressState?.trim().toUpperCase() || null,
+          loginAttempts: 0,
+          lockedUntil: null,
+          updatedAt: now,
+        };
+        if (existingAccount) {
+          await db.update(customerAccounts).set(accountData).where(eq(customerAccounts.id, existingAccount.id));
+        } else {
+          await db.insert(customerAccounts).values({ ...accountData, createdAt: now });
+        }
+        if (resetToken && email) void sendPasswordResetEmail(email, firstName, resetToken).catch((error) => console.error("[CRM] Falha ao enviar convite de acesso:", error));
+      }
       return result;
     }),
 
@@ -285,6 +341,9 @@ export const crmRouter = router({
       const [existingAccount] = existingAccountConditions.length
         ? await db.select().from(customerAccounts).where(existingAccountConditions.length === 1 ? existingAccountConditions[0] : or(...existingAccountConditions)).limit(1)
         : [];
+      if (input.clientType === "site" && !initialPassword && !email && !existingAccount?.passwordHash) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Informe um e-mail para ativação ou defina uma senha inicial." });
+      }
       if (input.clientType === "site" && existingAccount && existingAccount.activationSource !== "crm_resgate_direto" && existingAccount.email !== email && existingAccount.cpfCnpj !== cpfCnpj) {
         throw new TRPCError({ code: "CONFLICT", message: "Já existe outra conta com estes dados." });
       }
