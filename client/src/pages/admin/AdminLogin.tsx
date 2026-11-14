@@ -22,8 +22,6 @@ export default function AdminLogin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [emailReadOnly, setEmailReadOnly] = useState(true);
-  const [passwordReadOnly, setPasswordReadOnly] = useState(true);
   const [localError, setLocalError] = useState<string | null>(null);
 
   // Se já está logado, redirecionar para o painel
@@ -106,7 +104,7 @@ export default function AdminLogin() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4" autoComplete="off">
+            <form onSubmit={handleSubmit} className="space-y-4">
               {errorMessage && (
                 <Alert variant="destructive" className="bg-red-950/50 border-red-800 text-red-300">
                   <AlertCircle className="h-4 w-4" />
@@ -120,10 +118,7 @@ export default function AdminLogin() {
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" aria-hidden="true" />
                   <Input
                     id="email"
-                    name="acesso_usuario_campo"
                     type="email"
-                    readOnly={emailReadOnly}
-                    onFocus={e => { e.currentTarget.removeAttribute("readOnly"); setEmailReadOnly(false); }}
                     value={email}
                     onChange={e => setEmail(e.target.value)}
                     className="pl-10 bg-slate-800 border-slate-700 text-white placeholder:text-slate-500 focus:border-pink-500 focus:ring-pink-500/20"
@@ -139,11 +134,7 @@ export default function AdminLogin() {
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" aria-hidden="true" />
                   <Input
                     id="password"
-                    name="acesso_chave_campo"
-                    type="text"
-                    style={{ WebkitTextSecurity: showPassword ? "none" : "disc" } as React.CSSProperties}
-                    readOnly={passwordReadOnly}
-                    onFocus={e => { e.currentTarget.removeAttribute("readOnly"); setPasswordReadOnly(false); }}
+                    type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     className="pl-10 pr-10 bg-slate-800 border-slate-700 text-white placeholder:text-slate-500 focus:border-pink-500 focus:ring-pink-500/20"

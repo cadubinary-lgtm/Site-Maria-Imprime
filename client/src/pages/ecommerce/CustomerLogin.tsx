@@ -18,8 +18,6 @@ export default function CustomerLogin() {
   const [, navigate] = useLocation();
   const { refetch } = useCustomerAuth();
   const [showPassword, setShowPassword] = useState(false);
-  const [emailReadOnly, setEmailReadOnly] = useState(true);
-  const [passwordReadOnly, setPasswordReadOnly] = useState(true);
   const [error, setError] = useState("");
   const [emailNotVerified, setEmailNotVerified] = useState(false);
   const [form, setForm] = useState(() => ({
@@ -49,8 +47,7 @@ export default function CustomerLogin() {
   });
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const { name, value } = e.target;
-    const field = name === "acesso_usuario_campo" ? "email" : name === "acesso_chave_campo" ? "password" : name;
-    setForm((prev) => ({ ...prev, [field]: value }));
+    setForm((prev) => ({ ...prev, [name]: value }));
   }
 
   function handleSubmit(e: React.FormEvent) {
@@ -83,7 +80,7 @@ export default function CustomerLogin() {
             <CardDescription>Entre com seu email e senha</CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4" autoComplete="off">
+            <form onSubmit={handleSubmit} className="space-y-4">
               {error && (
                 <Alert variant="destructive">
                   <AlertDescription>{error}</AlertDescription>
@@ -114,15 +111,13 @@ export default function CustomerLogin() {
                 <div className="relative">
                   <Input
                     id="email"
-                    name="acesso_usuario_campo"
+                    name="email"
                     type="email"
-                    readOnly={emailReadOnly}
-                    onFocus={(event) => { event.currentTarget.removeAttribute("readOnly"); setEmailReadOnly(false); }}
                     value={form.email}
                     onChange={handleChange}
                     placeholder="seu@email.com"
                     required
-                    autoComplete="off"
+                    autoComplete="email"
                     className="pl-10"
                   />
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" aria-hidden="true" />
@@ -139,16 +134,13 @@ export default function CustomerLogin() {
                 <div className="relative">
                   <Input
                     id="password"
-                    name="acesso_chave_campo"
-                    type="text"
-                    style={{ WebkitTextSecurity: showPassword ? "none" : "disc" } as React.CSSProperties}
-                    readOnly={passwordReadOnly}
-                    onFocus={(event) => { event.currentTarget.removeAttribute("readOnly"); setPasswordReadOnly(false); }}
+                    name="password"
+                    type={showPassword ? "text" : "password"}
                     value={form.password}
                     onChange={handleChange}
                     placeholder="Sua senha"
                     required
-                    autoComplete="off"
+                    autoComplete="current-password"
                     className="pr-10"
                   />
                   <button
