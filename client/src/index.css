@@ -670,3 +670,23 @@
     line-height: 1.25;
   }
 }
+
+
+/* Autofill dos logins: limitado às classes de senha, sem alterar o tema ou o layout global. */
+input.login-password-autofill-light:-webkit-autofill,
+input.login-password-autofill-light:-webkit-autofill:hover,
+input.login-password-autofill-light:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+  box-shadow: 0 0 0 1000px #ffffff inset !important;
+  -webkit-text-fill-color: #111827 !important;
+  caret-color: #111827;
+}
+
+input.login-password-autofill-dark:-webkit-autofill,
+input.login-password-autofill-dark:-webkit-autofill:hover,
+input.login-password-autofill-dark:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px rgb(30 41 59) inset !important;
+  box-shadow: 0 0 0 1000px rgb(30 41 59) inset !important;
+  -webkit-text-fill-color: #f8fafc !important;
+  caret-color: #f8fafc;
+}
