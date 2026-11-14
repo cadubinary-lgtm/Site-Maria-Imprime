@@ -1,6 +1,6 @@
 
-## Conversão para Cliente site — concluída
-- [x] Incluir Cliente site no cadastro e edição, inclusive nas abas por tipo.
-- [x] Criar ou sincronizar a conta de acesso do site sem quebrar dados existentes.
-- [x] Garantir troca imediata de aba e validações de e-mail/documento.
-- [x] Criar regressões, validar TypeScript/build e checkpoint.
+## Redefinição de senha — concluída
+- [x] Remover detalhes técnicos dos erros exibidos ao cliente.
+- [x] Validar a senha no frontend antes de enviar ao servidor.
+- [x] Aceitar token copiado com espaços extras e cobrir o fluxo com regressão.
+- [x] Validar TypeScript, build e diff.

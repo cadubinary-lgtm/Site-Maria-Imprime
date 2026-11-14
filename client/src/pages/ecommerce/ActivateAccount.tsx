@@ -16,13 +16,18 @@ export default function ActivateAccount() {
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
   const [form, setForm] = useState({ newPassword: "", confirmPassword: "" });
+  const friendlyError = (message: string) => {
+    if (message.includes("Token inválido") || message.includes("Token expirado")) return "Este link de ativação expirou ou já foi substituído. Solicite um novo acesso e use o e-mail mais recente.";
+    if (message.includes("maiúscula") || message.includes("8 caracteres") || message.includes("número")) return "A senha deve ter pelo menos 8 caracteres, uma letra maiúscula e um número.";
+    return "Não foi possível ativar sua conta. Confira os dados e tente novamente.";
+  };
 
   const activateAccount = trpc.customerAuth.resetPassword.useMutation({
     onSuccess: () => {
       setSuccess(true);
       window.setTimeout(() => navigate("/"), 1000);
     },
-    onError: (err) => setError(err.message),
+    onError: (err) => setError(friendlyError(err.message)),
   });
 
   function handleSubmit(event: React.FormEvent) {
@@ -34,6 +39,10 @@ export default function ActivateAccount() {
     }
     if (form.newPassword !== form.confirmPassword) {
       setError("As senhas não coincidem.");
+      return;
+    }
+    if (form.newPassword.length < 8 || !/[A-Z]/.test(form.newPassword) || !/[0-9]/.test(form.newPassword)) {
+      setError("A senha deve ter pelo menos 8 caracteres, uma letra maiúscula e um número.");
       return;
     }
     activateAccount.mutate({ token, newPassword: form.newPassword });

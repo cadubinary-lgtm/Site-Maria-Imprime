@@ -7,6 +7,7 @@ const routerSource = readFileSync(resolve(root, "server/routers/customerAuth.ts"
 const emailSource = readFileSync(resolve(root, "server/emailService.ts"), "utf8");
 const pageSource = readFileSync(resolve(root, "client/src/pages/ecommerce/VerifyEmail.tsx"), "utf8");
 const activationPageSource = readFileSync(resolve(root, "client/src/pages/ecommerce/ActivateAccount.tsx"), "utf8");
+const resetPageSource = readFileSync(resolve(root, "client/src/pages/ecommerce/ResetPassword.tsx"), "utf8");
 const appSource = readFileSync(resolve(root, "client/src/App.tsx"), "utf8");
 const clientsManagerSource = readFileSync(resolve(root, "client/src/pages/admin/ClientsManager.tsx"), "utf8");
 
@@ -101,6 +102,12 @@ describe("ativação da conta por e-mail", () => {
     expect(activationPageSource).toContain("Ative sua conta");
     expect(activationPageSource).toContain("customerAuth.resetPassword.useMutation");
     expect(activationPageSource).toContain('navigate("/")');
+  });
+
+  it("não exibe detalhes técnicos de validação e aceita token copiado com espaços", () => {
+    expect(routerSource).toContain("customerAccounts.resetPasswordToken, input.token.trim()");
+    expect(resetPageSource).toContain("A senha deve ter pelo menos 8 caracteres, uma letra maiúscula e um número.");
+    expect(activationPageSource).toContain("Este link de ativação expirou ou já foi substituído.");
   });
 
   it("persiste e apresenta a auditoria da ativação do CRM", () => {

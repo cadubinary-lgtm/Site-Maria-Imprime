@@ -16,6 +16,11 @@ export default function ResetPassword() {
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
   const [form, setForm] = useState({ newPassword: "", confirmPassword: "" });
+  const friendlyError = (message: string) => {
+    if (message.includes("Token inválido") || message.includes("Token expirado")) return "Este link de redefinição expirou ou já foi substituído. Solicite um novo link e use o e-mail mais recente.";
+    if (message.includes("maiúscula") || message.includes("8 caracteres") || message.includes("número")) return "A senha deve ter pelo menos 8 caracteres, uma letra maiúscula e um número.";
+    return "Não foi possível redefinir sua senha. Confira os dados e tente novamente.";
+  };
 
   const resetPassword = trpc.customerAuth.resetPassword.useMutation({
     onSuccess: (result) => {
@@ -25,7 +30,7 @@ export default function ResetPassword() {
         setSuccess(true);
       }
     },
-    onError: (err) => setError(err.message),
+    onError: (err) => setError(friendlyError(err.message)),
   });
 
   function handleSubmit(e: React.FormEvent) {
@@ -33,6 +38,10 @@ export default function ResetPassword() {
     setError("");
     if (form.newPassword !== form.confirmPassword) {
       setError("As senhas não coincidem.");
+      return;
+    }
+    if (form.newPassword.length < 8 || !/[A-Z]/.test(form.newPassword) || !/[0-9]/.test(form.newPassword)) {
+      setError("A senha deve ter pelo menos 8 caracteres, uma letra maiúscula e um número.");
       return;
     }
     if (!token) {

@@ -650,7 +650,7 @@ export const customerAuthRouter = router({
       const [customer] = await db
         .select()
         .from(customerAccounts)
-        .where(eq(customerAccounts.resetPasswordToken, input.token))
+        .where(eq(customerAccounts.resetPasswordToken, input.token.trim()))
         .limit(1);
 
       if (!customer) {
