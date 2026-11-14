@@ -1,6 +1,6 @@
 
-## Autofill seguro de login — concluída
-- [x] Manter e-mail autofillável e iniciar todos os campos de senha vazios.
-- [x] Só habilitar a senha após haver e-mail e limpar senha quando o e-mail mudar.
-- [x] Aplicar CSS isolado para autofill nos temas claro e escuro, sem alterar CSS global estrutural.
-- [x] Validar regressões, TypeScript/build, diff e checkpoint.
+## Conversão para Cliente site — em andamento
+- [ ] Incluir Cliente site no cadastro e edição, inclusive nas abas por tipo.
+- [ ] Criar ou sincronizar a conta de acesso do site sem quebrar dados existentes.
+- [ ] Garantir troca imediata de aba e validações de e-mail/documento.
+- [ ] Criar regressões, validar TypeScript/build e checkpoint.

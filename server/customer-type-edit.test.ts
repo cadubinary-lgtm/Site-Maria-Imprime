@@ -22,13 +22,15 @@ describe("edição de tipo de cliente", () => {
   });
 
   it("mostra e salva o tipo do cliente de balcão ao lado da tabela de preços", () => {
-    expect(balcaoEditor).toContain('clientType: "balcao" as "balcao" | "revendedor" | "agencia"');
+    expect(balcaoEditor).toContain('clientType: "balcao" as "balcao" | "revendedor" | "agencia" | "site"');
     expect(balcaoEditor).toContain('<span>Tipo de cliente</span><Select value={form.clientType}');
     expect(balcaoEditor).toContain('clientType: client.clientType === "revendedor"');
     expect(balcaoEditor).not.toContain('<SelectItem value="corporativo">Corporativo</SelectItem>');
     const section = crmRouter.slice(crmRouter.indexOf("adminUpdateBalcaoClient:"));
-    expect(section).toContain('clientType: z.enum(["balcao", "revendedor", "agencia"])');
+    expect(section).toContain('clientType: z.enum(["balcao", "revendedor", "agencia", "site"])');
     expect(section).toContain("clientType: input.clientType,");
+    expect(section).toContain("customerAccounts");
+    expect(section).toContain('activationSource: "crm_resgate_direto"');
   });
 
   it("define a tabela de preços já no novo cadastro, inclusive para balcão", () => {

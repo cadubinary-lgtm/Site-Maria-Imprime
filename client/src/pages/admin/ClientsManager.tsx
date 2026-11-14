@@ -597,6 +597,7 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="balcao">Balcão</SelectItem>
+                        <SelectItem value="site">Cliente site</SelectItem>
                         <SelectItem value="revendedor">Revendedor</SelectItem>
                         <SelectItem value="agencia">Agência</SelectItem>
                       </SelectContent>

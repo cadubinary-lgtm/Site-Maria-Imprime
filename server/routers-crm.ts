@@ -1,5 +1,7 @@
 import { router, protectedProcedure } from "./_core/trpc";
 import { z } from "zod";
+import bcrypt from "bcryptjs";
+import { nanoid } from "nanoid";
 import {
   createClient,
   getClientById,
@@ -14,9 +16,13 @@ import {
   updateClientStats,
 } from "./db-crm";
 import { getDb } from "./db";
-import { eq, desc, asc, and, inArray } from "drizzle-orm";
+import { eq, desc, asc, and, inArray, or } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { adminOrManusAuthProcedure } from "./routers-admin-auth";
+import { sendPasswordResetEmail } from "./emailService";
+
+const CRM_PASSWORD_SALT_ROUNDS = 12;
+const CRM_RESET_EXPIRES_MS = 24 * 60 * 60 * 1000;
 
 /**
  * CRM Router - Gestão de Clientes
@@ -42,13 +48,21 @@ export const crmRouter = router({
         addressState: z.string().max(2).optional(),
         clientType: z.enum(["balcao", "revendedor", "agencia", "site"]),
         priceTier: z.enum(["final", "reseller"]).optional(),
+        initialPassword: z.string().optional(),
         userId: z.number().optional(),
       })
     )
     .mutation(async ({ input }) => {
       const uppercase = (value?: string | null) => value?.trim().toUpperCase() || undefined;
+      if (input.clientType === "site" && !input.email?.trim() && !input.cpfCnpj?.replace(/\D/g, "")) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Para cadastrar Cliente site, informe e-mail ou CPF/CNPJ." });
+      }
+      if (input.clientType === "site" && input.initialPassword && (input.initialPassword.length < 8 || !/[A-Z]/.test(input.initialPassword) || !/[0-9]/.test(input.initialPassword))) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "A senha inicial deve ter 8 caracteres, uma letra maiúscula e um número." });
+      }
+      const { initialPassword: _initialPassword, ...clientInput } = input;
       const result = await createClient({
-        ...input,
+        ...clientInput,
         name: uppercase(input.name) || "NÃO INFORMADO",
         email: input.email?.trim() || undefined,
         addressStreet: uppercase(input.addressStreet),
@@ -242,7 +256,8 @@ export const crmRouter = router({
       whatsapp: z.string().optional(),
       cpfCnpj: z.string().optional(),
       priceTier: z.enum(["final", "reseller"]),
-      clientType: z.enum(["balcao", "revendedor", "agencia"]),
+      clientType: z.enum(["balcao", "revendedor", "agencia", "site"]),
+      initialPassword: z.string().optional(),
       addressZipCode: z.string().optional(),
       addressStreet: z.string().optional(),
       addressNumber: z.string().optional(),
@@ -252,15 +267,33 @@ export const crmRouter = router({
       addressState: z.string().max(2).optional(),
     }))
     .mutation(async ({ input }) => {
-      const { clients } = await import("../drizzle/schema.js");
+      const { clients, customerAccounts } = await import("../drizzle/schema.js");
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível" });
+      const email = input.email?.trim().toLowerCase() || null;
+      const cpfCnpj = input.cpfCnpj?.replace(/\D/g, "") || null;
+      const initialPassword = input.initialPassword?.trim() || null;
+      if (input.clientType === "site" && !email && !cpfCnpj) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Para converter para Cliente site, informe e-mail ou CPF/CNPJ." });
+      }
+      if (input.clientType === "site" && initialPassword && (initialPassword.length < 8 || !/[A-Z]/.test(initialPassword) || !/[0-9]/.test(initialPassword))) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "A senha inicial deve ter 8 caracteres, uma letra maiúscula e um número." });
+      }
+      const existingAccountConditions = [] as any[];
+      if (email) existingAccountConditions.push(eq(customerAccounts.email, email));
+      if (cpfCnpj) existingAccountConditions.push(eq(customerAccounts.cpfCnpj, cpfCnpj));
+      const [existingAccount] = existingAccountConditions.length
+        ? await db.select().from(customerAccounts).where(existingAccountConditions.length === 1 ? existingAccountConditions[0] : or(...existingAccountConditions)).limit(1)
+        : [];
+      if (input.clientType === "site" && existingAccount && existingAccount.activationSource !== "crm_resgate_direto" && existingAccount.email !== email && existingAccount.cpfCnpj !== cpfCnpj) {
+        throw new TRPCError({ code: "CONFLICT", message: "Já existe outra conta com estes dados." });
+      }
       await db.update(clients).set({
         name: input.name.trim(),
-        email: input.email?.trim().toLowerCase() || null,
+        email,
         phone: input.phone?.trim() || null,
         whatsapp: input.whatsapp?.trim() || null,
-        cpfCnpj: input.cpfCnpj?.replace(/\D/g, "") || null,
+        cpfCnpj,
         priceTier: input.priceTier,
         clientType: input.clientType,
         addressZipCode: input.addressZipCode?.replace(/\D/g, "") || null,
@@ -271,7 +304,35 @@ export const crmRouter = router({
         addressCity: input.addressCity?.trim() || null,
         addressState: input.addressState?.trim().toUpperCase() || null,
       } as any).where(eq(clients.id, input.clientId));
-      return { success: true };
+
+      if (input.clientType === "site") {
+        const nameParts = input.name.trim().split(/\s+/);
+        const firstName = nameParts.shift() || "Cliente";
+        const lastName = nameParts.join(" ") || "Cliente";
+        const now = Date.now();
+        const shouldSendActivation = !initialPassword && (!existingAccount || !existingAccount.passwordHash);
+        const resetToken = shouldSendActivation ? nanoid(64) : existingAccount?.resetPasswordToken ?? null;
+        const accountData: any = {
+          firstName, lastName, email, phone: input.phone?.replace(/\D/g, "") || null, cpfCnpj,
+          passwordHash: initialPassword ? await bcrypt.hash(initialPassword, CRM_PASSWORD_SALT_ROUNDS) : existingAccount?.passwordHash ?? null,
+          emailVerified: initialPassword ? true : existingAccount?.emailVerified ?? false, emailVerificationToken: null, emailVerificationExpires: null,
+          resetPasswordToken: resetToken, resetPasswordExpires: shouldSendActivation ? now + CRM_RESET_EXPIRES_MS : existingAccount?.resetPasswordExpires ?? null,
+          activationAt: now, activationMethod: email ? "email" : "cpf", activationSource: "crm_resgate_direto",
+          status: "active", accountType: "customer", priceTier: input.priceTier,
+          addressZipCode: input.addressZipCode?.replace(/\D/g, "") || null, addressStreet: input.addressStreet?.trim() || null,
+          addressNumber: input.addressNumber?.trim() || null, addressComplement: input.addressComplement?.trim() || null,
+          addressNeighborhood: input.addressNeighborhood?.trim() || null, addressCity: input.addressCity?.trim() || null,
+          addressState: input.addressState?.trim().toUpperCase() || null, loginAttempts: 0, lockedUntil: null, updatedAt: now,
+        };
+        if (existingAccount) {
+          await db.update(customerAccounts).set(accountData).where(eq(customerAccounts.id, existingAccount.id));
+        } else {
+          await db.insert(customerAccounts).values({ ...accountData, createdAt: now });
+        }
+        if (shouldSendActivation && resetToken && email) void sendPasswordResetEmail(email, firstName, resetToken).catch((error) => console.error("[CRM] Falha ao enviar convite de acesso:", error));
+        return { success: true, accessCreated: true, activationSent: Boolean(shouldSendActivation && resetToken && email) };
+      }
+      return { success: true, accessCreated: false, activationSent: false };
     }),
 
   adminDeleteBalcaoClient: adminOrManusAuthProcedure
