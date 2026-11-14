@@ -646,11 +646,12 @@ export const customerAuthRouter = router({
     .mutation(async ({ input, ctx }) => {
       const db = await requireDb();
       const now = Date.now();
+      const resetToken = normalizeVerificationToken(input.token);
 
       const [customer] = await db
         .select()
         .from(customerAccounts)
-        .where(eq(customerAccounts.resetPasswordToken, input.token.trim()))
+        .where(eq(customerAccounts.resetPasswordToken, resetToken))
         .limit(1);
 
       if (!customer) {

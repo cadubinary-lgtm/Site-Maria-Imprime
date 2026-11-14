@@ -105,7 +105,7 @@ describe("ativação da conta por e-mail", () => {
   });
 
   it("não exibe detalhes técnicos de validação e aceita token copiado com espaços", () => {
-    expect(routerSource).toContain("customerAccounts.resetPasswordToken, input.token.trim()");
+    expect(routerSource).toContain("customerAccounts.resetPasswordToken, resetToken");
     expect(resetPageSource).toContain("A senha deve ter pelo menos 8 caracteres, uma letra maiúscula e um número.");
     expect(activationPageSource).toContain("Este link de ativação expirou ou já foi substituído.");
   });
