@@ -282,10 +282,6 @@ export default function ClientesBalcao() {
     onSuccess: () => { toast.success("Tabela de preços atualizada"); refetch(); },
     onError: (err) => toast.error(err.message),
   });
-  const resendCustomerAccess = trpc.customerAuth.adminResendPartnerInvite.useMutation({
-    onSuccess: () => toast.success("Novo link para definição de senha enviado por e-mail."),
-    onError: (err) => toast.error(err.message),
-  });
   const toggleActionExpansion = (clientId: number) => {
     setCollapsedActionClientIds((current) => {
       const next = new Set(current);
@@ -501,19 +497,6 @@ export default function ClientesBalcao() {
                               <Button variant="outline" size="sm" className="text-pink-600 border-pink-200 hover:bg-pink-50 text-xs" onClick={() => setEditingClient(client)}>
                                 <Pencil className="w-3.5 h-3.5 mr-1" /> Editar
                               </Button>
-                              {client.email && (
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  className="text-pink-600 border-pink-200 hover:bg-pink-50 text-xs"
-                                  onClick={() => resendCustomerAccess.mutate({ email: client.email })}
-                                  disabled={resendCustomerAccess.isPending}
-                                  aria-busy={resendCustomerAccess.isPending}
-                                  aria-label={`Reenviar acesso para ${client.name}`}
-                                >
-                                  <Mail className="w-3.5 h-3.5 mr-1" aria-hidden="true" /> Reenviar acesso
-                                </Button>
-                              )}
                               <Button
                                 variant="outline"
                                 size="sm"

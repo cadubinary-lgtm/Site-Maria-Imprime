@@ -746,12 +746,12 @@ export default function ClientsManager({ defaultType, title, ..._ }: { defaultTy
                             >
                               <Edit2 className="w-4 h-4" /> Editar
                             </Button>
-                            {(client.source === "site" ? client.externalId : client.email) && (
+                            {client.source === "site" && client.externalId && (
                               <Button
                                 size="sm"
                                 variant="ghost"
                                 className={ADMIN_VISUAL_SYSTEM.iconAction}
-                                onClick={() => resendCustomerAccess.mutate(client.source === "site" ? { customerId: client.externalId } : { email: client.email })}
+                                onClick={() => resendCustomerAccess.mutate({ customerId: client.externalId })}
                                 disabled={resendCustomerAccess.isPending}
                                 aria-busy={resendCustomerAccess.isPending}
                                 aria-label={`Reenviar acesso para ${client.name}`}
