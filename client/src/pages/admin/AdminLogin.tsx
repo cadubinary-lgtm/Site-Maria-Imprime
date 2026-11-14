@@ -140,13 +140,14 @@ export default function AdminLogin() {
                   <Input
                     id="password"
                     name="acesso_chave_campo"
-                    type={showPassword ? "text" : "password"}
+                    type="text"
+                    style={{ WebkitTextSecurity: showPassword ? "none" : "disc" } as React.CSSProperties}
                     readOnly={passwordReadOnly}
                     onFocus={e => { e.currentTarget.removeAttribute("readOnly"); setPasswordReadOnly(false); }}
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     className="pl-10 pr-10 bg-slate-800 border-slate-700 text-white placeholder:text-slate-500 focus:border-pink-500 focus:ring-pink-500/20"
-                    autoComplete="new-password"
+                    autoComplete="off"
                     disabled={isLoggingIn}
                   />
                   <button

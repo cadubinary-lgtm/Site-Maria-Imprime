@@ -13,7 +13,8 @@ describe("proteção contra autofill nos logins", () => {
     expect(source).toContain('autoComplete="off"');
     expect(source).toContain('name="acesso_usuario_campo"');
     expect(source).toContain('name="acesso_chave_campo"');
-    expect(source).toContain('autoComplete="new-password"');
+    expect(source).toContain('type="text"');
+    expect(source).toContain('WebkitTextSecurity: showPassword ? "none" : "disc"');
     expect(source).toContain('removeAttribute("readOnly")');
     expect(source).toContain("readOnly=");
   });

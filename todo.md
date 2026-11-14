@@ -16,3 +16,10 @@
 - [x] Aplicar a mesma proteção nos logins de vendedor e administrador.
 - [x] Preservar o toggle de senha, temas e fluxo de autenticação.
 - [x] Validar testes, TypeScript/build, diff e checkpoint.
+
+## Senhas sem gerenciador automático — concluída
+- [x] Usar `type="text"` nos três campos de senha.
+- [x] Aplicar máscara visual via `WebkitTextSecurity` sem alterar o valor enviado.
+- [x] Alternar entre senha mascarada e texto visível pelo ícone de olho.
+- [x] Preservar autocomplete, nomes neutros, readOnly por foco e autenticação.
+- [x] Validar testes, TypeScript/build, diff e checkpoint.

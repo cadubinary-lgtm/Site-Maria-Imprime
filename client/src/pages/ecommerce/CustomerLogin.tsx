@@ -140,14 +140,15 @@ export default function CustomerLogin() {
                   <Input
                     id="password"
                     name="acesso_chave_campo"
-                    type={showPassword ? "text" : "password"}
+                    type="text"
+                    style={{ WebkitTextSecurity: showPassword ? "none" : "disc" } as React.CSSProperties}
                     readOnly={passwordReadOnly}
                     onFocus={(event) => { event.currentTarget.removeAttribute("readOnly"); setPasswordReadOnly(false); }}
                     value={form.password}
                     onChange={handleChange}
                     placeholder="Sua senha"
                     required
-                    autoComplete="new-password"
+                    autoComplete="off"
                     className="pr-10"
                   />
                   <button

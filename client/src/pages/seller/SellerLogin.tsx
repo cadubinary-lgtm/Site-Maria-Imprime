@@ -77,7 +77,7 @@ export default function SellerLogin() {
               <div className="space-y-2">
                 <Label htmlFor="seller-password" className="text-slate-300">Senha</Label>
                 <div className="relative">
-                  <Input id="seller-password" name="acesso_chave_campo" type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" readOnly={passwordReadOnly} onFocus={(e) => { e.currentTarget.removeAttribute("readOnly"); setPasswordReadOnly(false); }} required disabled={isPending} className="bg-slate-800 border-slate-700 pr-10 text-white" />
+                  <Input id="seller-password" name="acesso_chave_campo" type="text" style={{ WebkitTextSecurity: showPassword ? "none" : "disc" } as React.CSSProperties} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="off" readOnly={passwordReadOnly} onFocus={(e) => { e.currentTarget.removeAttribute("readOnly"); setPasswordReadOnly(false); }} required disabled={isPending} className="bg-slate-800 border-slate-700 pr-10 text-white" />
                   <button type="button" onClick={() => setShowPassword((value) => !value)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300" aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}>
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
