@@ -285,10 +285,10 @@ function printQuotationPDF(q: any, company?: any, responsible?: string) {
   .brand { position:relative; display:flex; align-items:center; padding:6px 10px; }
   .brand img { width:126px; height:44px; object-fit:contain; object-position:left center; display:block; }
   .brand::after, .proposal-block::after { content:""; position:absolute; top:10px; bottom:10px; right:0; width:1px; background:#b9b9b9; }
-  .proposal-block { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:6px 10px; }
+  .proposal-block { position:relative; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; padding:6px 10px; text-align:left; }
   .proposal-block h1 { font-size:16px; font-weight:800; text-transform:uppercase; letter-spacing:0.14em; color:#171717; }
-  .proposal-block .responsible { margin-top:4px; display:flex; align-items:baseline; justify-content:center; gap:4px; color:#171717; text-align:center; white-space:nowrap; }
-  .proposal-block .responsible strong { color:#777; font-size:10px; font-weight:400; text-transform:uppercase; letter-spacing:0.03em; }
+  .proposal-block .responsible { margin-top:4px; display:flex; align-items:baseline; justify-content:flex-start; gap:4px; color:#171717; text-align:left; white-space:nowrap; }
+  .proposal-block .responsible strong { color:#777; font-size:14px; font-weight:400; letter-spacing:0; }
   .proposal-block .responsible-name { font-size:14px; font-weight:700; color:#171717; }
   .doc-info { display:flex; flex-direction:column; align-items:flex-end; justify-content:center; padding:6px 10px; text-align:right; }
   .doc-info .doc-label { font-size:8px; font-weight:800; text-transform:uppercase; letter-spacing:0.1em; color:#8f225e; }
@@ -340,7 +340,7 @@ function printQuotationPDF(q: any, company?: any, responsible?: string) {
 	  <header class="header">
 	    <div class="header-top">
 	      <div class="brand"><img src="https://graficaapp-uwgro8uv.manus.space/manus-storage/logo-maria-imprime_acc5585b.webp" alt="Maria Imprime" /></div>
-      <div class="proposal-block"><h1>Proposta Comercial</h1>${responsibleName ? `<div class="responsible"><strong>${q.sellerId ? "Vendedor responsável" : "Administrador responsável"}:</strong><span class="responsible-name">${escapeHtml(responsibleName)}</span></div>` : ""}</div>
+      <div class="proposal-block"><h1>Proposta Comercial</h1>${responsibleName ? `<div class="responsible"><strong>Responsável:</strong><span class="responsible-name">${escapeHtml(responsibleName)}</span></div>` : ""}</div>
         <div class="doc-info">
           <div class="doc-label">Identificação do orçamento</div>
           <div class="num">${q.quotationNumber}</div>
@@ -646,12 +646,12 @@ export default function AdminQuotationDetail(_routeProps?: unknown) {
       <header className="overflow-hidden rounded-[22px] border border-pink-100 bg-white">
         <div className="grid min-h-[136px] grid-cols-1 md:grid-cols-[31%_38%_31%]">
           <div className="relative flex items-center px-4 py-3"><img src="/manus-storage/logo-maria-imprime_acc5585b.webp" alt="Maria Imprime" className="h-[79px] w-[221px] max-w-full object-contain object-left" /><span aria-hidden="true" className="absolute inset-y-5 right-0 hidden w-px bg-[#b9b9b9] md:block" /></div>
-          <div className="relative flex flex-col items-center justify-center border-y border-pink-100 px-4 py-3 text-center md:border-y-0">
+          <div className="relative flex flex-col items-start justify-center border-y border-pink-100 px-4 py-3 text-left md:border-y-0">
             <h1 className="text-[clamp(1.2rem,1.8vw,1.55rem)] font-extrabold uppercase tracking-[0.12em] text-gray-900">Proposta Comercial</h1>
             {responsibleName && (
-              <p className="mt-2 flex flex-wrap items-center justify-center gap-x-1.5 text-xs text-gray-600">
+              <p className="mt-2 flex flex-wrap items-baseline justify-start gap-x-1.5 text-[15px] text-gray-600">
                 <User className="h-3.5 w-3.5 text-pink-600" aria-hidden="true" />
-                <span className="text-[10px] font-normal uppercase tracking-[0.04em] text-gray-500">Responsável:</span>
+                <span className="text-[15px] font-normal text-gray-500">Responsável:</span>
                 <span className="text-[15px] font-semibold text-gray-900">{responsibleName}</span>
               </p>
             )}
