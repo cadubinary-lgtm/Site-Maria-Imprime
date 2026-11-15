@@ -34,6 +34,7 @@ import { getNextTierMessage, resolveTierPrice } from "@/lib/product-price-tiers"
 import { getProductSeoMetadata, getProductSeoScript } from "@shared/productSeo";
 import { formatProductSpecificationItems } from "@/lib/product-specifications";
 import { analyzeImageQuality, professionalFileNotice, type ImageQualityResult } from "@/lib/fileValidation";
+import { filterShippingOptions } from "@/lib/shipping-option-filter";
 
 // ─── Tipos de frete dinâmico ─────────────────────────────────────────────────
 interface ShippingQuote {
@@ -862,7 +863,9 @@ export default function ProductDetail() {
       ...params,
     });
     const result = quotes as any;
-    const quotesArray: ShippingQuote[] = Array.isArray(result) ? result : (result.quotes ?? []);
+    const quotesArray: ShippingQuote[] = filterShippingOptions(
+      (Array.isArray(result) ? result : (result.quotes ?? [])) as ShippingQuote[],
+    );
     const serverCutoff: string = result.cutoffTime ?? '13:00';
     const restrictedCarriers = Array.isArray(result.restrictedCarriers) ? result.restrictedCarriers : [];
 

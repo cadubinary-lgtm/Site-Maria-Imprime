@@ -1,5 +1,6 @@
 
-## Aviso do configurador de frete — concluído
-- [x] Remover somente o alerta amarelo de incompatibilidade da configuração.
-- [x] Preservar cálculo, opções, seleção e demais mensagens do frete.
-- [x] Atualizar regressão, validar TypeScript/build e criar checkpoint.
+## Filtro de opções de frete — concluído
+- [x] Manter Retirar na Loja fixa e filtrar cotações de produto e checkout.
+- [x] Preservar Entrega Local Moto/Carro, PAC, SEDEX e uma transportadora privada mais rápida.
+- [x] Aplicar desempate por menor valor e preservar ordem/layout atuais.
+- [x] Criar regressões, validar TypeScript/build e checkpoint.

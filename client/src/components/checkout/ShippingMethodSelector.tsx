@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { AlertCircle, Truck, MapPin, Zap, Store } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { HOME_PRIMARY_ACTION_CLASS } from "@/lib/homeActionStyles";
+import { filterShippingOptions } from "@/lib/shipping-option-filter";
 
 interface CartItem {
   productId: number;
@@ -131,7 +132,9 @@ export function ShippingMethodSelector({
       });
 
       const rawQuotes = quotes as any;
-      const quotesArray = Array.isArray(rawQuotes) ? rawQuotes : (rawQuotes.quotes ?? []);
+      const quotesArray = filterShippingOptions(
+        (Array.isArray(rawQuotes) ? rawQuotes : (rawQuotes.quotes ?? [])) as any[],
+      );
 
       // Montar métodos de entrega (transportadoras) — sem retirada na loja (ela é fixa)
       const methods: ShippingMethod[] = quotesArray
