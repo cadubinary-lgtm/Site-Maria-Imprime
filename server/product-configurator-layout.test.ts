@@ -95,15 +95,14 @@ describe("layout do configurador de produto", () => {
     expect(source).toContain('id="product-dimension-height"');
   });
 
-  it("organiza Upload e Link em título e apoio, sem alterar o fluxo de seleção", () => {
+  it("mantém as abas de arte apenas com títulos centralizados e sem ícones", () => {
     const source = readFileSync(productDetailPath, "utf8");
 
     expect(source).toContain("Upload de arquivos</span>");
-    expect(source).toContain("Envie um ou mais arquivos do seu dispositivo</span>");
-    expect(source).toContain("Link da arte</span>");
-    expect(source).toContain("Cole o link da sua arte</span>");
-    expect(source).toContain('className="flex min-w-0 flex-col items-start text-left leading-tight"');
-    expect(source).toContain('className={`flex items-center justify-center gap-2 px-3 py-2 rounded-xl border text-sm font-medium transition-all ${');
+    expect(source).toContain("Link da minha arte</span>");
+    expect(source).toContain('className={`flex min-h-12 items-center justify-center rounded-xl border px-3 py-2 text-sm font-medium transition-all ${');
+    expect(source).not.toContain("Cole o link da sua arte");
+    expect(source).not.toContain("Upload da minha arte</span>");
     expect(source).toContain('setFileMode("upload")');
     expect(source).toContain('setFileMode("link")');
   });
@@ -112,9 +111,8 @@ describe("layout do configurador de produto", () => {
     const source = readFileSync(productDetailPath, "utf8");
 
     expect(source).toContain('className="grid grid-cols-1 gap-2 sm:grid-cols-2"');
-    expect(source).toContain('className="flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-3"');
-    expect(source).toContain('className="flex w-full min-w-0 items-start justify-center gap-3 text-left sm:w-auto sm:items-center"');
-    expect(source).toContain('className="inline-flex w-full flex-shrink-0 items-center justify-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs text-gray-600 transition hover:bg-gray-50 sm:ml-auto sm:w-auto"');
+    expect(source).toContain('className="flex flex-col items-center justify-center gap-2 text-center"');
+    expect(source).toContain('className="flex w-full min-w-0 flex-col items-center justify-center gap-1 text-center"');
   });
 
   it("exibe o aviso jurídico de qualidade sem mostrar DPI no configurador", () => {

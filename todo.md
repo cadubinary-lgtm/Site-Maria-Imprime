@@ -1,6 +1,6 @@
 
-## Checkout — login inline e preservação do envio — concluído
-- [x] Adicionar login na etapa Dados sem limpar carrinho ou reiniciar checkout.
-- [x] Carregar automaticamente o frete escolhido no configurador no resumo e na etapa Entrega.
-- [x] Manter Alterar forma de envio sempre visível.
-- [x] Validar testes de checkout, TypeScript, build e diff.
+## Abas Enviar Minha Arte — concluído
+- [x] Remover ícones e subtítulos somente das duas abas superiores.
+- [x] Manter títulos centralizados e abas com a mesma altura.
+- [x] Preservar upload, opções de arquivos, cores e estilos globais.
+- [x] Validar TypeScript/build e criar checkpoint.

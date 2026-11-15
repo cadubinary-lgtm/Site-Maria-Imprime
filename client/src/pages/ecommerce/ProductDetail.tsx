@@ -1545,32 +1545,25 @@ export default function ProductDetail() {
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <button
                     type="button"
-                  onClick={() => setFileMode("upload")}
-                  className={`flex items-center justify-center gap-2 px-3 py-2 rounded-xl border text-sm font-medium transition-all ${
+                    onClick={() => setFileMode("upload")}
+                    className={`flex min-h-12 items-center justify-center rounded-xl border px-3 py-2 text-sm font-medium transition-all ${
                     fileMode === "upload"
                         ? "border-pink-500 bg-pink-50 text-pink-700"
                         : "border-gray-200 bg-white text-gray-600 hover:border-pink-300"
-                    }`} style={{ fontSize: "17px" }}
+                    }`}
                   >
-                    <Upload className="w-4 h-4" />
-                      <span className="flex min-w-0 flex-col items-start text-left leading-tight">
-                      <span className="whitespace-nowrap" style={{ fontSize: "16px", height: "19px" }}>Upload da minha arte</span>
-                    </span>
+                    <span className="whitespace-nowrap" style={{ fontSize: "16px" }}>Upload de arquivos</span>
                   </button>
                   <button
                     type="button"
-                  onClick={() => setFileMode("link")}
-                  className={`flex items-center justify-center gap-2 px-3 py-2 rounded-xl border text-sm font-medium transition-all ${
+                    onClick={() => setFileMode("link")}
+                    className={`flex min-h-12 items-center justify-center rounded-xl border px-3 py-2 text-sm font-medium transition-all ${
                     fileMode === "link"
                         ? "border-pink-500 bg-pink-50 text-pink-700"
                         : "border-gray-200 bg-white text-gray-600 hover:border-pink-300"
                     }`}
                   >
-                    <Link2 className="w-4 h-4" />
-                    <span className="flex min-w-0 flex-col items-start text-left leading-tight">
-                      <span className="whitespace-nowrap">Link da minha arte</span>
-                      <span className="text-xs font-normal text-gray-400">Cole o link da sua arte</span>
-                    </span>
+                    <span className="whitespace-nowrap" style={{ fontSize: "16px" }}>Link da minha arte</span>
                   </button>
                 </div>
 
