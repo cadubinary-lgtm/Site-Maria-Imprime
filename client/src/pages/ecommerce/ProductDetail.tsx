@@ -36,6 +36,7 @@ import { formatProductSpecificationItems } from "@/lib/product-specifications";
 import { analyzeImageQuality, professionalFileNotice, type ImageQualityResult } from "@/lib/fileValidation";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
+import { getLocalMotoRestrictionReason } from "@/lib/local-delivery-eligibility";
 
 // ─── Tipos de frete dinâmico ─────────────────────────────────────────────────
 interface ShippingQuote {
@@ -857,6 +858,25 @@ export default function ProductDetail() {
     maximumFractionDigits: 3,
   }).format(currentShippingParams.weight);
 
+  const localMotoRestrictionReason = useMemo(() => {
+    const customWidthCm = Number(dimWidth) > 0 ? Number(dimWidth) * 100 : currentShippingParams.width;
+    const stackFactor = Math.ceil(Math.sqrt(quantity * shippingMeasureMultiplier));
+    const productHeightCm = (Number((product as any)?.height ?? 0) || 5) * stackFactor;
+    const customHeightCm = Number(dimHeight) > 0 ? Number(dimHeight) * 100 : productHeightCm;
+    const productWidthCm = Number((product as any)?.width ?? 0) || currentShippingParams.width;
+    const productLengthCm = Number((product as any)?.length ?? 0) || currentShippingParams.length;
+    return getLocalMotoRestrictionReason({
+      allowMotoExpress: (product as any)?.allowMotoExpress,
+      totalWeightKg: currentShippingParams.weight,
+      dimensionsCm: [Number(dimWidth) > 0 ? customWidthCm : productWidthCm, customHeightCm, productLengthCm],
+    });
+  }, [currentShippingParams, dimHeight, dimWidth, product, quantity, shippingMeasureMultiplier]);
+
+  const isMotoLocalQuote = (quote: ShippingQuote) => {
+    const text = `${quote.company ?? ""} ${quote.name ?? ""}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    return (quote.fixedType === "local" || text.includes("entrega local")) && /\bmoto\b|motocicleta/.test(text);
+  };
+
   const doCalculateShipping = async (cleanCep: string, qty: number, prevQuotes?: ShippingQuote[]) => {
     const params = getShippingParams(qty);
     const quotes = await calculateShippingMutation.mutateAsync({
@@ -864,9 +884,12 @@ export default function ProductDetail() {
       ...params,
     });
     const result = quotes as any;
-    const quotesArray: ShippingQuote[] = filterShippingOptions(
+    const filteredQuotes: ShippingQuote[] = filterShippingOptions(
       (Array.isArray(result) ? result : (result.quotes ?? [])) as ShippingQuote[],
     );
+    const quotesArray = localMotoRestrictionReason
+      ? filteredQuotes.filter((quote) => !isMotoLocalQuote(quote))
+      : filteredQuotes;
     const serverCutoff: string = result.cutoffTime ?? '13:00';
     const restrictedCarriers = Array.isArray(result.restrictedCarriers) ? result.restrictedCarriers : [];
 

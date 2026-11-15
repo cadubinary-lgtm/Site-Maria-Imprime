@@ -1216,6 +1216,11 @@ export default function CheckoutPage() {
                       productId: item.productId,
                       quantity: item.quantity,
                       shippingMethod: item.shippingMethod,
+                      productWeight: item.productWeight,
+                      productWidth: item.productWidth,
+                      productHeight: item.productHeight,
+                      productLength: item.productLength,
+                      allowMotoExpress: item.allowMotoExpress,
                     })) || []}
                     preSelectedMethod={cartItems?.[0]?.shippingMethod}
                     preSelectedLabel={cartItems?.[0]?.shippingLabel}

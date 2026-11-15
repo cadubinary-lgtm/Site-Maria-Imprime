@@ -1,5 +1,7 @@
 
-## Confirmar Pedido no login inline — concluído
-- [x] Ocultar Confirmar Pedido somente na janela de e-mail e senha.
-- [x] Manter Confirmar Pedido nas etapas normais apropriadas.
-- [x] Atualizar regressão, validar TypeScript/build e criar checkpoint.
+## Restrição de entrega local e troca Moto/Carro — concluída
+- [x] Adicionar e persistir modalidade local no produto e nos formulários Admin.
+- [x] Restringir Moto por modalidade, peso e maior dimensão no configurador.
+- [x] Restringir Moto para carrinho com múltiplos itens e trocar automaticamente para Carro.
+- [x] Exibir avisos contextuais sem alterar o layout dos cards.
+- [x] Criar regressões, validar TypeScript/build e checkpoint.

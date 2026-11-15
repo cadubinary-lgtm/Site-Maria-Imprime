@@ -10,12 +10,18 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { HOME_PRIMARY_ACTION_CLASS } from "@/lib/homeActionStyles";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation, type ShippingIconKind } from "@/lib/shipping-option-presentation";
+import { getLocalMotoRestrictionReason } from "@/lib/local-delivery-eligibility";
 
 interface CartItem {
   productId: number;
   quantity: number;
   shippingMethod?: string;
   productionDays?: number;
+  productWeight?: number | string | null;
+  productWidth?: number | string | null;
+  productHeight?: number | string | null;
+  productLength?: number | string | null;
+  allowMotoExpress?: boolean | null;
 }
 
 interface ShippingMethod {
@@ -69,6 +75,7 @@ export function ShippingMethodSelector({
   const [error, setError] = useState<string | null>(null);
   const [hasCalculated, setHasCalculated] = useState(false);
   const [autoConfirmed, setAutoConfirmed] = useState(false);
+  const [localDeliveryNotice, setLocalDeliveryNotice] = useState<string | null>(null);
 
   const hasCartItems = cartItems && cartItems.length > 0;
   const calculateMutation = trpc.logistics.shipping.calculate.useMutation();
@@ -76,6 +83,22 @@ export function ShippingMethodSelector({
   // Auto-confirmar se o cliente já selecionou entrega na configuração do produto
   const preSelectedFromCart = cartItems?.[0]?.shippingMethod;
   const productionDays = Math.max(0, ...(cartItems ?? []).map((item) => Number(item.productionDays ?? 0)));
+  const cartItemCount = (cartItems ?? []).reduce((total, item) => total + Math.max(1, Number(item.quantity ?? 1)), 0);
+  const cartWeight = (cartItems ?? []).reduce((total, item) => total + (Number(item.productWeight ?? 0) || 0.5) * Math.max(1, Number(item.quantity ?? 1)), 0);
+  const cartDimensions = (key: "productWidth" | "productHeight" | "productLength") => Math.max(0, ...(cartItems ?? []).map((item) => Number(item[key] ?? 0)));
+  const localMotoRestrictionReason = getLocalMotoRestrictionReason({
+    allowMotoExpress: cartItems?.some((item) => item.allowMotoExpress === false) ? false : true,
+    totalWeightKg: cartWeight,
+    dimensionsCm: [cartDimensions("productWidth"), cartDimensions("productHeight"), cartDimensions("productLength")],
+    itemCount: cartItemCount,
+  });
+  const isMotoMethod = (method: ShippingMethod) => method.shippingIcon === "moto" || /\bmoto\b|motocicleta/i.test(method.name);
+  const isCarMethod = (method: ShippingMethod) => method.shippingIcon === "car" || /\bcarro\b/i.test(method.name);
+  const cartShippingSignature = JSON.stringify((cartItems ?? []).map((item) => [
+    item.productId, item.quantity, item.shippingMethod, item.productWeight, item.productWidth,
+    item.productHeight, item.productLength, item.allowMotoExpress,
+  ]));
+  const previousCartShippingSignatureRef = React.useRef("");
   useEffect(() => {
     const methodToUse = preSelectedFromCart || preSelectedMethod;
     if (!methodToUse || autoConfirmed) return;
@@ -157,7 +180,25 @@ export function ShippingMethodSelector({
           };
         });
 
-      setDeliveryMethods(methods);
+      const visibleMethods = localMotoRestrictionReason ? methods.filter((method) => !isMotoMethod(method)) : methods;
+      setDeliveryMethods(visibleMethods);
+      if (localMotoRestrictionReason) {
+        const previousWasMoto = preSelectedFromCart && /moto/i.test(`${preSelectedFromCart} ${preSelectedLabel ?? ""}`);
+        const selectedWasMoto = selectedMethod && methods.some((method) => method.id === selectedMethod && isMotoMethod(method));
+        const carMethod = visibleMethods.find(isCarMethod);
+        if ((previousWasMoto || selectedWasMoto) && carMethod) {
+          setSelectedMethod(carMethod.id);
+          setAutoConfirmed(true);
+          onMethodSelected(carMethod, cepToUse);
+          setLocalDeliveryNotice("A entrega por Moto é exclusiva para pedidos com apenas 1 item. Seu frete foi atualizado automaticamente para Carro.");
+        } else if (cartItemCount > 1) {
+          setLocalDeliveryNotice("A entrega por Moto é exclusiva para pedidos com apenas 1 item. Para 2 ou mais produtos, utilize Carro ou outra transportadora.");
+        } else {
+          setLocalDeliveryNotice(localMotoRestrictionReason);
+        }
+      } else {
+        setLocalDeliveryNotice(null);
+      }
       setHasCalculated(true);
       // Salvar CEP no localStorage
       localStorage.setItem("checkout_cep", cepToUse);
@@ -167,6 +208,16 @@ export function ShippingMethodSelector({
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!hasCartItems || !hasCalculated || zipCode.replace(/\D/g, "").length !== 8) {
+      previousCartShippingSignatureRef.current = cartShippingSignature;
+      return;
+    }
+    if (previousCartShippingSignatureRef.current === cartShippingSignature) return;
+    previousCartShippingSignatureRef.current = cartShippingSignature;
+    void handleCalculateShipping(zipCode);
+  }, [cartShippingSignature, hasCalculated, hasCartItems, zipCode]);
 
   const handleConfirmMethod = () => {
     if (!selectedMethod) {
@@ -365,6 +416,13 @@ export function ShippingMethodSelector({
             <p className="text-sm text-center text-gray-500 py-2">
               Nenhuma transportadora disponível para este CEP. Selecione "Retirar na Loja" ou tente outro CEP.
             </p>
+          )}
+
+          {localDeliveryNotice && (
+            <Alert>
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>{localDeliveryNotice}</AlertDescription>
+            </Alert>
           )}
 
           {/* ─── Botão Confirmar ─── */}

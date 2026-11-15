@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { trpc } from '@/lib/trpc';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Package } from 'lucide-react';
@@ -23,6 +24,7 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
   const [width, setWidth] = useState('');
   const [height, setHeight] = useState('');
   const [length, setLength] = useState('');
+  const [allowMotoExpress, setAllowMotoExpress] = useState(true);
   const [selectedCarriers, setSelectedCarriers] = useState<number[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const hydratedProductIdRef = useRef<number | null>(null);
@@ -45,6 +47,7 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
       height: toMetersInput((product as any).height),
       length: toMetersInput((product as any).length),
       selectedCarriers: (product as any).allowedCarrierIds || [],
+      allowMotoExpress: (product as any).allowMotoExpress !== false,
     };
     hasUserEditedRef.current = false;
     savedSignatureRef.current = createProductLogisticsSignature(initialDraft);
@@ -54,10 +57,11 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
     setHeight(initialDraft.height);
     setLength(initialDraft.length);
     setSelectedCarriers(initialDraft.selectedCarriers);
+    setAllowMotoExpress(initialDraft.allowMotoExpress);
   }, [product, productId]);
 
   const handleSave = async () => {
-    const draft = { weight, width, height, length, selectedCarriers };
+    const draft = { weight, width, height, length, selectedCarriers, allowMotoExpress };
     if (!product || product.id !== productId || hydratedProductIdRef.current !== productId || isSaving ||
       !shouldAutoSaveProductLogistics(hasUserEditedRef.current, savedSignatureRef.current, draft)) return;
     const submittedSignature = createProductLogisticsSignature(draft);
@@ -75,6 +79,7 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
         logisticsWidth: width ? parseFloat(width) * 100 : undefined,
         logisticsHeight: height ? parseFloat(height) * 100 : undefined,
         logisticsLength: length ? parseFloat(length) * 100 : undefined,
+        allowMotoExpress,
         allowedCarrierIds: selectedCarriers,
       } as any);
       if (hydratedProductIdRef.current === productId) {
@@ -98,7 +103,7 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
 
   useEffect(() => {
     if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
-    const draft = { weight, width, height, length, selectedCarriers };
+    const draft = { weight, width, height, length, selectedCarriers, allowMotoExpress };
     if (hydratedProductIdRef.current !== productId || isSaving ||
       !shouldAutoSaveProductLogistics(hasUserEditedRef.current, savedSignatureRef.current, draft)) return;
     saveTimerRef.current = window.setTimeout(() => {
@@ -107,7 +112,7 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
     return () => {
       if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
     };
-  }, [weight, width, height, length, selectedCarriers, productId, isSaving]);
+  }, [weight, width, height, length, selectedCarriers, allowMotoExpress, productId, isSaving]);
 
   if (productLoading || carriersLoading) {
     return (
@@ -174,6 +179,20 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
                 onChange={(e) => { hasUserEditedRef.current = true; setLength(e.target.value); scheduleProductPriceAutoAdvance(e.currentTarget); }}
               />
             </div>
+          </div>
+          <div className="max-w-xl">
+            <Label htmlFor="local-delivery-mode">Modalidade de Entrega Local</Label>
+            <Select
+              value={allowMotoExpress ? 'moto-carro' : 'somente-carro'}
+              onValueChange={(value) => { hasUserEditedRef.current = true; setAllowMotoExpress(value === 'moto-carro'); }}
+            >
+              <SelectTrigger id="local-delivery-mode"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="moto-carro">Permitir Moto e Carro</SelectItem>
+                <SelectItem value="somente-carro">Somente Carro (Restringir Moto)</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="mt-1 text-xs text-gray-500">Use Somente Carro para produtos grandes ou frágeis.</p>
           </div>
         </CardContent>
       </Card>

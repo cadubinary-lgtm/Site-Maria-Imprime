@@ -1,0 +1,21 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+
+const adminForm = readFileSync(new URL("../client/src/pages/admin/AdminNewProduct.tsx", import.meta.url), "utf8");
+const logisticsTab = readFileSync(new URL("../client/src/components/products/ProductLogisticsTab.tsx", import.meta.url), "utf8");
+const routers = readFileSync(new URL("./routers.ts", import.meta.url), "utf8");
+
+describe("local delivery mode administration", () => {
+  it("exposes the selector in create and edit logistics forms", () => {
+    expect(adminForm).toContain("create-local-delivery-mode");
+    expect(adminForm).toContain("Somente Carro (Restringir Moto)");
+    expect(logisticsTab).toContain("local-delivery-mode");
+    expect(logisticsTab).toContain("allowMotoExpress");
+  });
+
+  it("accepts and persists allowMotoExpress in both product mutations", () => {
+    expect(routers).toContain("allowMotoExpress: z.boolean().optional()");
+    expect(routers).toContain("allowMotoExpress: input.allowMotoExpress ?? true");
+    expect(routers).toContain("updateData.allowMotoExpress = input.allowMotoExpress");
+  });
+});

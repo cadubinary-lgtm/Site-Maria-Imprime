@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { X, ShoppingCart, Minus, Plus, Trash2, Package, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { OrderItemSpecs } from "@/components/OrderItemSpecs";
+import { filterShippingOptions } from "@/lib/shipping-option-filter";
+import { getShippingPresentation } from "@/lib/shipping-option-presentation";
 import { toast } from "sonner";
 
 interface CartItem {
@@ -33,6 +35,10 @@ interface CartItem {
   forecastDate: string | null;
   forecastLabel: string | null;
   cepDestino: string | null;
+  productWeight?: number | string | null;
+  productWidth?: number | string | null;
+  productHeight?: number | string | null;
+  productLength?: number | string | null;
 }
 
 function fmt(v: number) {
@@ -93,6 +99,9 @@ export function CartSidePanel() {
     },
   });
 
+  const calculateShipping = trpc.logistics.shipping.calculate.useMutation();
+  const updateShipping = trpc.cart.updateShipping.useMutation();
+
   if (!isOpen) return null;
 
   const cartItems = items as CartItem[];
@@ -102,6 +111,46 @@ export function CartSidePanel() {
   const shippingLabel = firstItem?.shippingLabel ?? null;
   const total = subtotal + shippingPrice;
   const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  const [localDeliveryNotice, setLocalDeliveryNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || itemCount <= 1 || !firstItem || !/moto|motoboy/i.test(`${firstItem.shippingMethod ?? ""} ${firstItem.shippingLabel ?? ""}`) || updateShipping.isPending) return;
+    const cep = String(firstItem.cepDestino ?? "").replace(/\D/g, "");
+    if (cep.length !== 8) {
+      setLocalDeliveryNotice("A entrega por Moto é exclusiva para pedidos com apenas 1 item. Escolha Carro ou outra transportadora no checkout.");
+      return;
+    }
+    let cancelled = false;
+    void calculateShipping.mutateAsync({
+      destinationCep: cep,
+      weight: cartItems.reduce((sum, item) => sum + (Number(item.productWeight ?? 0) || 0.5) * item.quantity, 0),
+      width: Math.max(...cartItems.map((item) => Number(item.productWidth ?? 0)), 30),
+      height: Math.max(...cartItems.map((item) => Number(item.productHeight ?? 0)), 5),
+      length: Math.max(...cartItems.map((item) => Number(item.productLength ?? 0)), 40),
+    }).then((result: any) => {
+      if (cancelled) return;
+      const quotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
+      const productionDays = Math.max(...cartItems.map((item) => Number(item.prazoHours ?? 0) / 24), 0);
+      const car = quotes.find((quote: any) => {
+        const presentation = getShippingPresentation(quote, productionDays);
+        return presentation.icon === "car" || /carro/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`);
+      });
+      if (!car) {
+        setLocalDeliveryNotice("A entrega por Moto é exclusiva para pedidos com apenas 1 item. Escolha Carro ou outra transportadora no checkout.");
+        return;
+      }
+      const presentation = getShippingPresentation(car, productionDays);
+      const label = `${presentation.title}${presentation.deadline ? ` — ${presentation.deadline}` : ""}`;
+      void updateShipping.mutateAsync({ shippingMethod: String(car.id), shippingPrice: Number(car.price ?? 0), shippingLabel: label }).then(() => {
+        if (cancelled) return;
+        setLocalDeliveryNotice("A entrega por Moto é exclusiva para pedidos com apenas 1 item. Seu frete foi atualizado automaticamente para Carro.");
+        void utils.cart.getItems.invalidate();
+      });
+    }).catch(() => {
+      if (!cancelled) setLocalDeliveryNotice("A entrega por Moto é exclusiva para pedidos com apenas 1 item. Escolha Carro ou outra transportadora no checkout.");
+    });
+    return () => { cancelled = true; };
+  }, [cartItems, firstItem, isOpen, itemCount, updateShipping.isPending]);
 
   const handleUpdateQuantity = async (id: number, qty: number) => {
     if (qty < 1) return;
@@ -313,6 +362,11 @@ export function CartSidePanel() {
                   : fmt(shippingPrice)}
               </span>
             </div>
+            {localDeliveryNotice && (
+              <div className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800" role="status">
+                {localDeliveryNotice}
+              </div>
+            )}
             <div className="flex justify-between font-bold text-base pt-1 border-t border-gray-100">
               <span>Total</span>
               <span className="text-pink-600">{fmt(total)}</span>

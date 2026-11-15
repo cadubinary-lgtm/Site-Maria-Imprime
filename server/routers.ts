@@ -54,6 +54,7 @@ import {
   getCartByUser,
   addToCart,
   updateCartItemQuantity,
+  updateCartShipping,
   removeFromCart,
   clearCart,
   getCartItemCount,
@@ -404,6 +405,7 @@ export const appRouter = router({
         logisticsWidth: z.number().optional(),
         logisticsHeight: z.number().optional(),
         logisticsLength: z.number().optional(),
+        allowMotoExpress: z.boolean().optional(),
         allowedCarrierIds: z.array(z.number()).optional(),
         specifications: z.string().optional(), // JSON array de { label, value }
         tags: z.string().optional(), // JSON array de tags
@@ -450,6 +452,7 @@ export const appRouter = router({
             width: input.logisticsWidth ?? null,
             height: input.logisticsHeight ?? null,
             length: input.logisticsLength ?? null,
+            allowMotoExpress: input.allowMotoExpress ?? true,
             allowedCarriers: input.allowedCarrierIds && input.allowedCarrierIds.length > 0 ? JSON.stringify(input.allowedCarrierIds) : '[]',
             specifications: input.specifications || null,
             tags: input.tags || null,
@@ -1246,6 +1249,7 @@ export const appRouter = router({
         logisticsWidth: z.number().optional(),
         logisticsHeight: z.number().optional(),
         logisticsLength: z.number().optional(),
+        allowMotoExpress: z.boolean().optional(),
         allowedCarrierIds: z.array(z.number()).optional(),
       }))
       .mutation(async ({ input }) => {
@@ -1285,6 +1289,7 @@ export const appRouter = router({
         if (input.logisticsWidth !== undefined) updateData.width = input.logisticsWidth;
         if (input.logisticsHeight !== undefined) updateData.height = input.logisticsHeight;
         if (input.logisticsLength !== undefined) updateData.length = input.logisticsLength;
+        if (input.allowMotoExpress !== undefined) updateData.allowMotoExpress = input.allowMotoExpress;
         if (input.allowedCarrierIds !== undefined) updateData.allowedCarriers = JSON.stringify(input.allowedCarrierIds);
         
         const result = await db.update(products)
@@ -1882,6 +1887,34 @@ export const appRouter = router({
         }
         await updateCartItemQuantity(input.id, userId, input.quantity, sessionId, newShippingPrice);
         return { success: true, shippingRecalculated: newShippingPrice !== null, shippingPrice: newShippingPrice };
+      }),
+
+    updateShipping: publicProcedure
+      .input(z.object({ shippingMethod: z.string(), shippingPrice: z.number().nonnegative(), shippingLabel: z.string() }))
+      .mutation(async ({ ctx, input }) => {
+        const req = ctx.req as ExpressRequest;
+        const userId = ctx.user?.id ?? null;
+        let sessionId: string | null = null;
+        const cartSeller = await getCheckoutSeller(req);
+        if (cartSeller) sessionId = `seller_${cartSeller.id}`;
+        if (!userId && !cartSeller) {
+          const customerSessionToken = getCookieFromReq(req, "customer_session");
+          if (customerSessionToken) {
+            const db = await getDb();
+            if (db) {
+              const { customerSessions } = await import("../drizzle/schema");
+              const { eq, gt, and } = await import("drizzle-orm");
+              const [session] = await db.select({ customerId: customerSessions.customerId })
+                .from(customerSessions)
+                .where(and(eq(customerSessions.token, customerSessionToken), gt(customerSessions.expiresAt, Date.now())))
+                .limit(1);
+              if (session) sessionId = `cust_${session.customerId}`;
+            }
+          }
+        }
+        if (!userId && !sessionId) sessionId = getCookieFromReq(req, "cart_session") ?? null;
+        await updateCartShipping(userId, sessionId, input.shippingMethod, input.shippingPrice, input.shippingLabel);
+        return { success: true };
       }),
 
     removeItem: publicProcedure

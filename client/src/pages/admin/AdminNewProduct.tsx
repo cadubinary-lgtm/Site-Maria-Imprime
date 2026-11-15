@@ -44,6 +44,7 @@ const getInitialCreateLogistics = () => ({
   width: "",
   height: "",
   length: "",
+  allowMotoExpress: true,
   allowedCarrierIds: [] as number[],
 });
 
@@ -219,6 +220,7 @@ export default function AdminNewProduct() {
       width: toMetersInputValue(source.width),
       height: toMetersInputValue(source.height),
       length: toMetersInputValue(source.length),
+      allowMotoExpress: source.allowMotoExpress !== false,
       allowedCarrierIds: sourceAllowedCarrierIds,
     };
 
@@ -304,6 +306,7 @@ export default function AdminNewProduct() {
       logisticsWidth: createLogistics.width ? parseFloat(createLogistics.width) * 100 : undefined,
       logisticsHeight: createLogistics.height ? parseFloat(createLogistics.height) * 100 : undefined,
       logisticsLength: createLogistics.length ? parseFloat(createLogistics.length) * 100 : undefined,
+      allowMotoExpress: createLogistics.allowMotoExpress,
       allowedCarrierIds: createLogistics.allowedCarrierIds,
       specifications: createForm.specifications.length > 0 ? JSON.stringify(createForm.specifications) : undefined,
       tags: createForm.tags.length > 0 ? JSON.stringify(createForm.tags) : undefined,
@@ -868,6 +871,22 @@ export default function AdminNewProduct() {
                       <Label htmlFor="create-log-length">Comprimento (m)</Label>
                       <Input id="create-log-length" type="number" step="0.01" placeholder="Ex: 1,00" value={createLogistics.length} onChange={(e) => { setCreateLogistics((prev) => ({ ...prev, length: e.target.value })); scheduleProductPriceAutoAdvance(e.currentTarget); }} />
                     </div>
+                  </div>
+                  <div className="mt-4 max-w-xl">
+                    <Label htmlFor="create-local-delivery-mode">Modalidade de Entrega Local</Label>
+                    <Select
+                      value={createLogistics.allowMotoExpress ? "moto-carro" : "somente-carro"}
+                      onValueChange={(value) => setCreateLogistics((prev) => ({ ...prev, allowMotoExpress: value === "moto-carro" }))}
+                    >
+                      <SelectTrigger id="create-local-delivery-mode">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="moto-carro">Permitir Moto e Carro</SelectItem>
+                        <SelectItem value="somente-carro">Somente Carro (Restringir Moto)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <p className="mt-1 text-xs text-gray-500">Produtos grandes ou frágeis podem restringir a entrega por Moto.</p>
                   </div>
                 </div>
                 </CardContent>

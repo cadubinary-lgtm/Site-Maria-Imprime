@@ -1640,7 +1640,8 @@ export async function getCartByUser(userId: number | null, sessionId?: string | 
           ci.variationSnapshot, ci.prazoName, ci.prazoHours, ci.urgencyRate, ci.urgencyMultiplier, ci.urgencyUnit, ci.urgencySurcharge,
           ci.forecastDate, ci.forecastLabel, ci.cepDestino,
           p.name as productName, p.imageUrl as productImage,
-          p.calculationType, p.unit
+          p.calculationType, p.unit, p.weight as productWeight, p.width as productWidth,
+          p.height as productHeight, p.length as productLength, p.allowMotoExpress
         FROM cartItems ci
         JOIN products p ON ci.productId = p.id
         WHERE ci.userId = ${userId}
@@ -1658,7 +1659,8 @@ export async function getCartByUser(userId: number | null, sessionId?: string | 
           ci.variationSnapshot, ci.prazoName, ci.prazoHours, ci.urgencyRate, ci.urgencyMultiplier, ci.urgencyUnit, ci.urgencySurcharge,
           ci.forecastDate, ci.forecastLabel, ci.cepDestino,
           p.name as productName, p.imageUrl as productImage,
-          p.calculationType, p.unit
+          p.calculationType, p.unit, p.weight as productWeight, p.width as productWidth,
+          p.height as productHeight, p.length as productLength, p.allowMotoExpress
         FROM cartItems ci
         JOIN products p ON ci.productId = p.id
         WHERE ci.sessionId = ${sessionId}
@@ -1752,6 +1754,22 @@ export async function updateCartItemQuantity(
         sql`UPDATE cartItems SET quantity = ${quantity}, updatedAt = NOW() WHERE id = ${id} AND sessionId = ${sessionId}`
       );
     }
+  }
+}
+
+export async function updateCartShipping(
+  userId: number | null,
+  sessionId: string | null | undefined,
+  shippingMethod: string,
+  shippingPrice: number,
+  shippingLabel: string,
+) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  if (userId) {
+    await db.execute(sql`UPDATE cartItems SET shippingMethod = ${shippingMethod}, shippingPrice = ${shippingPrice}, shippingLabel = ${shippingLabel}, updatedAt = NOW() WHERE userId = ${userId}`);
+  } else if (sessionId) {
+    await db.execute(sql`UPDATE cartItems SET shippingMethod = ${shippingMethod}, shippingPrice = ${shippingPrice}, shippingLabel = ${shippingLabel}, updatedAt = NOW() WHERE sessionId = ${sessionId}`);
   }
 }
 

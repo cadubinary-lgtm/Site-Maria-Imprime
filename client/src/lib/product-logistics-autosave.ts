@@ -4,6 +4,7 @@ export interface ProductLogisticsDraft {
   height: string;
   length: string;
   selectedCarriers: number[];
+  allowMotoExpress?: boolean;
 }
 
 // Comparar valores equivalentes sem tratar formatação decimal como alteração.
@@ -19,6 +20,7 @@ export function createProductLogisticsSignature(draft: ProductLogisticsDraft): s
     height: normalize(draft.height),
     length: normalize(draft.length),
     selectedCarriers: [...draft.selectedCarriers].sort((a, b) => a - b),
+    allowMotoExpress: draft.allowMotoExpress !== false,
   });
 }
 
