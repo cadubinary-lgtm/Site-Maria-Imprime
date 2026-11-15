@@ -7,7 +7,7 @@ describe("modo de login inline do checkout", () => {
 
   it("mantém o link rosa sem retângulo e abre somente e-mail e senha", () => {
     expect(source).toContain("Já tenho cadastro — fazer login sem perder o pedido");
-    expect(source).toContain('className="text-sm font-semibold text-pink-600 hover:text-pink-700"');
+    expect(source).toContain("font-semibold leading-5 text-pink-600 hover:text-pink-700");
     expect(source).toContain('id="inlineLoginEmail"');
     expect(source).toContain('id="inlineLoginPassword"');
     expect(source).toContain('autoComplete="username"');
@@ -18,5 +18,14 @@ describe("modo de login inline do checkout", () => {
     expect(source).toContain('setShowInlineLogin(false);');
     expect(source).toContain('step === "dados"     && "Dados do cliente"');
     expect(source).not.toContain('step === "dados"     && (isSellerCheckout ? "Dados do Cliente" : "Dados para Entrega")');
+  });
+
+  it("posiciona o link no cabeçalho, alinhado à direita no desktop", () => {
+    const headerIndex = source.indexOf('<CardTitle className="flex w-full flex-col');
+    const linkIndex = source.indexOf("Já tenho cadastro — fazer login sem perder o pedido");
+    expect(headerIndex).toBeGreaterThan(-1);
+    expect(linkIndex).toBeGreaterThan(headerIndex);
+    expect(source).toContain("sm:justify-between");
+    expect(source).toContain("sm:text-right");
   });
 });

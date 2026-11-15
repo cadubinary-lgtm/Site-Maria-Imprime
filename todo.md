@@ -1,6 +1,5 @@
 
-## Login inline no checkout — concluído
-- [x] Remover o retângulo do link e manter o texto rosa.
-- [x] Ao abrir, mostrar somente e-mail e senha.
-- [x] Após entrar, retornar aos dados e renomear o título para Dados do cliente.
-- [x] Validar regressão, TypeScript/build e criar checkpoint.
+## Link de login no cabeçalho do checkout — concluído
+- [x] Mover o link para o canto superior direito do cabeçalho de Dados do cliente.
+- [x] Organizar responsividade sem alterar o modo de login nem o restante do checkout.
+- [x] Atualizar regressão, validar TypeScript/build e criar checkpoint.

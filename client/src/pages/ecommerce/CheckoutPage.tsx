@@ -978,13 +978,24 @@ export default function CheckoutPage() {
           <div className="lg:col-span-2">
             <Card ref={entregaCardRef as any}>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  {STEPS[stepIndex].icon}
-                  {step === "dados"     && "Dados do cliente"}
-                  {step === "endereco"  && "Endereço de Entrega"}
-                  {step === "entrega"   && "Opções de Entrega"}
-                  {step === "pagamento" && "Forma de Pagamento"}
-                  {step === "revisao"   && "Revisão do Pedido"}
+                <CardTitle className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <span className="flex items-center gap-2">
+                    {STEPS[stepIndex].icon}
+                    {step === "dados"     && "Dados do cliente"}
+                    {step === "endereco"  && "Endereço de Entrega"}
+                    {step === "entrega"   && "Opções de Entrega"}
+                    {step === "pagamento" && "Forma de Pagamento"}
+                    {step === "revisao"   && "Revisão do Pedido"}
+                  </span>
+                  {step === "dados" && !isSellerCheckout && !customerProfile && !showInlineLogin && (
+                    <button
+                      type="button"
+                      className="text-left text-sm font-semibold leading-5 text-pink-600 hover:text-pink-700 sm:ml-auto sm:max-w-[360px] sm:text-right"
+                      onClick={() => setShowInlineLogin(true)}
+                    >
+                      Já tenho cadastro — fazer login sem perder o pedido
+                    </button>
+                  )}
                 </CardTitle>
                 {step === "entrega" && (
                   <p className="text-sm text-gray-500">Escolha a melhor opção para você</p>
@@ -1076,15 +1087,6 @@ export default function CheckoutPage() {
                             onChange={(e) => setGuestEmail(e.target.value)}
                           />
                           <p className="text-xs text-gray-500">{isSellerCheckout ? "O cliente receberá a confirmação e as atualizações do pedido neste e-mail." : "Você receberá a confirmação e o link de acompanhamento neste e-mail"}</p>
-                          {!isSellerCheckout && !customerProfile && (
-                            <button
-                              type="button"
-                              className="text-sm font-semibold text-pink-600 hover:text-pink-700"
-                              onClick={() => setShowInlineLogin(true)}
-                            >
-                              Já tenho cadastro — fazer login sem perder o pedido
-                            </button>
-                          )}
                         </div>
 
                         <div className={isSellerCheckout ? "hidden" : "border border-dashed border-orange-200 rounded-lg p-4 bg-orange-50/50 space-y-3"}>
