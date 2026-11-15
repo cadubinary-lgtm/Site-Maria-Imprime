@@ -1539,7 +1539,7 @@ export default function CheckoutPage() {
                     </Button>
                   )}
 
-                  {step !== "revisao" ? (
+                  {step !== "revisao" && !(step === "dados" && showInlineLogin && !customerProfile && !isSellerCheckout) ? (
                     <Button onClick={handleNext} className={HOME_PRIMARY_ACTION_CLASS}>
                       Continuar
                       <ChevronRight className="w-4 h-4 ml-1" />
