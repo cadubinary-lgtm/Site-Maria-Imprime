@@ -1,5 +1,6 @@
 
-## Cards de opções de entrega — concluído
-- [x] Preservar integralmente o filtro comercial de frete já aprovado.
-- [x] Personalizar ícones, nomes limpos e previsões no configurador e checkout.
-- [x] Criar regressões, validar TypeScript/build e salvar checkpoint.
+## Login inline no checkout — concluído
+- [x] Remover o retângulo do link e manter o texto rosa.
+- [x] Ao abrir, mostrar somente e-mail e senha.
+- [x] Após entrar, retornar aos dados e renomear o título para Dados do cliente.
+- [x] Validar regressão, TypeScript/build e criar checkpoint.

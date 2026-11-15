@@ -980,7 +980,7 @@ export default function CheckoutPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   {STEPS[stepIndex].icon}
-                  {step === "dados"     && (isSellerCheckout ? "Dados do Cliente" : "Dados para Entrega")}
+                  {step === "dados"     && "Dados do cliente"}
                   {step === "endereco"  && "Endereço de Entrega"}
                   {step === "entrega"   && "Opções de Entrega"}
                   {step === "pagamento" && "Forma de Pagamento"}
@@ -997,6 +997,53 @@ export default function CheckoutPage() {
 
                 {/* ETAPA 1: Dados */}
                 {step === "dados" && (
+                  showInlineLogin && !customerProfile && !isSellerCheckout ? (
+                    <div className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="inlineLoginEmail">E-mail</Label>
+                        <Input
+                          id="inlineLoginEmail"
+                          type="email"
+                          name="checkout-login-email"
+                          autoComplete="username"
+                          placeholder="seu@email.com"
+                          value={guestEmail}
+                          onChange={(event) => setGuestEmail(event.target.value)}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="inlineLoginPassword">Senha</Label>
+                        <Input
+                          id="inlineLoginPassword"
+                          type="password"
+                          name="checkout-login-password"
+                          autoComplete="current-password"
+                          placeholder="Sua senha"
+                          value={inlineLoginPassword}
+                          onChange={(event) => setInlineLoginPassword(event.target.value)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" && guestEmail.trim() && inlineLoginPassword) {
+                              customerLoginMutation.mutate({ email: guestEmail.trim(), password: inlineLoginPassword });
+                            }
+                          }}
+                        />
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="bg-pink-600 hover:bg-pink-700"
+                          disabled={!guestEmail.trim() || !inlineLoginPassword || customerLoginMutation.isPending}
+                          onClick={() => customerLoginMutation.mutate({ email: guestEmail.trim(), password: inlineLoginPassword })}
+                        >
+                          {customerLoginMutation.isPending ? "Entrando..." : "Entrar e continuar"}
+                        </Button>
+                        <button type="button" className="text-sm text-gray-500 hover:text-gray-700" onClick={() => setShowInlineLogin(false)}>
+                          Cancelar
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
                   <>
                     {isSellerCheckout && (
                       <div className="rounded-lg border border-pink-200 bg-pink-50 px-3 py-2 text-sm text-pink-800">
@@ -1030,48 +1077,13 @@ export default function CheckoutPage() {
                           />
                           <p className="text-xs text-gray-500">{isSellerCheckout ? "O cliente receberá a confirmação e as atualizações do pedido neste e-mail." : "Você receberá a confirmação e o link de acompanhamento neste e-mail"}</p>
                           {!isSellerCheckout && !customerProfile && (
-                            <div className="rounded-lg border border-pink-100 bg-pink-50/50 p-3">
-                              {!showInlineLogin ? (
-                                <button
-                                  type="button"
-                                  className="text-sm font-semibold text-pink-600 hover:text-pink-700"
-                                  onClick={() => setShowInlineLogin(true)}
-                                >
-                                  Já tenho cadastro — fazer login sem perder o pedido
-                                </button>
-                              ) : (
-                                <div className="space-y-3">
-                                  <p className="text-sm font-medium text-gray-700">Entrar para carregar meus dados</p>
-                                  <Input
-                                    type="password"
-                                    name="checkout-login-password"
-                                    autoComplete="current-password"
-                                    placeholder="Sua senha"
-                                    value={inlineLoginPassword}
-                                    onChange={(event) => setInlineLoginPassword(event.target.value)}
-                                    onKeyDown={(event) => {
-                                      if (event.key === "Enter" && guestEmail.trim() && inlineLoginPassword) {
-                                        customerLoginMutation.mutate({ email: guestEmail.trim(), password: inlineLoginPassword });
-                                      }
-                                    }}
-                                  />
-                                  <div className="flex items-center gap-2">
-                                    <Button
-                                      type="button"
-                                      size="sm"
-                                      className="bg-pink-600 hover:bg-pink-700"
-                                      disabled={!guestEmail.trim() || !inlineLoginPassword || customerLoginMutation.isPending}
-                                      onClick={() => customerLoginMutation.mutate({ email: guestEmail.trim(), password: inlineLoginPassword })}
-                                    >
-                                      {customerLoginMutation.isPending ? "Entrando..." : "Entrar e continuar"}
-                                    </Button>
-                                    <button type="button" className="text-xs text-gray-500 hover:text-gray-700" onClick={() => setShowInlineLogin(false)}>
-                                      Cancelar
-                                    </button>
-                                  </div>
-                                </div>
-                              )}
-                            </div>
+                            <button
+                              type="button"
+                              className="text-sm font-semibold text-pink-600 hover:text-pink-700"
+                              onClick={() => setShowInlineLogin(true)}
+                            >
+                              Já tenho cadastro — fazer login sem perder o pedido
+                            </button>
                           )}
                         </div>
 
@@ -1123,6 +1135,7 @@ export default function CheckoutPage() {
                       />
                     </div>
                   </>
+                  )
                 )}
 
                 {/* ETAPA 2: Endereço — oculto para retirada na loja */}
