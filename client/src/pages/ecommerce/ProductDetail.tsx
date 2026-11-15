@@ -12,7 +12,7 @@ import {
   Package, ChevronDown, ChevronUp, Link2, Search,
   ShoppingCart, Download, FileText, MessageCircle,
   Truck, CreditCard, Clock,
-  Store, Zap, Lightbulb,
+  Store, Bike, CarFront, Lightbulb,
   AlertTriangle, CheckSquare
 } from "lucide-react";
 import { toast } from "sonner";
@@ -35,6 +35,7 @@ import { getProductSeoMetadata, getProductSeoScript } from "@shared/productSeo";
 import { formatProductSpecificationItems } from "@/lib/product-specifications";
 import { analyzeImageQuality, professionalFileNotice, type ImageQualityResult } from "@/lib/fileValidation";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
+import { getShippingPresentation } from "@/lib/shipping-option-presentation";
 
 // ─── Tipos de frete dinâmico ─────────────────────────────────────────────────
 interface ShippingQuote {
@@ -1945,19 +1946,9 @@ export default function ProductDetail() {
                   const productionDays = Number(selectedDeliveryOption?.daysToDeliver ?? 0);
                   const deliveryDaysNum = Number(opt.deliveryDays ?? 0);
                   const totalDays = Math.round(productionDays + deliveryDaysNum);
-                  const isLocal = opt.fixedType === 'local';
-                  const shippingServiceLabel = [opt.name, opt.company]
-                    .filter((label, index, labels) => Boolean(label) && labels.indexOf(label) === index)
-                    .join(' / ')
-                    .toUpperCase();
-                  const deadlineText = (() => {
-                    if (isLocal) {
-                      if (totalDays === 0) return '🚀 Receba HOJE! (Entrega Local)';
-                      if (totalDays === 1) return '⚡ Receba amanhã! (Entrega Local)';
-                      return `Previsão: até ${totalDays} dias úteis (Entrega Local)`;
-                    }
-                    return `Previsão: até ${totalDays} ${totalDays === 1 ? 'dia útil' : 'dias úteis'}`;
-                  })();
+                  const presentation = getShippingPresentation(opt, productionDays);
+                  const shippingServiceLabel = presentation.title;
+                  const deadlineText = presentation.deadline;
                   return (
                     <button
                       key={String(opt.id)}
@@ -1976,7 +1967,9 @@ export default function ProductDetail() {
                         {isSel && <div className="w-2 h-2 rounded-full bg-pink-500" />}
                       </div>
                       <span className="flex-shrink-0 text-gray-500">
-                        {isLocal ? <Zap className="w-4 h-4 text-pink-500" /> : <Truck className="w-4 h-4" />}
+                        {presentation.icon === "moto" ? <Bike className="w-4 h-4 text-pink-500" />
+                          : presentation.icon === "car" ? <CarFront className="w-4 h-4 text-pink-500" />
+                            : <Truck className="w-4 h-4" />}
                       </span>
                       <div className="flex-1 min-w-0">
                         <p className={`truncate text-[11px] font-semibold tracking-wide ${isSel ? "text-pink-700" : "text-gray-800"}`} title={`${shippingServiceLabel} — ${deadlineText}`}>

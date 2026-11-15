@@ -5,15 +5,17 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { AlertCircle, Truck, MapPin, Zap, Store } from "lucide-react";
+import { AlertCircle, Truck, MapPin, Store, Bike, CarFront } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { HOME_PRIMARY_ACTION_CLASS } from "@/lib/homeActionStyles";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
+import { getShippingPresentation, type ShippingIconKind } from "@/lib/shipping-option-presentation";
 
 interface CartItem {
   productId: number;
   quantity: number;
   shippingMethod?: string;
+  productionDays?: number;
 }
 
 interface ShippingMethod {
@@ -25,6 +27,7 @@ interface ShippingMethod {
   estimatedHours: number;
   initialStatus: string;
   carrierId?: number;
+  shippingIcon?: ShippingIconKind;
 }
 
 interface ShippingMethodSelectorProps {
@@ -72,6 +75,7 @@ export function ShippingMethodSelector({
 
   // Auto-confirmar se o cliente já selecionou entrega na configuração do produto
   const preSelectedFromCart = cartItems?.[0]?.shippingMethod;
+  const productionDays = Math.max(0, ...(cartItems ?? []).map((item) => Number(item.productionDays ?? 0)));
   useEffect(() => {
     const methodToUse = preSelectedFromCart || preSelectedMethod;
     if (!methodToUse || autoConfirmed) return;
@@ -140,19 +144,16 @@ export function ShippingMethodSelector({
       const methods: ShippingMethod[] = quotesArray
         .filter((q: any) => q.fixedType !== "pickup" && q.id !== "retirada")
         .map((q: any) => {
-          const displayName = (!q.company || q.company === q.name || q.name.includes(q.company))
-            ? q.name
-            : `${q.company} — ${q.name}`;
+          const presentation = getShippingPresentation(q, productionDays);
           return {
             id: String(q.id),
-            name: displayName,
-            description: q.deliveryDays === 0
-              ? "Entrega no mesmo dia"
-              : `Entrega em ${q.deliveryDays} dia${q.deliveryDays !== 1 ? "s" : ""} úteis`,
+            name: presentation.title,
+            description: presentation.deadline,
             price: q.price,
             estimatedDays: q.deliveryDays,
             estimatedHours: 0,
             initialStatus: "awaiting_shipment",
+            shippingIcon: presentation.icon,
           };
         });
 
@@ -187,9 +188,13 @@ export function ShippingMethodSelector({
   const formatPrice = (price: number) =>
     new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(price);
 
-  const getMethodIcon = (methodId: string) => {
-    if (methodId === "retirada" || methodId === "pickup") return <Store className="w-5 h-5 text-pink-600" />;
-    if (methodId === "moto_express") return <Zap className="w-5 h-5" />;
+  const getMethodIcon = (method: ShippingMethod) => {
+    const presentation = method.shippingIcon
+      ? { icon: method.shippingIcon }
+      : getShippingPresentation({ name: method.name, deliveryDays: method.estimatedDays }, productionDays);
+    if (method.id === "retirada" || method.id === "pickup") return <Store className="w-5 h-5 text-pink-600" />;
+    if (presentation.icon === "moto") return <Bike className="w-5 h-5 text-pink-600" />;
+    if (presentation.icon === "car") return <CarFront className="w-5 h-5 text-pink-600" />;
     return <Truck className="w-5 h-5" />;
   };
 
@@ -343,7 +348,7 @@ export function ShippingMethodSelector({
                     <Label htmlFor={method.id} className="block min-w-0 flex-1 cursor-pointer">
                       <div className="flex min-w-0 items-start justify-between gap-3">
                         <span className="flex min-w-0 items-center gap-2 font-semibold leading-tight">
-                          <span className="shrink-0">{getMethodIcon(method.id)}</span>
+                          <span className="shrink-0">{getMethodIcon(method)}</span>
                           <span className="min-w-0 break-words">{method.name}</span>
                         </span>
                         <span className="shrink-0 text-right text-sm font-bold text-gray-800">{formatPrice(method.price)}</span>
