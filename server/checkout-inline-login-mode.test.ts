@@ -29,8 +29,10 @@ describe("modo de login inline do checkout", () => {
     expect(source).toContain("sm:text-right");
   });
 
-  it("mantém Continuar na janela normal e o oculta durante o login", () => {
-    expect(source).toContain('step !== "revisao" && !(step === "dados" && showInlineLogin && !customerProfile && !isSellerCheckout)');
+  it("mantém os botões normais e oculta Continuar e Confirmar Pedido durante o login", () => {
+    expect(source).toContain('step !== "revisao" ? (');
+    expect(source).toContain('!(step === "dados" && showInlineLogin && !customerProfile && !isSellerCheckout) ? (');
     expect(source).toContain("Continuar");
+    expect(source).toContain("Confirmar Pedido");
   });
 });
