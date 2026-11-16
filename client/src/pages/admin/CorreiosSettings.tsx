@@ -65,9 +65,9 @@ export default function CorreiosSettings() {
         sandbox: settings.sandbox ?? true,
         cutoffTime: (settings as any).cutoffTime ?? '13:00',
         motoMaxWeightKg: String((settings as any).motoMaxWeightKg ?? 10),
-        motoMaxWidthCm: String((settings as any).motoMaxWidthCm ?? 100),
-        motoMaxHeightCm: String((settings as any).motoMaxHeightCm ?? 100),
-        motoMaxLengthCm: String((settings as any).motoMaxLengthCm ?? 100),
+        motoMaxWidthCm: String(Number((settings as any).motoMaxWidthCm ?? 100) / 100),
+        motoMaxHeightCm: String(Number((settings as any).motoMaxHeightCm ?? 100) / 100),
+        motoMaxLengthCm: String(Number((settings as any).motoMaxLengthCm ?? 100) / 100),
         motoMaxCartItems: String((settings as any).motoMaxCartItems ?? 1),
       }));
     }
@@ -98,9 +98,9 @@ export default function CorreiosSettings() {
         sandbox: form.sandbox,
         cutoffTime: form.cutoffTime || '13:00',
         motoMaxWeightKg: Number(form.motoMaxWeightKg) || 10,
-        motoMaxWidthCm: Number(form.motoMaxWidthCm) || 100,
-        motoMaxHeightCm: Number(form.motoMaxHeightCm) || 100,
-        motoMaxLengthCm: Number(form.motoMaxLengthCm) || 100,
+        motoMaxWidthCm: (Number(form.motoMaxWidthCm) || 1) * 100,
+        motoMaxHeightCm: (Number(form.motoMaxHeightCm) || 1) * 100,
+        motoMaxLengthCm: (Number(form.motoMaxLengthCm) || 1) * 100,
         motoMaxCartItems: Math.max(1, Number(form.motoMaxCartItems) || 1),
       });
       toast.success('Configurações salvas com sucesso!');
@@ -194,17 +194,22 @@ export default function CorreiosSettings() {
               <span className="text-lg">🏍️</span>
               Limites para Entrega de Moto
             </CardTitle>
-            <CardDescription>
-              A Moto será ocultada automaticamente quando qualquer limite configurado for ultrapassado. Os valores padrão preservam a regra atual.
-            </CardDescription>
+            <div>
+              <Alert className="border-amber-200 bg-amber-50 text-amber-900">
+                <AlertCircle className="h-4 w-4 text-amber-600" aria-hidden="true" />
+                <AlertDescription>
+                  Atenção: Os valores abaixo servem apenas como padrão geral (fallback) para novos produtos ou itens sem regra própria. As regras ativas de entrega por Moto e Carro são definidas individualmente dentro do cadastro de cada produto (na aba Logística), onde você configura peso, medidas e limite de itens conforme o tipo de cobrança.
+                </AlertDescription>
+              </Alert>
+            </div>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {([
                 ['motoMaxWeightKg', 'Peso máximo permitido (kg)', '10'],
-                ['motoMaxWidthCm', 'Largura máxima permitida (cm)', '100'],
-                ['motoMaxHeightCm', 'Altura máxima permitida (cm)', '100'],
-                ['motoMaxLengthCm', 'Comprimento máximo permitido (cm)', '100'],
+                ['motoMaxWidthCm', 'Largura máxima permitida (m)', '1,00'],
+                ['motoMaxHeightCm', 'Altura máxima permitida (m)', '1,00'],
+                ['motoMaxLengthCm', 'Comprimento máximo permitido (m)', '1,00'],
                 ['motoMaxCartItems', 'Máximo de itens diferentes no carrinho', '1'],
               ] as const).map(([field, label, placeholder]) => (
                 <div key={field} className="space-y-2">

@@ -54,6 +54,15 @@ describe("local delivery mode administration", () => {
     expect(logisticsRouter).toContain("input.itemCount > motoLimits.maxCartItems");
   });
 
+  it("apresenta limites globais em metros sem alterar a unidade interna do router", () => {
+    expect(logisticsSettings).toContain("Atenção: Os valores abaixo servem apenas como padrão geral (fallback)");
+    expect(logisticsSettings).toContain("Largura máxima permitida (m)");
+    expect(logisticsSettings).toContain("Altura máxima permitida (m)");
+    expect(logisticsSettings).toContain("Comprimento máximo permitido (m)");
+    expect(logisticsSettings).toContain("Number((settings as any).motoMaxWidthCm ?? 100) / 100");
+    expect(logisticsSettings).toContain("(Number(form.motoMaxWidthCm) || 1) * 100");
+  });
+
   it("stores product dimensions in meters and migrates legacy centimeter values", () => {
     expect(schema).toContain('motoMaxWidthM: decimal("motoMaxWidthM"');
     expect(schema).toContain('motoMaxHeightM: decimal("motoMaxHeightM"');
