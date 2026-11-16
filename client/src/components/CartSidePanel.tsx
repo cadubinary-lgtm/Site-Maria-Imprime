@@ -8,6 +8,7 @@ import { OrderItemSpecs } from "@/components/OrderItemSpecs";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
 import { getEffectiveCartWeight } from "@/lib/print-run-weight";
+import { buildCartShippingRequest } from "@/lib/cart-shipping-request";
 import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
 import { toast } from "sonner";
 
@@ -37,6 +38,7 @@ interface CartItem {
   forecastDate: string | null;
   forecastLabel: string | null;
   cepDestino: string | null;
+  deliveryAddress?: string | null;
   productWeight?: number | string | null;
   shippingWeight?: number | string | null;
   productWidth?: number | string | null;
@@ -125,10 +127,8 @@ export function CartSidePanel() {
   const [localDeliveryNotice, setLocalDeliveryNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    const weight = cartItems.reduce((sum, item) => sum + getEffectiveCartWeight(item) * item.quantity, 0);
-    const width = Math.max(...cartItems.map((item) => parseCustomDimensionsCm(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0)), 30);
-    const height = Math.max(...cartItems.map((item) => parseCustomDimensionsCm(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0)), 5);
-    const length = Math.max(...cartItems.map((item) => Number(item.productLength ?? 0)), 40);
+    const routeRequest = buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), firstItem?.deliveryAddress);
+    const { weight, width, height, length } = routeRequest;
     const restrictionReason = getLocalMotoRestrictionReason({
       totalWeightKg: weight,
       dimensionsCm: [width, height, length],
@@ -161,14 +161,7 @@ export function CartSidePanel() {
       return;
     }
     let cancelled = false;
-    void calculateShipping.mutateAsync({
-      destinationCep: cep,
-      weight,
-      width,
-      height,
-      length,
-      itemCount: distinctItemCount,
-    }).then((result: any) => {
+    void calculateShipping.mutateAsync({ ...routeRequest, destinationCep: cep, itemCount: distinctItemCount }).then((result: any) => {
       if (cancelled) return;
       const quotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
       const productionDays = Math.max(...cartItems.map((item) => Number(item.prazoHours ?? 0) / 24), 0);
@@ -191,7 +184,7 @@ export function CartSidePanel() {
       if (!cancelled) setLocalDeliveryNotice(`${restrictionReason} Escolha Carro ou outra transportadora no checkout.`);
     });
     return () => { cancelled = true; };
-  }, [cartItems, distinctItemCount, firstItem, isOpen, itemCount, motoLimits, updateShipping.isPending]);
+  }, [cartItems, distinctItemCount, firstItem, firstItem?.deliveryAddress, isOpen, itemCount, motoLimits, updateShipping.isPending]);
 
   const handleUpdateQuantity = async (id: number, qty: number) => {
     if (qty < 1) return;

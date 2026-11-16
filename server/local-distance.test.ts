@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_LOCAL_DISTANCE_BANDS, parseLocalDistanceBands, normalizeCoordinates } from "../server/local-distance";
+import { buildCartShippingRequest } from "../client/src/lib/cart-shipping-request";
 
 describe("local delivery distance configuration", () => {
   it("uses editable bands and orders them by minimum distance", () => {
@@ -22,5 +23,17 @@ describe("local delivery distance configuration", () => {
     expect(normalizeCoordinates("-22.89", "-42.02")).toEqual({ latitude: -22.89, longitude: -42.02 });
     expect(normalizeCoordinates(91, 0)).toBeNull();
     expect(normalizeCoordinates(0, "abc")).toBeNull();
+  });
+
+  it("rebuilds the route payload when the cart CEP or confirmed address changes", () => {
+    const first = buildCartShippingRequest([
+      { quantity: 2, customDimensions: "1x2", shippingWeight: 3, productWidth: 30, productHeight: 5, productLength: 40 },
+    ], "28908-200", "Rua A, 10, Cabo Frio - RJ");
+    const second = buildCartShippingRequest([
+      { quantity: 2, customDimensions: "1x2", shippingWeight: 3, productWidth: 30, productHeight: 5, productLength: 40 },
+    ], "28909-000", "Rua B, 20, Cabo Frio - RJ");
+    expect(first).toMatchObject({ destinationCep: "28908200", destinationAddress: "Rua A, 10, Cabo Frio - RJ", itemCount: 1 });
+    expect(second.destinationCep).toBe("28909000");
+    expect(second.destinationAddress).toBe("Rua B, 20, Cabo Frio - RJ");
   });
 });

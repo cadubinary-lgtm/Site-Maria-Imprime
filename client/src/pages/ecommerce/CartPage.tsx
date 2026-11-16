@@ -23,6 +23,7 @@ import { OrderItemSpecs } from "@/components/OrderItemSpecs";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
 import { getEffectiveCartWeight } from "@/lib/print-run-weight";
+import { buildCartShippingRequest } from "@/lib/cart-shipping-request";
 import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
 import {
   AlertDialog,
@@ -63,6 +64,7 @@ interface CartItem {
   forecastDate: string | null;
   forecastLabel: string | null;
   cepDestino: string | null;
+  deliveryAddress?: string | null;
   productWeight?: number | string | null;
   shippingWeight?: number | string | null;
   productWidth?: number | string | null;
@@ -306,10 +308,8 @@ export default function CartPage() {
   useEffect(() => {
     const first = cartItems[0];
     const motoWasSelected = Boolean(first && /moto|motoboy/i.test(`${first.shippingMethod ?? ""} ${first.shippingLabel ?? ""}`));
-    const weight = cartItems.reduce((sum, item) => sum + getEffectiveCartWeight(item) * item.quantity, 0);
-    const width = Math.max(...cartItems.map((item) => parseCustomDimensionsCm(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0)), 30);
-    const height = Math.max(...cartItems.map((item) => parseCustomDimensionsCm(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0)), 5);
-    const length = Math.max(...cartItems.map((item) => Number(item.productLength ?? 0)), 40);
+    const routeRequest = buildCartShippingRequest(cartItems, String(first?.cepDestino ?? ""), first?.deliveryAddress);
+    const { weight, width, height, length } = routeRequest;
     const restrictionReason = getLocalMotoRestrictionReason({
       totalWeightKg: weight,
       dimensionsCm: [width, height, length],
@@ -339,13 +339,13 @@ export default function CartPage() {
       if (!restrictionReason || !motoWasSelected) setLocalDeliveryNotice(null);
       return;
     }
-    const destinationCep = String(first.cepDestino ?? "").replace(/\D/g, "");
+    const destinationCep = routeRequest.destinationCep;
     if (destinationCep.length !== 8) {
       setLocalDeliveryNotice(`${restrictionReason} Escolha Carro ou outra transportadora no checkout.`);
       return;
     }
     let cancelled = false;
-    void calculateShipping.mutateAsync({ destinationCep, weight, width, height, length, itemCount: distinctItemCount }).then((result: any) => {
+    void calculateShipping.mutateAsync({ ...routeRequest, itemCount: distinctItemCount }).then((result: any) => {
       if (cancelled) return;
       const quotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
       const productionDays = Math.max(...cartItems.map((item) => Number(item.prazoHours ?? 0) / 24), 0);
@@ -368,7 +368,7 @@ export default function CartPage() {
       if (!cancelled) setLocalDeliveryNotice(`${restrictionReason} Escolha Carro ou outra transportadora no checkout.`);
     });
     return () => { cancelled = true; };
-  }, [cartItems, distinctItemCount, itemCount, motoLimits, updateShipping.isPending]);
+  }, [cartItems, distinctItemCount, itemCount, firstItem?.deliveryAddress, motoLimits, updateShipping.isPending]);
 
   return (
     <div className="min-h-screen bg-gray-50 py-6 lg:py-8 px-4">
