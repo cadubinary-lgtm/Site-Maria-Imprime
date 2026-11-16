@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { trpc } from '@/lib/trpc';
 import AdminLayout from '@/components/AdminLayout';
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { toast } from 'sonner';
 import {
   Loader2, Calculator, Truck, Clock, Package,
-  AlertCircle, Plus, Pencil, Trash2, MapPin, Store, Bike, Car,
+  AlertCircle, Plus, Pencil, Trash2, MapPin, Store, Bike, Car, LocateFixed,
 } from 'lucide-react';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
@@ -55,6 +55,13 @@ const emptyForm = {
   isActive: true,
 };
 
+const defaultDistanceBands = [
+  { minKm: '0', maxKm: '5', motoPrice: '15', carPrice: '35', deliveryDays: '1' },
+  { minKm: '5', maxKm: '15', motoPrice: '25', carPrice: '45', deliveryDays: '1' },
+  { minKm: '15', maxKm: '30', motoPrice: '40', carPrice: '70', deliveryDays: '2' },
+  { minKm: '30', maxKm: '50', motoPrice: '60', carPrice: '100', deliveryDays: '3' },
+];
+
 export function ShippingRulesManager() {
   // ── Simulador ──────────────────────────────────────────────────────────────
   const [destinationCep, setDestinationCep] = useState('');
@@ -67,6 +74,33 @@ export function ShippingRulesManager() {
 
   const calculateMutation = trpc.logistics.shipping.calculate.useMutation();
   const { data: settings } = trpc.logistics.settings.get.useQuery();
+  const saveDistanceSettings = trpc.logistics.settings.save.useMutation();
+  const geocodeMutation = trpc.logistics.settings.geocodeOrigin.useMutation();
+  const [distanceForm, setDistanceForm] = useState({
+    localOriginAddress: '',
+    localOriginLatitude: '',
+    localOriginLongitude: '',
+    localDeliveryRadiusKm: '50',
+    localDistanceBands: defaultDistanceBands,
+  });
+
+  useEffect(() => {
+    if (!settings) return;
+    let bands = defaultDistanceBands;
+    try {
+      const parsed = JSON.parse(String((settings as any).localDistanceBands ?? ''));
+      if (Array.isArray(parsed) && parsed.length) {
+        bands = parsed.map((band: any) => ({ minKm: String(band.minKm), maxKm: String(band.maxKm), motoPrice: String(band.motoPrice), carPrice: String(band.carPrice), deliveryDays: String(band.deliveryDays) }));
+      }
+    } catch { /* usa os padrões */ }
+    setDistanceForm({
+      localOriginAddress: String((settings as any).localOriginAddress ?? ''),
+      localOriginLatitude: String((settings as any).localOriginLatitude ?? ''),
+      localOriginLongitude: String((settings as any).localOriginLongitude ?? ''),
+      localDeliveryRadiusKm: String((settings as any).localDeliveryRadiusKm ?? 50),
+      localDistanceBands: bands,
+    });
+  }, [settings]);
 
   // ── Regras de Entrega Local ────────────────────────────────────────────────
   const { data: localRules, refetch: refetchRules } = trpc.logistics.localRules.list.useQuery();
@@ -107,6 +141,37 @@ export function ShippingRulesManager() {
     } catch (err: any) {
       toast.error(err.message || 'Erro ao calcular frete');
     }
+  };
+
+  const updateDistanceBand = (index: number, field: keyof typeof distanceForm.localDistanceBands[number], value: string) => {
+    setDistanceForm(prev => ({
+      ...prev,
+      localDistanceBands: prev.localDistanceBands.map((band, bandIndex) => bandIndex === index ? { ...band, [field]: value } : band),
+    }));
+  };
+
+  const geocodeOrigin = async () => {
+    if (!distanceForm.localOriginAddress.trim()) { toast.error('Informe o endereço da origem.'); return; }
+    try {
+      const coordinates = await geocodeMutation.mutateAsync({ query: distanceForm.localOriginAddress });
+      setDistanceForm(prev => ({ ...prev, localOriginLatitude: String(coordinates.latitude), localOriginLongitude: String(coordinates.longitude) }));
+      toast.success('Origem localizada no mapa.');
+    } catch (err: any) { toast.error(err.message || 'Não foi possível localizar a origem.'); }
+  };
+
+  const saveDistanceConfiguration = async () => {
+    if (!distanceForm.localOriginAddress.trim()) { toast.error('Informe o endereço da origem.'); return; }
+    if (!distanceForm.localOriginLatitude || !distanceForm.localOriginLongitude) { toast.error('Localize a origem no mapa antes de salvar.'); return; }
+    try {
+      await saveDistanceSettings.mutateAsync({
+        localOriginAddress: distanceForm.localOriginAddress.trim(),
+        localOriginLatitude: Number(distanceForm.localOriginLatitude),
+        localOriginLongitude: Number(distanceForm.localOriginLongitude),
+        localDeliveryRadiusKm: Number(distanceForm.localDeliveryRadiusKm) || 50,
+        localDistanceBands: distanceForm.localDistanceBands.map((band) => ({ minKm: Number(band.minKm), maxKm: Number(band.maxKm), motoPrice: Number(band.motoPrice), carPrice: Number(band.carPrice), deliveryDays: Number(band.deliveryDays) })),
+      });
+      toast.success('Entrega por distância salva com sucesso.');
+    } catch (err: any) { toast.error(err.message || 'Erro ao salvar entrega por distância.'); }
   };
 
   const formatCep = (v: string) => {
@@ -303,7 +368,46 @@ export function ShippingRulesManager() {
           </CardContent>
         </Card>
 
-        {/* ── Seção 2: Simulador de Frete ─────────────────────────────────── */}
+        {/* ── Seção 2: Entrega local por distância ─────────────────────────── */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base"><MapPin className="h-4 w-4 text-pink-600" />Entrega local por distância</CardTitle>
+            <CardDescription>Configure a origem da loja e as faixas para calcular a rota real. As regras por faixa de CEP continuam tendo prioridade.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+              <div className="space-y-2"><Label htmlFor="localOriginAddress">Endereço da origem</Label><Input id="localOriginAddress" value={distanceForm.localOriginAddress} onChange={e => setDistanceForm(prev => ({ ...prev, localOriginAddress: e.target.value }))} placeholder="Rua, número, bairro, cidade — RJ" /></div>
+              <div className="flex items-end"><Button type="button" variant="outline" onClick={geocodeOrigin} disabled={geocodeMutation.isPending} className="gap-2"><LocateFixed className="h-4 w-4" />{geocodeMutation.isPending ? 'Localizando...' : 'Localizar no mapa'}</Button></div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="space-y-2"><Label htmlFor="localOriginLatitude">Latitude</Label><Input id="localOriginLatitude" type="number" step="0.000001" value={distanceForm.localOriginLatitude} onChange={e => setDistanceForm(prev => ({ ...prev, localOriginLatitude: e.target.value }))} placeholder="-22.889" /></div>
+              <div className="space-y-2"><Label htmlFor="localOriginLongitude">Longitude</Label><Input id="localOriginLongitude" type="number" step="0.000001" value={distanceForm.localOriginLongitude} onChange={e => setDistanceForm(prev => ({ ...prev, localOriginLongitude: e.target.value }))} placeholder="-42.018" /></div>
+              <div className="space-y-2"><Label htmlFor="localDeliveryRadiusKm">Raio máximo (km)</Label><Input id="localDeliveryRadiusKm" type="number" min="1" step="0.5" value={distanceForm.localDeliveryRadiusKm} onChange={e => setDistanceForm(prev => ({ ...prev, localDeliveryRadiusKm: e.target.value }))} /></div>
+            </div>
+            {distanceForm.localOriginLatitude && distanceForm.localOriginLongitude && (
+              <div className="overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
+                <iframe title="Mapa da origem da entrega local" className="h-56 w-full border-0" src={`https://www.openstreetmap.org/export/embed.html?bbox=${Number(distanceForm.localOriginLongitude) - 0.04}%2C${Number(distanceForm.localOriginLatitude) - 0.04}%2C${Number(distanceForm.localOriginLongitude) + 0.04}%2C${Number(distanceForm.localOriginLatitude) + 0.04}&layer=mapnik&marker=${distanceForm.localOriginLatitude}%2C${distanceForm.localOriginLongitude}`} />
+                <p className="px-3 py-2 text-xs text-gray-500">Origem marcada no mapa. A rota é calculada pelo OSRM quando o CEP não encontrar uma regra específica.</p>
+              </div>
+            )}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between"><div><p className="text-sm font-semibold">Faixas de distância</p><p className="text-xs text-muted-foreground">Valores em reais e distância em quilômetros.</p></div><Button type="button" variant="outline" size="sm" className="gap-1" onClick={() => setDistanceForm(prev => ({ ...prev, localDistanceBands: [...prev.localDistanceBands, { minKm: prev.localDistanceBands.at(-1)?.maxKm ?? '0', maxKm: '', motoPrice: '', carPrice: '', deliveryDays: '1' }] }))}><Plus className="h-3.5 w-3.5" />Adicionar faixa</Button></div>
+              <div className="space-y-2">
+                {distanceForm.localDistanceBands.map((band, index) => (
+                  <div key={index} className="grid items-end gap-2 rounded-lg border border-gray-200 p-3 sm:grid-cols-[1fr_1fr_1fr_1fr_0.8fr_auto]">
+                    {([['minKm', 'De (km)'], ['maxKm', 'Até (km)'], ['motoPrice', 'Moto (R$)'], ['carPrice', 'Carro (R$)'], ['deliveryDays', 'Dias úteis']] as const).map(([field, label]) => <div key={field} className="space-y-1"><Label className="text-[11px]">{label}</Label><Input type="number" min="0" step={field === 'deliveryDays' ? '1' : '0.01'} value={band[field]} onChange={e => updateDistanceBand(index, field, e.target.value)} /></div>)}
+                    <Button type="button" variant="ghost" size="icon" aria-label="Remover faixa" onClick={() => setDistanceForm(prev => ({ ...prev, localDistanceBands: prev.localDistanceBands.filter((_, bandIndex) => bandIndex !== index) }))}><Trash2 className="h-4 w-4 text-gray-500" /></Button>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <Button type="button" onClick={saveDistanceConfiguration} disabled={saveDistanceSettings.isPending} className="w-full bg-pink-600 hover:bg-pink-700">
+              {saveDistanceSettings.isPending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Salvando...</> : 'Salvar configuração de distância'}
+            </Button>
+          </CardContent>
+        </Card>
+
+        {/* ── Seção 3: Simulador de Frete ─────────────────────────────────── */}
         <Card>
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">

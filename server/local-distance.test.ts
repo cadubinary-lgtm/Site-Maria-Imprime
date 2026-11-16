@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { DEFAULT_LOCAL_DISTANCE_BANDS, parseLocalDistanceBands, normalizeCoordinates } from "../server/local-distance";
 import { buildCartShippingRequest } from "../client/src/lib/cart-shipping-request";
 
@@ -35,5 +37,14 @@ describe("local delivery distance configuration", () => {
     expect(first).toMatchObject({ destinationCep: "28908200", destinationAddress: "Rua A, 10, Cabo Frio - RJ", itemCount: 1 });
     expect(second.destinationCep).toBe("28909000");
     expect(second.destinationAddress).toBe("Rua B, 20, Cabo Frio - RJ");
+  });
+
+  it("keeps the distance card in Regras de Frete, not Configurações", () => {
+    const settingsPage = readFileSync(resolve(process.cwd(), "client/src/pages/admin/CorreiosSettings.tsx"), "utf8");
+    const rulesPage = readFileSync(resolve(process.cwd(), "client/src/pages/admin/ShippingRulesManager.tsx"), "utf8");
+    expect(settingsPage).not.toContain("Entrega local por distância");
+    expect(rulesPage).toContain("Entrega local por distância");
+    expect(rulesPage.indexOf("Entrega Local — Bairros e Regiões")).toBeLessThan(rulesPage.indexOf("Entrega local por distância"));
+    expect(rulesPage.indexOf("Entrega local por distância")).toBeLessThan(rulesPage.indexOf("Simulador de Frete"));
   });
 });
