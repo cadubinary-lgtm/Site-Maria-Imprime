@@ -902,6 +902,10 @@ export default function ProductDetail() {
     const text = `${quote.company ?? ""} ${quote.name ?? ""}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     return (quote.fixedType === "local" || text.includes("entrega local")) && /\bmoto\b|motocicleta/.test(text);
   };
+  const isCarLocalQuote = (quote: ShippingQuote) => {
+    const text = `${quote.company ?? ""} ${quote.name ?? ""}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    return (quote.fixedType === "local" || text.includes("entrega local")) && /\bcarro\b|automovel|automóvel/.test(text);
+  };
 
   const doCalculateShipping = async (cleanCep: string, qty: number, prevQuotes?: ShippingQuote[]) => {
     const params = getShippingParams(qty);
@@ -949,6 +953,9 @@ export default function ProductDetail() {
     // Atualizar seleção se já havia uma transportadora selecionada
     setSelectedShipping(prev => {
       if (!prev) return null;
+      if (localMotoRestrictionReason && isMotoLocalQuote(prev)) {
+        return quotesArray.find(isCarLocalQuote) ?? null;
+      }
       // Tentar encontrar a mesma transportadora nas novas cotações
       const updated = quotesArray.find(q => q.id === prev.id);
       if (!updated) {
@@ -977,7 +984,9 @@ export default function ProductDetail() {
   };
 
   // Recalcular frete automaticamente quando quantidade ou medida mudam.
-  const shippingConfigurationKey = `${quantity}:${shippingMeasureMultiplier.toFixed(4)}`;
+  const selectedPrintRunOptionId = (variationTypes ?? [])
+    .find((variationType: any) => String(variationType.name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase() === "tiragem")?.id;
+  const shippingConfigurationKey = `${quantity}:${shippingMeasureMultiplier.toFixed(4)}:${printRunWeightMultiplier.toFixed(4)}:${selectedPrintRunOptionId ? selectedVariations[selectedPrintRunOptionId] ?? "" : ""}`;
   const prevShippingConfigurationRef = useRef(shippingConfigurationKey);
   const shippingQuotesRef = useRef(shippingQuotes);
   useEffect(() => { shippingQuotesRef.current = shippingQuotes; }, [shippingQuotes]);

@@ -1,7 +1,6 @@
 
-## Peso proporcional por Tiragem — concluído
-- [x] Criar helper para identificar Tiragem e normalizar valores com pontos/espaços.
-- [x] Aplicar peso proporcional no configurador, respeitando quantidade.
-- [x] Persistir a tiragem/peso efetivo no carrinho e reutilizar no checkout.
-- [x] Atualizar frete e bloqueio de Moto em tempo real.
-- [x] Criar regressões, validar TypeScript/build e checkpoint.
+## Recálculo automático ao alterar Tiragem — concluído
+- [x] Incluir a Tiragem na assinatura que dispara novo cálculo de frete.
+- [x] Reavaliar Moto/Carro imediatamente com CEP já preenchido.
+- [x] Restaurar Moto ao retornar a uma Tiragem elegível.
+- [x] Criar regressão, validar TypeScript/build e checkpoint.

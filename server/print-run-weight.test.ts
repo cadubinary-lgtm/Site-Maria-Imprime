@@ -32,4 +32,12 @@ describe("peso proporcional por Tiragem", () => {
     expect(database).toContain("ci.shippingWeight");
     expect(checkout).toContain("getEffectiveCartWeight(item)");
   });
+
+  it("inclui a Tiragem na assinatura de recálculo e troca Moto por Carro quando necessário", () => {
+    const productDetail = readFileSync(new URL("../client/src/pages/ecommerce/ProductDetail.tsx", import.meta.url), "utf8");
+    expect(productDetail).toContain("printRunWeightMultiplier.toFixed(4)");
+    expect(productDetail).toContain("selectedPrintRunOptionId");
+    expect(productDetail).toContain("if (localMotoRestrictionReason && isMotoLocalQuote(prev))");
+    expect(productDetail).toContain("quotesArray.find(isCarLocalQuote)");
+  });
 });
