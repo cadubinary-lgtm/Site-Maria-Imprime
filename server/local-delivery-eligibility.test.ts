@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canUseLocalMoto, getLocalMotoRestrictionReason, parseCustomDimensionsCm } from "../client/src/lib/local-delivery-eligibility";
+import { canUseLocalMoto, getLocalMotoRestrictionReason, getLocalMotoDimensionMode, parseCustomDimensionsCm } from "../client/src/lib/local-delivery-eligibility";
 
 describe("local delivery moto eligibility", () => {
   it("allows moto for a single small product", () => {
@@ -45,5 +45,33 @@ describe("local delivery moto eligibility", () => {
   it("parses product dimensions in meters into centimeters", () => {
     expect(parseCustomDimensionsCm("1,20 x 0,80 m")).toEqual([120, 80]);
     expect(parseCustomDimensionsCm("120 x 80 cm")).toBeNull();
+  });
+
+  it("uses only width and height for square-meter and linear-meter products", () => {
+    expect(getLocalMotoDimensionMode("m2")).toBe("width-height");
+    expect(getLocalMotoDimensionMode("metro_linear")).toBe("width-height");
+    expect(canUseLocalMoto({
+      allowMotoExpress: true,
+      totalWeightKg: 1,
+      dimensionsCm: [100, 200, 999],
+      dimensionsM: [1, 2, 999],
+      dimensionMode: "width-height",
+      limits: { maxWidthCm: 110, maxHeightCm: 500, maxLengthCm: 1, maxCartItems: 1 },
+      limitsM: { maxWidthM: 1.1, maxHeightM: 5, maxLengthM: 0.01 },
+      itemCount: 1,
+    })).toBe(true);
+  });
+
+  it("does not validate dimensions for unit or package products", () => {
+    expect(getLocalMotoDimensionMode("unidade")).toBe("none");
+    expect(getLocalMotoDimensionMode("pacote")).toBe("none");
+    expect(canUseLocalMoto({
+      allowMotoExpress: true,
+      totalWeightKg: 1,
+      dimensionsCm: [999, 999, 999],
+      dimensionMode: "none",
+      limits: { maxWidthCm: 1, maxHeightCm: 1, maxLengthCm: 1, maxCartItems: 1 },
+      itemCount: 1,
+    })).toBe(true);
   });
 });

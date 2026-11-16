@@ -104,6 +104,7 @@ export default function AdminNewProduct() {
   const duplicatedProductIdRef = useRef<number | null>(null);
   const [createLogistics, setCreateLogistics] = useState(getInitialCreateLogistics);
   const [createForm, setCreateForm] = useState(getInitialCreateForm);
+  const isMeasureBased = createForm.calculationType === "m2" || createForm.calculationType === "metro_linear";
 
   const { data: segmentsData } = trpc.segments.getAll.useQuery();
   const { data: carriersData } = trpc.logistics.carriers.list.useQuery();
@@ -909,9 +910,10 @@ export default function AdminNewProduct() {
                       <div className="mt-4 grid grid-cols-2 gap-4 xl:grid-cols-5">
                         {[
                           ["Peso Máximo Moto (kg)", "motoMaxWeightKg", "0.01"],
-                          ["Largura Máxima Moto (m)", "motoMaxWidthM", "0.01"],
-                          ["Altura Máxima Moto (m)", "motoMaxHeightM", "0.01"],
-                          ["Comprimento Máximo Moto (m)", "motoMaxLengthM", "0.01"],
+                          ...(isMeasureBased ? [
+                            ["Largura Máxima Moto (m)", "motoMaxWidthM", "0.01"],
+                            ["Altura Máxima Moto (m)", "motoMaxHeightM", "0.01"],
+                          ] : []),
                           ["Máx. de Itens no Carrinho", "motoMaxCartItems", "1"],
                         ].map(([label, field, step]) => (
                           <div key={field}>

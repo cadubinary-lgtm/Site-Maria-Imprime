@@ -9,6 +9,15 @@ export interface LocalMotoLimits {
   maxCartItems: number;
 }
 
+export type LocalMotoDimensionMode = "none" | "width-height" | "all";
+type LocalMotoMeterLimits = { maxWidthM?: number; maxHeightM?: number; maxLengthM?: number };
+
+export function getLocalMotoDimensionMode(calculationType?: string | null): LocalMotoDimensionMode {
+  if (calculationType === "m2" || calculationType === "metro_linear") return "width-height";
+  if (calculationType === "unidade" || calculationType === "pacote") return "none";
+  return "all";
+}
+
 export const DEFAULT_LOCAL_MOTO_LIMITS: LocalMotoLimits = {
   maxWeightKg: LOCAL_MOTO_MAX_WEIGHT_KG,
   maxWidthCm: LOCAL_MOTO_MAX_DIMENSION_CM,
@@ -21,8 +30,11 @@ export interface LocalDeliveryEligibilityInput {
   allowMotoExpress?: boolean | null;
   totalWeightKg: number;
   dimensionsCm: Array<number | null | undefined>;
+  dimensionsM?: Array<number | null | undefined>;
+  dimensionMode?: LocalMotoDimensionMode;
   itemCount?: number;
   limits?: Partial<LocalMotoLimits>;
+  limitsM?: LocalMotoMeterLimits;
   items?: LocalMotoItem[];
 }
 
@@ -30,7 +42,10 @@ export interface LocalMotoItem {
   allowMotoExpress?: boolean | null;
   totalWeightKg: number;
   dimensionsCm: Array<number | null | undefined>;
+  dimensionsM?: Array<number | null | undefined>;
+  dimensionMode?: LocalMotoDimensionMode;
   limits?: Partial<LocalMotoLimits>;
+  limitsM?: LocalMotoMeterLimits;
 }
 
 export function mergeLocalMotoLimits(base: LocalMotoLimits, specific?: Partial<LocalMotoLimits>): LocalMotoLimits {
@@ -51,7 +66,22 @@ function getSingleRestrictionReason(input: Omit<LocalDeliveryEligibilityInput, "
   if (input.totalWeightKg > limits.maxWeightKg) {
     return `A entrega por Moto não está disponível acima de ${limits.maxWeightKg} kg.`;
   }
-  if (input.dimensionsCm.some((dimension, index) => Number(dimension ?? 0) > [limits.maxWidthCm, limits.maxHeightCm, limits.maxLengthCm][index])) {
+  const dimensionMode = input.dimensionMode ?? "all";
+  if (dimensionMode === "width-height" && input.dimensionsM) {
+    const widthLimitM = input.limitsM?.maxWidthM ?? limits.maxWidthCm / 100;
+    const heightLimitM = input.limitsM?.maxHeightM ?? limits.maxHeightCm / 100;
+    if (Number(input.dimensionsM[0] ?? 0) > widthLimitM || Number(input.dimensionsM[1] ?? 0) > heightLimitM) {
+      return "A entrega por Moto não está disponível para as dimensões máximas configuradas.";
+    }
+    return null;
+  }
+  const dimensionLimits = dimensionMode === "none"
+    ? []
+    : dimensionMode === "width-height"
+      ? [limits.maxWidthCm, limits.maxHeightCm]
+      : [limits.maxWidthCm, limits.maxHeightCm, limits.maxLengthCm];
+  const dimensions = input.dimensionsCm.slice(0, dimensionLimits.length);
+  if (dimensions.some((dimension, index) => Number(dimension ?? 0) > dimensionLimits[index])) {
     const defaultLimit = limits.maxWidthCm === 100 && limits.maxHeightCm === 100 && limits.maxLengthCm === 100;
     return defaultLimit
       ? "A entrega por Moto não está disponível para dimensões acima de 1 metro."
@@ -95,4 +125,9 @@ export function parseCustomDimensionsCm(value: unknown): [number, number] | null
     .map((part) => Number(part.replace(",", ".")))
     .filter((part) => Number.isFinite(part));
   return values.length === 2 ? [values[0] * 100, values[1] * 100] : null;
+}
+
+export function parseCustomDimensionsM(value: unknown): [number, number] | null {
+  const parsed = parseCustomDimensionsCm(value);
+  return parsed ? [parsed[0] / 100, parsed[1] / 100] : null;
 }

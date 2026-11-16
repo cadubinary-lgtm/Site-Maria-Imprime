@@ -36,7 +36,7 @@ import { formatProductSpecificationItems } from "@/lib/product-specifications";
 import { analyzeImageQuality, professionalFileNotice, type ImageQualityResult } from "@/lib/fileValidation";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
-import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, mergeLocalMotoLimits } from "@/lib/local-delivery-eligibility";
+import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, mergeLocalMotoLimits, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
 
 // ─── Tipos de frete dinâmico ─────────────────────────────────────────────────
 interface ShippingQuote {
@@ -866,6 +866,10 @@ export default function ProductDetail() {
     const customHeightCm = Number(dimHeight) > 0 ? Number(dimHeight) * 100 : productHeightCm;
     const productWidthCm = Number((product as any)?.width ?? 0) || currentShippingParams.width;
     const productLengthCm = Number((product as any)?.length ?? 0) || currentShippingParams.length;
+    const dimensionMode = getLocalMotoDimensionMode((product as any)?.calculationType);
+    const productWidthM = Number((product as any)?.width ?? 0) || currentShippingParams.width / 100;
+    const productHeightM = Number((product as any)?.height ?? 0) || currentShippingParams.height / 100;
+    const productLengthM = Number((product as any)?.length ?? 0) || currentShippingParams.length / 100;
     const productLimits = mergeLocalMotoLimits(motoLimits, {
       maxWeightKg: Number((product as any)?.motoMaxWeightKg ?? motoLimits.maxWeightKg),
       maxWidthCm: Number((product as any)?.motoMaxWidthM ?? (motoLimits.maxWidthCm / 100)) * 100,
@@ -877,7 +881,14 @@ export default function ProductDetail() {
       allowMotoExpress: (product as any)?.allowMotoExpress,
       totalWeightKg: currentShippingParams.weight,
       dimensionsCm: [Number(dimWidth) > 0 ? customWidthCm : productWidthCm, customHeightCm, productLengthCm],
+      dimensionsM: [Number(dimWidth) > 0 ? Number(dimWidth) : productWidthM, Number(dimHeight) > 0 ? Number(dimHeight) : productHeightM, productLengthM],
+      dimensionMode,
       limits: productLimits,
+      limitsM: {
+        maxWidthM: Number((product as any)?.motoMaxWidthM ?? motoLimits.maxWidthCm / 100),
+        maxHeightM: Number((product as any)?.motoMaxHeightM ?? motoLimits.maxHeightCm / 100),
+        maxLengthM: Number((product as any)?.motoMaxLengthM ?? motoLimits.maxLengthCm / 100),
+      },
     });
   }, [currentShippingParams, dimHeight, dimWidth, motoLimits, product, quantity, shippingMeasureMultiplier]);
 

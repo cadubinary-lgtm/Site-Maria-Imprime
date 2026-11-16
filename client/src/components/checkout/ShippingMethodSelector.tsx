@@ -10,11 +10,12 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { HOME_PRIMARY_ACTION_CLASS } from "@/lib/homeActionStyles";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation, type ShippingIconKind } from "@/lib/shipping-option-presentation";
-import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm } from "@/lib/local-delivery-eligibility";
+import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
 
 interface CartItem {
   productId: number;
   quantity: number;
+  calculationType?: string | null;
   customDimensions?: string | null;
   shippingMethod?: string;
   productionDays?: number;
@@ -106,12 +107,19 @@ export function ShippingMethodSelector({
       allowMotoExpress: item.allowMotoExpress,
       totalWeightKg: (Number(item.productWeight ?? 0) || 0.5) * Math.max(1, Number(item.quantity ?? 1)),
       dimensionsCm: [parseCustomDimensionsCm(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0), parseCustomDimensionsCm(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0), Number(item.productLength ?? 0)],
+      dimensionsM: [parseCustomDimensionsM(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0) / 100, parseCustomDimensionsM(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0) / 100, Number(item.productLength ?? 0) / 100],
+      dimensionMode: getLocalMotoDimensionMode(item.calculationType),
       limits: {
         maxWeightKg: Number(item.motoMaxWeightKg ?? motoLimits.maxWeightKg),
         maxWidthCm: Number(item.motoMaxWidthM ?? (motoLimits.maxWidthCm / 100)) * 100,
         maxHeightCm: Number(item.motoMaxHeightM ?? (motoLimits.maxHeightCm / 100)) * 100,
         maxLengthCm: Number(item.motoMaxLengthM ?? (motoLimits.maxLengthCm / 100)) * 100,
         maxCartItems: Number(item.motoMaxCartItems ?? motoLimits.maxCartItems),
+      },
+      limitsM: {
+        maxWidthM: Number(item.motoMaxWidthM ?? motoLimits.maxWidthCm / 100),
+        maxHeightM: Number(item.motoMaxHeightM ?? motoLimits.maxHeightCm / 100),
+        maxLengthM: Number(item.motoMaxLengthM ?? motoLimits.maxLengthCm / 100),
       },
     })),
   });

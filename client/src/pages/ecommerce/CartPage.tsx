@@ -22,7 +22,7 @@ import { toast } from "sonner";
 import { OrderItemSpecs } from "@/components/OrderItemSpecs";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
-import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm } from "@/lib/local-delivery-eligibility";
+import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -317,12 +317,19 @@ export default function CartPage() {
         allowMotoExpress: item.allowMotoExpress,
         totalWeightKg: (Number(item.productWeight ?? 0) || 0.5) * item.quantity,
         dimensionsCm: [parseCustomDimensionsCm(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0), parseCustomDimensionsCm(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0), Number(item.productLength ?? 0)],
+        dimensionsM: [parseCustomDimensionsM(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0) / 100, parseCustomDimensionsM(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0) / 100, Number(item.productLength ?? 0) / 100],
+        dimensionMode: getLocalMotoDimensionMode(item.calculationType),
         limits: {
           maxWeightKg: Number(item.motoMaxWeightKg ?? motoLimits.maxWeightKg),
           maxWidthCm: Number(item.motoMaxWidthM ?? (motoLimits.maxWidthCm / 100)) * 100,
           maxHeightCm: Number(item.motoMaxHeightM ?? (motoLimits.maxHeightCm / 100)) * 100,
           maxLengthCm: Number(item.motoMaxLengthM ?? (motoLimits.maxLengthCm / 100)) * 100,
           maxCartItems: Number(item.motoMaxCartItems ?? motoLimits.maxCartItems),
+        },
+        limitsM: {
+          maxWidthM: Number(item.motoMaxWidthM ?? motoLimits.maxWidthCm / 100),
+          maxHeightM: Number(item.motoMaxHeightM ?? motoLimits.maxHeightCm / 100),
+          maxLengthM: Number(item.motoMaxLengthM ?? motoLimits.maxLengthCm / 100),
         },
       })),
     });

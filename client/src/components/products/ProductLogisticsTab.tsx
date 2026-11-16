@@ -36,6 +36,8 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
   const hasUserEditedRef = useRef(false);
   const savedSignatureRef = useRef<string | null>(null);
   const saveTimerRef = useRef<number | null>(null);
+  const calculationType = (product as any)?.calculationType as string | undefined;
+  const isMeasureBased = calculationType === 'm2' || calculationType === 'metro_linear';
 
   const updateProductMutation = trpc.admin.updateProduct.useMutation();
 
@@ -220,9 +222,10 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
               <div className="mt-4 grid grid-cols-2 gap-4 xl:grid-cols-5">
                 {[
                   ['Peso Máximo Moto (kg)', motoMaxWeightKg, setMotoMaxWeightKg, '0.01', 'moto-max-weight'],
-                  ['Largura Máxima Moto (m)', motoMaxWidthM, setMotoMaxWidthM, '0.01', 'moto-max-width'],
-                  ['Altura Máxima Moto (m)', motoMaxHeightM, setMotoMaxHeightM, '0.01', 'moto-max-height'],
-                  ['Comprimento Máximo Moto (m)', motoMaxLengthM, setMotoMaxLengthM, '0.01', 'moto-max-length'],
+                  ...(isMeasureBased ? [
+                    ['Largura Máxima Moto (m)', motoMaxWidthM, setMotoMaxWidthM, '0.01', 'moto-max-width'],
+                    ['Altura Máxima Moto (m)', motoMaxHeightM, setMotoMaxHeightM, '0.01', 'moto-max-height'],
+                  ] : []),
                   ['Máx. de Itens no Carrinho', motoMaxCartItems, setMotoMaxCartItems, '1', 'moto-max-cart-items'],
                 ].map(([label, value, setter, step, id]) => (
                   <div key={id as string}>

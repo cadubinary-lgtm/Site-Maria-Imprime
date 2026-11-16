@@ -21,8 +21,11 @@ describe("local delivery mode administration", () => {
     expect(logisticsTab).toContain("motoMaxCartItems");
     expect(adminForm).toContain("Largura Máxima Moto (m)");
     expect(adminForm).toContain("Altura Máxima Moto (m)");
-    expect(adminForm).toContain("Comprimento Máximo Moto (m)");
+    expect(adminForm).toContain("isMeasureBased");
+    expect(adminForm).not.toContain("Comprimento Máximo Moto (m)");
     expect(logisticsTab).toContain("Largura Máxima Moto (m)");
+    expect(logisticsTab).toContain("isMeasureBased");
+    expect(logisticsTab).not.toContain("Comprimento Máximo Moto (m)");
     expect(logisticsTab).toContain('min="0"');
     expect(logisticsTab).toContain("id === 'moto-max-cart-items' ? '1'");
   });
