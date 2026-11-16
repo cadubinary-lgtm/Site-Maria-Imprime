@@ -11,14 +11,21 @@ describe("local delivery mode administration", () => {
   it("exposes the selector in create and edit logistics forms", () => {
     expect(adminForm).toContain("create-local-delivery-mode");
     expect(adminForm).toContain("Somente Carro (Restringir Moto)");
+    expect(adminForm).toContain("Peso Máximo Moto (kg)");
+    expect(adminForm).toContain("Máx. de Itens no Carrinho");
     expect(logisticsTab).toContain("local-delivery-mode");
     expect(logisticsTab).toContain("allowMotoExpress");
+    expect(logisticsTab).toContain("motoMaxWeightKg");
+    expect(logisticsTab).toContain("motoMaxCartItems");
   });
 
   it("accepts and persists allowMotoExpress in both product mutations", () => {
     expect(routers).toContain("allowMotoExpress: z.boolean().optional()");
     expect(routers).toContain("allowMotoExpress: input.allowMotoExpress ?? true");
     expect(routers).toContain("updateData.allowMotoExpress = input.allowMotoExpress");
+    expect(routers).toContain("motoMaxWeightKg: z.number().positive().optional()");
+    expect(routers).toContain("motoMaxCartItems: z.number().int().positive().optional()");
+    expect(routers).toContain("updateData.motoMaxWeightKg = input.motoMaxWeightKg");
   });
 
   it("exposes editable global Moto limits and saves them with safe defaults", () => {

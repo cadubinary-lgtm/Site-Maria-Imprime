@@ -36,7 +36,7 @@ import { formatProductSpecificationItems } from "@/lib/product-specifications";
 import { analyzeImageQuality, professionalFileNotice, type ImageQualityResult } from "@/lib/fileValidation";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
-import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS } from "@/lib/local-delivery-eligibility";
+import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, mergeLocalMotoLimits } from "@/lib/local-delivery-eligibility";
 
 // ─── Tipos de frete dinâmico ─────────────────────────────────────────────────
 interface ShippingQuote {
@@ -866,11 +866,18 @@ export default function ProductDetail() {
     const customHeightCm = Number(dimHeight) > 0 ? Number(dimHeight) * 100 : productHeightCm;
     const productWidthCm = Number((product as any)?.width ?? 0) || currentShippingParams.width;
     const productLengthCm = Number((product as any)?.length ?? 0) || currentShippingParams.length;
+    const productLimits = mergeLocalMotoLimits(motoLimits, {
+      maxWeightKg: Number((product as any)?.motoMaxWeightKg ?? motoLimits.maxWeightKg),
+      maxWidthCm: Number((product as any)?.motoMaxWidthCm ?? motoLimits.maxWidthCm),
+      maxHeightCm: Number((product as any)?.motoMaxHeightCm ?? motoLimits.maxHeightCm),
+      maxLengthCm: Number((product as any)?.motoMaxLengthCm ?? motoLimits.maxLengthCm),
+      maxCartItems: Number((product as any)?.motoMaxCartItems ?? motoLimits.maxCartItems),
+    });
     return getLocalMotoRestrictionReason({
       allowMotoExpress: (product as any)?.allowMotoExpress,
       totalWeightKg: currentShippingParams.weight,
       dimensionsCm: [Number(dimWidth) > 0 ? customWidthCm : productWidthCm, customHeightCm, productLengthCm],
-      limits: motoLimits,
+      limits: productLimits,
     });
   }, [currentShippingParams, dimHeight, dimWidth, motoLimits, product, quantity, shippingMeasureMultiplier]);
 

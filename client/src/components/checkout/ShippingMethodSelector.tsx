@@ -10,11 +10,12 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { HOME_PRIMARY_ACTION_CLASS } from "@/lib/homeActionStyles";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation, type ShippingIconKind } from "@/lib/shipping-option-presentation";
-import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS } from "@/lib/local-delivery-eligibility";
+import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm } from "@/lib/local-delivery-eligibility";
 
 interface CartItem {
   productId: number;
   quantity: number;
+  customDimensions?: string | null;
   shippingMethod?: string;
   productionDays?: number;
   productWeight?: number | string | null;
@@ -22,6 +23,11 @@ interface CartItem {
   productHeight?: number | string | null;
   productLength?: number | string | null;
   allowMotoExpress?: boolean | null;
+  motoMaxWeightKg?: number | string | null;
+  motoMaxWidthCm?: number | string | null;
+  motoMaxHeightCm?: number | string | null;
+  motoMaxLengthCm?: number | string | null;
+  motoMaxCartItems?: number | string | null;
 }
 
 interface ShippingMethod {
@@ -86,19 +92,35 @@ export function ShippingMethodSelector({
   const productionDays = Math.max(0, ...(cartItems ?? []).map((item) => Number(item.productionDays ?? 0)));
   const cartItemCount = (cartItems ?? []).length;
   const cartWeight = (cartItems ?? []).reduce((total, item) => total + (Number(item.productWeight ?? 0) || 0.5) * Math.max(1, Number(item.quantity ?? 1)), 0);
-  const cartDimensions = (key: "productWidth" | "productHeight" | "productLength") => Math.max(0, ...(cartItems ?? []).map((item) => Number(item[key] ?? 0)));
+  const cartDimensions = (key: "productWidth" | "productHeight" | "productLength") => Math.max(0, ...(cartItems ?? []).map((item) => {
+    if (key === "productWidth") return parseCustomDimensionsCm(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0);
+    if (key === "productHeight") return parseCustomDimensionsCm(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0);
+    return Number(item.productLength ?? 0);
+  }));
   const localMotoRestrictionReason = getLocalMotoRestrictionReason({
-    allowMotoExpress: cartItems?.some((item) => item.allowMotoExpress === false) ? false : true,
     totalWeightKg: cartWeight,
     dimensionsCm: [cartDimensions("productWidth"), cartDimensions("productHeight"), cartDimensions("productLength")],
     itemCount: cartItemCount,
     limits: motoLimits,
+    items: (cartItems ?? []).map((item) => ({
+      allowMotoExpress: item.allowMotoExpress,
+      totalWeightKg: (Number(item.productWeight ?? 0) || 0.5) * Math.max(1, Number(item.quantity ?? 1)),
+      dimensionsCm: [parseCustomDimensionsCm(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0), parseCustomDimensionsCm(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0), Number(item.productLength ?? 0)],
+      limits: {
+        maxWeightKg: Number(item.motoMaxWeightKg ?? motoLimits.maxWeightKg),
+        maxWidthCm: Number(item.motoMaxWidthCm ?? motoLimits.maxWidthCm),
+        maxHeightCm: Number(item.motoMaxHeightCm ?? motoLimits.maxHeightCm),
+        maxLengthCm: Number(item.motoMaxLengthCm ?? motoLimits.maxLengthCm),
+        maxCartItems: Number(item.motoMaxCartItems ?? motoLimits.maxCartItems),
+      },
+    })),
   });
   const isMotoMethod = (method: ShippingMethod) => method.shippingIcon === "moto" || /\bmoto\b|motocicleta/i.test(method.name);
   const isCarMethod = (method: ShippingMethod) => method.shippingIcon === "car" || /\bcarro\b/i.test(method.name);
   const cartShippingSignature = JSON.stringify((cartItems ?? []).map((item) => [
     item.productId, item.quantity, item.shippingMethod, item.productWeight, item.productWidth,
-    item.productHeight, item.productLength, item.allowMotoExpress,
+    item.productHeight, item.productLength, item.allowMotoExpress, item.customDimensions,
+    item.motoMaxWeightKg, item.motoMaxWidthCm, item.motoMaxHeightCm, item.motoMaxLengthCm, item.motoMaxCartItems,
   ]));
   const previousCartShippingSignatureRef = React.useRef("");
   useEffect(() => {

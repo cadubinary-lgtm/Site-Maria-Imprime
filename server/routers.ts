@@ -406,6 +406,11 @@ export const appRouter = router({
         logisticsHeight: z.number().optional(),
         logisticsLength: z.number().optional(),
         allowMotoExpress: z.boolean().optional(),
+        motoMaxWeightKg: z.number().positive().optional(),
+        motoMaxWidthCm: z.number().positive().optional(),
+        motoMaxHeightCm: z.number().positive().optional(),
+        motoMaxLengthCm: z.number().positive().optional(),
+        motoMaxCartItems: z.number().int().positive().optional(),
         allowedCarrierIds: z.array(z.number()).optional(),
         specifications: z.string().optional(), // JSON array de { label, value }
         tags: z.string().optional(), // JSON array de tags
@@ -453,6 +458,11 @@ export const appRouter = router({
             height: input.logisticsHeight ?? null,
             length: input.logisticsLength ?? null,
             allowMotoExpress: input.allowMotoExpress ?? true,
+            motoMaxWeightKg: input.motoMaxWeightKg ?? 10,
+            motoMaxWidthCm: input.motoMaxWidthCm ?? 100,
+            motoMaxHeightCm: input.motoMaxHeightCm ?? 100,
+            motoMaxLengthCm: input.motoMaxLengthCm ?? 100,
+            motoMaxCartItems: input.motoMaxCartItems ?? 1,
             allowedCarriers: input.allowedCarrierIds && input.allowedCarrierIds.length > 0 ? JSON.stringify(input.allowedCarrierIds) : '[]',
             specifications: input.specifications || null,
             tags: input.tags || null,
@@ -1250,6 +1260,11 @@ export const appRouter = router({
         logisticsHeight: z.number().optional(),
         logisticsLength: z.number().optional(),
         allowMotoExpress: z.boolean().optional(),
+        motoMaxWeightKg: z.number().positive().optional(),
+        motoMaxWidthCm: z.number().positive().optional(),
+        motoMaxHeightCm: z.number().positive().optional(),
+        motoMaxLengthCm: z.number().positive().optional(),
+        motoMaxCartItems: z.number().int().positive().optional(),
         allowedCarrierIds: z.array(z.number()).optional(),
       }))
       .mutation(async ({ input }) => {
@@ -1290,6 +1305,11 @@ export const appRouter = router({
         if (input.logisticsHeight !== undefined) updateData.height = input.logisticsHeight;
         if (input.logisticsLength !== undefined) updateData.length = input.logisticsLength;
         if (input.allowMotoExpress !== undefined) updateData.allowMotoExpress = input.allowMotoExpress;
+        if (input.motoMaxWeightKg !== undefined) updateData.motoMaxWeightKg = input.motoMaxWeightKg;
+        if (input.motoMaxWidthCm !== undefined) updateData.motoMaxWidthCm = input.motoMaxWidthCm;
+        if (input.motoMaxHeightCm !== undefined) updateData.motoMaxHeightCm = input.motoMaxHeightCm;
+        if (input.motoMaxLengthCm !== undefined) updateData.motoMaxLengthCm = input.motoMaxLengthCm;
+        if (input.motoMaxCartItems !== undefined) updateData.motoMaxCartItems = input.motoMaxCartItems;
         if (input.allowedCarrierIds !== undefined) updateData.allowedCarriers = JSON.stringify(input.allowedCarrierIds);
         
         const result = await db.update(products)

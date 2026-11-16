@@ -1215,12 +1215,18 @@ export default function CheckoutPage() {
                     cartItems={cartItems?.map((item: any) => ({
                       productId: item.productId,
                       quantity: item.quantity,
+                      customDimensions: item.customDimensions,
                       shippingMethod: item.shippingMethod,
                       productWeight: item.productWeight,
                       productWidth: item.productWidth,
                       productHeight: item.productHeight,
                       productLength: item.productLength,
                       allowMotoExpress: item.allowMotoExpress,
+                      motoMaxWeightKg: item.motoMaxWeightKg,
+                      motoMaxWidthCm: item.motoMaxWidthCm,
+                      motoMaxHeightCm: item.motoMaxHeightCm,
+                      motoMaxLengthCm: item.motoMaxLengthCm,
+                      motoMaxCartItems: item.motoMaxCartItems,
                     })) || []}
                     preSelectedMethod={cartItems?.[0]?.shippingMethod}
                     preSelectedLabel={cartItems?.[0]?.shippingLabel}

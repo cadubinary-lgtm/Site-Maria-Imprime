@@ -22,7 +22,7 @@ import { toast } from "sonner";
 import { OrderItemSpecs } from "@/components/OrderItemSpecs";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
-import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS } from "@/lib/local-delivery-eligibility";
+import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm } from "@/lib/local-delivery-eligibility";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -66,6 +66,12 @@ interface CartItem {
   productWidth?: number | string | null;
   productHeight?: number | string | null;
   productLength?: number | string | null;
+  allowMotoExpress?: boolean | null;
+  motoMaxWeightKg?: number | string | null;
+  motoMaxWidthCm?: number | string | null;
+  motoMaxHeightCm?: number | string | null;
+  motoMaxLengthCm?: number | string | null;
+  motoMaxCartItems?: number | string | null;
 }
 
 function formatCurrency(value: number | string) {
@@ -299,15 +305,26 @@ export default function CartPage() {
     const first = cartItems[0];
     const motoWasSelected = Boolean(first && /moto|motoboy/i.test(`${first.shippingMethod ?? ""} ${first.shippingLabel ?? ""}`));
     const weight = cartItems.reduce((sum, item) => sum + (Number(item.productWeight ?? 0) || 0.5) * item.quantity, 0);
-    const width = Math.max(...cartItems.map((item) => Number(item.productWidth ?? 0)), 30);
-    const height = Math.max(...cartItems.map((item) => Number(item.productHeight ?? 0)), 5);
+    const width = Math.max(...cartItems.map((item) => parseCustomDimensionsCm(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0)), 30);
+    const height = Math.max(...cartItems.map((item) => parseCustomDimensionsCm(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0)), 5);
     const length = Math.max(...cartItems.map((item) => Number(item.productLength ?? 0)), 40);
     const restrictionReason = getLocalMotoRestrictionReason({
-      allowMotoExpress: cartItems.some((item) => (item as any).allowMotoExpress === false) ? false : true,
       totalWeightKg: weight,
       dimensionsCm: [width, height, length],
       itemCount: distinctItemCount,
       limits: motoLimits,
+      items: cartItems.map((item) => ({
+        allowMotoExpress: item.allowMotoExpress,
+        totalWeightKg: (Number(item.productWeight ?? 0) || 0.5) * item.quantity,
+        dimensionsCm: [parseCustomDimensionsCm(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0), parseCustomDimensionsCm(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0), Number(item.productLength ?? 0)],
+        limits: {
+          maxWeightKg: Number(item.motoMaxWeightKg ?? motoLimits.maxWeightKg),
+          maxWidthCm: Number(item.motoMaxWidthCm ?? motoLimits.maxWidthCm),
+          maxHeightCm: Number(item.motoMaxHeightCm ?? motoLimits.maxHeightCm),
+          maxLengthCm: Number(item.motoMaxLengthCm ?? motoLimits.maxLengthCm),
+          maxCartItems: Number(item.motoMaxCartItems ?? motoLimits.maxCartItems),
+        },
+      })),
     });
     if (!first || !restrictionReason || !motoWasSelected || updateShipping.isPending) {
       if (!restrictionReason || !motoWasSelected) setLocalDeliveryNotice(null);

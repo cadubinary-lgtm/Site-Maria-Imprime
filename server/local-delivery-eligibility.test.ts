@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canUseLocalMoto, getLocalMotoRestrictionReason } from "../client/src/lib/local-delivery-eligibility";
+import { canUseLocalMoto, getLocalMotoRestrictionReason, parseCustomDimensionsCm } from "../client/src/lib/local-delivery-eligibility";
 
 describe("local delivery moto eligibility", () => {
   it("allows moto for a single small product", () => {
@@ -24,6 +24,26 @@ describe("local delivery moto eligibility", () => {
     expect(canUseLocalMoto({ allowMotoExpress: true, totalWeightKg: 3, dimensionsCm: [80, 90, 120], itemCount: 2, limits })).toBe(true);
     expect(getLocalMotoRestrictionReason({ allowMotoExpress: true, totalWeightKg: 3.01, dimensionsCm: [80, 90, 120], itemCount: 1, limits })).toContain("3 kg");
     expect(getLocalMotoRestrictionReason({ allowMotoExpress: true, totalWeightKg: 1, dimensionsCm: [81, 90, 120], itemCount: 1, limits })).toContain("dimensões máximas");
-    expect(getLocalMotoRestrictionReason({ allowMotoExpress: true, totalWeightKg: 1, dimensionsCm: [80, 90, 120], itemCount: 3, limits })).toContain("até 2 itens");
+    expect(getLocalMotoRestrictionReason({ allowMotoExpress: true, totalWeightKg: 3, dimensionsCm: [80, 90, 120], itemCount: 3, limits })).toContain("até 2 itens");
+  });
+
+  it("applies the strictest product-specific limits to a multi-item cart", () => {
+    expect(getLocalMotoRestrictionReason({
+      totalWeightKg: 4,
+      dimensionsCm: [80, 80, 80],
+      itemCount: 1,
+      limits: { maxWeightKg: 10, maxWidthCm: 100, maxHeightCm: 100, maxLengthCm: 100, maxCartItems: 3 },
+      items: [{
+        allowMotoExpress: true,
+        totalWeightKg: 4,
+        dimensionsCm: [80, 80, 80],
+        limits: { maxWeightKg: 3, maxWidthCm: 100, maxHeightCm: 100, maxLengthCm: 100, maxCartItems: 1 },
+      }],
+    })).toContain("3 kg");
+  });
+
+  it("parses product dimensions in meters into centimeters", () => {
+    expect(parseCustomDimensionsCm("1,20 x 0,80 m")).toEqual([120, 80]);
+    expect(parseCustomDimensionsCm("120 x 80 cm")).toBeNull();
   });
 });
