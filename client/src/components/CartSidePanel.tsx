@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { OrderItemSpecs } from "@/components/OrderItemSpecs";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
+import { getEffectiveCartWeight } from "@/lib/print-run-weight";
 import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
 import { toast } from "sonner";
 
@@ -37,6 +38,7 @@ interface CartItem {
   forecastLabel: string | null;
   cepDestino: string | null;
   productWeight?: number | string | null;
+  shippingWeight?: number | string | null;
   productWidth?: number | string | null;
   productHeight?: number | string | null;
   productLength?: number | string | null;
@@ -123,7 +125,7 @@ export function CartSidePanel() {
   const [localDeliveryNotice, setLocalDeliveryNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    const weight = cartItems.reduce((sum, item) => sum + (Number(item.productWeight ?? 0) || 0.5) * item.quantity, 0);
+    const weight = cartItems.reduce((sum, item) => sum + getEffectiveCartWeight(item) * item.quantity, 0);
     const width = Math.max(...cartItems.map((item) => parseCustomDimensionsCm(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0)), 30);
     const height = Math.max(...cartItems.map((item) => parseCustomDimensionsCm(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0)), 5);
     const length = Math.max(...cartItems.map((item) => Number(item.productLength ?? 0)), 40);
@@ -134,7 +136,7 @@ export function CartSidePanel() {
       limits: motoLimits,
       items: cartItems.map((item) => ({
         allowMotoExpress: item.allowMotoExpress,
-        totalWeightKg: (Number(item.productWeight ?? 0) || 0.5) * item.quantity,
+        totalWeightKg: getEffectiveCartWeight(item) * item.quantity,
         dimensionsCm: [parseCustomDimensionsCm(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0), parseCustomDimensionsCm(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0), Number(item.productLength ?? 0)],
         dimensionsM: [parseCustomDimensionsM(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0) / 100, parseCustomDimensionsM(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0) / 100, Number(item.productLength ?? 0) / 100],
         dimensionMode: getLocalMotoDimensionMode(item.calculationType),

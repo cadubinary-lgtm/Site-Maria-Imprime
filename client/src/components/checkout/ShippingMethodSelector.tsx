@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { HOME_PRIMARY_ACTION_CLASS } from "@/lib/homeActionStyles";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation, type ShippingIconKind } from "@/lib/shipping-option-presentation";
+import { getEffectiveCartWeight } from "@/lib/print-run-weight";
 import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
 
 interface CartItem {
@@ -17,9 +18,11 @@ interface CartItem {
   quantity: number;
   calculationType?: string | null;
   customDimensions?: string | null;
+  variationSnapshot?: string | null;
   shippingMethod?: string;
   productionDays?: number;
   productWeight?: number | string | null;
+  shippingWeight?: number | string | null;
   productWidth?: number | string | null;
   productHeight?: number | string | null;
   productLength?: number | string | null;
@@ -92,7 +95,7 @@ export function ShippingMethodSelector({
   const preSelectedFromCart = cartItems?.[0]?.shippingMethod;
   const productionDays = Math.max(0, ...(cartItems ?? []).map((item) => Number(item.productionDays ?? 0)));
   const cartItemCount = (cartItems ?? []).length;
-  const cartWeight = (cartItems ?? []).reduce((total, item) => total + (Number(item.productWeight ?? 0) || 0.5) * Math.max(1, Number(item.quantity ?? 1)), 0);
+  const cartWeight = (cartItems ?? []).reduce((total, item) => total + getEffectiveCartWeight(item) * Math.max(1, Number(item.quantity ?? 1)), 0);
   const cartDimensions = (key: "productWidth" | "productHeight" | "productLength") => Math.max(0, ...(cartItems ?? []).map((item) => {
     if (key === "productWidth") return parseCustomDimensionsCm(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0);
     if (key === "productHeight") return parseCustomDimensionsCm(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0);
@@ -105,7 +108,7 @@ export function ShippingMethodSelector({
     limits: motoLimits,
     items: (cartItems ?? []).map((item) => ({
       allowMotoExpress: item.allowMotoExpress,
-      totalWeightKg: (Number(item.productWeight ?? 0) || 0.5) * Math.max(1, Number(item.quantity ?? 1)),
+      totalWeightKg: getEffectiveCartWeight(item) * Math.max(1, Number(item.quantity ?? 1)),
       dimensionsCm: [parseCustomDimensionsCm(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0), parseCustomDimensionsCm(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0), Number(item.productLength ?? 0)],
       dimensionsM: [parseCustomDimensionsM(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0) / 100, parseCustomDimensionsM(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0) / 100, Number(item.productLength ?? 0) / 100],
       dimensionMode: getLocalMotoDimensionMode(item.calculationType),
@@ -126,7 +129,7 @@ export function ShippingMethodSelector({
   const isMotoMethod = (method: ShippingMethod) => method.shippingIcon === "moto" || /\bmoto\b|motocicleta/i.test(method.name);
   const isCarMethod = (method: ShippingMethod) => method.shippingIcon === "car" || /\bcarro\b/i.test(method.name);
   const cartShippingSignature = JSON.stringify((cartItems ?? []).map((item) => [
-    item.productId, item.quantity, item.shippingMethod, item.productWeight, item.productWidth,
+    item.productId, item.quantity, item.shippingMethod, item.shippingWeight, item.productWeight, item.productWidth,
     item.productHeight, item.productLength, item.allowMotoExpress, item.customDimensions,
     item.motoMaxWeightKg, item.motoMaxWidthM, item.motoMaxHeightM, item.motoMaxLengthM, item.motoMaxCartItems,
   ]));

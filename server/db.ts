@@ -1633,7 +1633,7 @@ export async function getCartByUser(userId: number | null, sessionId?: string | 
     rows = await db.execute(
       sql`
         SELECT 
-          ci.id, ci.userId, ci.sessionId, ci.productId, ci.quantity,
+          ci.id, ci.userId, ci.sessionId, ci.productId, ci.quantity, ci.shippingWeight,
           ci.selectedAttributes, ci.customDimensions, ci.priceAtCart, ci.pixPriceAtCart, ci.cardPriceAtCart, ci.selectedPaymentMethod,
           ci.artFileUrl, ci.artFileUrls, ci.notes, ci.createdAt, ci.updatedAt,
           ci.shippingMethod, ci.shippingPrice, ci.shippingLabel,
@@ -1653,7 +1653,7 @@ export async function getCartByUser(userId: number | null, sessionId?: string | 
     rows = await db.execute(
       sql`
         SELECT 
-          ci.id, ci.userId, ci.sessionId, ci.productId, ci.quantity,
+          ci.id, ci.userId, ci.sessionId, ci.productId, ci.quantity, ci.shippingWeight,
           ci.selectedAttributes, ci.customDimensions, ci.priceAtCart, ci.pixPriceAtCart, ci.cardPriceAtCart, ci.selectedPaymentMethod,
           ci.artFileUrl, ci.artFileUrls, ci.notes, ci.createdAt, ci.updatedAt,
           ci.shippingMethod, ci.shippingPrice, ci.shippingLabel,
@@ -1680,6 +1680,7 @@ export async function addToCart(data: {
   sessionId?: string | null;
   productId: number;
   quantity: number;
+  shippingWeight?: number;
   selectedAttributes?: string;
   customDimensions?: string;
   priceAtCart: number;
@@ -1708,12 +1709,12 @@ export async function addToCart(data: {
   const result = await db.execute(
     sql`
       INSERT INTO cartItems (
-        userId, sessionId, productId, quantity, selectedAttributes, customDimensions,
+        userId, sessionId, productId, quantity, shippingWeight, selectedAttributes, customDimensions,
         priceAtCart, pixPriceAtCart, cardPriceAtCart, selectedPaymentMethod, artFileUrl, artFileUrls, notes, shippingMethod, shippingPrice, shippingLabel,
         variationSnapshot, prazoName, prazoHours, urgencyRate, urgencyMultiplier, urgencyUnit, urgencySurcharge, forecastDate, forecastLabel, cepDestino
       )
       VALUES (
-        ${data.userId ?? null}, ${data.sessionId ?? null}, ${data.productId}, ${data.quantity},
+        ${data.userId ?? null}, ${data.sessionId ?? null}, ${data.productId}, ${data.quantity}, ${data.shippingWeight ?? null},
         ${data.selectedAttributes ?? null}, ${data.customDimensions ?? null},
         ${data.priceAtCart}, ${data.pixPriceAtCart ?? data.priceAtCart}, ${data.cardPriceAtCart ?? data.priceAtCart}, ${data.selectedPaymentMethod ?? "pix"}, ${data.artFileUrl ?? null}, ${data.artFileUrls ?? null}, ${data.notes ?? null},
         ${data.shippingMethod ?? "retirada"}, ${data.shippingPrice ?? 0}, ${data.shippingLabel ?? null},

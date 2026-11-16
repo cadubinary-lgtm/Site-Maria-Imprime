@@ -37,6 +37,7 @@ import { analyzeImageQuality, professionalFileNotice, type ImageQualityResult } 
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
 import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, mergeLocalMotoLimits, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
+import { getPrintRunWeightMultiplier, parsePrintRunValue } from "@/lib/print-run-weight";
 
 // ─── Tipos de frete dinâmico ─────────────────────────────────────────────────
 interface ShippingQuote {
@@ -830,6 +831,11 @@ export default function ProductDetail() {
     return 1;
   }, [isM2, isMetroLinear, billedArea, deadlineLinearMeters]);
 
+  const printRunWeightMultiplier = useMemo(
+    () => getPrintRunWeightMultiplier(variationTypes as any[], selectedVariations),
+    [variationTypes, selectedVariations],
+  );
+
   // Calcula dimensões e peso proporcionais à quantidade e à medida configurada.
   const getShippingParams = (qty: number) => {
     const baseWeight = product ? (parseFloat((product as any).weight ?? '0') || 0.5) : 0.5;
@@ -838,7 +844,7 @@ export default function ProductDetail() {
     const baseL = product ? (parseFloat((product as any).length ?? '0') || 40) : 40;
     const shippingUnits = qty * shippingMeasureMultiplier;
     // Peso cresce linearmente com a quantidade e a área/metro configurados.
-    const totalWeight = Math.max(0.1, baseWeight * shippingUnits);
+    const totalWeight = Math.max(0.1, baseWeight * printRunWeightMultiplier * shippingUnits);
     // Dimensões: aumenta levemente (empilhamento), mas não linearmente
     const stackFactor = Math.ceil(Math.sqrt(shippingUnits));
     return {
@@ -851,7 +857,7 @@ export default function ProductDetail() {
 
   const currentShippingParams = useMemo(
     () => getShippingParams(quantity),
-    [product, quantity, shippingMeasureMultiplier],
+    [product, quantity, shippingMeasureMultiplier, printRunWeightMultiplier],
   );
 
   const formattedShippingWeight = new Intl.NumberFormat("pt-BR", {
@@ -1031,7 +1037,13 @@ export default function ProductDetail() {
         ? JSON.stringify((variationTypes as any[]).map((vt: any) => {
             const optId = selectedVariations[vt.id];
             const opt = (vt.options ?? []).find((o: any) => o.id === optId);
-            return opt ? { name: vt.name, value: opt.name } : null;
+            const isTiragem = String(vt.name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase() === "tiragem";
+            const runs = isTiragem
+              ? (vt.options ?? []).map((option: any) => parsePrintRunValue(option.name)).filter((value: number | null): value is number => value !== null)
+              : [];
+            return opt
+              ? { name: vt.name, value: opt.name, ...(isTiragem && runs.length ? { baseValue: String(Math.min(...runs)) } : {}) }
+              : null;
           }).filter(Boolean))
         : undefined;
 
@@ -1053,6 +1065,8 @@ export default function ProductDetail() {
 
       // CEP de destino
       const cepDestinoVal = cep.replace(/\D/g, '').length === 8 ? cep : undefined;
+
+      const shippingWeight = getShippingParams(1).weight;
 
       // Dimensões customizadas
       const customDimensions = isM2 && dimWidth && dimHeight
@@ -1082,6 +1096,7 @@ export default function ProductDetail() {
           productName: product.name,
           productImage: product.imageUrl ?? null,
           calculationType: product.calculationType ?? "unidade",
+          shippingWeight: String(shippingWeight),
           unit: product.unit ?? "unidade",
           shippingMethod: shippingId,
           shippingPrice: String(shippingPrice),
@@ -1128,6 +1143,7 @@ export default function ProductDetail() {
       const artUrl = artUrls[0];
       const addedItem = await addToCartMutation.mutateAsync({
         productId, quantity,
+        shippingWeight,
         selectedAttributes: attrsJson,
         customDimensions,
         priceAtCart: selectedUnitPrice,

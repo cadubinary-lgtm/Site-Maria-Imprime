@@ -1735,6 +1735,7 @@ export const appRouter = router({
       .input(z.object({
         productId: z.number(),
         quantity: z.number().min(1).default(1),
+        shippingWeight: z.number().nonnegative().optional(),
         selectedAttributes: z.string().optional(),
         customDimensions: z.string().optional(),
         priceAtCart: z.number(),
@@ -1847,7 +1848,7 @@ export const appRouter = router({
             let cartRow: any = null;
             if (userId) {
               const rows = await db.execute(
-                drizzleSql`SELECT ci.cepDestino, ci.shippingMethod, ci.shippingPrice,
+                drizzleSql`SELECT ci.cepDestino, ci.shippingMethod, ci.shippingPrice, ci.shippingWeight, ci.variationSnapshot,
                   p.weight, p.height, p.width, p.length
                   FROM cartItems ci JOIN products p ON ci.productId = p.id
                   WHERE ci.id = ${input.id} AND ci.userId = ${userId} LIMIT 1`
@@ -1855,7 +1856,7 @@ export const appRouter = router({
               cartRow = (rows[0] ?? [])[0] ?? null;
             } else if (sessionId) {
               const rows = await db.execute(
-                drizzleSql`SELECT ci.cepDestino, ci.shippingMethod, ci.shippingPrice,
+                drizzleSql`SELECT ci.cepDestino, ci.shippingMethod, ci.shippingPrice, ci.shippingWeight, ci.variationSnapshot,
                   p.weight, p.height, p.width, p.length
                   FROM cartItems ci JOIN products p ON ci.productId = p.id
                   WHERE ci.id = ${input.id} AND ci.sessionId = ${sessionId} LIMIT 1`
@@ -1870,7 +1871,18 @@ export const appRouter = router({
               const settingsRows = await db.select().from(logisticsSettings).limit(1);
               const settings = settingsRows[0] ?? null;
               if (settings?.accessToken && settings.originCep) {
-                const baseWeight = parseFloat(cartRow.weight ?? '0') || 0.5;
+                let baseWeight = parseFloat(cartRow.shippingWeight ?? cartRow.weight ?? '0') || 0.5;
+                if (!cartRow.shippingWeight && cartRow.variationSnapshot) {
+                  try {
+                    const snapshot = JSON.parse(cartRow.variationSnapshot);
+                    const tiragem = Array.isArray(snapshot)
+                      ? snapshot.find((entry: any) => /tiragem/i.test(String(entry?.name ?? entry?.type ?? "")))
+                      : null;
+                    const selectedRun = String(tiragem?.value ?? tiragem?.option ?? "").replace(/\D/g, "");
+                    const baseRun = String(tiragem?.baseValue ?? selectedRun).replace(/\D/g, "");
+                    if (selectedRun && baseRun && Number(baseRun) > 0) baseWeight *= Number(selectedRun) / Number(baseRun);
+                  } catch (_) {}
+                }
                 const baseH = parseFloat(cartRow.height ?? '0') || 5;
                 const baseW = parseFloat(cartRow.width ?? '0') || 30;
                 const baseL = parseFloat(cartRow.length ?? '0') || 40;

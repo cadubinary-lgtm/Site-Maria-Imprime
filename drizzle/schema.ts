@@ -1425,6 +1425,7 @@ export const cartItems = mysqlTable("cartItems", {
   sessionId: varchar("sessionId", { length: 64 }), // cart_session cookie para visitantes
   productId: int("productId").notNull(),
   quantity: int("quantity").notNull().default(1),
+  shippingWeight: decimal("shippingWeight", { precision: 10, scale: 3 }), // Peso efetivo por pacote após Tiragem e medidas
   selectedAttributes: longtext("selectedAttributes"), // JSON com atributos selecionados
   customDimensions: varchar("customDimensions", { length: 255 }), // Ex: "2.5x1.5" para m²
   priceAtCart: decimal("priceAtCart", { precision: 10, scale: 2 }).notNull(), // Preço no momento da adição
