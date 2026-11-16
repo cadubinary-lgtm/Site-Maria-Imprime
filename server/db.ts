@@ -1642,7 +1642,7 @@ export async function getCartByUser(userId: number | null, sessionId?: string | 
           p.name as productName, p.imageUrl as productImage,
           p.calculationType, p.unit, p.weight as productWeight, p.width as productWidth,
           p.height as productHeight, p.length as productLength, p.allowMotoExpress,
-          p.motoMaxWeightKg, p.motoMaxWidthCm, p.motoMaxHeightCm, p.motoMaxLengthCm, p.motoMaxCartItems
+          p.motoMaxWeightKg, p.motoMaxWidthM, p.motoMaxHeightM, p.motoMaxLengthM, p.motoMaxCartItems
         FROM cartItems ci
         JOIN products p ON ci.productId = p.id
         WHERE ci.userId = ${userId}
@@ -1662,7 +1662,7 @@ export async function getCartByUser(userId: number | null, sessionId?: string | 
           p.name as productName, p.imageUrl as productImage,
           p.calculationType, p.unit, p.weight as productWeight, p.width as productWidth,
           p.height as productHeight, p.length as productLength, p.allowMotoExpress,
-          p.motoMaxWeightKg, p.motoMaxWidthCm, p.motoMaxHeightCm, p.motoMaxLengthCm, p.motoMaxCartItems
+          p.motoMaxWeightKg, p.motoMaxWidthM, p.motoMaxHeightM, p.motoMaxLengthM, p.motoMaxCartItems
         FROM cartItems ci
         JOIN products p ON ci.productId = p.id
         WHERE ci.sessionId = ${sessionId}

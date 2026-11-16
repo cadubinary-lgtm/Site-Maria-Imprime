@@ -6,6 +6,8 @@ const logisticsTab = readFileSync(new URL("../client/src/components/products/Pro
 const logisticsSettings = readFileSync(new URL("../client/src/pages/admin/CorreiosSettings.tsx", import.meta.url), "utf8");
 const routers = readFileSync(new URL("./routers.ts", import.meta.url), "utf8");
 const logisticsRouter = readFileSync(new URL("./routers-logistics.ts", import.meta.url), "utf8");
+const schema = readFileSync(new URL("../drizzle/schema.ts", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../drizzle/0119_product_moto_limits_in_meters.sql", import.meta.url), "utf8");
 
 describe("local delivery mode administration", () => {
   it("exposes the selector in create and edit logistics forms", () => {
@@ -17,14 +19,23 @@ describe("local delivery mode administration", () => {
     expect(logisticsTab).toContain("allowMotoExpress");
     expect(logisticsTab).toContain("motoMaxWeightKg");
     expect(logisticsTab).toContain("motoMaxCartItems");
+    expect(adminForm).toContain("Largura Máxima Moto (m)");
+    expect(adminForm).toContain("Altura Máxima Moto (m)");
+    expect(adminForm).toContain("Comprimento Máximo Moto (m)");
+    expect(logisticsTab).toContain("Largura Máxima Moto (m)");
+    expect(logisticsTab).toContain('min="0"');
+    expect(logisticsTab).toContain("id === 'moto-max-cart-items' ? '1'");
   });
 
   it("accepts and persists allowMotoExpress in both product mutations", () => {
     expect(routers).toContain("allowMotoExpress: z.boolean().optional()");
     expect(routers).toContain("allowMotoExpress: input.allowMotoExpress ?? true");
     expect(routers).toContain("updateData.allowMotoExpress = input.allowMotoExpress");
-    expect(routers).toContain("motoMaxWeightKg: z.number().positive().optional()");
-    expect(routers).toContain("motoMaxCartItems: z.number().int().positive().optional()");
+    expect(routers).toContain("motoMaxWeightKg: z.number().nonnegative().optional()");
+    expect(routers).toContain("motoMaxWidthM: z.number().nonnegative().optional()");
+    expect(routers).toContain("motoMaxHeightM: z.number().nonnegative().optional()");
+    expect(routers).toContain("motoMaxLengthM: z.number().nonnegative().optional()");
+    expect(routers).toContain("motoMaxCartItems: z.number().int().nonnegative().optional()");
     expect(routers).toContain("updateData.motoMaxWeightKg = input.motoMaxWeightKg");
   });
 
@@ -38,5 +49,14 @@ describe("local delivery mode administration", () => {
     expect(logisticsRouter).toContain("getMotoLimits: publicProcedure");
     expect(logisticsRouter).toContain("DEFAULT_MOTO_LIMITS");
     expect(logisticsRouter).toContain("input.itemCount > motoLimits.maxCartItems");
+  });
+
+  it("stores product dimensions in meters and migrates legacy centimeter values", () => {
+    expect(schema).toContain('motoMaxWidthM: decimal("motoMaxWidthM"');
+    expect(schema).toContain('motoMaxHeightM: decimal("motoMaxHeightM"');
+    expect(schema).toContain('motoMaxLengthM: decimal("motoMaxLengthM"');
+    expect(migration).toContain("CHANGE COLUMN `motoMaxWidthCm` `motoMaxWidthM`");
+    expect(migration).toContain("`motoMaxWidthM` = `motoMaxWidthM` / 100");
+    expect(routers).toContain("motoMaxWidthM: z.number().nonnegative().optional()");
   });
 });

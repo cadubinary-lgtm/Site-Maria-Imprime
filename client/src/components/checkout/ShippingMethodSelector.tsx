@@ -24,9 +24,9 @@ interface CartItem {
   productLength?: number | string | null;
   allowMotoExpress?: boolean | null;
   motoMaxWeightKg?: number | string | null;
-  motoMaxWidthCm?: number | string | null;
-  motoMaxHeightCm?: number | string | null;
-  motoMaxLengthCm?: number | string | null;
+  motoMaxWidthM?: number | string | null;
+  motoMaxHeightM?: number | string | null;
+  motoMaxLengthM?: number | string | null;
   motoMaxCartItems?: number | string | null;
 }
 
@@ -108,9 +108,9 @@ export function ShippingMethodSelector({
       dimensionsCm: [parseCustomDimensionsCm(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0), parseCustomDimensionsCm(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0), Number(item.productLength ?? 0)],
       limits: {
         maxWeightKg: Number(item.motoMaxWeightKg ?? motoLimits.maxWeightKg),
-        maxWidthCm: Number(item.motoMaxWidthCm ?? motoLimits.maxWidthCm),
-        maxHeightCm: Number(item.motoMaxHeightCm ?? motoLimits.maxHeightCm),
-        maxLengthCm: Number(item.motoMaxLengthCm ?? motoLimits.maxLengthCm),
+        maxWidthCm: Number(item.motoMaxWidthM ?? (motoLimits.maxWidthCm / 100)) * 100,
+        maxHeightCm: Number(item.motoMaxHeightM ?? (motoLimits.maxHeightCm / 100)) * 100,
+        maxLengthCm: Number(item.motoMaxLengthM ?? (motoLimits.maxLengthCm / 100)) * 100,
         maxCartItems: Number(item.motoMaxCartItems ?? motoLimits.maxCartItems),
       },
     })),
@@ -120,7 +120,7 @@ export function ShippingMethodSelector({
   const cartShippingSignature = JSON.stringify((cartItems ?? []).map((item) => [
     item.productId, item.quantity, item.shippingMethod, item.productWeight, item.productWidth,
     item.productHeight, item.productLength, item.allowMotoExpress, item.customDimensions,
-    item.motoMaxWeightKg, item.motoMaxWidthCm, item.motoMaxHeightCm, item.motoMaxLengthCm, item.motoMaxCartItems,
+    item.motoMaxWeightKg, item.motoMaxWidthM, item.motoMaxHeightM, item.motoMaxLengthM, item.motoMaxCartItems,
   ]));
   const previousCartShippingSignatureRef = React.useRef("");
   useEffect(() => {

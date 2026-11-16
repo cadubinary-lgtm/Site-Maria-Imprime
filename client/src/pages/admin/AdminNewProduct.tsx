@@ -46,9 +46,9 @@ const getInitialCreateLogistics = () => ({
   length: "",
   allowMotoExpress: true,
   motoMaxWeightKg: "10",
-  motoMaxWidthCm: "100",
-  motoMaxHeightCm: "100",
-  motoMaxLengthCm: "100",
+  motoMaxWidthM: "1.00",
+  motoMaxHeightM: "1.00",
+  motoMaxLengthM: "1.00",
   motoMaxCartItems: "1",
   allowedCarrierIds: [] as number[],
 });
@@ -227,9 +227,9 @@ export default function AdminNewProduct() {
       length: toMetersInputValue(source.length),
       allowMotoExpress: source.allowMotoExpress !== false,
       motoMaxWeightKg: String(source.motoMaxWeightKg ?? 10),
-      motoMaxWidthCm: String(source.motoMaxWidthCm ?? 100),
-      motoMaxHeightCm: String(source.motoMaxHeightCm ?? 100),
-      motoMaxLengthCm: String(source.motoMaxLengthCm ?? 100),
+      motoMaxWidthM: Number(source.motoMaxWidthM ?? 1).toFixed(2),
+      motoMaxHeightM: Number(source.motoMaxHeightM ?? 1).toFixed(2),
+      motoMaxLengthM: Number(source.motoMaxLengthM ?? 1).toFixed(2),
       motoMaxCartItems: String(source.motoMaxCartItems ?? 1),
       allowedCarrierIds: sourceAllowedCarrierIds,
     };
@@ -318,10 +318,10 @@ export default function AdminNewProduct() {
       logisticsLength: createLogistics.length ? parseFloat(createLogistics.length) * 100 : undefined,
       allowMotoExpress: createLogistics.allowMotoExpress,
       motoMaxWeightKg: Number(createLogistics.motoMaxWeightKg),
-      motoMaxWidthCm: Number(createLogistics.motoMaxWidthCm),
-      motoMaxHeightCm: Number(createLogistics.motoMaxHeightCm),
-      motoMaxLengthCm: Math.max(1, Number(createLogistics.motoMaxLengthCm)),
-      motoMaxCartItems: Math.max(1, Number(createLogistics.motoMaxCartItems)),
+      motoMaxWidthM: Number(createLogistics.motoMaxWidthM),
+      motoMaxHeightM: Number(createLogistics.motoMaxHeightM),
+      motoMaxLengthM: Number(createLogistics.motoMaxLengthM),
+      motoMaxCartItems: Number(createLogistics.motoMaxCartItems),
       allowedCarrierIds: createLogistics.allowedCarrierIds,
       specifications: createForm.specifications.length > 0 ? JSON.stringify(createForm.specifications) : undefined,
       tags: createForm.tags.length > 0 ? JSON.stringify(createForm.tags) : undefined,
@@ -889,13 +889,13 @@ export default function AdminNewProduct() {
                   </div>
                   <div className="mt-4 border-t border-gray-100 pt-4">
                     <p className="text-sm font-medium text-gray-700">Regras de Entrega Local (Moto e Carro)</p>
-                    <div className="mt-3 max-w-xl">
-                      <Label htmlFor="create-local-delivery-mode">Modalidade de Entrega Local</Label>
+                    <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+                      <Label htmlFor="create-local-delivery-mode" className="shrink-0">Modalidade de Entrega Local</Label>
                       <Select
                         value={createLogistics.allowMotoExpress ? "moto-carro" : "somente-carro"}
                         onValueChange={(value) => setCreateLogistics((prev) => ({ ...prev, allowMotoExpress: value === "moto-carro" }))}
                       >
-                        <SelectTrigger id="create-local-delivery-mode">
+                        <SelectTrigger id="create-local-delivery-mode" className="w-full sm:w-[280px]">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -903,15 +903,15 @@ export default function AdminNewProduct() {
                           <SelectItem value="somente-carro">Somente Carro (Restringir Moto)</SelectItem>
                         </SelectContent>
                       </Select>
-                      <p className="mt-1 text-xs text-gray-500">Produtos grandes ou frágeis podem restringir a entrega por Moto.</p>
+                      <p className="text-xs text-gray-500 sm:ml-auto">Produtos grandes ou frágeis podem restringir a entrega por Moto.</p>
                     </div>
                     {createLogistics.allowMotoExpress && (
                       <div className="mt-4 grid grid-cols-2 gap-4 xl:grid-cols-5">
                         {[
                           ["Peso Máximo Moto (kg)", "motoMaxWeightKg", "0.01"],
-                          ["Largura Máxima Moto (cm)", "motoMaxWidthCm", "0.01"],
-                          ["Altura Máxima Moto (cm)", "motoMaxHeightCm", "0.01"],
-                          ["Comprimento Máximo Moto (cm)", "motoMaxLengthCm", "0.01"],
+                          ["Largura Máxima Moto (m)", "motoMaxWidthM", "0.01"],
+                          ["Altura Máxima Moto (m)", "motoMaxHeightM", "0.01"],
+                          ["Comprimento Máximo Moto (m)", "motoMaxLengthM", "0.01"],
                           ["Máx. de Itens no Carrinho", "motoMaxCartItems", "1"],
                         ].map(([label, field, step]) => (
                           <div key={field}>
@@ -919,7 +919,7 @@ export default function AdminNewProduct() {
                             <Input
                               id={`create-${field}`}
                               type="number"
-                              min={field === "motoMaxCartItems" ? "1" : "0.01"}
+                              min="0"
                               step={step}
                               value={createLogistics[field as keyof typeof createLogistics] as string}
                               onChange={(e) => setCreateLogistics((prev) => ({ ...prev, [field]: e.target.value }))}

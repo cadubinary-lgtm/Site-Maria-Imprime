@@ -59,9 +59,9 @@ export const products = mysqlTable("products", {
   allowPickup: boolean("allowPickup").default(true).notNull(), // Permite retirada na loja
   allowMotoExpress: boolean("allowMotoExpress").default(true).notNull(), // Permite moto express
   motoMaxWeightKg: decimal("motoMaxWeightKg", { precision: 10, scale: 3 }).default("10").notNull(),
-  motoMaxWidthCm: decimal("motoMaxWidthCm", { precision: 10, scale: 2 }).default("100").notNull(),
-  motoMaxHeightCm: decimal("motoMaxHeightCm", { precision: 10, scale: 2 }).default("100").notNull(),
-  motoMaxLengthCm: decimal("motoMaxLengthCm", { precision: 10, scale: 2 }).default("100").notNull(),
+  motoMaxWidthM: decimal("motoMaxWidthM", { precision: 10, scale: 2 }).default("1").notNull(),
+  motoMaxHeightM: decimal("motoMaxHeightM", { precision: 10, scale: 2 }).default("1").notNull(),
+  motoMaxLengthM: decimal("motoMaxLengthM", { precision: 10, scale: 2 }).default("1").notNull(),
   motoMaxCartItems: int("motoMaxCartItems").default(1).notNull(),
   allowedCarriers: longtext("allowedCarriers").default("[]").notNull(), // JSON array de IDs de transportadoras
   specifications: longtext("specifications"), // JSON array de { label, value } para especificações técnicas

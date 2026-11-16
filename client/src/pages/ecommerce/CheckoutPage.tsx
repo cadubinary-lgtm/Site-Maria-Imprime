@@ -1223,9 +1223,9 @@ export default function CheckoutPage() {
                       productLength: item.productLength,
                       allowMotoExpress: item.allowMotoExpress,
                       motoMaxWeightKg: item.motoMaxWeightKg,
-                      motoMaxWidthCm: item.motoMaxWidthCm,
-                      motoMaxHeightCm: item.motoMaxHeightCm,
-                      motoMaxLengthCm: item.motoMaxLengthCm,
+                      motoMaxWidthM: item.motoMaxWidthM,
+                      motoMaxHeightM: item.motoMaxHeightM,
+                      motoMaxLengthM: item.motoMaxLengthM,
                       motoMaxCartItems: item.motoMaxCartItems,
                     })) || []}
                     preSelectedMethod={cartItems?.[0]?.shippingMethod}

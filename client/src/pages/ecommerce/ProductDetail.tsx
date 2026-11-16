@@ -868,9 +868,9 @@ export default function ProductDetail() {
     const productLengthCm = Number((product as any)?.length ?? 0) || currentShippingParams.length;
     const productLimits = mergeLocalMotoLimits(motoLimits, {
       maxWeightKg: Number((product as any)?.motoMaxWeightKg ?? motoLimits.maxWeightKg),
-      maxWidthCm: Number((product as any)?.motoMaxWidthCm ?? motoLimits.maxWidthCm),
-      maxHeightCm: Number((product as any)?.motoMaxHeightCm ?? motoLimits.maxHeightCm),
-      maxLengthCm: Number((product as any)?.motoMaxLengthCm ?? motoLimits.maxLengthCm),
+      maxWidthCm: Number((product as any)?.motoMaxWidthM ?? (motoLimits.maxWidthCm / 100)) * 100,
+      maxHeightCm: Number((product as any)?.motoMaxHeightM ?? (motoLimits.maxHeightCm / 100)) * 100,
+      maxLengthCm: Number((product as any)?.motoMaxLengthM ?? (motoLimits.maxLengthCm / 100)) * 100,
       maxCartItems: Number((product as any)?.motoMaxCartItems ?? motoLimits.maxCartItems),
     });
     return getLocalMotoRestrictionReason({

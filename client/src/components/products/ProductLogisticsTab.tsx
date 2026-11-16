@@ -26,9 +26,9 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
   const [length, setLength] = useState('');
   const [allowMotoExpress, setAllowMotoExpress] = useState(true);
   const [motoMaxWeightKg, setMotoMaxWeightKg] = useState('10');
-  const [motoMaxWidthCm, setMotoMaxWidthCm] = useState('100');
-  const [motoMaxHeightCm, setMotoMaxHeightCm] = useState('100');
-  const [motoMaxLengthCm, setMotoMaxLengthCm] = useState('100');
+  const [motoMaxWidthM, setMotoMaxWidthM] = useState('1.00');
+  const [motoMaxHeightM, setMotoMaxHeightM] = useState('1.00');
+  const [motoMaxLengthM, setMotoMaxLengthM] = useState('1.00');
   const [motoMaxCartItems, setMotoMaxCartItems] = useState('1');
   const [selectedCarriers, setSelectedCarriers] = useState<number[]>([]);
   const [isSaving, setIsSaving] = useState(false);
@@ -54,9 +54,9 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
       selectedCarriers: (product as any).allowedCarrierIds || [],
       allowMotoExpress: (product as any).allowMotoExpress !== false,
       motoMaxWeightKg: String((product as any).motoMaxWeightKg ?? 10),
-      motoMaxWidthCm: String((product as any).motoMaxWidthCm ?? 100),
-      motoMaxHeightCm: String((product as any).motoMaxHeightCm ?? 100),
-      motoMaxLengthCm: String((product as any).motoMaxLengthCm ?? 100),
+      motoMaxWidthM: Number((product as any).motoMaxWidthM ?? 1).toFixed(2),
+      motoMaxHeightM: Number((product as any).motoMaxHeightM ?? 1).toFixed(2),
+      motoMaxLengthM: Number((product as any).motoMaxLengthM ?? 1).toFixed(2),
       motoMaxCartItems: String((product as any).motoMaxCartItems ?? 1),
     };
     hasUserEditedRef.current = false;
@@ -69,14 +69,14 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
     setSelectedCarriers(initialDraft.selectedCarriers);
     setAllowMotoExpress(initialDraft.allowMotoExpress);
     setMotoMaxWeightKg(initialDraft.motoMaxWeightKg);
-    setMotoMaxWidthCm(initialDraft.motoMaxWidthCm);
-    setMotoMaxHeightCm(initialDraft.motoMaxHeightCm);
-    setMotoMaxLengthCm(initialDraft.motoMaxLengthCm);
+    setMotoMaxWidthM(initialDraft.motoMaxWidthM);
+    setMotoMaxHeightM(initialDraft.motoMaxHeightM);
+    setMotoMaxLengthM(initialDraft.motoMaxLengthM);
     setMotoMaxCartItems(initialDraft.motoMaxCartItems);
   }, [product, productId]);
 
   const handleSave = async () => {
-    const draft = { weight, width, height, length, selectedCarriers, allowMotoExpress, motoMaxWeightKg, motoMaxWidthCm, motoMaxHeightCm, motoMaxLengthCm, motoMaxCartItems };
+    const draft = { weight, width, height, length, selectedCarriers, allowMotoExpress, motoMaxWeightKg, motoMaxWidthM, motoMaxHeightM, motoMaxLengthM, motoMaxCartItems };
     if (!product || product.id !== productId || hydratedProductIdRef.current !== productId || isSaving ||
       !shouldAutoSaveProductLogistics(hasUserEditedRef.current, savedSignatureRef.current, draft)) return;
     const submittedSignature = createProductLogisticsSignature(draft);
@@ -96,10 +96,10 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
         logisticsLength: length ? parseFloat(length) * 100 : undefined,
         allowMotoExpress,
         motoMaxWeightKg: Number(motoMaxWeightKg),
-        motoMaxWidthCm: Number(motoMaxWidthCm),
-        motoMaxHeightCm: Number(motoMaxHeightCm),
-        motoMaxLengthCm: Number(motoMaxLengthCm),
-        motoMaxCartItems: Math.max(1, Number(motoMaxCartItems)),
+        motoMaxWidthM: Number(motoMaxWidthM),
+        motoMaxHeightM: Number(motoMaxHeightM),
+        motoMaxLengthM: Number(motoMaxLengthM),
+        motoMaxCartItems: Number(motoMaxCartItems),
         allowedCarrierIds: selectedCarriers,
       } as any);
       if (hydratedProductIdRef.current === productId) {
@@ -123,7 +123,7 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
 
   useEffect(() => {
     if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
-    const draft = { weight, width, height, length, selectedCarriers, allowMotoExpress, motoMaxWeightKg, motoMaxWidthCm, motoMaxHeightCm, motoMaxLengthCm, motoMaxCartItems };
+    const draft = { weight, width, height, length, selectedCarriers, allowMotoExpress, motoMaxWeightKg, motoMaxWidthM, motoMaxHeightM, motoMaxLengthM, motoMaxCartItems };
     if (hydratedProductIdRef.current !== productId || isSaving ||
       !shouldAutoSaveProductLogistics(hasUserEditedRef.current, savedSignatureRef.current, draft)) return;
     saveTimerRef.current = window.setTimeout(() => {
@@ -132,7 +132,7 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
     return () => {
       if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
     };
-  }, [weight, width, height, length, selectedCarriers, allowMotoExpress, motoMaxWeightKg, motoMaxWidthCm, motoMaxHeightCm, motoMaxLengthCm, motoMaxCartItems, productId, isSaving]);
+  }, [weight, width, height, length, selectedCarriers, allowMotoExpress, motoMaxWeightKg, motoMaxWidthM, motoMaxHeightM, motoMaxLengthM, motoMaxCartItems, productId, isSaving]);
 
   if (productLoading || carriersLoading) {
     return (
@@ -202,27 +202,27 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
           </div>
           <div className="border-t border-gray-100 pt-4">
             <p className="text-sm font-medium text-gray-700">Regras de Entrega Local (Moto e Carro)</p>
-            <div className="mt-3 max-w-xl">
-              <Label htmlFor="local-delivery-mode">Modalidade de Entrega Local</Label>
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+              <Label htmlFor="local-delivery-mode" className="shrink-0">Modalidade de Entrega Local</Label>
               <Select
                 value={allowMotoExpress ? 'moto-carro' : 'somente-carro'}
                 onValueChange={(value) => { hasUserEditedRef.current = true; setAllowMotoExpress(value === 'moto-carro'); }}
               >
-                <SelectTrigger id="local-delivery-mode"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="local-delivery-mode" className="w-full sm:w-[280px]"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="moto-carro">Permitir Moto e Carro</SelectItem>
                   <SelectItem value="somente-carro">Somente Carro (Restringir Moto)</SelectItem>
                 </SelectContent>
               </Select>
-              <p className="mt-1 text-xs text-gray-500">Use Somente Carro para produtos grandes ou frágeis.</p>
+              <p className="text-xs text-gray-500 sm:ml-auto">Use Somente Carro para produtos grandes ou frágeis.</p>
             </div>
             {allowMotoExpress && (
               <div className="mt-4 grid grid-cols-2 gap-4 xl:grid-cols-5">
                 {[
                   ['Peso Máximo Moto (kg)', motoMaxWeightKg, setMotoMaxWeightKg, '0.01', 'moto-max-weight'],
-                  ['Largura Máxima Moto (cm)', motoMaxWidthCm, setMotoMaxWidthCm, '0.01', 'moto-max-width'],
-                  ['Altura Máxima Moto (cm)', motoMaxHeightCm, setMotoMaxHeightCm, '0.01', 'moto-max-height'],
-                  ['Comprimento Máximo Moto (cm)', motoMaxLengthCm, setMotoMaxLengthCm, '0.01', 'moto-max-length'],
+                  ['Largura Máxima Moto (m)', motoMaxWidthM, setMotoMaxWidthM, '0.01', 'moto-max-width'],
+                  ['Altura Máxima Moto (m)', motoMaxHeightM, setMotoMaxHeightM, '0.01', 'moto-max-height'],
+                  ['Comprimento Máximo Moto (m)', motoMaxLengthM, setMotoMaxLengthM, '0.01', 'moto-max-length'],
                   ['Máx. de Itens no Carrinho', motoMaxCartItems, setMotoMaxCartItems, '1', 'moto-max-cart-items'],
                 ].map(([label, value, setter, step, id]) => (
                   <div key={id as string}>
@@ -230,8 +230,8 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
                     <Input
                       id={id as string}
                       type="number"
-                      min="0.01"
-                      step={step as string}
+                      min="0"
+                      step={(id === 'moto-max-cart-items' ? '1' : step) as string}
                       value={value as string}
                       onChange={(e) => { hasUserEditedRef.current = true; (setter as React.Dispatch<React.SetStateAction<string>>)(e.target.value); }}
                     />

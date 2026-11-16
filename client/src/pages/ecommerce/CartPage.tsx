@@ -68,9 +68,9 @@ interface CartItem {
   productLength?: number | string | null;
   allowMotoExpress?: boolean | null;
   motoMaxWeightKg?: number | string | null;
-  motoMaxWidthCm?: number | string | null;
-  motoMaxHeightCm?: number | string | null;
-  motoMaxLengthCm?: number | string | null;
+  motoMaxWidthM?: number | string | null;
+  motoMaxHeightM?: number | string | null;
+  motoMaxLengthM?: number | string | null;
   motoMaxCartItems?: number | string | null;
 }
 
@@ -319,9 +319,9 @@ export default function CartPage() {
         dimensionsCm: [parseCustomDimensionsCm(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0), parseCustomDimensionsCm(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0), Number(item.productLength ?? 0)],
         limits: {
           maxWeightKg: Number(item.motoMaxWeightKg ?? motoLimits.maxWeightKg),
-          maxWidthCm: Number(item.motoMaxWidthCm ?? motoLimits.maxWidthCm),
-          maxHeightCm: Number(item.motoMaxHeightCm ?? motoLimits.maxHeightCm),
-          maxLengthCm: Number(item.motoMaxLengthCm ?? motoLimits.maxLengthCm),
+          maxWidthCm: Number(item.motoMaxWidthM ?? (motoLimits.maxWidthCm / 100)) * 100,
+          maxHeightCm: Number(item.motoMaxHeightM ?? (motoLimits.maxHeightCm / 100)) * 100,
+          maxLengthCm: Number(item.motoMaxLengthM ?? (motoLimits.maxLengthCm / 100)) * 100,
           maxCartItems: Number(item.motoMaxCartItems ?? motoLimits.maxCartItems),
         },
       })),

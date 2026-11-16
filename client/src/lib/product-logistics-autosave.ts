@@ -6,9 +6,9 @@ export interface ProductLogisticsDraft {
   selectedCarriers: number[];
   allowMotoExpress?: boolean;
   motoMaxWeightKg?: string;
-  motoMaxWidthCm?: string;
-  motoMaxHeightCm?: string;
-  motoMaxLengthCm?: string;
+  motoMaxWidthM?: string;
+  motoMaxHeightM?: string;
+  motoMaxLengthM?: string;
   motoMaxCartItems?: string;
 }
 
@@ -27,9 +27,9 @@ export function createProductLogisticsSignature(draft: ProductLogisticsDraft): s
     selectedCarriers: [...draft.selectedCarriers].sort((a, b) => a - b),
     allowMotoExpress: draft.allowMotoExpress !== false,
     motoMaxWeightKg: normalize(draft.motoMaxWeightKg ?? "10"),
-    motoMaxWidthCm: normalize(draft.motoMaxWidthCm ?? "100"),
-    motoMaxHeightCm: normalize(draft.motoMaxHeightCm ?? "100"),
-    motoMaxLengthCm: normalize(draft.motoMaxLengthCm ?? "100"),
+    motoMaxWidthM: normalize(draft.motoMaxWidthM ?? "1.00"),
+    motoMaxHeightM: normalize(draft.motoMaxHeightM ?? "1.00"),
+    motoMaxLengthM: normalize(draft.motoMaxLengthM ?? "1.00"),
     motoMaxCartItems: normalize(draft.motoMaxCartItems ?? "1"),
   });
 }
