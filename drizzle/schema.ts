@@ -318,6 +318,8 @@ export const orders = mysqlTable("orders", {
   deliveryCity: varchar("deliveryCity", { length: 255 }),
   deliveryState: varchar("deliveryState", { length: 2 }),
   deliveryZipCode: varchar("deliveryZipCode", { length: 20 }),
+  deliveryLatitude: decimal("deliveryLatitude", { precision: 10, scale: 7 }),
+  deliveryLongitude: decimal("deliveryLongitude", { precision: 10, scale: 7 }),
   paymentMethod: varchar("payment_method", { length: 50 }),
   paymentInstallments: int("payment_installments").default(1),
   deliveryFullName: varchar("deliveryFullName", { length: 255 }),
@@ -1613,6 +1615,11 @@ export const logisticsSettings = mysqlTable("logisticsSettings", {
   motoMaxHeightCm: decimal("motoMaxHeightCm", { precision: 10, scale: 2 }).default("100").notNull(),
   motoMaxLengthCm: decimal("motoMaxLengthCm", { precision: 10, scale: 2 }).default("100").notNull(),
   motoMaxCartItems: int("motoMaxCartItems").default(1).notNull(),
+  localOriginAddress: varchar("localOriginAddress", { length: 255 }),
+  localOriginLatitude: decimal("localOriginLatitude", { precision: 10, scale: 7 }),
+  localOriginLongitude: decimal("localOriginLongitude", { precision: 10, scale: 7 }),
+  localDeliveryRadiusKm: decimal("localDeliveryRadiusKm", { precision: 10, scale: 2 }).default("50").notNull(),
+  localDistanceBands: longtext("localDistanceBands"),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 export type LogisticsSettings = typeof logisticsSettings.$inferSelect;

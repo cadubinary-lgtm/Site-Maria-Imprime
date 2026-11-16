@@ -626,6 +626,8 @@ export default function CheckoutPage() {
           deliveryCity: city,
           deliveryState: stateUF,
           deliveryZipCode: zipCode.replace(/\D/g, ""),
+          deliveryLatitude: isStorePickupSelected ? undefined : locationCoordinates?.lat,
+          deliveryLongitude: isStorePickupSelected ? undefined : locationCoordinates?.lng,
         }),
         freteId: selectedFrete?.id,
         notes: notes || undefined,
@@ -1230,6 +1232,7 @@ export default function CheckoutPage() {
                       motoMaxLengthM: item.motoMaxLengthM,
                       motoMaxCartItems: item.motoMaxCartItems,
                     })) || []}
+                    destinationAddress={[street, number, complement, neighborhood, city, stateUF, zipCode].filter(Boolean).join(", ")}
                     preSelectedMethod={cartItems?.[0]?.shippingMethod}
                     preSelectedLabel={cartItems?.[0]?.shippingLabel}
                     preSelectedPrice={cartItems?.[0]?.shippingPrice ? Number(cartItems[0].shippingPrice) : undefined}

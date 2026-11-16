@@ -14,6 +14,8 @@ interface OrderShippingPanelProps {
   deliveryNeighborhood?: string;
   deliveryCity?: string;
   deliveryState?: string;
+  deliveryLatitude?: number | string | null;
+  deliveryLongitude?: number | string | null;
   deliveryFullName?: string;
   deliveryProtocol?: string | {
     pickupType: "cliente" | "terceiros";
@@ -45,6 +47,8 @@ export function OrderShippingPanel({
   deliveryNeighborhood,
   deliveryCity,
   deliveryState,
+  deliveryLatitude,
+  deliveryLongitude,
   deliveryFullName,
   deliveryProtocol,
 }: OrderShippingPanelProps) {
@@ -60,6 +64,12 @@ export function OrderShippingPanel({
       ? new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(shippingAmount)
       : "Grátis (R$ 0,00)";
   const hasAddress = Boolean(deliveryStreet || deliveryZipCode || deliveryCity);
+  const latitude = Number(deliveryLatitude);
+  const longitude = Number(deliveryLongitude);
+  const hasCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude);
+  const mapUrl = hasCoordinates
+    ? `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=18/${latitude}/${longitude}`
+    : null;
   const cityState = [deliveryCity, deliveryState].filter(Boolean).join(", ");
   let protocol: {
     pickupType?: "cliente" | "terceiros";
@@ -113,6 +123,7 @@ export function OrderShippingPanel({
                 {deliveryStreet && <div className="sm:col-span-2" role="listitem"><p className="text-xs text-gray-500">Endereço</p><p className="mt-0.5 text-gray-900">{deliveryStreet}{deliveryNumber ? `, ${deliveryNumber}` : ""}{deliveryComplement ? ` — ${deliveryComplement}` : ""}</p></div>}
                 {deliveryNeighborhood && <div role="listitem"><p className="text-xs text-gray-500">Bairro</p><p className="mt-0.5 text-gray-900">{deliveryNeighborhood}</p></div>}
                 {cityState && <div role="listitem"><p className="text-xs text-gray-500">Cidade/UF</p><p className="mt-0.5 text-gray-900">{cityState}</p></div>}
+                {mapUrl && <div role="listitem" className="sm:col-span-2"><a href={mapUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-pink-600 hover:text-pink-700 hover:underline"><MapPin className="h-4 w-4" aria-hidden="true" />Abrir localização no mapa</a><p className="mt-1 text-xs text-gray-400">Localização confirmada no checkout</p></div>}
               </div>
             </div>
           )}

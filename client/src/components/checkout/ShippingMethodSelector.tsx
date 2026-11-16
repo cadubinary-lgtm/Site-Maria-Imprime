@@ -52,6 +52,7 @@ interface ShippingMethodSelectorProps {
   preSelectedLabel?: string;
   preSelectedPrice?: number;
   preSelectedCep?: string;
+  destinationAddress?: string;
   onMethodSelected: (method: ShippingMethod, zipCode: string) => void;
   disabled?: boolean;
 }
@@ -72,6 +73,7 @@ export function ShippingMethodSelector({
   preSelectedLabel,
   preSelectedPrice,
   preSelectedCep,
+  destinationAddress,
   onMethodSelected,
   disabled = false,
 }: ShippingMethodSelectorProps) {
@@ -128,11 +130,11 @@ export function ShippingMethodSelector({
   });
   const isMotoMethod = (method: ShippingMethod) => method.shippingIcon === "moto" || /\bmoto\b|motocicleta/i.test(method.name);
   const isCarMethod = (method: ShippingMethod) => method.shippingIcon === "car" || /\bcarro\b/i.test(method.name);
-  const cartShippingSignature = JSON.stringify((cartItems ?? []).map((item) => [
+  const cartShippingSignature = JSON.stringify([destinationAddress ?? "", ...(cartItems ?? []).map((item) => [
     item.productId, item.quantity, item.shippingMethod, item.shippingWeight, item.productWeight, item.productWidth,
     item.productHeight, item.productLength, item.allowMotoExpress, item.customDimensions,
     item.motoMaxWeightKg, item.motoMaxWidthM, item.motoMaxHeightM, item.motoMaxLengthM, item.motoMaxCartItems,
-  ]));
+  ])]);
   const previousCartShippingSignatureRef = React.useRef("");
   useEffect(() => {
     const methodToUse = preSelectedFromCart || preSelectedMethod;
@@ -192,6 +194,7 @@ export function ShippingMethodSelector({
         width: cartDimensions("productWidth") || 30,
         length: cartDimensions("productLength") || 40,
         itemCount: cartItemCount,
+        destinationAddress,
       });
 
       const rawQuotes = quotes as any;
@@ -253,7 +256,7 @@ export function ShippingMethodSelector({
     if (previousCartShippingSignatureRef.current === cartShippingSignature) return;
     previousCartShippingSignatureRef.current = cartShippingSignature;
     void handleCalculateShipping(zipCode);
-  }, [cartShippingSignature, hasCalculated, hasCartItems, zipCode]);
+  }, [cartShippingSignature, hasCalculated, hasCartItems, zipCode, destinationAddress]);
 
   const handleConfirmMethod = () => {
     if (!selectedMethod) {

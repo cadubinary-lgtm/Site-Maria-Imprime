@@ -27,6 +27,7 @@ import {
   type CalculateShippingInput,
   type MeCartItem,
 } from "./melhorenvio-api";
+import { geocodeDestination, parseLocalDistanceBands, resolveDistanceForSettings } from "./local-distance";
 
 // A conta oficial da Maria Imprime utiliza somente o ambiente de Produção.
 // Nunca reutilizar o valor persistido de sandbox nas chamadas à API.
@@ -131,6 +132,17 @@ const settingsRouter = router({
         motoMaxHeightCm: z.number().positive().max(100000).optional(),
         motoMaxLengthCm: z.number().positive().max(100000).optional(),
         motoMaxCartItems: z.number().int().positive().max(1000).optional(),
+        localOriginAddress: z.string().max(255).optional(),
+        localOriginLatitude: z.number().min(-90).max(90).nullable().optional(),
+        localOriginLongitude: z.number().min(-180).max(180).nullable().optional(),
+        localDeliveryRadiusKm: z.number().positive().max(500).optional(),
+        localDistanceBands: z.array(z.object({
+          minKm: z.number().min(0),
+          maxKm: z.number().positive(),
+          motoPrice: z.number().min(0),
+          carPrice: z.number().min(0),
+          deliveryDays: z.number().int().min(0),
+        })).max(20).optional(),
       })
     )
     .mutation(async ({ input }) => {
@@ -162,6 +174,11 @@ const settingsRouter = router({
         motoMaxHeightCm: String(input.motoMaxHeightCm ?? existing?.motoMaxHeightCm ?? DEFAULT_MOTO_LIMITS.maxHeightCm),
         motoMaxLengthCm: String(input.motoMaxLengthCm ?? existing?.motoMaxLengthCm ?? DEFAULT_MOTO_LIMITS.maxLengthCm),
         motoMaxCartItems: input.motoMaxCartItems ?? existing?.motoMaxCartItems ?? DEFAULT_MOTO_LIMITS.maxCartItems,
+        localOriginAddress: input.localOriginAddress ?? existing?.localOriginAddress ?? null,
+        localOriginLatitude: input.localOriginLatitude === undefined ? existing?.localOriginLatitude ?? null : input.localOriginLatitude === null ? null : String(input.localOriginLatitude),
+        localOriginLongitude: input.localOriginLongitude === undefined ? existing?.localOriginLongitude ?? null : input.localOriginLongitude === null ? null : String(input.localOriginLongitude),
+        localDeliveryRadiusKm: String(input.localDeliveryRadiusKm ?? existing?.localDeliveryRadiusKm ?? 50),
+        localDistanceBands: JSON.stringify(input.localDistanceBands ?? parseLocalDistanceBands(existing?.localDistanceBands)),
       };
 
       if (existing) {
@@ -171,6 +188,14 @@ const settingsRouter = router({
       }
 
       return { success: true };
+    }),
+
+  geocodeOrigin: adminProcedure
+    .input(z.object({ query: z.string().min(5).max(500) }))
+    .mutation(async ({ input }) => {
+      const coordinates = await geocodeDestination(input.query);
+      if (!coordinates) throw new TRPCError({ code: "NOT_FOUND", message: "Não foi possível localizar esse endereço no mapa." });
+      return coordinates;
     }),
 
   testConnection: adminProcedure.mutation(async () => {
@@ -269,6 +294,9 @@ const shippingRouter = router({
         length: z.number().positive().default(40),
         itemCount: z.number().int().positive().default(1),
         insuranceValue: z.number().optional(),
+        destinationLatitude: z.number().min(-90).max(90).optional(),
+        destinationLongitude: z.number().min(-180).max(180).optional(),
+        destinationAddress: z.string().max(500).optional(),
       })
     )
     .mutation(async ({ input }) => {
@@ -311,6 +339,7 @@ const shippingRouter = router({
 
       // 2. Verificar regras de entrega local por faixa de CEP
       // Busca regras onde o CEP do cliente está dentro da faixa (cepStart <= cep <= cepEnd)
+      let matchedLocalCepRule = false;
       try {
         const cepClean = input.destinationCep.replace(/\D/g, "");
         const cepNum = parseInt(cepClean, 10);
@@ -324,6 +353,7 @@ const shippingRouter = router({
 
           // Verificar se o CEP do cliente está dentro da faixa
           if (cepNum >= ruleStart && cepNum <= ruleEnd) {
+            matchedLocalCepRule = true;
             const exceedsMotoLimits =
               rule.deliveryType === "moto" && (
                 input.itemCount > motoLimits.maxCartItems ||
@@ -351,6 +381,27 @@ const shippingRouter = router({
         }
       } catch (_) {
         // Silencioso: falha na validação de CEP não bloqueia o cálculo
+      }
+
+      // 2b. Quando não há faixa de CEP, usa a rota real (OSRM) e a tabela de faixas por km.
+      if (!matchedLocalCepRule && (settings?.localOriginLatitude || settings?.localOriginAddress)) {
+        try {
+          const distance = await resolveDistanceForSettings(settings, {
+            latitude: input.destinationLatitude,
+            longitude: input.destinationLongitude,
+            query: input.destinationAddress || input.destinationCep,
+          });
+          if (distance?.band && distance.withinRadius) {
+            const adjustedDays = isPastCutoff ? distance.band.deliveryDays + 1 : distance.band.deliveryDays;
+            const motoBlocked = input.itemCount > motoLimits.maxCartItems || input.weight > motoLimits.maxWeightKg || input.width > motoLimits.maxWidthCm || input.height > motoLimits.maxHeightCm || input.length > motoLimits.maxLengthCm;
+            if (!motoBlocked) {
+              results.push({ id: `distance_moto_${Math.round(distance.distanceKm * 100)}`, name: "Entrega Local - Moto", company: "Entrega Local", logoUrl: null, price: distance.band.motoPrice, deliveryDays: adjustedDays, isFixed: true, fixedType: "local-distance" });
+            }
+            results.push({ id: `distance_car_${Math.round(distance.distanceKm * 100)}`, name: "Entrega Local - Carro", company: "Entrega Local", logoUrl: null, price: distance.band.carPrice, deliveryDays: adjustedDays, isFixed: true, fixedType: "local-distance" });
+          }
+        } catch (_) {
+          // Nominatim/OSRM são auxiliares; o cálculo de transportadoras continua disponível.
+        }
       }
 
       // 3. Cotações do Melhor Envio (se token configurado)

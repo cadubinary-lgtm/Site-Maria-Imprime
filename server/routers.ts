@@ -2026,6 +2026,8 @@ export const appRouter = router({
         deliveryCity: z.string().optional().default(""),
         deliveryState: z.string().optional().default(""),
         deliveryZipCode: z.string().optional().default(""),
+        deliveryLatitude: z.number().min(-90).max(90).optional(),
+        deliveryLongitude: z.number().min(-180).max(180).optional(),
         freteId: z.string().optional(), // "retirada" = retirada na loja
         notes: z.string().optional(),
         // Compra como convidado
@@ -2228,6 +2230,8 @@ export const appRouter = router({
           deliveryCity: input.deliveryCity,
           deliveryState: input.deliveryState,
           deliveryZipCode: input.deliveryZipCode,
+          deliveryLatitude: input.deliveryLatitude ?? null,
+          deliveryLongitude: input.deliveryLongitude ?? null,
           deliveryFullName: input.deliveryFullName,
           deliveryPhone: input.deliveryPhone,
           guestToken,

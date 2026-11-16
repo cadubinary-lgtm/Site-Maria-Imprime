@@ -11,7 +11,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { Loader2, CheckCircle, AlertCircle, Settings, Key, MapPin, User, FlaskConical, Package, ExternalLink } from 'lucide-react';
+import { Loader2, CheckCircle, AlertCircle, Settings, Key, MapPin, User, FlaskConical, Package, ExternalLink, Plus, Trash2, LocateFixed } from 'lucide-react';
 
 const ESTADOS_BR = [
   'AC','AL','AP','AM','BA','CE','DF','ES','GO','MA',
@@ -23,6 +23,7 @@ export default function CorreiosSettings() {
   const { data: settings, isLoading, refetch } = trpc.logistics.settings.get.useQuery();
   const saveMutation = trpc.logistics.settings.save.useMutation();
   const testMutation = trpc.logistics.settings.testConnection.useMutation();
+  const geocodeMutation = trpc.logistics.settings.geocodeOrigin.useMutation();
 
   const [form, setForm] = useState({
     accessToken: '',
@@ -44,6 +45,16 @@ export default function CorreiosSettings() {
     motoMaxHeightCm: '100',
     motoMaxLengthCm: '100',
     motoMaxCartItems: '1',
+    localOriginAddress: '',
+    localOriginLatitude: '',
+    localOriginLongitude: '',
+    localDeliveryRadiusKm: '50',
+    localDistanceBands: [
+      { minKm: '0', maxKm: '5', motoPrice: '15', carPrice: '35', deliveryDays: '1' },
+      { minKm: '5', maxKm: '15', motoPrice: '25', carPrice: '45', deliveryDays: '1' },
+      { minKm: '15', maxKm: '30', motoPrice: '40', carPrice: '70', deliveryDays: '2' },
+      { minKm: '30', maxKm: '50', motoPrice: '60', carPrice: '100', deliveryDays: '3' },
+    ],
   });
 
   useEffect(() => {
@@ -69,6 +80,18 @@ export default function CorreiosSettings() {
         motoMaxHeightCm: String(Number((settings as any).motoMaxHeightCm ?? 100) / 100),
         motoMaxLengthCm: String(Number((settings as any).motoMaxLengthCm ?? 100) / 100),
         motoMaxCartItems: String((settings as any).motoMaxCartItems ?? 1),
+        localOriginAddress: String((settings as any).localOriginAddress ?? ''),
+        localOriginLatitude: String((settings as any).localOriginLatitude ?? ''),
+        localOriginLongitude: String((settings as any).localOriginLongitude ?? ''),
+        localDeliveryRadiusKm: String((settings as any).localDeliveryRadiusKm ?? 50),
+        localDistanceBands: (() => {
+          try {
+            const bands = JSON.parse(String((settings as any).localDistanceBands ?? ''));
+            return Array.isArray(bands) && bands.length
+              ? bands.map((band: any) => ({ minKm: String(band.minKm), maxKm: String(band.maxKm), motoPrice: String(band.motoPrice), carPrice: String(band.carPrice), deliveryDays: String(band.deliveryDays) }))
+              : prev.localDistanceBands;
+          } catch { return prev.localDistanceBands; }
+        })(),
       }));
     }
   }, [settings]);
@@ -102,11 +125,43 @@ export default function CorreiosSettings() {
         motoMaxHeightCm: (Number(form.motoMaxHeightCm) || 1) * 100,
         motoMaxLengthCm: (Number(form.motoMaxLengthCm) || 1) * 100,
         motoMaxCartItems: Math.max(1, Number(form.motoMaxCartItems) || 1),
+        localOriginAddress: form.localOriginAddress || undefined,
+        localOriginLatitude: form.localOriginLatitude ? Number(form.localOriginLatitude) : null,
+        localOriginLongitude: form.localOriginLongitude ? Number(form.localOriginLongitude) : null,
+        localDeliveryRadiusKm: Number(form.localDeliveryRadiusKm) || 50,
+        localDistanceBands: form.localDistanceBands.map((band) => ({
+          minKm: Number(band.minKm),
+          maxKm: Number(band.maxKm),
+          motoPrice: Number(band.motoPrice),
+          carPrice: Number(band.carPrice),
+          deliveryDays: Number(band.deliveryDays),
+        })),
       });
       toast.success('Configurações salvas com sucesso!');
       refetch();
     } catch (err: any) {
       toast.error(err.message || 'Erro ao salvar configurações');
+    }
+  };
+
+  const updateBand = (index: number, field: keyof typeof form.localDistanceBands[number], value: string) => {
+    setForm(prev => ({
+      ...prev,
+      localDistanceBands: prev.localDistanceBands.map((band, bandIndex) => bandIndex === index ? { ...band, [field]: value } : band),
+    }));
+  };
+
+  const geocodeOrigin = async () => {
+    if (!form.localOriginAddress.trim()) {
+      toast.error('Informe o endereço da origem.');
+      return;
+    }
+    try {
+      const coordinates = await geocodeMutation.mutateAsync({ query: form.localOriginAddress });
+      setForm(prev => ({ ...prev, localOriginLatitude: String(coordinates.latitude), localOriginLongitude: String(coordinates.longitude) }));
+      toast.success('Origem localizada no mapa.');
+    } catch (err: any) {
+      toast.error(err.message || 'Não foi possível localizar a origem.');
     }
   };
 
@@ -229,6 +284,45 @@ export default function CorreiosSettings() {
             <p className="text-xs text-muted-foreground">
               A quantidade considera produtos diferentes no carrinho. Use 1 para permitir Moto somente em pedidos com um item.
             </p>
+          </CardContent>
+        </Card>
+
+        {/* Entrega local por distância, usada apenas quando não houver faixa de CEP */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base"><MapPin className="h-4 w-4 text-pink-600" />Entrega local por distância</CardTitle>
+            <CardDescription>Configure a origem da loja e as faixas para calcular a rota real. As regras por faixa de CEP continuam tendo prioridade.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+              <div className="space-y-2">
+                <Label htmlFor="localOriginAddress">Endereço da origem</Label>
+                <Input id="localOriginAddress" value={form.localOriginAddress} onChange={e => setForm(prev => ({ ...prev, localOriginAddress: e.target.value }))} placeholder="Rua, número, bairro, cidade — RJ" />
+              </div>
+              <div className="flex items-end"><Button type="button" variant="outline" onClick={geocodeOrigin} disabled={geocodeMutation.isPending} className="gap-2"><LocateFixed className="h-4 w-4" />{geocodeMutation.isPending ? 'Localizando...' : 'Localizar no mapa'}</Button></div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="space-y-2"><Label htmlFor="localOriginLatitude">Latitude</Label><Input id="localOriginLatitude" type="number" step="0.000001" value={form.localOriginLatitude} onChange={e => setForm(prev => ({ ...prev, localOriginLatitude: e.target.value }))} placeholder="-22.889" /></div>
+              <div className="space-y-2"><Label htmlFor="localOriginLongitude">Longitude</Label><Input id="localOriginLongitude" type="number" step="0.000001" value={form.localOriginLongitude} onChange={e => setForm(prev => ({ ...prev, localOriginLongitude: e.target.value }))} placeholder="-42.018" /></div>
+              <div className="space-y-2"><Label htmlFor="localDeliveryRadiusKm">Raio máximo (km)</Label><Input id="localDeliveryRadiusKm" type="number" min="1" step="0.5" value={form.localDeliveryRadiusKm} onChange={e => setForm(prev => ({ ...prev, localDeliveryRadiusKm: e.target.value }))} /></div>
+            </div>
+            {form.localOriginLatitude && form.localOriginLongitude && (
+              <div className="overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
+                <iframe title="Mapa da origem da entrega local" className="h-56 w-full border-0" src={`https://www.openstreetmap.org/export/embed.html?bbox=${Number(form.localOriginLongitude) - 0.04}%2C${Number(form.localOriginLatitude) - 0.04}%2C${Number(form.localOriginLongitude) + 0.04}%2C${Number(form.localOriginLatitude) + 0.04}&layer=mapnik&marker=${form.localOriginLatitude}%2C${form.localOriginLongitude}`} />
+                <p className="px-3 py-2 text-xs text-gray-500">Origem marcada no mapa. A rota é calculada pelo OSRM quando o CEP não encontrar uma regra específica.</p>
+              </div>
+            )}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between"><div><p className="text-sm font-semibold">Faixas de distância</p><p className="text-xs text-muted-foreground">Valores em reais e distância em quilômetros.</p></div><Button type="button" variant="outline" size="sm" className="gap-1" onClick={() => setForm(prev => ({ ...prev, localDistanceBands: [...prev.localDistanceBands, { minKm: prev.localDistanceBands.at(-1)?.maxKm ?? '0', maxKm: '', motoPrice: '', carPrice: '', deliveryDays: '1' }] }))}><Plus className="h-3.5 w-3.5" />Adicionar faixa</Button></div>
+              <div className="space-y-2">
+                {form.localDistanceBands.map((band, index) => (
+                  <div key={index} className="grid items-end gap-2 rounded-lg border border-gray-200 p-3 sm:grid-cols-[1fr_1fr_1fr_1fr_0.8fr_auto]">
+                    {([['minKm', 'De (km)'], ['maxKm', 'Até (km)'], ['motoPrice', 'Moto (R$)'], ['carPrice', 'Carro (R$)'], ['deliveryDays', 'Dias úteis']] as const).map(([field, label]) => <div key={field} className="space-y-1"><Label className="text-[11px]">{label}</Label><Input type="number" min="0" step={field === 'deliveryDays' ? '1' : '0.01'} value={band[field]} onChange={e => updateBand(index, field, e.target.value)} /></div>)}
+                    <Button type="button" variant="ghost" size="icon" aria-label="Remover faixa" onClick={() => setForm(prev => ({ ...prev, localDistanceBands: prev.localDistanceBands.filter((_, bandIndex) => bandIndex !== index) }))}><Trash2 className="h-4 w-4 text-gray-500" /></Button>
+                  </div>
+                ))}
+              </div>
+            </div>
           </CardContent>
         </Card>
 
