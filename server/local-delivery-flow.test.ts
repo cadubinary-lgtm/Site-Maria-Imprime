@@ -18,12 +18,14 @@ describe("local delivery restriction flow", () => {
   it("passes product logistics to checkout and removes Moto for multi-item carts", () => {
     expect(cartDb).toContain("p.allowMotoExpress");
     expect(checkout).toContain("productWeight: item.productWeight");
+    expect(selector).toContain("const cartItemCount = (cartItems ?? []).length");
     expect(selector).toContain("itemCount: cartItemCount");
     expect(selector).toContain("A entrega por Moto é exclusiva para pedidos com apenas 1 item.");
     expect(selector).toContain("visibleMethods = localMotoRestrictionReason ? methods.filter");
     expect(selector).toContain("Seu frete foi atualizado automaticamente para Carro.");
     expect(cartPage).toContain("trpc.cart.updateShipping.useMutation");
-    expect(cartPanel).toContain("A entrega por Moto é exclusiva para pedidos com apenas 1 item.");
+    expect(cartPanel).toContain("getLocalMotoRestrictionReason");
+    expect(cartPanel).toContain("limits: motoLimits");
     expect(cartDb).toContain("export async function updateCartShipping");
     expect(routers).toContain("updateShipping: publicProcedure");
   });

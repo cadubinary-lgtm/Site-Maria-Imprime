@@ -62,6 +62,24 @@ async function getSettings() {
   return rows[0] ?? null;
 }
 
+const DEFAULT_MOTO_LIMITS = {
+  maxWeightKg: 10,
+  maxWidthCm: 100,
+  maxHeightCm: 100,
+  maxLengthCm: 100,
+  maxCartItems: 1,
+} as const;
+
+function getMotoLimits(settings: Awaited<ReturnType<typeof getSettings>>) {
+  return {
+    maxWeightKg: Number(settings?.motoMaxWeightKg ?? DEFAULT_MOTO_LIMITS.maxWeightKg),
+    maxWidthCm: Number(settings?.motoMaxWidthCm ?? DEFAULT_MOTO_LIMITS.maxWidthCm),
+    maxHeightCm: Number(settings?.motoMaxHeightCm ?? DEFAULT_MOTO_LIMITS.maxHeightCm),
+    maxLengthCm: Number(settings?.motoMaxLengthCm ?? DEFAULT_MOTO_LIMITS.maxLengthCm),
+    maxCartItems: Number(settings?.motoMaxCartItems ?? DEFAULT_MOTO_LIMITS.maxCartItems),
+  };
+}
+
 async function requireSettings() {
   const s = await getSettings();
   if (!s?.accessToken) {
@@ -88,6 +106,8 @@ const settingsRouter = router({
     };
   }),
 
+  getMotoLimits: publicProcedure.query(async () => getMotoLimits(await getSettings())),
+
   save: adminProcedure
     .input(
       z.object({
@@ -106,6 +126,11 @@ const settingsRouter = router({
         sandbox: z.boolean().optional(),
         // Horário limite de produção (cut-off) no formato HH:MM
         cutoffTime: z.string().regex(/^\d{2}:\d{2}$/, "Formato HH:MM").optional(),
+        motoMaxWeightKg: z.number().positive().max(100000).optional(),
+        motoMaxWidthCm: z.number().positive().max(100000).optional(),
+        motoMaxHeightCm: z.number().positive().max(100000).optional(),
+        motoMaxLengthCm: z.number().positive().max(100000).optional(),
+        motoMaxCartItems: z.number().int().positive().max(1000).optional(),
       })
     )
     .mutation(async ({ input }) => {
@@ -132,6 +157,11 @@ const settingsRouter = router({
         senderStateAbbr: input.senderStateAbbr ?? existing?.senderStateAbbr ?? null,
         sandbox: MELHOR_ENVIO_SANDBOX,
         cutoffTime: input.cutoffTime ?? existing?.cutoffTime ?? "13:00",
+        motoMaxWeightKg: String(input.motoMaxWeightKg ?? existing?.motoMaxWeightKg ?? DEFAULT_MOTO_LIMITS.maxWeightKg),
+        motoMaxWidthCm: String(input.motoMaxWidthCm ?? existing?.motoMaxWidthCm ?? DEFAULT_MOTO_LIMITS.maxWidthCm),
+        motoMaxHeightCm: String(input.motoMaxHeightCm ?? existing?.motoMaxHeightCm ?? DEFAULT_MOTO_LIMITS.maxHeightCm),
+        motoMaxLengthCm: String(input.motoMaxLengthCm ?? existing?.motoMaxLengthCm ?? DEFAULT_MOTO_LIMITS.maxLengthCm),
+        motoMaxCartItems: input.motoMaxCartItems ?? existing?.motoMaxCartItems ?? DEFAULT_MOTO_LIMITS.maxCartItems,
       };
 
       if (existing) {
@@ -237,6 +267,7 @@ const shippingRouter = router({
         height: z.number().positive().default(5),
         width: z.number().positive().default(30),
         length: z.number().positive().default(40),
+        itemCount: z.number().int().positive().default(1),
         insuranceValue: z.number().optional(),
       })
     )
@@ -246,6 +277,7 @@ const shippingRouter = router({
       // Buscar configurações para obter o cut-off
       const settings = await getSettings();
       const cutoffTime = settings?.cutoffTime ?? "13:00";
+      const motoLimits = getMotoLimits(settings);
 
       // Verificar se o horário atual já passou do cut-off (fuso de Brasília, UTC-3)
       const nowBrasilia = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
@@ -292,6 +324,15 @@ const shippingRouter = router({
 
           // Verificar se o CEP do cliente está dentro da faixa
           if (cepNum >= ruleStart && cepNum <= ruleEnd) {
+            const exceedsMotoLimits =
+              rule.deliveryType === "moto" && (
+                input.itemCount > motoLimits.maxCartItems ||
+                input.weight > motoLimits.maxWeightKg ||
+                input.width > motoLimits.maxWidthCm ||
+                input.height > motoLimits.maxHeightCm ||
+                input.length > motoLimits.maxLengthCm
+              );
+            if (exceedsMotoLimits) continue;
             // Se passou do cut-off, soma +1 dia útil ao prazo de entrega local
             const baseDays = Number(rule.deliveryDays ?? 0);
             const adjustedDays = isPastCutoff ? baseDays + 1 : baseDays;

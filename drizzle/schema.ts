@@ -1602,6 +1602,11 @@ export const logisticsSettings = mysqlTable("logisticsSettings", {
   sandbox: boolean("sandbox").default(false).notNull(), // false = produção (padrão), true = sandbox
   // Horário limite de produção (cut-off) — pedidos após esse horário somam +1 dia útil ao frete local
   cutoffTime: varchar("cutoffTime", { length: 5 }).default("13:00").notNull(),
+  motoMaxWeightKg: decimal("motoMaxWeightKg", { precision: 10, scale: 3 }).default("10").notNull(),
+  motoMaxWidthCm: decimal("motoMaxWidthCm", { precision: 10, scale: 2 }).default("100").notNull(),
+  motoMaxHeightCm: decimal("motoMaxHeightCm", { precision: 10, scale: 2 }).default("100").notNull(),
+  motoMaxLengthCm: decimal("motoMaxLengthCm", { precision: 10, scale: 2 }).default("100").notNull(),
+  motoMaxCartItems: int("motoMaxCartItems").default(1).notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 export type LogisticsSettings = typeof logisticsSettings.$inferSelect;

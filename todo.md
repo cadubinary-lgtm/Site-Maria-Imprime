@@ -1,7 +1,7 @@
 
-## Restrição de entrega local e troca Moto/Carro — concluída
-- [x] Adicionar e persistir modalidade local no produto e nos formulários Admin.
-- [x] Restringir Moto por modalidade, peso e maior dimensão no configurador.
-- [x] Restringir Moto para carrinho com múltiplos itens e trocar automaticamente para Carro.
-- [x] Exibir avisos contextuais sem alterar o layout dos cards.
+## Limites editáveis da entrega de Moto — concluídos
+- [x] Criar configuração global persistida com valores padrão seguros.
+- [x] Adicionar bloco Admin com cinco campos e salvar.
+- [x] Ler limites em tempo real no produto, carrinho e checkout.
+- [x] Preservar layout, avisos e comportamento visual existentes.
 - [x] Criar regressões, validar TypeScript/build e checkpoint.

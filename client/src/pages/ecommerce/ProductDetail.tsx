@@ -36,7 +36,7 @@ import { formatProductSpecificationItems } from "@/lib/product-specifications";
 import { analyzeImageQuality, professionalFileNotice, type ImageQualityResult } from "@/lib/fileValidation";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
-import { getLocalMotoRestrictionReason } from "@/lib/local-delivery-eligibility";
+import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS } from "@/lib/local-delivery-eligibility";
 
 // ─── Tipos de frete dinâmico ─────────────────────────────────────────────────
 interface ShippingQuote {
@@ -239,6 +239,7 @@ export default function ProductDetail() {
   const { data: product, isLoading } = trpc.products.getById.useQuery(
     { id: productId || 0 }, { enabled: !!productId }
   );
+  const { data: motoLimits = DEFAULT_LOCAL_MOTO_LIMITS } = trpc.logistics.settings.getMotoLimits.useQuery();
   const { data: productPriceTiers = [] } = trpc.products.getPriceTiers.useQuery(
     { productId: productId || 0 }, { enabled: !!productId }
   );
@@ -869,8 +870,9 @@ export default function ProductDetail() {
       allowMotoExpress: (product as any)?.allowMotoExpress,
       totalWeightKg: currentShippingParams.weight,
       dimensionsCm: [Number(dimWidth) > 0 ? customWidthCm : productWidthCm, customHeightCm, productLengthCm],
+      limits: motoLimits,
     });
-  }, [currentShippingParams, dimHeight, dimWidth, product, quantity, shippingMeasureMultiplier]);
+  }, [currentShippingParams, dimHeight, dimWidth, motoLimits, product, quantity, shippingMeasureMultiplier]);
 
   const isMotoLocalQuote = (quote: ShippingQuote) => {
     const text = `${quote.company ?? ""} ${quote.name ?? ""}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -882,6 +884,7 @@ export default function ProductDetail() {
     const quotes = await calculateShippingMutation.mutateAsync({
       destinationCep: cleanCep,
       ...params,
+      itemCount: 1,
     });
     const result = quotes as any;
     const filteredQuotes: ShippingQuote[] = filterShippingOptions(

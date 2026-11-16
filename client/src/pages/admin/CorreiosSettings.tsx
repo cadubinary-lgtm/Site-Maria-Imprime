@@ -39,6 +39,11 @@ export default function CorreiosSettings() {
     senderStateAbbr: '',
     sandbox: true,
     cutoffTime: '13:00',
+    motoMaxWeightKg: '10',
+    motoMaxWidthCm: '100',
+    motoMaxHeightCm: '100',
+    motoMaxLengthCm: '100',
+    motoMaxCartItems: '1',
   });
 
   useEffect(() => {
@@ -59,6 +64,11 @@ export default function CorreiosSettings() {
         senderStateAbbr: settings.senderStateAbbr ?? '',
         sandbox: settings.sandbox ?? true,
         cutoffTime: (settings as any).cutoffTime ?? '13:00',
+        motoMaxWeightKg: String((settings as any).motoMaxWeightKg ?? 10),
+        motoMaxWidthCm: String((settings as any).motoMaxWidthCm ?? 100),
+        motoMaxHeightCm: String((settings as any).motoMaxHeightCm ?? 100),
+        motoMaxLengthCm: String((settings as any).motoMaxLengthCm ?? 100),
+        motoMaxCartItems: String((settings as any).motoMaxCartItems ?? 1),
       }));
     }
   }, [settings]);
@@ -87,6 +97,11 @@ export default function CorreiosSettings() {
         senderStateAbbr: form.senderStateAbbr || undefined,
         sandbox: form.sandbox,
         cutoffTime: form.cutoffTime || '13:00',
+        motoMaxWeightKg: Number(form.motoMaxWeightKg) || 10,
+        motoMaxWidthCm: Number(form.motoMaxWidthCm) || 100,
+        motoMaxHeightCm: Number(form.motoMaxHeightCm) || 100,
+        motoMaxLengthCm: Number(form.motoMaxLengthCm) || 100,
+        motoMaxCartItems: Math.max(1, Number(form.motoMaxCartItems) || 1),
       });
       toast.success('Configurações salvas com sucesso!');
       refetch();
@@ -169,6 +184,46 @@ export default function CorreiosSettings() {
                 </p>
               </div>
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Limites globais da entrega local por Moto */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <span className="text-lg">🏍️</span>
+              Limites para Entrega de Moto
+            </CardTitle>
+            <CardDescription>
+              A Moto será ocultada automaticamente quando qualquer limite configurado for ultrapassado. Os valores padrão preservam a regra atual.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {([
+                ['motoMaxWeightKg', 'Peso máximo permitido (kg)', '10'],
+                ['motoMaxWidthCm', 'Largura máxima permitida (cm)', '100'],
+                ['motoMaxHeightCm', 'Altura máxima permitida (cm)', '100'],
+                ['motoMaxLengthCm', 'Comprimento máximo permitido (cm)', '100'],
+                ['motoMaxCartItems', 'Máximo de itens diferentes no carrinho', '1'],
+              ] as const).map(([field, label, placeholder]) => (
+                <div key={field} className="space-y-2">
+                  <Label htmlFor={field}>{label}</Label>
+                  <Input
+                    id={field}
+                    type="number"
+                    min={field === 'motoMaxCartItems' ? '1' : '0.001'}
+                    step={field === 'motoMaxCartItems' ? '1' : '0.01'}
+                    value={form[field]}
+                    placeholder={placeholder}
+                    onChange={(e) => setForm(prev => ({ ...prev, [field]: e.target.value }))}
+                  />
+                </div>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              A quantidade considera produtos diferentes no carrinho. Use 1 para permitir Moto somente em pedidos com um item.
+            </p>
           </CardContent>
         </Card>
 

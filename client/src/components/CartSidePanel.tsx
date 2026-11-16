@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { OrderItemSpecs } from "@/components/OrderItemSpecs";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
+import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS } from "@/lib/local-delivery-eligibility";
 import { toast } from "sonner";
 
 interface CartItem {
@@ -83,6 +84,7 @@ export function CartSidePanel() {
     refetchOnWindowFocus: false,
     refetchOnMount: false,
   });
+  const { data: motoLimits = DEFAULT_LOCAL_MOTO_LIMITS } = trpc.logistics.settings.getMotoLimits.useQuery();
 
   const updateQty = trpc.cart.updateQuantity.useMutation({
     onSuccess: () => {
@@ -111,22 +113,34 @@ export function CartSidePanel() {
   const shippingLabel = firstItem?.shippingLabel ?? null;
   const total = subtotal + shippingPrice;
   const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  const distinctItemCount = cartItems.length;
   const [localDeliveryNotice, setLocalDeliveryNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isOpen || itemCount <= 1 || !firstItem || !/moto|motoboy/i.test(`${firstItem.shippingMethod ?? ""} ${firstItem.shippingLabel ?? ""}`) || updateShipping.isPending) return;
+    const weight = cartItems.reduce((sum, item) => sum + (Number(item.productWeight ?? 0) || 0.5) * item.quantity, 0);
+    const width = Math.max(...cartItems.map((item) => Number(item.productWidth ?? 0)), 30);
+    const height = Math.max(...cartItems.map((item) => Number(item.productHeight ?? 0)), 5);
+    const length = Math.max(...cartItems.map((item) => Number(item.productLength ?? 0)), 40);
+    const restrictionReason = getLocalMotoRestrictionReason({
+      totalWeightKg: weight,
+      dimensionsCm: [width, height, length],
+      itemCount: distinctItemCount,
+      limits: motoLimits,
+    });
+    if (!isOpen || !restrictionReason || !firstItem || !/moto|motoboy/i.test(`${firstItem.shippingMethod ?? ""} ${firstItem.shippingLabel ?? ""}`) || updateShipping.isPending) return;
     const cep = String(firstItem.cepDestino ?? "").replace(/\D/g, "");
     if (cep.length !== 8) {
-      setLocalDeliveryNotice("A entrega por Moto é exclusiva para pedidos com apenas 1 item. Escolha Carro ou outra transportadora no checkout.");
+      setLocalDeliveryNotice(`${restrictionReason} Escolha Carro ou outra transportadora no checkout.`);
       return;
     }
     let cancelled = false;
     void calculateShipping.mutateAsync({
       destinationCep: cep,
-      weight: cartItems.reduce((sum, item) => sum + (Number(item.productWeight ?? 0) || 0.5) * item.quantity, 0),
-      width: Math.max(...cartItems.map((item) => Number(item.productWidth ?? 0)), 30),
-      height: Math.max(...cartItems.map((item) => Number(item.productHeight ?? 0)), 5),
-      length: Math.max(...cartItems.map((item) => Number(item.productLength ?? 0)), 40),
+      weight,
+      width,
+      height,
+      length,
+      itemCount: distinctItemCount,
     }).then((result: any) => {
       if (cancelled) return;
       const quotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
@@ -136,21 +150,21 @@ export function CartSidePanel() {
         return presentation.icon === "car" || /carro/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`);
       });
       if (!car) {
-        setLocalDeliveryNotice("A entrega por Moto é exclusiva para pedidos com apenas 1 item. Escolha Carro ou outra transportadora no checkout.");
+        setLocalDeliveryNotice(`${restrictionReason} Escolha Carro ou outra transportadora no checkout.`);
         return;
       }
       const presentation = getShippingPresentation(car, productionDays);
       const label = `${presentation.title}${presentation.deadline ? ` — ${presentation.deadline}` : ""}`;
       void updateShipping.mutateAsync({ shippingMethod: String(car.id), shippingPrice: Number(car.price ?? 0), shippingLabel: label }).then(() => {
         if (cancelled) return;
-        setLocalDeliveryNotice("A entrega por Moto é exclusiva para pedidos com apenas 1 item. Seu frete foi atualizado automaticamente para Carro.");
+        setLocalDeliveryNotice(`${restrictionReason} Seu frete foi atualizado automaticamente para Carro.`);
         void utils.cart.getItems.invalidate();
       });
     }).catch(() => {
-      if (!cancelled) setLocalDeliveryNotice("A entrega por Moto é exclusiva para pedidos com apenas 1 item. Escolha Carro ou outra transportadora no checkout.");
+      if (!cancelled) setLocalDeliveryNotice(`${restrictionReason} Escolha Carro ou outra transportadora no checkout.`);
     });
     return () => { cancelled = true; };
-  }, [cartItems, firstItem, isOpen, itemCount, updateShipping.isPending]);
+  }, [cartItems, distinctItemCount, firstItem, isOpen, itemCount, motoLimits, updateShipping.isPending]);
 
   const handleUpdateQuantity = async (id: number, qty: number) => {
     if (qty < 1) return;

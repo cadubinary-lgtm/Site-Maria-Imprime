@@ -10,7 +10,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { HOME_PRIMARY_ACTION_CLASS } from "@/lib/homeActionStyles";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation, type ShippingIconKind } from "@/lib/shipping-option-presentation";
-import { getLocalMotoRestrictionReason } from "@/lib/local-delivery-eligibility";
+import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS } from "@/lib/local-delivery-eligibility";
 
 interface CartItem {
   productId: number;
@@ -79,11 +79,12 @@ export function ShippingMethodSelector({
 
   const hasCartItems = cartItems && cartItems.length > 0;
   const calculateMutation = trpc.logistics.shipping.calculate.useMutation();
+  const { data: motoLimits = DEFAULT_LOCAL_MOTO_LIMITS } = trpc.logistics.settings.getMotoLimits.useQuery();
 
   // Auto-confirmar se o cliente já selecionou entrega na configuração do produto
   const preSelectedFromCart = cartItems?.[0]?.shippingMethod;
   const productionDays = Math.max(0, ...(cartItems ?? []).map((item) => Number(item.productionDays ?? 0)));
-  const cartItemCount = (cartItems ?? []).reduce((total, item) => total + Math.max(1, Number(item.quantity ?? 1)), 0);
+  const cartItemCount = (cartItems ?? []).length;
   const cartWeight = (cartItems ?? []).reduce((total, item) => total + (Number(item.productWeight ?? 0) || 0.5) * Math.max(1, Number(item.quantity ?? 1)), 0);
   const cartDimensions = (key: "productWidth" | "productHeight" | "productLength") => Math.max(0, ...(cartItems ?? []).map((item) => Number(item[key] ?? 0)));
   const localMotoRestrictionReason = getLocalMotoRestrictionReason({
@@ -91,6 +92,7 @@ export function ShippingMethodSelector({
     totalWeightKg: cartWeight,
     dimensionsCm: [cartDimensions("productWidth"), cartDimensions("productHeight"), cartDimensions("productLength")],
     itemCount: cartItemCount,
+    limits: motoLimits,
   });
   const isMotoMethod = (method: ShippingMethod) => method.shippingIcon === "moto" || /\bmoto\b|motocicleta/i.test(method.name);
   const isCarMethod = (method: ShippingMethod) => method.shippingIcon === "car" || /\bcarro\b/i.test(method.name);
@@ -152,10 +154,11 @@ export function ShippingMethodSelector({
     try {
       const quotes = await calculateMutation.mutateAsync({
         destinationCep: cepToUse,
-        weight: 1,
-        height: 5,
-        width: 30,
-        length: 40,
+        weight: cartWeight,
+        height: cartDimensions("productHeight") || 5,
+        width: cartDimensions("productWidth") || 30,
+        length: cartDimensions("productLength") || 40,
+        itemCount: cartItemCount,
       });
 
       const rawQuotes = quotes as any;
