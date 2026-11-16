@@ -46,5 +46,10 @@ describe("local delivery distance configuration", () => {
     expect(rulesPage).toContain("Entrega local por distância");
     expect(rulesPage.indexOf("Entrega Local — Bairros e Regiões")).toBeLessThan(rulesPage.indexOf("Entrega local por distância"));
     expect(rulesPage.indexOf("Entrega local por distância")).toBeLessThan(rulesPage.indexOf("Simulador de Frete"));
+    const mapComponent = readFileSync(resolve(process.cwd(), "client/src/components/admin/LocalOriginMap.tsx"), "utf8");
+    expect(mapComponent).toContain("draggable: true");
+    expect(mapComponent).toContain("map.on('click'");
+    expect(mapComponent).toContain("marker.on('dragend'");
+    expect(rulesPage).toContain("<LocalOriginMap");
   });
 });

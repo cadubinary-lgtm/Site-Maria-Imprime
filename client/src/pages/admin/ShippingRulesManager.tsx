@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { trpc } from '@/lib/trpc';
 import AdminLayout from '@/components/AdminLayout';
+import { LocalOriginMap } from '@/components/admin/LocalOriginMap';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -386,8 +387,12 @@ export function ShippingRulesManager() {
             </div>
             {distanceForm.localOriginLatitude && distanceForm.localOriginLongitude && (
               <div className="overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
-                <iframe title="Mapa da origem da entrega local" className="h-56 w-full border-0" src={`https://www.openstreetmap.org/export/embed.html?bbox=${Number(distanceForm.localOriginLongitude) - 0.04}%2C${Number(distanceForm.localOriginLatitude) - 0.04}%2C${Number(distanceForm.localOriginLongitude) + 0.04}%2C${Number(distanceForm.localOriginLatitude) + 0.04}&layer=mapnik&marker=${distanceForm.localOriginLatitude}%2C${distanceForm.localOriginLongitude}`} />
-                <p className="px-3 py-2 text-xs text-gray-500">Origem marcada no mapa. A rota é calculada pelo OSRM quando o CEP não encontrar uma regra específica.</p>
+                <LocalOriginMap
+                  latitude={distanceForm.localOriginLatitude}
+                  longitude={distanceForm.localOriginLongitude}
+                  onPositionChange={(latitude, longitude) => setDistanceForm(prev => ({ ...prev, localOriginLatitude: latitude, localOriginLongitude: longitude }))}
+                />
+                <p className="px-3 py-2 text-xs text-gray-500">Clique no mapa ou arraste o pino verde para ajustar a origem. A rota é calculada pelo OSRM quando o CEP não encontrar uma regra específica.</p>
               </div>
             )}
             <div className="space-y-2">
