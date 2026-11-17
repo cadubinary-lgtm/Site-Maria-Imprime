@@ -1,3 +1,3 @@
 
-## Reedição da etapa Medidas — concluído
-A confirmação agora é invalidada ao reabrir Medidas ou alterar qualquer valor. Timers antigos são cancelados, e a etapa só avança após nova contagem completa de 4 segundos ou pelo botão de confirmação imediata. Teste direcionado, TypeScript, build e diff aprovados.
+## CEP genérico — concluído
+Ao trocar CEP ou iniciar GPS, o snapshot anterior de endereço, coordenadas, número e referência é limpo. CEPs sem logradouro detalhado agora centralizam o mapa na cidade consultada, abrem somente o mapa com busca vazia e exibem o modal de complemento apenas após Confirmar localização. Fluxo aplicado no produto e carrinho; regressão direcionada, TypeScript, build e diff aprovados.

@@ -63,7 +63,7 @@ export function DeliveryLocationModal({
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-800" aria-live="polite">
-          <span className="min-w-0 truncate">{addressLabel || "Aguardando endereço detectado…"}</span>
+          <span className="min-w-0 truncate">{addressLabel || "Busque sua rua ou arraste o pino no mapa"}</span>
           {distanceKm !== null && <strong>Distância estimada: {distanceKm.toFixed(1).replace(".", ",")} km</strong>}
         </div>
 

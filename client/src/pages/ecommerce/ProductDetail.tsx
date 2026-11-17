@@ -262,6 +262,19 @@ export default function ProductDetail() {
   const [shippingLimitWarning, setShippingLimitWarning] = useState<string | null>(null);
   const calculateShippingMutation = trpc.logistics.shipping.calculate.useMutation();
 
+  const clearDeliverySnapshot = () => {
+    setCepAddress(null);
+    setDestinationAddressInput("");
+    setDestinationLocation(null);
+    setDeliveryNumber("");
+    setDeliveryReference("");
+    setRouteDistanceKm(null);
+    setShowDestinationMap(false);
+    setShowAddressModal(false);
+    localStorage.removeItem("checkout_delivery_address");
+    localStorage.removeItem("checkout_cep");
+  };
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [, setLocation] = useLocation();
   const { openCart } = useCartDrawer();
@@ -1059,17 +1072,27 @@ export default function ProductDetail() {
   const handleCepSearch = async (cepOverride?: string) => {
     const clean = (cepOverride ?? cep).replace(/\D/g, "");
     if (clean.length !== 8) { setCepError("CEP deve ter 8 dígitos"); return; }
-    setCepLoading(true); setCepError(null); setCepAddress(null); setDestinationLocation(null); setRouteDistanceKm(null);
+    setCepLoading(true); setCepError(null); clearDeliverySnapshot();
     setShippingQuotes([]); setShippingCalculated(false); setSelectedShipping(null);
     try {
       const res = await fetch(`https://viacep.com.br/ws/${clean}/json/`);
       const d = await res.json();
       if (d.erro) {
-        setCepAddress("CEP sem logradouro detalhado. Ajuste o ponto no mapa.");
-        setDestinationAddressInput("");
+        setCepAddress("CEP sem logradouro detalhado. Busque sua rua ou arraste o pino no mapa.");
+        const cityLocation = await geocodeAddress(`${d.localidade || ""}, ${d.uf || ""}`);
+        setDestinationLocation(cityLocation);
         setShowDestinationMap(true);
         await doCalculateShipping(clean, quantity);
-        setShowAddressModal(true);
+        localStorage.setItem("checkout_cep", clean);
+        return;
+      }
+      if (!d.logradouro) {
+        setCepAddress("CEP sem logradouro detalhado. Busque sua rua ou arraste o pino no mapa.");
+        setDestinationAddressInput("");
+        const cityLocation = await geocodeAddress(`${d.localidade || ""}, ${d.uf || ""}`);
+        setDestinationLocation(cityLocation);
+        setShowDestinationMap(true);
+        await doCalculateShipping(clean, quantity);
         localStorage.setItem("checkout_cep", clean);
         return;
       }
@@ -2056,7 +2079,7 @@ export default function ProductDetail() {
                     const formatted = value.length > 5 ? `${value.slice(0, 5)}-${value.slice(5)}` : value;
                     setCep(formatted);
                     setCepError(null);
-                    setCepAddress(null);
+                    clearDeliverySnapshot();
                     if (value.length === 8) setTimeout(() => { void handleCepSearch(value); }, 100);
                     else {
                       setShippingQuotes([]);
@@ -2070,17 +2093,19 @@ export default function ProductDetail() {
                     setDestinationAddressInput(destinationAddressInput || "Cabo Frio, RJ");
                     setShowDestinationMap(true);
                   }}
+                  onLocationStart={clearDeliverySnapshot}
                   loading={cepLoading || calculateShippingMutation.isPending}
                   onUseLocation={async (address: ReverseGeocodedLocation, coordinates) => {
+                    clearDeliverySnapshot();
                     const clean = address.postcode.replace(/\D/g, "").slice(0, 8);
                     setDestinationLocation(coordinates);
                     setDestinationAddressInput(address.formatted);
                     setCepAddress(address.formatted || "Localização encontrada");
-                    setDeliveryNumber(address.number || deliveryNumber);
+                    setDeliveryNumber(address.number || "");
+                    setDeliveryReference("");
                     setCep(clean.length === 8 ? `${clean.slice(0, 5)}-${clean.slice(5)}` : "");
                     setShowDestinationMap(clean.length !== 8);
-                    setShowAddressModal(true);
-                    localStorage.setItem("checkout_delivery_address", JSON.stringify({ zipCode: clean, street: address.street, number: address.number || deliveryNumber, reference: deliveryReference, neighborhood: address.neighborhood, city: address.city, state: address.state, latitude: coordinates.latitude, longitude: coordinates.longitude }));
+                    localStorage.setItem("checkout_delivery_address", JSON.stringify({ zipCode: clean, street: address.street, number: address.number || "", reference: "", neighborhood: address.neighborhood, city: address.city, state: address.state, latitude: coordinates.latitude, longitude: coordinates.longitude }));
                     if (clean.length === 8) {
                       setCepLoading(true);
                       try { await doCalculateShipping(clean, quantity, shippingQuotesRef.current, coordinates); localStorage.setItem("checkout_cep", clean); setShowAddressModal(true); }

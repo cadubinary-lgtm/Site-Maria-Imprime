@@ -320,6 +320,17 @@ export default function CartPage() {
   const [deliveryNumber, setDeliveryNumber] = useState("");
   const [deliveryReference, setDeliveryReference] = useState("");
   const [showAddressModal, setShowAddressModal] = useState(false);
+  const clearDeliverySnapshot = () => {
+    setDestinationAddressInput("");
+    setDestinationLocation(null);
+    setDeliveryNumber("");
+    setDeliveryReference("");
+    setRouteDistanceKm(null);
+    setShowDestinationMap(false);
+    setShowAddressModal(false);
+    localStorage.removeItem("checkout_delivery_address");
+    localStorage.removeItem("checkout_cep");
+  };
   const scrollToDeliveryOptions = () => {
     window.requestAnimationFrame(() => document.getElementById("cart-delivery-options-anchor")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
@@ -456,6 +467,42 @@ export default function CartPage() {
         destinationCep: cleanCep,
       });
       await refetch();
+    }
+  };
+
+  const handleCartCepSearch = async (value: string) => {
+    const clean = value.replace(/\D/g, "").slice(0, 8);
+    if (clean.length !== 8) return;
+    clearDeliverySnapshot();
+    try {
+      const response = await fetch(`https://viacep.com.br/ws/${clean}/json/`);
+      const data = await response.json();
+      const hasDetailedStreet = Boolean(data?.logradouro);
+      if (!hasDetailedStreet) {
+        const cityLocation = await geocodeAddress(`${data?.localidade || ""}, ${data?.uf || ""}`);
+        setDestinationLocation(cityLocation);
+        setRouteDistanceKm(null);
+        setShowDestinationMap(true);
+        await recalculateCartShipping(clean, undefined, cityLocation);
+        localStorage.setItem("checkout_cep", clean);
+        return;
+      }
+      const address = [data.logradouro, data.bairro, data.localidade, data.uf].filter(Boolean).join(", ");
+      setDestinationAddressInput(address);
+      setDestinationLocation(null);
+      persistCartDelivery(clean, {
+        street: data.logradouro || "",
+        number: "",
+        neighborhood: data.bairro || "",
+        city: data.localidade || "",
+        state: data.uf || "",
+        postcode: clean,
+        formatted: address,
+      }, "", "");
+      await recalculateCartShipping(clean, address);
+      setShowAddressModal(true);
+    } catch {
+      toast.error("Não foi possível consultar este CEP. Tente novamente.");
     }
   };
 
@@ -614,26 +661,28 @@ export default function CartPage() {
                     cep={cartCep || String(firstItem?.cepDestino ?? "")}
                     onCepChange={(value) => {
                       setCartCep(value);
-                      if (value.length === 8) void recalculateCartShipping(value, destinationAddressInput || firstItem?.deliveryAddress || undefined).then(() => setShowAddressModal(true));
+                      clearDeliverySnapshot();
+                      if (value.length === 8) setTimeout(() => { void handleCartCepSearch(value); }, 100);
                     }}
-                    onCepSubmit={() => { void recalculateCartShipping(cartCep || String(firstItem?.cepDestino ?? ""), destinationAddressInput || firstItem?.deliveryAddress || undefined).then(() => setShowAddressModal(true)); }}
+                    onCepSubmit={() => { void handleCartCepSearch(cartCep || String(firstItem?.cepDestino ?? "")); }}
                     onOpenMap={() => {
                       if (!destinationLocation) setDestinationLocation(DEFAULT_DELIVERY_MAP_LOCATION);
                       setDestinationAddressInput(destinationAddressInput || "Cabo Frio, RJ");
                       setShowDestinationMap(true);
                     }}
+                    onLocationStart={clearDeliverySnapshot}
                     loading={calculateShipping.isPending || updateShipping.isPending}
                     onUseLocation={async (address: ReverseGeocodedLocation, coordinates) => {
+                      clearDeliverySnapshot();
                       const clean = address.postcode.replace(/\D/g, "").slice(0, 8);
-                      const nextNumber = address.number || deliveryNumber;
                       setCartCep(clean);
                       setDestinationLocation(coordinates);
                       setDestinationAddressInput(address.formatted);
-                      setDeliveryNumber(nextNumber);
+                      setDeliveryNumber(address.number || "");
                       setShowDestinationMap(clean.length !== 8);
-                      persistCartDelivery(clean, address, nextNumber, deliveryReference, coordinates);
+                      persistCartDelivery(clean, address, address.number || "", "", coordinates);
                       await recalculateCartShipping(clean, address.formatted, coordinates);
-                      setShowAddressModal(true);
+                      if (clean.length === 8) setShowAddressModal(true);
                     }}
                   />
                   {destinationLocation && (destinationAddressInput || routeDistanceKm !== null || showDestinationMap) && (<>

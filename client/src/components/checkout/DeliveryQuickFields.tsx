@@ -12,6 +12,7 @@ type DeliveryQuickFieldsProps = {
   onCepChange: (value: string) => void;
   onCepSubmit?: () => void;
   onOpenMap: () => void;
+  onLocationStart?: () => void;
   onUseLocation: (address: ReverseGeocodedLocation, coordinates: Coordinates) => void;
   disabled?: boolean;
   loading?: boolean;
@@ -38,6 +39,7 @@ export function DeliveryQuickFields({
   onCepChange,
   onCepSubmit,
   onOpenMap,
+  onLocationStart,
   onUseLocation,
   disabled = false,
   loading = false,
@@ -48,6 +50,7 @@ export function DeliveryQuickFields({
   const formattedCep = cep.replace(/\D/g, "").slice(0, 8);
 
   const handleUseLocation = () => {
+    onLocationStart?.();
     if (!navigator.geolocation) {
       setLocationMessage("Seu navegador não oferece localização automática. Digite seu CEP acima.");
       return;
