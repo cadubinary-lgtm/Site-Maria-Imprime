@@ -1475,7 +1475,7 @@ export default function CheckoutPage() {
                       </button>
 
                       {/* Pagamento na Retirada — apenas para clientes com permissão */}
-                      {canUsePickupPayment && (
+                      {canUsePickupPayment && isStorePickupSelected && (
                           <button
                             type="button"
                             onClick={() => { paymentMethodUserSelectedRef.current = true; setPaymentMethod("retirada_loja"); }}

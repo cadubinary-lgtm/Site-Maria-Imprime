@@ -57,7 +57,7 @@ describe("checkout público", () => {
 
     expect(source).toContain("shouldShowShippingOptions");
     expect(source).toContain("Alterar forma de envio");
-    expect(source).toContain("{canUsePickupPayment && (");
+    expect(source).toContain("canUsePickupPayment && isStorePickupSelected");
     expect(source).toContain('if (!pickupSelected && paymentMethod === "retirada_loja")');
     expect(source).not.toContain("Preencher endereço pela sua localização");
   });

@@ -1,6 +1,5 @@
 
-## Ajustes pontuais do Checkout — concluído
-- [x] Limpar o card verde e padronizar a previsão como “Após produção”.
-- [x] Pré-preencher CPF/CNPJ do perfil na etapa Dados e no pagamento, com tipo correto no Mercado Pago.
-- [x] Exibir Pagar na Retirada para clientes liberados, independentemente do frete.
-- [x] Manter PIX/Cartão como padrão para entregas e validar regressões direcionadas.
+## Correção de Pagar na Retirada — concluído
+- [x] Exibir a opção somente quando a entrega for Retirada na Loja.
+- [x] Manter o restante do checkout e o botão Alterar forma de envio intactos.
+- [x] Atualizar regressão, validar TypeScript, build e diff, e salvar checkpoint.
