@@ -1,8 +1,6 @@
 
-## Modal rápido de endereço na entrega — concluído
-- [x] Padronizar linha de CEP, GPS e mapa com borda cinza sutil.
-- [x] Remover Número e Ponto de referência da coluna de frete.
-- [x] Abrir modal após CEP válido, GPS ou confirmação do mapa.
-- [x] Salvar ou adiar o preenchimento e sincronizar com checkout.
-- [x] Atualizar o endereço exibido com número e referência após salvar.
-- [x] Preservar cálculo, mapa e geocodificação; validar TypeScript, build e diff final.
+## Ajuste responsivo de CEP e mapa — concluído
+- [x] Deixar o CEP em linha própria e os botões em grid de duas colunas iguais.
+- [x] Usar borda cinza sutil no campo CEP, inclusive no foco.
+- [x] Limitar o modal do mapa a 88dvh e reduzir o mapa para 230px no mobile.
+- [x] Manter o rodapé e Confirmar localização visíveis; validar TypeScript, build e diff final.

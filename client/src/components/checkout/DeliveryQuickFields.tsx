@@ -80,7 +80,7 @@ export function DeliveryQuickFields({
   return (
     <div className="space-y-2">
       <Label htmlFor={`${idPrefix}-cep`}>Digite seu CEP</Label>
-      <div className="flex flex-row items-center gap-2">
+      <div className="space-y-2">
         <Input
           id={`${idPrefix}-cep`}
           type="text"
@@ -93,27 +93,29 @@ export function DeliveryQuickFields({
           disabled={disabled || loading || isLocating}
           className="min-w-0 flex-1 border-slate-200 focus-visible:border-slate-300 focus-visible:ring-1 focus-visible:ring-slate-200"
         />
-        <Button
-          type="button"
-          variant="outline"
-          onClick={handleUseLocation}
-          disabled={disabled || loading || isLocating}
-          className="h-10 shrink-0 border-slate-200 bg-white px-2 text-pink-700 hover:border-slate-300 hover:bg-slate-50 sm:px-3"
-        >
-          {isLocating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Navigation className="mr-2 h-4 w-4" />}
-          <span className="whitespace-nowrap">Usar minha localização</span>
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onOpenMap}
-          disabled={disabled || loading || isLocating}
-          aria-label="Ajustar no mapa"
-          className="h-10 shrink-0 border-slate-200 bg-white px-2 text-pink-700 hover:border-slate-300 hover:bg-slate-50 sm:px-3"
-        >
-          <MapPin className="h-4 w-4 sm:mr-2" />
-          <span className="hidden whitespace-nowrap sm:inline">Ajustar no mapa</span>
-        </Button>
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleUseLocation}
+            disabled={disabled || loading || isLocating}
+            className="h-10 min-w-0 border-slate-200 bg-white px-2 text-pink-700 hover:border-slate-300 hover:bg-slate-50 sm:px-3"
+          >
+            {isLocating ? <Loader2 className="mr-1.5 h-4 w-4 shrink-0 animate-spin" /> : <Navigation className="mr-1.5 h-4 w-4 shrink-0" />}
+            <span className="truncate text-xs sm:text-sm">Usar minha localização</span>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onOpenMap}
+            disabled={disabled || loading || isLocating}
+            aria-label="Ajustar no mapa"
+            className="h-10 min-w-0 border-slate-200 bg-white px-2 text-pink-700 hover:border-slate-300 hover:bg-slate-50 sm:px-3"
+          >
+            <MapPin className="mr-1.5 h-4 w-4 shrink-0" />
+            <span className="truncate text-xs sm:text-sm">Ajustar no mapa</span>
+          </Button>
+        </div>
       </div>
 
       {locationMessage && <p className="text-xs text-slate-600" role="status">{locationMessage}</p>}
