@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Navigation, Loader2 } from "lucide-react";
+import { MapPin, Navigation, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,6 +11,7 @@ type DeliveryQuickFieldsProps = {
   cep: string;
   onCepChange: (value: string) => void;
   onCepSubmit?: () => void;
+  onOpenMap: () => void;
   onUseLocation: (address: ReverseGeocodedLocation, coordinates: Coordinates) => void;
   disabled?: boolean;
   loading?: boolean;
@@ -36,6 +37,7 @@ export function DeliveryQuickFields({
   cep,
   onCepChange,
   onCepSubmit,
+  onOpenMap,
   onUseLocation,
   disabled = false,
   loading = false,
@@ -78,7 +80,7 @@ export function DeliveryQuickFields({
   return (
     <div className="space-y-2">
       <Label htmlFor={`${idPrefix}-cep`}>Digite seu CEP</Label>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="flex flex-row items-center gap-2">
         <Input
           id={`${idPrefix}-cep`}
           type="text"
@@ -89,46 +91,33 @@ export function DeliveryQuickFields({
           onKeyDown={(event) => { if (event.key === "Enter") onCepSubmit?.(); }}
           maxLength={9}
           disabled={disabled || loading || isLocating}
-          className="min-w-0 flex-1"
+          className="min-w-0 flex-1 border-slate-200 focus-visible:border-slate-300 focus-visible:ring-1 focus-visible:ring-slate-200"
         />
         <Button
           type="button"
           variant="outline"
           onClick={handleUseLocation}
           disabled={disabled || loading || isLocating}
-          className="h-10 shrink-0 border-pink-200 bg-white text-pink-700 hover:bg-pink-50 sm:px-3"
+          className="h-10 shrink-0 border-slate-200 bg-white px-2 text-pink-700 hover:border-slate-300 hover:bg-slate-50 sm:px-3"
         >
           {isLocating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Navigation className="mr-2 h-4 w-4" />}
           <span className="whitespace-nowrap">Usar minha localização</span>
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onOpenMap}
+          disabled={disabled || loading || isLocating}
+          aria-label="Ajustar no mapa"
+          className="h-10 shrink-0 border-slate-200 bg-white px-2 text-pink-700 hover:border-slate-300 hover:bg-slate-50 sm:px-3"
+        >
+          <MapPin className="h-4 w-4 sm:mr-2" />
+          <span className="hidden whitespace-nowrap sm:inline">Ajustar no mapa</span>
         </Button>
       </div>
 
       {locationMessage && <p className="text-xs text-slate-600" role="status">{locationMessage}</p>}
 
-    </div>
-  );
-}
-
-type DeliveryAddressFieldsProps = {
-  number: string;
-  reference: string;
-  onNumberChange: (value: string) => void;
-  onReferenceChange: (value: string) => void;
-  disabled?: boolean;
-  idPrefix?: string;
-};
-
-export function DeliveryAddressFields({ number, reference, onNumberChange, onReferenceChange, disabled = false, idPrefix = "delivery" }: DeliveryAddressFieldsProps) {
-  return (
-    <div className="grid grid-cols-[minmax(90px,0.3fr)_minmax(0,0.7fr)] gap-2">
-      <div className="space-y-1">
-        <Label htmlFor={`${idPrefix}-number`} className="text-xs">Número</Label>
-        <Input id={`${idPrefix}-number`} placeholder="Nº / S/N" value={number} onChange={(event) => onNumberChange(event.target.value)} disabled={disabled} />
-      </div>
-      <div className="space-y-1">
-        <Label htmlFor={`${idPrefix}-reference`} className="text-xs">Ponto de referência</Label>
-        <Input id={`${idPrefix}-reference`} placeholder="Ex: Próximo à padaria, casa verde" value={reference} onChange={(event) => onReferenceChange(event.target.value)} disabled={disabled} />
-      </div>
     </div>
   );
 }

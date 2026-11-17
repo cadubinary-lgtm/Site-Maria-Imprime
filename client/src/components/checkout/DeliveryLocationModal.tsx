@@ -16,6 +16,7 @@ type DeliveryLocationModalProps = {
   distanceKm: number | null;
   detectedAddress?: ReverseGeocodedLocation | null;
   onPositionChange: (latitude: number, longitude: number, address?: ReverseGeocodedLocation | null) => void;
+  onConfirm?: () => void;
 };
 
 export function DeliveryLocationModal({
@@ -29,6 +30,7 @@ export function DeliveryLocationModal({
   distanceKm,
   detectedAddress,
   onPositionChange,
+  onConfirm,
 }: DeliveryLocationModalProps) {
   const addressLabel = detectedAddress?.formatted || addressInput;
 
@@ -76,7 +78,7 @@ export function DeliveryLocationModal({
 
         <DialogFooter className="shrink-0 sm:justify-between">
           <p className="hidden items-center text-xs text-slate-500 sm:flex">A localização será usada para atualizar distância e frete.</p>
-          <Button type="button" className="w-full bg-pink-600 text-white hover:bg-pink-700 sm:w-auto" onClick={() => onOpenChange(false)}>
+          <Button type="button" className="w-full bg-pink-600 text-white hover:bg-pink-700 sm:w-auto" onClick={() => { onConfirm?.(); onOpenChange(false); }}>
             Confirmar localização
           </Button>
         </DialogFooter>

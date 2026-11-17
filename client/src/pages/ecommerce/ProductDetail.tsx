@@ -39,7 +39,8 @@ import { getShippingPresentation } from "@/lib/shipping-option-presentation";
 import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, mergeLocalMotoLimits, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
 import { getPrintRunWeightMultiplier, parsePrintRunValue } from "@/lib/print-run-weight";
 import { DeliveryLocationModal } from "@/components/checkout/DeliveryLocationModal";
-import { DeliveryAddressFields, DeliveryQuickFields } from "@/components/checkout/DeliveryQuickFields";
+import { DeliveryAddressModal } from "@/components/checkout/DeliveryAddressModal";
+import { DeliveryQuickFields } from "@/components/checkout/DeliveryQuickFields";
 import type { ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
 
 // ─── Tipos de frete dinâmico ─────────────────────────────────────────────────
@@ -228,6 +229,7 @@ export default function ProductDetail() {
   const [cepAddress, setCepAddress] = useState<string | null>(null);
   const [deliveryNumber, setDeliveryNumber] = useState("");
   const [deliveryReference, setDeliveryReference] = useState("");
+  const [showAddressModal, setShowAddressModal] = useState(false);
   const [destinationAddressInput, setDestinationAddressInput] = useState("");
   const [destinationLocation, setDestinationLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [showDestinationMap, setShowDestinationMap] = useState(false);
@@ -993,6 +995,7 @@ export default function ProductDetail() {
         setDestinationAddressInput("");
         setShowDestinationMap(true);
         await doCalculateShipping(clean, quantity);
+        setShowAddressModal(true);
         localStorage.setItem("checkout_cep", clean);
         return;
       }
@@ -1008,6 +1011,7 @@ export default function ProductDetail() {
         state: d.uf || "",
       }));
       await doCalculateShipping(clean, quantity);
+      setShowAddressModal(true);
       // Salvar CEP no localStorage para pré-carregar no checkout
       localStorage.setItem("checkout_cep", clean);
     } catch { setCepError("Erro ao calcular frete. Tente novamente."); }
@@ -1988,6 +1992,7 @@ export default function ProductDetail() {
                     }
                   }}
                   onCepSubmit={() => { void handleCepSearch(); }}
+                  onOpenMap={() => setShowDestinationMap(true)}
                   loading={cepLoading || calculateShippingMutation.isPending}
                   onUseLocation={async (address: ReverseGeocodedLocation, coordinates) => {
                     const clean = address.postcode.replace(/\D/g, "").slice(0, 8);
@@ -1997,10 +2002,11 @@ export default function ProductDetail() {
                     setDeliveryNumber(address.number || deliveryNumber);
                     setCep(clean.length === 8 ? `${clean.slice(0, 5)}-${clean.slice(5)}` : "");
                     setShowDestinationMap(clean.length !== 8);
+                    setShowAddressModal(true);
                     localStorage.setItem("checkout_delivery_address", JSON.stringify({ zipCode: clean, street: address.street, number: address.number || deliveryNumber, reference: deliveryReference, neighborhood: address.neighborhood, city: address.city, state: address.state, latitude: coordinates.latitude, longitude: coordinates.longitude }));
                     if (clean.length === 8) {
                       setCepLoading(true);
-                      try { await doCalculateShipping(clean, quantity, shippingQuotesRef.current, coordinates); localStorage.setItem("checkout_cep", clean); }
+                      try { await doCalculateShipping(clean, quantity, shippingQuotesRef.current, coordinates); localStorage.setItem("checkout_cep", clean); setShowAddressModal(true); }
                       catch { setCepError("Não foi possível calcular o frete para sua localização."); }
                       finally { setCepLoading(false); }
                     }
@@ -2016,34 +2022,10 @@ export default function ProductDetail() {
                   <div className="mt-1 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-700">
                     <div className="flex items-start gap-2">
                       <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-green-600" />
-                      <p className="leading-5">{cepAddress}</p>
+                      <p className="leading-5">{cepAddress}{deliveryNumber ? `, ${deliveryNumber}` : ""}{deliveryReference ? ` — Ref: ${deliveryReference}` : ""}</p>
                     </div>
-                    {routeDistanceKm !== null && (
-                      <div className="mt-2 flex items-center justify-between gap-2 border-t border-green-200 pt-2">
-                        <span>Distância estimada: {routeDistanceKm.toFixed(1).replace('.', ',')} km</span>
-                        <button type="button" className="inline-flex items-center gap-1 font-semibold text-pink-600 hover:underline" onClick={() => setShowDestinationMap(true)}>
-                          <MapPin className="h-3.5 w-3.5" /> Ajustar no mapa
-                        </button>
-                      </div>
-                    )}
+                    {routeDistanceKm !== null && <div className="mt-2 border-t border-green-200 pt-2">Distância estimada: {routeDistanceKm.toFixed(1).replace('.', ',')} km</div>}
                   </div>
-                )}
-                {(cepAddress || destinationLocation) && (
-                  <DeliveryAddressFields
-                    idPrefix="product-delivery"
-                    number={deliveryNumber}
-                    reference={deliveryReference}
-                    onNumberChange={(value) => {
-                      setDeliveryNumber(value);
-                      const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
-                      localStorage.setItem("checkout_delivery_address", JSON.stringify({ ...saved, number: value }));
-                    }}
-                    onReferenceChange={(value) => {
-                      setDeliveryReference(value);
-                      const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
-                      localStorage.setItem("checkout_delivery_address", JSON.stringify({ ...saved, reference: value }));
-                    }}
-                  />
                 )}
                 {showDestinationMap && destinationLocation && <DeliveryLocationModal
                   open={showDestinationMap}
@@ -2092,7 +2074,28 @@ export default function ProductDetail() {
                       void doCalculateShipping(nextCep, quantity, shippingQuotesRef.current, next);
                     }
                   }}
+                  onConfirm={() => setShowAddressModal(true)}
                 />}
+
+                <DeliveryAddressModal
+                  open={showAddressModal}
+                  onOpenChange={setShowAddressModal}
+                  addressLabel={`${cepAddress || destinationAddressInput}${deliveryNumber ? `, ${deliveryNumber}` : ""}${deliveryReference ? ` — Ref: ${deliveryReference}` : ""}`}
+                  number={deliveryNumber}
+                  reference={deliveryReference}
+                  onNumberChange={(value) => {
+                    setDeliveryNumber(value);
+                    const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
+                    localStorage.setItem("checkout_delivery_address", JSON.stringify({ ...saved, number: value }));
+                  }}
+                  onReferenceChange={(value) => {
+                    setDeliveryReference(value);
+                    const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
+                    localStorage.setItem("checkout_delivery_address", JSON.stringify({ ...saved, reference: value }));
+                  }}
+                  onSave={() => setShowAddressModal(false)}
+                  onFillLater={() => setShowAddressModal(false)}
+                />
 
                 {shippingCalculated && (
                   <div className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-sky-100 bg-sky-50 px-3 py-2" role="status" aria-live="polite">
