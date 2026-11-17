@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { DEFAULT_LOCAL_DISTANCE_BANDS, parseLocalDistanceBands, normalizeCoordinates, buildGeocodeQueries, resolveDistanceForSettings } from "../server/local-distance";
 import { buildCartShippingRequest } from "../client/src/lib/cart-shipping-request";
+import { normalizeReverseGeocodedLocation } from "../client/src/lib/reverse-geocoding";
 
 describe("local delivery distance configuration", () => {
   it("uses editable bands and orders them by minimum distance", () => {
@@ -52,6 +53,30 @@ describe("local delivery distance configuration", () => {
     expect(result).toMatchObject({ withinRadius: true, distanceKm: 12, destination: { latitude: -22.97, longitude: -42.03 }, band: { motoPrice: 25, carPrice: 45 } });
     expect(buildGeocodeQueries({ city: "Arraial do Cabo", state: "RJ" })).toContain("Arraial do Cabo, RJ, Brasil");
     fetchMock.mockRestore();
+  });
+
+  it("normalizes reverse geocoding from a moved pin into the customer address", () => {
+    const location = normalizeReverseGeocodedLocation({
+      display_name: "Estrada de Figueira, Figueira, Arraial do Cabo - RJ, Brasil",
+      address: {
+        road: "Estrada de Figueira",
+        house_number: "120",
+        suburb: "Figueira",
+        city: "Arraial do Cabo",
+        state_code: "BR-RJ",
+      },
+    });
+    expect(location).toEqual({
+      street: "Estrada de Figueira",
+      number: "120",
+      neighborhood: "Figueira",
+      city: "Arraial do Cabo",
+      state: "RJ",
+      formatted: "Estrada de Figueira, 120, Figueira, Arraial do Cabo, RJ",
+    });
+    const generic = normalizeReverseGeocodedLocation({ address: { village: "Figueira", town: "Arraial do Cabo", state: "Rio de Janeiro" } });
+    expect(generic.formatted).toContain("Figueira");
+    expect(generic.formatted).toContain("Arraial do Cabo");
   });
 
   it("rebuilds the route payload when the cart CEP or confirmed address changes", () => {

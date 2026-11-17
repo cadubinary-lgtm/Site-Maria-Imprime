@@ -56,4 +56,14 @@ describe("checkout público", () => {
     expect(source).toContain("Entrega Selecionada");
     expect(source).not.toContain("Sem necessidade de endereço de entrega");
   });
+
+  it("impede finalizar entrega sem número e dá foco visual ao campo", () => {
+    const source = readFileSync(resolve(root, "client/src/pages/ecommerce/CheckoutPage.tsx"), "utf8");
+
+    expect(source).toContain('if (!isStorePickupSelected && !validateEndereco())');
+    expect(source).toContain('deliveryNumber: number');
+    expect(source).toContain('placeholder={number.trim() ? "123" : "Informe o número da residência"}');
+    expect(source).toContain('aria-required="true"');
+    expect(source).toContain('aria-invalid={!number.trim()}');
+  });
 });

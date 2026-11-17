@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { ShippingMethodSelector } from "@/components/checkout/ShippingMethodSelector";
-import type { ReverseGeocodedLocation } from "@/components/checkout/DeliveryLocationMap";
+import type { ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
 import { OrderItemSpecs } from "@/components/OrderItemSpecs";
 import { MapView } from "@/components/Map";
 import { HOME_PRIMARY_ACTION_CLASS } from "@/lib/homeActionStyles";

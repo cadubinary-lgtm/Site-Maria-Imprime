@@ -1,6 +1,5 @@
 
-## Geocodificação reversa e endereço completo — em andamento
-- [ ] Consultar reverse Nominatim ao mover o pino e atualizar rua, bairro, cidade/UF e busca.
-- [ ] Preservar número informado na busca e transportar dados do pino para o checkout.
-- [ ] Tornar número obrigatório antes de finalizar e exibir endereço completo nos detalhes operacionais.
-- [ ] Cobrir reverse geocoding, validação de número e build/checkpoint.
+## Cobertura adicional do endereço — concluído
+- [x] Adicionar regressão do reverse geocoding e atualização do endereço no mapa.
+- [x] Adicionar regressão da obrigatoriedade do número no checkout.
+- [x] Reexecutar build/check rápido e salvar checkpoint final.

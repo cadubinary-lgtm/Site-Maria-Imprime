@@ -1,20 +1,12 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { normalizeReverseGeocodedLocation, type ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
 
 type DeliveryLocationMapProps = {
   latitude: number | null;
   longitude: number | null;
   onPositionChange: (latitude: number, longitude: number, address?: ReverseGeocodedLocation | null) => void;
-};
-
-export type ReverseGeocodedLocation = {
-  street: string;
-  number: string;
-  neighborhood: string;
-  city: string;
-  state: string;
-  formatted: string;
 };
 
 const destinationIcon = L.divIcon({
@@ -45,14 +37,7 @@ export function DeliveryLocationMap({ latitude, longitude, onPositionChange }: D
         const response = await fetch(`https://nominatim.openstreetmap.org/reverse?${params.toString()}`, { headers: { Accept: "application/json" } });
         if (!response.ok) throw new Error("reverse geocoding failed");
         const data = await response.json() as { display_name?: string; address?: Record<string, string> };
-        const address = data.address ?? {};
-        const street = address.road || address.pedestrian || address.highway || address.path || "";
-        const number = address.house_number || "";
-        const neighborhood = address.suburb || address.neighbourhood || address.village || address.hamlet || "";
-        const city = address.city || address.town || address.municipality || "";
-        const state = address.state_code?.replace(/^BR-/i, "") || address.state || "";
-        const formatted = [street && `${street}${number ? `, ${number}` : ""}`, neighborhood, city, state].filter(Boolean).join(", ");
-        callbackRef.current(position.lat, position.lng, { street, number, neighborhood, city, state, formatted: formatted || data.display_name || "" });
+        callbackRef.current(position.lat, position.lng, normalizeReverseGeocodedLocation(data));
       } catch {
         callbackRef.current(position.lat, position.lng, null);
       }

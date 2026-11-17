@@ -12,7 +12,8 @@ import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation, type ShippingIconKind } from "@/lib/shipping-option-presentation";
 import { getEffectiveCartWeight } from "@/lib/print-run-weight";
 import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
-import { DeliveryLocationMap, type ReverseGeocodedLocation } from "@/components/checkout/DeliveryLocationMap";
+import { DeliveryLocationMap } from "@/components/checkout/DeliveryLocationMap";
+import type { ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
 
 interface CartItem {
   productId: number;
