@@ -1,5 +1,5 @@
 
-## Avanço inteligente do configurador — concluído
-- [x] Centralizar a identificação das etapas incompletas em ordem.
-- [x] Fazer confirmações pularem etapas já concluídas e fechar o acordeão quando não houver pendências.
-- [x] Atualizar a regressão, validar TypeScript, build e diff, e salvar checkpoint.
+## Restauração do autoavanço imediato — concluído
+- [x] Restaurar o gatilho imediato após seleção/confirmação.
+- [x] Manter o salto de etapas já concluídas.
+- [x] Validar regressão, TypeScript, build, diff e checkpoint.

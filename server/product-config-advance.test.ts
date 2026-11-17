@@ -8,11 +8,13 @@ describe("autoavanço do configurador de produto", () => {
   it("resolve a primeira etapa pendente em ordem após medidas, arquivo, link e prazo", () => {
     const source = readFileSync(productDetailPath, "utf8");
 
-    expect(source).toContain("const advanceToNextPendingStep = () => {");
+    expect(source).toContain("const requestAdvanceToNextPendingStep = () => setAdvanceRequest");
+    expect(source).toContain("if (advanceRequest === 0) return;");
     expect(source).toContain("if (!artComplete) pendingSteps.push({ index: fileStepIdx, id: \"file-upload\" });");
     expect(source).toContain("if (!selectedDeliveryOption) pendingSteps.push({ index: prazoStepIdx, id: \"prazo\" });");
     expect(source).toContain("if (!selectedShipping) pendingSteps.push({ index: deliveryStepIdx, id: \"delivery-options\" });");
-    expect(source).toContain("if (next) {");
+    expect(source).toContain("const next = pendingSteps[0];");
+    expect(source).toContain("if (next) openOnlyStep(next.index, next.id);");
     expect(source).toContain("setOpenSteps({});");
     expect(source).not.toContain("openOnlyStep(fileStepIdx, \"file-upload\")");
     expect(source).not.toContain("openOnlyStep(prazoStepIdx, \"prazo\")");
