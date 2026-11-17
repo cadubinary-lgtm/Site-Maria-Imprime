@@ -18,6 +18,7 @@ import {
   AlertCircle,
   FileImage,
   Link as LinkIcon,
+  MapPin,
 } from "lucide-react";
 import { toast } from "sonner";
 import { OrderItemSpecs } from "@/components/OrderItemSpecs";
@@ -27,7 +28,7 @@ import { getEffectiveCartWeight } from "@/lib/print-run-weight";
 import { buildCartShippingRequest } from "@/lib/cart-shipping-request";
 import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
 import { DeliveryLocationModal } from "@/components/checkout/DeliveryLocationModal";
-import { DeliveryQuickFields } from "@/components/checkout/DeliveryQuickFields";
+import { DeliveryAddressFields, DeliveryQuickFields } from "@/components/checkout/DeliveryQuickFields";
 import type { ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
 import {
   AlertDialog,
@@ -593,19 +594,7 @@ export default function CartPage() {
                       if (value.length === 8) void recalculateCartShipping(value, destinationAddressInput || firstItem?.deliveryAddress || undefined);
                     }}
                     onCepSubmit={() => { void recalculateCartShipping(cartCep || String(firstItem?.cepDestino ?? ""), destinationAddressInput || firstItem?.deliveryAddress || undefined); }}
-                    number={deliveryNumber}
-                    reference={deliveryReference}
-                    onNumberChange={(value) => {
-                      setDeliveryNumber(value);
-                      persistCartDelivery((cartCep || String(firstItem?.cepDestino ?? "")).replace(/\D/g, ""), null, value, deliveryReference, destinationLocation ?? undefined);
-                    }}
-                    onReferenceChange={(value) => {
-                      setDeliveryReference(value);
-                      persistCartDelivery((cartCep || String(firstItem?.cepDestino ?? "")).replace(/\D/g, ""), null, deliveryNumber, value, destinationLocation ?? undefined);
-                    }}
-                    addressLocated={Boolean(firstItem?.cepDestino || destinationLocation || destinationAddressInput)}
                     loading={calculateShipping.isPending || updateShipping.isPending}
-                    onOpenMap={() => setShowDestinationMap(true)}
                     onUseLocation={async (address: ReverseGeocodedLocation, coordinates) => {
                       const clean = address.postcode.replace(/\D/g, "").slice(0, 8);
                       const nextNumber = address.number || deliveryNumber;
@@ -618,13 +607,31 @@ export default function CartPage() {
                       await recalculateCartShipping(clean, address.formatted, coordinates);
                     }}
                   />
-                  {routeDistanceKm !== null && destinationLocation && (
-                    <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
-                      <div className="flex items-center justify-between gap-2">
-                        <span>Distância estimada: {routeDistanceKm.toFixed(1).replace('.', ',')} km</span>
-                        <button type="button" className="font-semibold text-pink-600 hover:underline" onClick={() => setShowDestinationMap(true)}>Abrir mapa para marcar localização</button>
+                  {destinationLocation && (destinationAddressInput || routeDistanceKm !== null) && (<>
+                    <div className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-700">
+                      <div className="flex items-start gap-2">
+                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-green-600" />
+                        <p className="leading-5">{destinationAddressInput || firstItem?.deliveryAddress || "Endereço localizado"}</p>
                       </div>
-                      {showDestinationMap && <DeliveryLocationModal
+                      <div className="mt-2 flex items-center justify-between gap-2 border-t border-green-200 pt-2">
+                        <span>{routeDistanceKm !== null ? `Distância estimada: ${routeDistanceKm.toFixed(1).replace('.', ',')} km` : "Ajuste o ponto no mapa para calcular a distância"}</span>
+                        <button type="button" className="inline-flex items-center gap-1 font-semibold text-pink-600 hover:underline" onClick={() => setShowDestinationMap(true)}><MapPin className="h-3.5 w-3.5" /> Ajustar no mapa</button>
+                      </div>
+                    </div>
+                    <DeliveryAddressFields
+                        idPrefix="cart-delivery"
+                        number={deliveryNumber}
+                        reference={deliveryReference}
+                        onNumberChange={(value) => {
+                          setDeliveryNumber(value);
+                          persistCartDelivery((cartCep || String(firstItem?.cepDestino ?? "")).replace(/\D/g, ""), null, value, deliveryReference, destinationLocation ?? undefined);
+                        }}
+                        onReferenceChange={(value) => {
+                          setDeliveryReference(value);
+                          persistCartDelivery((cartCep || String(firstItem?.cepDestino ?? "")).replace(/\D/g, ""), null, deliveryNumber, value, destinationLocation ?? undefined);
+                        }}
+                    />
+                    {showDestinationMap && <DeliveryLocationModal
                         open={showDestinationMap}
                         onOpenChange={setShowDestinationMap}
                         addressInput={destinationAddressInput}
@@ -675,9 +682,8 @@ export default function CartPage() {
                             }
                           }).catch(() => {});
                         }}
-                      />}
-                    </div>
-                  )}
+                    />}
+                  </>)}
                   <Separator />
                   <div className="flex justify-between font-bold text-lg">
                     <span>Total</span>

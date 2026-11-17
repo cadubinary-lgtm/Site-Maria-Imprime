@@ -12,7 +12,7 @@ import {
   Package, ChevronDown, ChevronUp, Link2, Search,
   ShoppingCart, Download, FileText, MessageCircle,
   Truck, CreditCard, Clock,
-  Store, Bike, CarFront, Lightbulb,
+  Store, Bike, CarFront, Lightbulb, MapPin,
   AlertTriangle, CheckSquare
 } from "lucide-react";
 import { toast } from "sonner";
@@ -39,7 +39,7 @@ import { getShippingPresentation } from "@/lib/shipping-option-presentation";
 import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, mergeLocalMotoLimits, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
 import { getPrintRunWeightMultiplier, parsePrintRunValue } from "@/lib/print-run-weight";
 import { DeliveryLocationModal } from "@/components/checkout/DeliveryLocationModal";
-import { DeliveryQuickFields } from "@/components/checkout/DeliveryQuickFields";
+import { DeliveryAddressFields, DeliveryQuickFields } from "@/components/checkout/DeliveryQuickFields";
 import type { ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
 
 // ─── Tipos de frete dinâmico ─────────────────────────────────────────────────
@@ -1988,21 +1988,7 @@ export default function ProductDetail() {
                     }
                   }}
                   onCepSubmit={() => { void handleCepSearch(); }}
-                  number={deliveryNumber}
-                  reference={deliveryReference}
-                  onNumberChange={(value) => {
-                    setDeliveryNumber(value);
-                    const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
-                    localStorage.setItem("checkout_delivery_address", JSON.stringify({ ...saved, number: value }));
-                  }}
-                  onReferenceChange={(value) => {
-                    setDeliveryReference(value);
-                    const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
-                    localStorage.setItem("checkout_delivery_address", JSON.stringify({ ...saved, reference: value }));
-                  }}
-                  addressLocated={Boolean(cepAddress || destinationLocation)}
                   loading={cepLoading || calculateShippingMutation.isPending}
-                  onOpenMap={() => setShowDestinationMap(true)}
                   onUseLocation={async (address: ReverseGeocodedLocation, coordinates) => {
                     const clean = address.postcode.replace(/\D/g, "").slice(0, 8);
                     setDestinationLocation(coordinates);
@@ -2027,18 +2013,37 @@ export default function ProductDetail() {
                   </div>
                 )}
                 {cepAddress && (
-                  <div className="flex items-center gap-2 bg-green-50 border border-green-200 rounded-lg px-3 py-2 mt-1">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-green-600 flex-shrink-0" />
-                    <p className="text-xs text-green-700">{cepAddress}</p>
+                  <div className="mt-1 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-700">
+                    <div className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-green-600" />
+                      <p className="leading-5">{cepAddress}</p>
+                    </div>
+                    {routeDistanceKm !== null && (
+                      <div className="mt-2 flex items-center justify-between gap-2 border-t border-green-200 pt-2">
+                        <span>Distância estimada: {routeDistanceKm.toFixed(1).replace('.', ',')} km</span>
+                        <button type="button" className="inline-flex items-center gap-1 font-semibold text-pink-600 hover:underline" onClick={() => setShowDestinationMap(true)}>
+                          <MapPin className="h-3.5 w-3.5" /> Ajustar no mapa
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
-                {routeDistanceKm !== null && (
-                  <div className="mt-1 flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
-                    <span>Distância estimada: {routeDistanceKm.toFixed(1).replace('.', ',')} km</span>
-                    <button type="button" className="font-semibold text-pink-600 hover:underline" onClick={() => setShowDestinationMap(true)}>
-                      Abrir mapa para marcar localização
-                    </button>
-                  </div>
+                {(cepAddress || destinationLocation) && (
+                  <DeliveryAddressFields
+                    idPrefix="product-delivery"
+                    number={deliveryNumber}
+                    reference={deliveryReference}
+                    onNumberChange={(value) => {
+                      setDeliveryNumber(value);
+                      const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
+                      localStorage.setItem("checkout_delivery_address", JSON.stringify({ ...saved, number: value }));
+                    }}
+                    onReferenceChange={(value) => {
+                      setDeliveryReference(value);
+                      const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
+                      localStorage.setItem("checkout_delivery_address", JSON.stringify({ ...saved, reference: value }));
+                    }}
+                  />
                 )}
                 {showDestinationMap && destinationLocation && <DeliveryLocationModal
                   open={showDestinationMap}

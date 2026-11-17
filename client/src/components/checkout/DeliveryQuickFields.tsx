@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MapPin, Navigation, Loader2 } from "lucide-react";
+import { Navigation, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,13 +11,7 @@ type DeliveryQuickFieldsProps = {
   cep: string;
   onCepChange: (value: string) => void;
   onCepSubmit?: () => void;
-  number: string;
-  reference: string;
-  onNumberChange: (value: string) => void;
-  onReferenceChange: (value: string) => void;
-  addressLocated: boolean;
   onUseLocation: (address: ReverseGeocodedLocation, coordinates: Coordinates) => void;
-  onOpenMap: () => void;
   disabled?: boolean;
   loading?: boolean;
   idPrefix?: string;
@@ -42,13 +36,7 @@ export function DeliveryQuickFields({
   cep,
   onCepChange,
   onCepSubmit,
-  number,
-  reference,
-  onNumberChange,
-  onReferenceChange,
-  addressLocated,
   onUseLocation,
-  onOpenMap,
   disabled = false,
   loading = false,
   idPrefix = "delivery",
@@ -70,7 +58,7 @@ export function DeliveryQuickFields({
           const coordinates = { latitude: coords.latitude, longitude: coords.longitude };
           const address = await reverseGeocode(coords.latitude, coords.longitude);
           onUseLocation(address, coordinates);
-          setLocationMessage(address.postcode.length === 8 ? "Localização encontrada e frete atualizado." : "Localização encontrada. Confirme o CEP ou ajuste no mapa.");
+          setLocationMessage(null);
         } catch {
           setLocationMessage("Não foi possível localizar seu endereço. Digite seu CEP acima.");
         } finally {
@@ -117,23 +105,30 @@ export function DeliveryQuickFields({
 
       {locationMessage && <p className="text-xs text-slate-600" role="status">{locationMessage}</p>}
 
-      {addressLocated && (
-        <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-2">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(100px,0.35fr)_minmax(0,1fr)]">
-            <div className="space-y-1">
-              <Label htmlFor={`${idPrefix}-number`} className="text-xs">Número</Label>
-              <Input id={`${idPrefix}-number`} placeholder="Nº / S/N" value={number} onChange={(event) => onNumberChange(event.target.value)} disabled={disabled} />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor={`${idPrefix}-reference`} className="text-xs">Ponto de referência</Label>
-              <Input id={`${idPrefix}-reference`} placeholder="Ex: Próximo à padaria, casa verde" value={reference} onChange={(event) => onReferenceChange(event.target.value)} disabled={disabled} />
-            </div>
-          </div>
-          <Button type="button" variant="ghost" onClick={onOpenMap} disabled={disabled} className="h-8 px-2 text-xs font-semibold text-pink-700 hover:bg-pink-50 hover:text-pink-800">
-            <MapPin className="mr-1.5 h-3.5 w-3.5" /> Abrir mapa para marcar localização
-          </Button>
-        </div>
-      )}
+    </div>
+  );
+}
+
+type DeliveryAddressFieldsProps = {
+  number: string;
+  reference: string;
+  onNumberChange: (value: string) => void;
+  onReferenceChange: (value: string) => void;
+  disabled?: boolean;
+  idPrefix?: string;
+};
+
+export function DeliveryAddressFields({ number, reference, onNumberChange, onReferenceChange, disabled = false, idPrefix = "delivery" }: DeliveryAddressFieldsProps) {
+  return (
+    <div className="grid grid-cols-[minmax(90px,0.3fr)_minmax(0,0.7fr)] gap-2">
+      <div className="space-y-1">
+        <Label htmlFor={`${idPrefix}-number`} className="text-xs">Número</Label>
+        <Input id={`${idPrefix}-number`} placeholder="Nº / S/N" value={number} onChange={(event) => onNumberChange(event.target.value)} disabled={disabled} />
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor={`${idPrefix}-reference`} className="text-xs">Ponto de referência</Label>
+        <Input id={`${idPrefix}-reference`} placeholder="Ex: Próximo à padaria, casa verde" value={reference} onChange={(event) => onReferenceChange(event.target.value)} disabled={disabled} />
+      </div>
     </div>
   );
 }
