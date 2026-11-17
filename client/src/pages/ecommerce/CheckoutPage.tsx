@@ -12,7 +12,7 @@ import { ShippingMethodSelector } from "@/components/checkout/ShippingMethodSele
 import type { ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
 import { OrderItemSpecs } from "@/components/OrderItemSpecs";
 import { HOME_PRIMARY_ACTION_CLASS } from "@/lib/homeActionStyles";
-import { formatCpf, formatCep, formatPhone } from "@/lib/inputMasks";
+import { formatCpfCnpj, formatCep, formatPhone, isValidCpfCnpj } from "@/lib/inputMasks";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { SELLER_ASSOCIATED_CLIENT_KEY, SELLER_STORE_MODE_KEY, type AssociatedSellerClient } from "@/components/seller/SellerStoreBar";
 import {
@@ -95,6 +95,12 @@ function PixCountdown({ expiresAt, onExpired }: { expiresAt: number; onExpired?:
 // PIX simulado
 const SIMULATED_PIX_KEY = "00020126580014BR.GOV.BCB.PIX0136grafica-ponto-digital@pix.com.br5204000053039865802BR5925Grafica Ponto Digital6009SAO PAULO62070503***6304ABCD";
 const DELIVERY_ADDRESS_STORAGE_KEY = "checkout_delivery_address";
+
+function normalizeDeliveryForecast(value: string | null | undefined): string {
+  const normalized = String(value ?? "").trim();
+  if (!normalized || /conforme\s+produ[cç][aã]o/i.test(normalized)) return "Após produção";
+  return normalized;
+}
 
 export default function CheckoutPage() {
   const [location, setLocation] = useLocation();
@@ -260,7 +266,7 @@ export default function CheckoutPage() {
         ? `${method.estimatedDays} dia${method.estimatedDays > 1 ? 's' : ''} uteis`
         : method.estimatedHours > 0
         ? `ate ${method.estimatedHours}h`
-        : "Conforme producao",
+        : "Após produção",
       logo: isPickup ? "🏪" : method.id === "moto_express" ? "🛵" : "📦",
     };
     setSelectedFrete(freteOption);
@@ -299,6 +305,10 @@ export default function CheckoutPage() {
     if (addressCity) setCity(addressCity);
     if (addressState) setStateUF(addressState);
   }, [customerProfile, isSellerCheckout]);
+
+  useEffect(() => {
+    if (customerProfile?.cpfCnpj) setPayerCpf(formatCpfCnpj(customerProfile.cpfCnpj));
+  }, [customerProfile?.cpfCnpj]);
 
   // O endereço confirmado no cálculo de frete tem prioridade sobre um endereço
   // antigo do perfil nesta sessão de compra. Assim, o checkout não recalcula ou
@@ -353,7 +363,7 @@ export default function CheckoutPage() {
       name: isPickup ? "Retirar na Loja" : (item.shippingLabel || "Entrega selecionada"),
       description: isPickup ? "Retire seu pedido diretamente em nossa loja" : "Forma de envio escolhida na configuração do produto",
       price: Number(item.shippingPrice ?? 0),
-      days: item.forecastLabel || "Conforme configuração do produto",
+      days: normalizeDeliveryForecast(item.forecastLabel || "Após produção"),
       logo: isPickup ? "🏪" : "📦",
     });
     if (item.cepDestino) setZipCode(formatCep(item.cepDestino));
@@ -594,6 +604,10 @@ export default function CheckoutPage() {
       toast.error(isSellerCheckout ? "Pagamento na retirada não está liberado para este vendedor." : "Pagamento na retirada não está disponível para sua conta.");
       return false;
     }
+    if ((paymentMethod === "pix" || paymentMethod === "cartao") && !isValidCpfCnpj(payerCpf)) {
+      toast.error("Informe um CPF ou CNPJ válido para processar o pagamento");
+      return false;
+    }
     if (paymentMethod === "cartao") {
       if (cardNumber.replace(/\s/g, "").length < 16) { toast.error("Informe o número do cartão completo"); return false; }
       if (!cardName.trim()) { toast.error("Informe o nome no cartão"); return false; }
@@ -737,7 +751,7 @@ export default function CheckoutPage() {
         cardExpirationMonth: cardExpiry.split("/")[0],
         cardExpirationYear: `20${cardExpiry.split("/")[1]}`,
         securityCode: cardCvv,
-        identificationType: "CPF",
+        identificationType: payerCpf.replace(/\D/g, "").length === 14 ? "CNPJ" : "CPF",
         identificationNumber: payerCpf.replace(/\D/g, ""),
       };
       const result = await mp.createCardToken(cardData);
@@ -1220,6 +1234,16 @@ export default function CheckoutPage() {
                       <Label htmlFor="phone">Telefone / WhatsApp *</Label>
                       <Input id="phone" placeholder="(11) 99999-9999" value={phone} onChange={(e) => setPhone(formatPhone(e.target.value))} />
                     </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="customerDocument">CPF / CNPJ</Label>
+                      <Input
+                        id="customerDocument"
+                        placeholder="000.000.000-00"
+                        value={payerCpf}
+                        onChange={(e) => setPayerCpf(formatCpfCnpj(e.target.value))}
+                        maxLength={18}
+                      />
+                    </div>
 
                     {/* E-mail para convidados ou cliente atendido por vendedor */}
                     {(!customerProfile || isSellerCheckout) && (
@@ -1362,20 +1386,12 @@ export default function CheckoutPage() {
                       <div className="min-w-0">
                         <p className="text-xs font-semibold uppercase tracking-wide text-green-700">Entrega selecionada</p>
                         <p className="mt-1 font-semibold text-green-900">{selectedFrete.name}</p>
-                        <p className="mt-0.5 text-sm text-green-800">{selectedFrete.description || selectedFrete.days}</p>
-                        <p className="mt-2 text-xs font-medium text-green-700">{selectedFrete.days}</p>
+                        <p className="mt-1 text-sm text-green-800">{normalizeDeliveryForecast(selectedFrete.days)}</p>
                       </div>
                       <span className="shrink-0 font-bold text-green-800">
                         {selectedFrete.price === 0 ? "Grátis" : formatCurrency(selectedFrete.price)}
                       </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setIsChangingShipping(true)}
-                      className="mt-4 w-full rounded-lg border border-green-300 bg-white px-3 py-2 text-sm font-semibold text-green-800 transition hover:border-green-500 hover:bg-green-100"
-                    >
-                      Alterar forma de envio
-                    </button>
                   </div>
                 )}
                 {step === "entrega" && shouldShowShippingOptions && (
@@ -1459,7 +1475,7 @@ export default function CheckoutPage() {
                       </button>
 
                       {/* Pagamento na Retirada — apenas para clientes com permissão */}
-                      {canUsePickupPayment && isStorePickupSelected && (
+                      {canUsePickupPayment && (
                           <button
                             type="button"
                             onClick={() => { paymentMethodUserSelectedRef.current = true; setPaymentMethod("retirada_loja"); }}
@@ -1508,15 +1524,15 @@ export default function CheckoutPage() {
                     {/* CPF do pagador — obrigatório para MP */}
                     {(paymentMethod === "pix" || paymentMethod === "cartao") && (
                       <div className="space-y-2">
-                        <Label htmlFor="payerCpf">CPF do Titular *</Label>
+                        <Label htmlFor="payerCpf">CPF / CNPJ do Titular *</Label>
                         <Input
                           id="payerCpf"
                           placeholder="000.000.000-00"
                           value={payerCpf}
                           onChange={(e) => {
-                            setPayerCpf(formatCpf(e.target.value));
+                            setPayerCpf(formatCpfCnpj(e.target.value));
                           }}
-                          maxLength={14}
+                          maxLength={18}
                         />
                         <p className="text-xs text-gray-500">Necessário para processar o pagamento</p>
                       </div>

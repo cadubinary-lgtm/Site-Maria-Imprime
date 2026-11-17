@@ -29,7 +29,9 @@ describe("checkout público", () => {
     const source = readFileSync(resolve(root, "client/src/pages/ecommerce/CheckoutPage.tsx"), "utf8");
 
     expect(source).toContain("setPhone(formatPhone(e.target.value))");
-    expect(source).toContain("setPayerCpf(formatCpf(e.target.value))");
+    expect(source).toContain("setPayerCpf(formatCpfCnpj(e.target.value))");
+    expect(source).toContain('identificationType: payerCpf.replace(/\\D/g, "").length === 14 ? "CNPJ" : "CPF"');
+    expect(source).toContain("isValidCpfCnpj(payerCpf)");
     expect(source).toContain("lastCepRequestedRef.current = cep");
     expect(source).toContain("void lookupCep(cep)");
     expect(source).toContain("CEP não encontrado. Confira os números");
@@ -55,7 +57,7 @@ describe("checkout público", () => {
 
     expect(source).toContain("shouldShowShippingOptions");
     expect(source).toContain("Alterar forma de envio");
-    expect(source).toContain("canUsePickupPayment && isStorePickupSelected");
+    expect(source).toContain("{canUsePickupPayment && (");
     expect(source).toContain('if (!pickupSelected && paymentMethod === "retirada_loja")');
     expect(source).not.toContain("Preencher endereço pela sua localização");
   });
