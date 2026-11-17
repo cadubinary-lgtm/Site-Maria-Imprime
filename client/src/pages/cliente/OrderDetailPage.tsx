@@ -1143,6 +1143,9 @@ export default function OrderDetailPage() {
                     {order.deliveryStreet}, {order.deliveryNumber}
                     {order.deliveryComplement ? `, ${order.deliveryComplement}` : ""}
                   </p>
+                  {order.deliveryReference && (
+                    <p className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-sm font-medium text-amber-900">Ponto de Referência: {order.deliveryReference}</p>
+                  )}
                   {order.deliveryNeighborhood && (
                     <p className="text-sm text-gray-600">{order.deliveryNeighborhood}</p>
                   )}

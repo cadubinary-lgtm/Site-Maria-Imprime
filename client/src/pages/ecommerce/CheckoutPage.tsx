@@ -95,6 +95,7 @@ function PixCountdown({ expiresAt, onExpired }: { expiresAt: number; onExpired?:
 
 // PIX simulado
 const SIMULATED_PIX_KEY = "00020126580014BR.GOV.BCB.PIX0136grafica-ponto-digital@pix.com.br5204000053039865802BR5925Grafica Ponto Digital6009SAO PAULO62070503***6304ABCD";
+const DELIVERY_ADDRESS_STORAGE_KEY = "checkout_delivery_address";
 
 export default function CheckoutPage() {
   const [location, setLocation] = useLocation();
@@ -135,6 +136,7 @@ export default function CheckoutPage() {
   const [street, setStreet] = useState("");
   const [number, setNumber] = useState("");
   const [complement, setComplement] = useState("");
+  const [deliveryReference, setDeliveryReference] = useState("");
   const [neighborhood, setNeighborhood] = useState("");
   const [city, setCity] = useState("");
   const [stateUF, setStateUF] = useState("");
@@ -190,6 +192,7 @@ export default function CheckoutPage() {
   const canUsePickupPayment = isSellerCheckout ? sellerProfile?.allowStorePickupPayment === true : customerProfile?.allowStorePickup === true;
   const clearPaidCart = trpc.cart.clear.useMutation();
   const createOrderMutation = trpc.checkout.createOrder.useMutation();
+  const recalculateAddressShipping = trpc.logistics.shipping.calculate.useMutation();
   const createPixMutation = trpc.payment.createPixPayment.useMutation();
   const createCardMutation = trpc.payment.createCardPayment.useMutation();
   const { data: mpPublicKeyData } = trpc.payment.getPublicKey.useQuery();
@@ -268,8 +271,10 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (!customerProfile || isSellerCheckout) return;
     const { firstName, lastName, phone: cPhone, addressZipCode, addressStreet, addressNumber, addressComplement, addressNeighborhood, addressCity, addressState } = customerProfile;
+    const hasConfirmedDeliveryAddress = typeof window !== "undefined" && Boolean(window.localStorage.getItem(DELIVERY_ADDRESS_STORAGE_KEY));
     if (firstName || lastName) setFullName(`${firstName ?? ""} ${lastName ?? ""}`.trim());
     if (cPhone) setPhone(cPhone);
+    if (hasConfirmedDeliveryAddress) return;
     if (addressZipCode) {
       const z = addressZipCode.replace(/\D/g, "");
       setZipCode(z.length === 8 ? `${z.slice(0, 5)}-${z.slice(5)}` : z);
@@ -281,6 +286,45 @@ export default function CheckoutPage() {
     if (addressCity) setCity(addressCity);
     if (addressState) setStateUF(addressState);
   }, [customerProfile, isSellerCheckout]);
+
+  // O endereço confirmado no cálculo de frete tem prioridade sobre um endereço
+  // antigo do perfil nesta sessão de compra. Assim, o checkout não recalcula ou
+  // salva o pedido com um CEP diferente do endereço usado no frete.
+  const hydratedDeliveryAddressRef = useRef(false);
+  useEffect(() => {
+    if (hydratedDeliveryAddressRef.current || typeof window === "undefined") return;
+    hydratedDeliveryAddressRef.current = true;
+    try {
+      const raw = window.localStorage.getItem(DELIVERY_ADDRESS_STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as Partial<{
+        zipCode: string;
+        street: string;
+        number: string;
+        complement: string;
+        reference: string;
+        neighborhood: string;
+        city: string;
+        state: string;
+        latitude: number;
+        longitude: number;
+      }>;
+      if (saved.zipCode) setZipCode(formatCep(saved.zipCode));
+      if (saved.street) setStreet(saved.street);
+      if (saved.number) setNumber(saved.number);
+      if (saved.complement) setComplement(saved.complement);
+      if (saved.reference) setDeliveryReference(saved.reference);
+      if (saved.neighborhood) setNeighborhood(saved.neighborhood);
+      if (saved.city) setCity(saved.city);
+      if (saved.state) setStateUF(saved.state.toUpperCase().slice(0, 2));
+      if (typeof saved.latitude === "number" && typeof saved.longitude === "number") {
+        setLocationCoordinates({ lat: saved.latitude, lng: saved.longitude });
+      }
+      setCepMessage("Endereço confirmado no cálculo do frete. Confira e edite se necessário.");
+    } catch {
+      window.localStorage.removeItem(DELIVERY_ADDRESS_STORAGE_KEY);
+    }
+  }, []);
 
   const hydratedCartShippingRef = useRef(false);
   useEffect(() => {
@@ -321,6 +365,7 @@ export default function CheckoutPage() {
   const totalPrice = subtotal + fretePrice;
 
   const isStorePickupSelected = selectedFrete?.id === "retirada" || selectedFrete?.id === "pickup";
+  const isLocalDeliverySelected = Boolean(selectedFrete && !isStorePickupSelected && /moto|carro|entrega local/i.test(`${selectedFrete.id} ${selectedFrete.name}`));
 
   // Retirada na loja: ocultar Endereço da barra. Outras entregas: mostrar Endereço.
   // Antes de selecionar frete (selectedFrete null): mostrar todos os steps
@@ -358,6 +403,66 @@ export default function CheckoutPage() {
   const handleCepBlur = () => {
     void lookupCep(zipCode.replace(/\D/g, ""));
   };
+
+  const recalculateShippingForCheckoutAddress = async (
+    cep: string,
+    coordinatesOverride: { lat: number; lng: number } | null = locationCoordinates,
+    addressOverride?: string,
+  ) => {
+    if (!cartItems?.length || cep.length !== 8) return;
+    const items = cartItems as any[];
+    const weight = items.reduce((total, item) => total + (Number(item.shippingWeight ?? item.productWeight ?? 1) || 1) * Math.max(1, Number(item.quantity ?? 1)), 0);
+    const dimensions = (key: "productWidth" | "productHeight" | "productLength", fallback: number) => Math.max(fallback, ...items.map((item) => {
+      const parts = String(item.customDimensions ?? "").match(/([\d.,]+)\s*[x×]\s*([\d.,]+)/i);
+      if (parts && key !== "productLength") return Number(String(key === "productWidth" ? parts[1] : parts[2]).replace(",", ".")) * 100;
+      return Number(item[key] ?? 0) || 0;
+    }));
+    try {
+      const result = await recalculateAddressShipping.mutateAsync({
+        destinationCep: cep,
+        weight: Math.max(0.001, weight),
+        width: dimensions("productWidth", 30),
+        height: dimensions("productHeight", 5),
+        length: dimensions("productLength", 40),
+        itemCount: Math.max(1, items.length),
+        destinationLatitude: coordinatesOverride?.lat,
+        destinationLongitude: coordinatesOverride?.lng,
+        destinationAddress: addressOverride || [street, number, complement, neighborhood, city, stateUF].filter(Boolean).join(", ") || undefined,
+      }) as any;
+      const quotes = Array.isArray(result) ? result : (result.quotes ?? []);
+      const selectedId = selectedFrete?.id;
+      const current = quotes.find((quote: any) => String(quote.id) === selectedId);
+      const isMoto = /moto/i.test(`${selectedFrete?.id ?? ""} ${selectedFrete?.name ?? ""}`);
+      const replacement = isMoto && !current
+        ? quotes.find((quote: any) => /carro/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`))
+        : current;
+      const quote = replacement ?? current;
+      if (quote) {
+        const isPickup = quote.id === "retirada" || quote.fixedType === "pickup";
+        setSelectedFrete({
+          id: isPickup ? "retirada" : String(quote.id),
+          name: isPickup ? "Retirar na Loja" : (quote.name ?? quote.company ?? "Entrega"),
+          description: quote.description ?? "",
+          price: Number(quote.price ?? 0),
+          days: quote.deliveryDays ? `${quote.deliveryDays} dias úteis` : "Conforme produção",
+          logo: isPickup ? "🏪" : /moto/i.test(String(quote.name ?? "")) ? "🛵" : "📦",
+        });
+      } else if (selectedFrete && !/retirada|pickup/i.test(`${selectedFrete.id} ${selectedFrete.name}`)) {
+        setSelectedFrete(null);
+        toast.info("A opção de entrega anterior não está disponível para o novo endereço. Escolha outra forma de envio.");
+      }
+    } catch {
+      toast.error("Não foi possível recalcular o frete para o novo endereço. Confira o CEP e tente novamente.");
+    }
+  };
+
+  const previousCheckoutCepRef = useRef("");
+  useEffect(() => {
+    const cleanCep = zipCode.replace(/\D/g, "");
+    if (step !== "endereco" || cleanCep.length !== 8 || previousCheckoutCepRef.current === cleanCep) return;
+    previousCheckoutCepRef.current = cleanCep;
+    void recalculateShippingForCheckoutAddress(cleanCep);
+  }, [zipCode, step]);
 
   const requestDeliveryLocation = () => {
     if (!navigator.geolocation) {
@@ -418,6 +523,17 @@ export default function CheckoutPage() {
       if (suggestedCity) setCity(suggestedCity);
       if (suggestedState) setStateUF(suggestedState);
 
+      const nextLocation = { lat: locationCoordinates.lat, lng: locationCoordinates.lng };
+      const nextCep = suggestedZipCode.length === 8 ? suggestedZipCode : zipCode.replace(/\D/g, "");
+      if (nextCep.length === 8) {
+        previousCheckoutCepRef.current = nextCep;
+        void recalculateShippingForCheckoutAddress(
+          nextCep,
+          nextLocation,
+          [suggestedStreet, suggestedNumber, suggestedNeighborhood, suggestedCity, suggestedState].filter(Boolean).join(", "),
+        );
+      }
+
       setLocationMessage("Sugestão aplicada. Confira os campos de endereço antes de continuar.");
     });
   };
@@ -445,6 +561,7 @@ export default function CheckoutPage() {
     if (zipCode.replace(/\D/g, "").length < 8) { toast.error("Informe um CEP válido"); return false; }
     if (!street.trim()) { toast.error("Informe a rua"); return false; }
     if (!number.trim()) { toast.error("Informe o número"); return false; }
+    if (isLocalDeliverySelected && !deliveryReference.trim()) { toast.error("Informe um ponto de referência para a entrega local"); return false; }
     if (!neighborhood.trim()) { toast.error("Informe o bairro"); return false; }
     if (!city.trim()) { toast.error("Informe a cidade"); return false; }
     if (!stateUF.trim() || stateUF.length !== 2) { toast.error("Informe o estado (UF)"); return false; }
@@ -514,6 +631,7 @@ export default function CheckoutPage() {
       return;
     }
     if (step === "endereco" && !validateEndereco()) return;
+    if (step === "endereco") await recalculateShippingForCheckoutAddress(zipCode.replace(/\D/g, ""));
     if (step === "pagamento" && !validatePagamento()) return;
     const next = STEPS[stepIndex + 1];
     if (next) setStep(next.id);
@@ -627,6 +745,7 @@ export default function CheckoutPage() {
           deliveryStreet: street,
           deliveryNumber: number,
           deliveryComplement: complement || undefined,
+          deliveryReference: deliveryReference.trim() || undefined,
           deliveryNeighborhood: neighborhood,
           deliveryCity: city,
           deliveryState: stateUF,
@@ -635,6 +754,9 @@ export default function CheckoutPage() {
           deliveryLongitude: isStorePickupSelected ? undefined : locationCoordinates?.lng,
         }),
         freteId: selectedFrete?.id,
+        selectedShippingMethod: selectedFrete?.id,
+        selectedShippingPrice: selectedFrete?.price,
+        selectedShippingLabel: selectedFrete?.name,
         notes: notes || undefined,
         guestEmail: guestEmail.trim() || undefined,
         guestName: fullName.trim() || undefined,
@@ -645,6 +767,7 @@ export default function CheckoutPage() {
       };
 
       const orderResult = await createOrderMutation.mutateAsync(payload);
+      window.localStorage.removeItem(DELIVERY_ADDRESS_STORAGE_KEY);
       // O checkout pode criar a conta e emitir customer_session nesta mesma
       // resposta. Como o Header mantém a query de autenticação em cache,
       // revalidamos as duas queries antes de navegar para a confirmação para
@@ -1200,6 +1323,18 @@ export default function CheckoutPage() {
                       <Input id="complement" placeholder="Apto, sala, bloco..." value={complement} onChange={(e) => setComplement(e.target.value)} />
                     </div>
                     <div className="space-y-2">
+                      <Label htmlFor="deliveryReference">Ponto de Referência {isLocalDeliverySelected ? "*" : "(opcional)"}</Label>
+                      <Input
+                        id="deliveryReference"
+                        placeholder="Ex: em frente à padaria, casa de muro azul"
+                        value={deliveryReference}
+                        onChange={(e) => setDeliveryReference(e.target.value)}
+                        aria-required={isLocalDeliverySelected}
+                        className={isLocalDeliverySelected && !deliveryReference.trim() ? "border-amber-300 focus-visible:ring-amber-400" : undefined}
+                      />
+                      {isLocalDeliverySelected && <p className="text-xs text-amber-700">Obrigatório para orientar o motoboy ou motorista.</p>}
+                    </div>
+                    <div className="space-y-2">
                       <Label htmlFor="neighborhood">Bairro *</Label>
                       <Input id="neighborhood" placeholder="Bairro" value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} />
                     </div>
@@ -1244,6 +1379,16 @@ export default function CheckoutPage() {
                     preSelectedCep={cartItems?.[0]?.cepDestino}
                     onMethodSelected={handleShippingMethodSelected}
                     onDestinationAddressResolved={(address: ReverseGeocodedLocation, coordinates) => {
+                      window.localStorage.setItem(DELIVERY_ADDRESS_STORAGE_KEY, JSON.stringify({
+                        zipCode: address.postcode,
+                        street: address.street,
+                        number: address.number,
+                        neighborhood: address.neighborhood,
+                        city: address.city,
+                        state: address.state,
+                        latitude: coordinates.latitude,
+                        longitude: coordinates.longitude,
+                      }));
                       setStreet(address.street);
                       if (address.number) setNumber(address.number);
                       setNeighborhood(address.neighborhood);
@@ -1462,6 +1607,7 @@ export default function CheckoutPage() {
                         <div className="bg-gray-50 rounded-lg p-4">
                           <h3 className="font-semibold text-gray-800 mb-2 text-sm">Endereço de Entrega</h3>
                           <p className="text-sm text-gray-600">{street}, {number}{complement ? `, ${complement}` : ""}</p>
+                          {deliveryReference && <p className="text-sm text-gray-600">Referência: {deliveryReference}</p>}
                           <p className="text-sm text-gray-600">{neighborhood}</p>
                           <p className="text-sm text-gray-600">{city} - {stateUF}</p>
                           <p className="text-sm text-gray-600">CEP: {zipCode}</p>

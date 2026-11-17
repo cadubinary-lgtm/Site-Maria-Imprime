@@ -2022,6 +2022,7 @@ export const appRouter = router({
         deliveryStreet: z.string().optional().default(""),
         deliveryNumber: z.string().optional().default(""),
         deliveryComplement: z.string().optional(),
+        deliveryReference: z.string().optional(),
         deliveryNeighborhood: z.string().optional().default(""),
         deliveryCity: z.string().optional().default(""),
         deliveryState: z.string().optional().default(""),
@@ -2029,6 +2030,9 @@ export const appRouter = router({
         deliveryLatitude: z.number().min(-90).max(90).optional(),
         deliveryLongitude: z.number().min(-180).max(180).optional(),
         freteId: z.string().optional(), // "retirada" = retirada na loja
+        selectedShippingMethod: z.string().optional(),
+        selectedShippingPrice: z.number().nonnegative().optional(),
+        selectedShippingLabel: z.string().optional(),
         notes: z.string().optional(),
         // Compra como convidado
         guestEmail: z.string().email().optional(),
@@ -2113,7 +2117,11 @@ export const appRouter = router({
             : pixOrResellerBase;
           return sum + (selectedPrice * item.quantity);
         }, 0);
-        const shippingPrice = cartItems[0]?.shippingPrice ? parseFloat(cartItems[0].shippingPrice) : 0;
+        const shippingPrice = input.selectedShippingPrice !== undefined
+          ? input.selectedShippingPrice
+          : cartItems[0]?.shippingPrice ? parseFloat(cartItems[0].shippingPrice) : 0;
+        const selectedShippingMethod = input.selectedShippingMethod ?? cartItems[0]?.shippingMethod ?? null;
+        const selectedShippingLabel = input.selectedShippingLabel ?? cartItems[0]?.shippingLabel ?? null;
         const totalPrice = subtotal + shippingPrice;
 
         // 3. O número público é reservado por createOrderFromCart, com lock
@@ -2226,6 +2234,7 @@ export const appRouter = router({
           deliveryStreet: input.deliveryStreet,
           deliveryNumber: input.deliveryNumber,
           deliveryComplement: input.deliveryComplement,
+          deliveryReference: input.deliveryReference,
           deliveryNeighborhood: input.deliveryNeighborhood,
           deliveryCity: input.deliveryCity,
           deliveryState: input.deliveryState,
@@ -2237,9 +2246,9 @@ export const appRouter = router({
           guestToken,
           guestEmail: isGuest ? (input.guestEmail ?? null) : null,
           guestName: isGuest ? (input.guestName ?? input.deliveryFullName) : null,
-          shippingMethod: cartItems[0]?.shippingMethod ?? null,
+          shippingMethod: selectedShippingMethod,
           shippingPrice: shippingPrice,
-          shippingLabel: cartItems[0]?.shippingLabel ?? null,
+          shippingLabel: selectedShippingLabel,
           paymentMethod: input.paymentMethod ?? null,
           termsAcceptedAt: new Date(),
           termsVersion: input.termsVersion,
@@ -2274,9 +2283,9 @@ export const appRouter = router({
             urgencySurcharge: item.urgencySurcharge ? parseFloat(item.urgencySurcharge) : undefined,
             forecastDate: item.forecastDate ?? undefined,
             forecastLabel: item.forecastLabel ?? undefined,
-            shippingMethod: item.shippingMethod ?? undefined,
-            shippingPrice: item.shippingPrice ? parseFloat(item.shippingPrice) : undefined,
-            shippingLabel: item.shippingLabel ?? undefined,
+            shippingMethod: selectedShippingMethod ?? item.shippingMethod ?? undefined,
+            shippingPrice: input.selectedShippingPrice !== undefined ? shippingPrice : (item.shippingPrice ? parseFloat(item.shippingPrice) : undefined),
+            shippingLabel: selectedShippingLabel ?? item.shippingLabel ?? undefined,
             cepDestino: item.cepDestino ?? undefined,
           })),
         };

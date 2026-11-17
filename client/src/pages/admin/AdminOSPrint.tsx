@@ -532,6 +532,7 @@ export default function AdminOSPrint() {
                   <span>
                     {o.deliveryStreet}{o.deliveryNumber ? ` ${o.deliveryNumber}` : ""}
                     {o.deliveryComplement ? ` - ${o.deliveryComplement}` : ""}
+                    {o.deliveryReference ? ` · Referência: ${o.deliveryReference}` : ""}
                     {o.deliveryNeighborhood ? `  ${o.deliveryNeighborhood}` : ""}
                     {o.deliveryCity ? ` · ${o.deliveryCity}` : ""}
                     {o.deliveryState ? ` - ${o.deliveryState}` : ""}
@@ -744,6 +745,7 @@ export default function AdminOSPrint() {
                         {o.shippingLabel && <div style={{ fontWeight: 700 }}>{o.shippingLabel}</div>}
                         {o.deliveryStreet ? `${o.deliveryStreet}${o.deliveryNumber ? `, ${o.deliveryNumber}` : ""}` : "Endereço de entrega não informado"}
                         {o.deliveryComplement ? ` - ${o.deliveryComplement}` : ""}
+                        {o.deliveryReference ? ` — Referência: ${o.deliveryReference}` : ""}
                       </div>
                       <div>
                         {o.deliveryNeighborhood ? `${o.deliveryNeighborhood} · ` : ""}

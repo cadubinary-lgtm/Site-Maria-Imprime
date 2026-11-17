@@ -2213,6 +2213,7 @@ export async function createOrderFromCart(data: {
   deliveryStreet: string;
   deliveryNumber: string;
   deliveryComplement?: string;
+  deliveryReference?: string;
   deliveryNeighborhood: string;
   deliveryCity: string;
   deliveryState: string;
@@ -2261,14 +2262,14 @@ export async function createOrderFromCart(data: {
       sql`
         INSERT INTO orders (
           clientId, userId, customerId, sellerId, sellerName, salesOwnerType, salesOwnerName, orderNumber, status, totalPrice, paymentStatus, notes,
-          deliveryStreet, deliveryNumber, deliveryComplement, deliveryNeighborhood,
+          deliveryStreet, deliveryNumber, deliveryComplement, deliveryReference, deliveryNeighborhood,
           deliveryCity, deliveryState, deliveryZipCode, deliveryFullName, deliveryPhone,
           guestToken, guestEmail, guestName, shippingMethod, shippingPrice, shippingLabel, payment_method
         ) VALUES (
           ${data.clientId}, ${data.userId}, ${data.customerId ?? null}, ${data.sellerId ?? null}, ${data.sellerName ?? null}, ${data.salesOwnerType ?? null}, ${data.salesOwnerName ?? null}, ${orderNumber},
           ${data.initialStatus ?? 'pagamento_retirada'},
           ${data.totalPrice}, 'pendente', ${data.notes ?? null},
-          ${data.deliveryStreet}, ${data.deliveryNumber}, ${data.deliveryComplement ?? null},
+          ${data.deliveryStreet}, ${data.deliveryNumber}, ${data.deliveryComplement ?? null}, ${data.deliveryReference ?? null},
           ${data.deliveryNeighborhood}, ${data.deliveryCity}, ${data.deliveryState},
           ${data.deliveryZipCode}, ${data.deliveryFullName}, ${data.deliveryPhone},
           ${data.guestToken ?? null}, ${data.guestEmail ?? null}, ${data.guestName ?? null},

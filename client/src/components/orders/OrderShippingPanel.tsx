@@ -11,6 +11,7 @@ interface OrderShippingPanelProps {
   deliveryStreet?: string;
   deliveryNumber?: string;
   deliveryComplement?: string;
+  deliveryReference?: string;
   deliveryNeighborhood?: string;
   deliveryCity?: string;
   deliveryState?: string;
@@ -44,6 +45,7 @@ export function OrderShippingPanel({
   deliveryStreet,
   deliveryNumber,
   deliveryComplement,
+  deliveryReference,
   deliveryNeighborhood,
   deliveryCity,
   deliveryState,
@@ -121,6 +123,7 @@ export function OrderShippingPanel({
                 {deliveryFullName && <div role="listitem"><p className="text-xs text-gray-500">Destinatário</p><p className="mt-0.5 font-medium text-gray-900">{deliveryFullName}</p></div>}
                 {deliveryZipCode && <div role="listitem"><p className="text-xs text-gray-500">CEP</p><p className="mt-0.5 font-mono font-semibold text-gray-900">{deliveryZipCode}</p></div>}
                 {deliveryStreet && <div className="sm:col-span-2" role="listitem"><p className="text-xs text-gray-500">Endereço</p><p className="mt-0.5 text-gray-900">{deliveryStreet}{deliveryNumber ? `, ${deliveryNumber}` : ""}{deliveryComplement ? ` — ${deliveryComplement}` : ""}</p></div>}
+                {deliveryReference && <div className="sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2" role="listitem"><p className="text-xs font-semibold uppercase tracking-wide text-amber-700">Ponto de referência</p><p className="mt-0.5 font-medium text-amber-900">{deliveryReference}</p></div>}
                 {deliveryNeighborhood && <div role="listitem"><p className="text-xs text-gray-500">Bairro</p><p className="mt-0.5 text-gray-900">{deliveryNeighborhood}</p></div>}
                 {cityState && <div role="listitem"><p className="text-xs text-gray-500">Cidade/UF</p><p className="mt-0.5 text-gray-900">{cityState}</p></div>}
                 {mapUrl && <div role="listitem" className="sm:col-span-2"><a href={mapUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-pink-600 hover:text-pink-700 hover:underline"><MapPin className="h-4 w-4" aria-hidden="true" />Abrir localização no mapa</a><p className="mt-1 text-xs text-gray-400">Localização confirmada no checkout</p></div>}

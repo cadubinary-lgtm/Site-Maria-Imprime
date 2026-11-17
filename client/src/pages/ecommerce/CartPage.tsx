@@ -558,6 +558,16 @@ export default function CartPage() {
                           if (address) {
                             const typedNumber = destinationAddressInput.match(/(?:,|\s|n[ºo]?\.?\s*)?(\d{1,6})(?:\s|$)/i)?.[1] ?? "";
                             setDestinationAddressInput(address.number ? address.formatted : `${address.formatted}${typedNumber ? `, ${typedNumber}` : ""}`);
+                            localStorage.setItem("checkout_delivery_address", JSON.stringify({
+                              zipCode: nextCep,
+                              street: address.street,
+                              number: address.number || typedNumber,
+                              neighborhood: address.neighborhood,
+                              city: address.city,
+                              state: address.state,
+                              latitude,
+                              longitude,
+                            }));
                           }
                           if (!nextCep) return;
                           const request = buildCartShippingRequest(cartItems, nextCep, firstItem?.deliveryAddress);

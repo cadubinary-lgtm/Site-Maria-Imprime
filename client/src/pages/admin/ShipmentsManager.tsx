@@ -40,6 +40,7 @@ const EMPTY_FORM = {
   recipientAddress: '',
   recipientNumber: '',
   recipientComplement: '',
+  recipientReference: '',
   recipientDistrict: '',
   recipientCity: '',
   recipientStateAbbr: '',
@@ -103,6 +104,7 @@ export function ShipmentsManager() {
       recipientAddress: order.deliveryStreet || '',
       recipientNumber: order.deliveryNumber || '',
       recipientComplement: order.deliveryComplement || '',
+      recipientReference: order.deliveryReference || '',
       recipientDistrict: order.deliveryNeighborhood || '',
       recipientCity: order.deliveryCity || '',
       recipientStateAbbr: order.deliveryState || '',
@@ -481,6 +483,10 @@ export function ShipmentsManager() {
                 <div className="space-y-2">
                   <Label>Complemento</Label>
                   <Input placeholder="Apto 1" value={addForm.recipientComplement} onChange={setField('recipientComplement')} />
+                </div>
+                <div className="space-y-2 col-span-2">
+                  <Label>Ponto de Referência</Label>
+                  <Input placeholder="Em frente à padaria, casa de muro azul" value={addForm.recipientReference} onChange={setField('recipientReference')} />
                 </div>
                 <div className="space-y-2">
                   <Label>Bairro</Label>

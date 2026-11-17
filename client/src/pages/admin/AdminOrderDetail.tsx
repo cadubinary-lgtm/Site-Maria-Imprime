@@ -2552,6 +2552,7 @@ export function OrderDetailContent({
             deliveryStreet={o.deliveryStreet}
             deliveryNumber={o.deliveryNumber}
             deliveryComplement={o.deliveryComplement}
+            deliveryReference={o.deliveryReference}
             deliveryNeighborhood={o.deliveryNeighborhood}
             deliveryCity={o.deliveryCity}
             deliveryState={o.deliveryState}

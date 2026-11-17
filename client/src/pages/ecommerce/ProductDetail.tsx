@@ -996,6 +996,13 @@ export default function ProductDetail() {
       setCepAddress(addressText);
       setDestinationAddressInput([d.logradouro, d.bairro, d.localidade, d.uf].filter(Boolean).join(", "));
       setShowDestinationMap(!d.logradouro);
+      localStorage.setItem("checkout_delivery_address", JSON.stringify({
+        zipCode: clean,
+        street: d.logradouro || "",
+        neighborhood: d.bairro || "",
+        city: d.localidade || "",
+        state: d.uf || "",
+      }));
       await doCalculateShipping(clean, quantity);
       // Salvar CEP no localStorage para pré-carregar no checkout
       localStorage.setItem("checkout_cep", clean);
@@ -2045,6 +2052,16 @@ export default function ProductDetail() {
                       const formatted = address.number ? address.formatted : `${address.formatted}${typedNumber ? `, ${typedNumber}` : ""}`;
                       setDestinationAddressInput(formatted);
                       setCepAddress(formatted);
+                      localStorage.setItem("checkout_delivery_address", JSON.stringify({
+                        zipCode: nextCep,
+                        street: address.street,
+                        number: address.number || typedNumber,
+                        neighborhood: address.neighborhood,
+                        city: address.city,
+                        state: address.state,
+                        latitude,
+                        longitude,
+                      }));
                     }
                     if (nextCep.length === 8) {
                       void doCalculateShipping(nextCep, quantity, shippingQuotesRef.current, next);

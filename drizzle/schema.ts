@@ -314,6 +314,7 @@ export const orders = mysqlTable("orders", {
   deliveryStreet: varchar("deliveryStreet", { length: 255 }),
   deliveryNumber: varchar("deliveryNumber", { length: 10 }),
   deliveryComplement: varchar("deliveryComplement", { length: 255 }),
+  deliveryReference: varchar("deliveryReference", { length: 255 }),
   deliveryNeighborhood: varchar("deliveryNeighborhood", { length: 255 }),
   deliveryCity: varchar("deliveryCity", { length: 255 }),
   deliveryState: varchar("deliveryState", { length: 2 }),
