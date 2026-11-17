@@ -735,22 +735,25 @@ export default function ProductDetail() {
 
   // ─── Auto-avanço: Medidas ──────────────────────────────────────────────
   const DIMENSIONS_AUTO_ADVANCE_MS = 4000;
-  const prevDimRef = useRef({ width: "", height: "" });
   const dimensionsAdvanceTimerRef = useRef<ReturnType<typeof globalThis.setTimeout> | undefined>(undefined);
   useEffect(() => {
-    const prev = prevDimRef.current;
     const w = dimWidth.trim();
     const h = dimHeight.trim();
-    const wasEmpty = !prev.width || !prev.height;
-    const nowFilled = w !== "" && h !== "" && parseFloat(w.replace(",", ".")) > 0 && parseFloat(h.replace(",", ".")) > 0;
-    if (wasEmpty && nowFilled) {
-      if (dimensionsAdvanceTimerRef.current) globalThis.clearTimeout(dimensionsAdvanceTimerRef.current);
+    if (dimensionsAdvanceTimerRef.current) {
+      globalThis.clearTimeout(dimensionsAdvanceTimerRef.current);
+      dimensionsAdvanceTimerRef.current = undefined;
+    }
+
+    const width = parseFloat(w.replace(",", "."));
+    const height = parseFloat(h.replace(",", "."));
+    const dimensionsAreValid = Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0;
+    if (dimensionsAreValid) {
       dimensionsAdvanceTimerRef.current = globalThis.setTimeout(() => {
         dimensionsAdvanceTimerRef.current = undefined;
         requestAdvanceToNextPendingStep();
       }, DIMENSIONS_AUTO_ADVANCE_MS);
     }
-    prevDimRef.current = { width: w, height: h };
+
     return () => {
       if (dimensionsAdvanceTimerRef.current) {
         globalThis.clearTimeout(dimensionsAdvanceTimerRef.current);

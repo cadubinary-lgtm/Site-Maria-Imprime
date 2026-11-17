@@ -36,4 +36,14 @@ describe("autoavanço do configurador de produto", () => {
     expect(source).toContain('window.scrollTo({ top: targetTop, behavior: "smooth" });');
     expect(source).toContain('className="scroll-mt-24');
   });
+
+  it("só inicia os 4 segundos com largura e altura válidas e reinicia a cada alteração", () => {
+    const source = readFileSync(productDetailPath, "utf8");
+
+    expect(source).toContain("const dimensionsAreValid = Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0;");
+    expect(source).toContain("if (dimensionsAdvanceTimerRef.current) {");
+    expect(source).toContain("}, DIMENSIONS_AUTO_ADVANCE_MS);");
+    expect(source).toContain("const width = parseFloat(w.replace(\",\", \".\"));");
+    expect(source).toContain("const height = parseFloat(h.replace(\",\", \".\"));");
+  });
 });
