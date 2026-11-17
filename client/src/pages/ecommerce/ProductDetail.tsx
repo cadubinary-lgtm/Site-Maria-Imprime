@@ -1084,6 +1084,7 @@ export default function ProductDetail() {
         setDestinationLocation(cityLocation);
         setMapNeedsConfirmation(true);
         setShowDestinationMap(true);
+        setCepLoading(false);
         localStorage.setItem("checkout_cep", clean);
         return;
       }
@@ -1094,6 +1095,7 @@ export default function ProductDetail() {
         setDestinationLocation(cityLocation);
         setMapNeedsConfirmation(true);
         setShowDestinationMap(true);
+        setCepLoading(false);
         localStorage.setItem("checkout_cep", clean);
         return;
       }

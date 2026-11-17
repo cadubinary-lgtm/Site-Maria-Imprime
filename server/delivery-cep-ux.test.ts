@@ -53,5 +53,7 @@ describe("fluxo de CEP genérico e localização", () => {
     expect(quickFields).toContain("onLocationStart?: () => void;");
     expect(quickFields).toContain("onLocationStart?.();");
     expect(modal).toContain("Busque sua rua ou arraste o pino no mapa");
+    expect(readFileSync(resolve(process.cwd(), "client/src/lib/reverse-geocoding.ts"), "utf8")).toContain('countrycodes: "br"');
+    expect(readFileSync(resolve(process.cwd(), "client/src/components/checkout/DeliveryLocationMap.tsx"), "utf8")).toContain("lastReverseKeyRef.current = `${latitude.toFixed(6)}:${longitude.toFixed(6)}`;");
   });
 });

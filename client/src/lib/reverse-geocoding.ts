@@ -21,7 +21,8 @@ export function normalizeReverseGeocodedLocation(data: { display_name?: string; 
 }
 
 export async function geocodeAddress(query: string): Promise<{ latitude: number; longitude: number }> {
-  const params = new URLSearchParams({ q: `${query}, Região dos Lagos, RJ, Brasil`, format: "jsonv2", addressdetails: "1", limit: "1" });
+  const normalizedQuery = /brasil/i.test(query) ? query : `${query}, Brasil`;
+  const params = new URLSearchParams({ q: normalizedQuery, format: "jsonv2", addressdetails: "1", limit: "1", countrycodes: "br" });
   const response = await fetch(`https://nominatim.openstreetmap.org/search?${params.toString()}`, { headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("Não foi possível localizar o endereço.");
   const results = await response.json() as Array<{ lat: string; lon: string }>;

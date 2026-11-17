@@ -57,6 +57,7 @@ export function DeliveryLocationMap({ latitude, longitude, className, onPosition
     });
     mapRef.current = map;
     markerRef.current = marker;
+    lastReverseKeyRef.current = `${latitude.toFixed(6)}:${longitude.toFixed(6)}`;
     window.setTimeout(() => map.invalidateSize(), 0);
   }, [latitude, longitude]);
 
