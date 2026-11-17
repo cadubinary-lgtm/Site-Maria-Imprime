@@ -27,4 +27,13 @@ describe("autoavanço do configurador de produto", () => {
     expect(source).toContain('setTimeout(() => { void handleCepSearch(value); }, 100);');
     expect(source).toContain("requestAnimationFrame(() => {");
   });
+
+  it("aguarda o acordeão estabilizar antes de rolar no mobile", () => {
+    const source = readFileSync(productDetailPath, "utf8");
+
+    expect(source).toContain("}, 180);");
+    expect(source).toContain("const headerOffset = 92;");
+    expect(source).toContain('window.scrollTo({ top: targetTop, behavior: "smooth" });');
+    expect(source).toContain('className="scroll-mt-24');
+  });
 });

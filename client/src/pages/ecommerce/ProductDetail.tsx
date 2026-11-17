@@ -107,7 +107,7 @@ function AccordionStep({
 }) {
   const isCompleted = !isOpen && !!summary;
   return (
-    <div id={id} data-configurator-step="true" className="scroll-mt-20 border border-gray-200 rounded-xl overflow-hidden bg-white">
+    <div id={id} data-configurator-step="true" className="scroll-mt-24 border border-gray-200 rounded-xl overflow-hidden bg-white">
       <button
         type="button"
         onClick={onToggle}
@@ -195,7 +195,17 @@ export default function ProductDetail() {
         : Array.from(document.querySelectorAll<HTMLElement>("[data-configurator-step=\"true\"]"))[idx];
       if (!target) return;
       if (isMobileViewport) {
-        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        // Aguarda o fechamento da etapa anterior e a abertura da próxima
+        // antes de medir sua posição. O offset evita que o cabeçalho fixo
+        // cubra o título no mobile.
+        window.setTimeout(() => {
+          requestAnimationFrame(() => {
+            const rect = target.getBoundingClientRect();
+            const headerOffset = 92;
+            const targetTop = Math.max(0, window.scrollY + rect.top - headerOffset);
+            window.scrollTo({ top: targetTop, behavior: "smooth" });
+          });
+        }, 180);
         return;
       }
       requestAnimationFrame(() => {
