@@ -1,5 +1,6 @@
 
-## Rolagem após completar endereço — concluído
-- [x] Criar âncoras com scroll-mt-24 no início das opções de entrega do produto e carrinho.
-- [x] Rolar suavemente após Salvar endereço e Preencher depois no checkout.
+## Transição após selecionar frete — concluído
+- [x] Após selecionar Moto, Carro ou transportadora, fechar os accordions.
+- [x] Rolar suavemente ao topo real dos accordions do configurador.
+- [x] Preservar rolagem ao fechar o modal de endereço e a lógica de frete.
 - [x] Validar TypeScript, build e diff final.

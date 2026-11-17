@@ -234,6 +234,9 @@ export default function ProductDetail() {
   const scrollToDeliveryOptions = () => {
     window.requestAnimationFrame(() => document.getElementById("delivery-options-anchor")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
+  const scrollToConfiguratorTop = () => {
+    window.requestAnimationFrame(() => document.getElementById("product-configurator-top")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
   const [destinationAddressInput, setDestinationAddressInput] = useState("");
   const [destinationLocation, setDestinationLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [showDestinationMap, setShowDestinationMap] = useState(false);
@@ -1445,6 +1448,7 @@ export default function ProductDetail() {
               )}
             </div>
 
+            <div id="product-configurator-top" className="scroll-mt-24" />
             {/* ── Variações em acordeão (sistema variationTypes) ── */}
             {(variationTypes ?? []).map((vtype: any, idx: number) => {
               const selOptId = selectedVariations[vtype.id];
@@ -2158,6 +2162,7 @@ export default function ProductDetail() {
                       onClick={() => {
                         setSelectedShipping(opt);
                         setOpenSteps({});
+                        scrollToConfiguratorTop();
                       }}
                       className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl border text-left transition-all ${
                         isSel
