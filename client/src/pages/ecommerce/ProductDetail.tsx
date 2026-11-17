@@ -1073,7 +1073,7 @@ export default function ProductDetail() {
   const handleCepSearch = async (cepOverride?: string) => {
     const clean = (cepOverride ?? cep).replace(/\D/g, "");
     if (clean.length !== 8) { setCepError("CEP deve ter 8 dígitos"); return; }
-    setCepLoading(true); setCepError(null); clearDeliverySnapshot();
+    setCepLoading(true); setCepError(null); clearDeliverySnapshot(); setMapNeedsConfirmation(true);
     setShippingQuotes([]); setShippingCalculated(false); setSelectedShipping(null);
     try {
       const res = await fetch(`https://viacep.com.br/ws/${clean}/json/`);
@@ -1136,13 +1136,14 @@ export default function ProductDetail() {
     prevShippingConfigurationRef.current = shippingConfigurationKey;
     const clean = cep.replace(/\D/g, "");
     if (clean.length !== 8 || !shippingCalculated) return;
+    if (mapNeedsConfirmation) return;
     if ((isM2 && billedArea <= 0) || (isMetroLinear && deadlineLinearMeters <= 0)) return;
     // Aguarda o término da edição para evitar cotar cada tecla digitada.
     const debounceId = window.setTimeout(() => {
       doCalculateShipping(clean, quantity, shippingQuotesRef.current).catch(() => {});
     }, 500);
     return () => window.clearTimeout(debounceId);
-  }, [shippingConfigurationKey, cep, shippingCalculated, isM2, isMetroLinear, billedArea, deadlineLinearMeters]);
+  }, [shippingConfigurationKey, cep, shippingCalculated, mapNeedsConfirmation, isM2, isMetroLinear, billedArea, deadlineLinearMeters]);
 
   // ─── Add to Cart ─────────────────────────────────────────────────────────
   const handleAddToCart = async () => {
@@ -2082,6 +2083,7 @@ export default function ProductDetail() {
                     setCep(formatted);
                     setCepError(null);
                     clearDeliverySnapshot();
+                    setMapNeedsConfirmation(value.length === 8);
                     if (value.length === 8) setTimeout(() => { void handleCepSearch(value); }, 100);
                     else {
                       setShippingQuotes([]);
@@ -2117,7 +2119,7 @@ export default function ProductDetail() {
                     }
                   }}
                 />
-                {cepError && (
+                {cepError && !mapNeedsConfirmation && (
                   <div className="flex items-center gap-2 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mt-1">
                     <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0" />
                     <p className="text-xs text-red-700">{cepError}</p>
@@ -2139,10 +2141,11 @@ export default function ProductDetail() {
                   onAddressInputChange={setDestinationAddressInput}
                   onSearch={async () => {
                     const cleanCep = cep.replace(/\D/g, "");
-                    if (!cleanCep && destinationAddressInput.trim()) {
+                    if ((mapNeedsConfirmation || !cleanCep) && destinationAddressInput.trim()) {
                       try { setDestinationLocation(await geocodeAddress(destinationAddressInput.trim())); } catch { setCepError("Não foi possível localizar esse endereço. Tente outro termo."); }
                       return;
                     }
+                    if (mapNeedsConfirmation) return;
                     setDestinationLocation(null);
                     void doCalculateShipping(cleanCep, quantity, shippingQuotesRef.current, null);
                   }}

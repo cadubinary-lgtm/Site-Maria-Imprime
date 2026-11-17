@@ -384,6 +384,7 @@ export default function CartPage() {
       if (!restrictionReason || !motoWasSelected) setLocalDeliveryNotice(null);
       return;
     }
+    if (mapNeedsConfirmation) return;
     const destinationCep = routeRequest.destinationCep;
     if (destinationCep.length !== 8) {
       setLocalDeliveryNotice(`${restrictionReason} Escolha Carro ou outra transportadora no checkout.`);
@@ -430,7 +431,7 @@ export default function CartPage() {
       if (!cancelled) setLocalDeliveryNotice(`${restrictionReason} Escolha Carro ou outra transportadora no checkout.`);
     });
     return () => { cancelled = true; };
-  }, [cartItems, itemCount, firstItem?.deliveryAddress, motoLimits, updateShipping.isPending]);
+  }, [cartItems, itemCount, firstItem?.deliveryAddress, motoLimits, mapNeedsConfirmation, updateShipping.isPending]);
 
   const persistCartDelivery = (zipCode: string, address: ReverseGeocodedLocation | null, number: string, reference: string, coordinates?: { latitude: number; longitude: number }) => {
     const previous = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
@@ -475,6 +476,7 @@ export default function CartPage() {
     const clean = value.replace(/\D/g, "").slice(0, 8);
     if (clean.length !== 8) return;
     clearDeliverySnapshot();
+    setMapNeedsConfirmation(true);
     try {
       const response = await fetch(`https://viacep.com.br/ws/${clean}/json/`);
       const data = await response.json();
@@ -703,10 +705,11 @@ export default function CartPage() {
                         onAddressInputChange={setDestinationAddressInput}
                         onSearch={async () => {
                           const cleanCep = (cartCep || String(firstItem?.cepDestino ?? "")).replace(/\D/g, "");
-                          if (!cleanCep && destinationAddressInput.trim()) {
+                          if ((mapNeedsConfirmation || !cleanCep) && destinationAddressInput.trim()) {
                             try { setDestinationLocation(await geocodeAddress(destinationAddressInput.trim())); } catch { toast.error("Não foi possível localizar esse endereço. Tente outro termo."); }
                             return;
                           }
+                          if (mapNeedsConfirmation) return;
                           const request = buildCartShippingRequest(cartItems, cleanCep, destinationAddressInput || firstItem?.deliveryAddress);
                           void calculateShipping.mutateAsync({ ...request, itemCount }).then((result: any) => { if (result.destinationLocation) setDestinationLocation(result.destinationLocation); setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null); }).catch(() => {});
                         }}
