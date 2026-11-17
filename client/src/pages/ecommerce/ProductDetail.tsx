@@ -231,6 +231,9 @@ export default function ProductDetail() {
   const [deliveryNumber, setDeliveryNumber] = useState("");
   const [deliveryReference, setDeliveryReference] = useState("");
   const [showAddressModal, setShowAddressModal] = useState(false);
+  const scrollToDeliveryOptions = () => {
+    window.requestAnimationFrame(() => document.getElementById("delivery-options-anchor")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
   const [destinationAddressInput, setDestinationAddressInput] = useState("");
   const [destinationLocation, setDestinationLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [showDestinationMap, setShowDestinationMap] = useState(false);
@@ -1884,6 +1887,7 @@ export default function ProductDetail() {
             )}
 
             {/* ── Opções de Entrega ── */}
+            <div id="delivery-options-anchor" className="scroll-mt-24">
             <AccordionStep
               id="delivery-options"
               number={deliveryStepIdx + 1}
@@ -2106,8 +2110,8 @@ export default function ProductDetail() {
                     const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
                     localStorage.setItem("checkout_delivery_address", JSON.stringify({ ...saved, reference: value }));
                   }}
-                  onSave={() => setShowAddressModal(false)}
-                  onFillLater={() => setShowAddressModal(false)}
+                  onSave={() => { setShowAddressModal(false); scrollToDeliveryOptions(); }}
+                  onFillLater={() => { setShowAddressModal(false); scrollToDeliveryOptions(); }}
                 />
 
                 {shippingCalculated && (
@@ -2201,6 +2205,7 @@ export default function ProductDetail() {
 
               </div>
             </AccordionStep>
+            </div>
 
             {/* Termos */}
             <div id="terms">

@@ -320,6 +320,9 @@ export default function CartPage() {
   const [deliveryNumber, setDeliveryNumber] = useState("");
   const [deliveryReference, setDeliveryReference] = useState("");
   const [showAddressModal, setShowAddressModal] = useState(false);
+  const scrollToDeliveryOptions = () => {
+    window.requestAnimationFrame(() => document.getElementById("cart-delivery-options-anchor")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
 
   useEffect(() => {
     const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
@@ -590,6 +593,7 @@ export default function CartPage() {
                       <span>{localDeliveryNotice}</span>
                     </div>
                   )}
+                  <div id="cart-delivery-options-anchor" className="scroll-mt-24">
                   <DeliveryQuickFields
                     idPrefix="cart-delivery"
                     cep={cartCep || String(firstItem?.cepDestino ?? "")}
@@ -697,10 +701,10 @@ export default function CartPage() {
                         setDeliveryReference(value);
                         persistCartDelivery((cartCep || String(firstItem?.cepDestino ?? "")).replace(/\D/g, ""), null, deliveryNumber, value, destinationLocation ?? undefined);
                       }}
-                      onSave={() => setShowAddressModal(false)}
-                      onFillLater={() => setShowAddressModal(false)}
+                      onSave={() => { setShowAddressModal(false); scrollToDeliveryOptions(); }}
+                      onFillLater={() => { setShowAddressModal(false); scrollToDeliveryOptions(); }}
                     />
-                  </>)}
+                  </>)}</div>
                   <Separator />
                   <div className="flex justify-between font-bold text-lg">
                     <span>Total</span>
