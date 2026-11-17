@@ -93,7 +93,7 @@ export function DeliveryQuickFields({
           disabled={disabled || loading || isLocating}
           className="min-w-0 flex-1 border-slate-200 focus-visible:border-slate-300 focus-visible:ring-1 focus-visible:ring-slate-200"
         />
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-[1.45fr_1fr] gap-2">
           <Button
             type="button"
             variant="outline"

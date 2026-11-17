@@ -31,6 +31,8 @@ import { DeliveryLocationModal } from "@/components/checkout/DeliveryLocationMod
 import { DeliveryAddressModal } from "@/components/checkout/DeliveryAddressModal";
 import { DeliveryQuickFields } from "@/components/checkout/DeliveryQuickFields";
 import type { ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
+import { geocodeAddress } from "@/lib/reverse-geocoding";
+import { DEFAULT_DELIVERY_MAP_LOCATION } from "@/lib/delivery-map-defaults";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -596,7 +598,11 @@ export default function CartPage() {
                       if (value.length === 8) void recalculateCartShipping(value, destinationAddressInput || firstItem?.deliveryAddress || undefined).then(() => setShowAddressModal(true));
                     }}
                     onCepSubmit={() => { void recalculateCartShipping(cartCep || String(firstItem?.cepDestino ?? ""), destinationAddressInput || firstItem?.deliveryAddress || undefined).then(() => setShowAddressModal(true)); }}
-                    onOpenMap={() => setShowDestinationMap(true)}
+                    onOpenMap={() => {
+                      if (!destinationLocation) setDestinationLocation(DEFAULT_DELIVERY_MAP_LOCATION);
+                      setDestinationAddressInput(destinationAddressInput || "Cabo Frio, RJ");
+                      setShowDestinationMap(true);
+                    }}
                     loading={calculateShipping.isPending || updateShipping.isPending}
                     onUseLocation={async (address: ReverseGeocodedLocation, coordinates) => {
                       const clean = address.postcode.replace(/\D/g, "").slice(0, 8);
@@ -611,7 +617,7 @@ export default function CartPage() {
                       setShowAddressModal(true);
                     }}
                   />
-                  {destinationLocation && (destinationAddressInput || routeDistanceKm !== null) && (<>
+                  {destinationLocation && (destinationAddressInput || routeDistanceKm !== null || showDestinationMap) && (<>
                     <div className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-700">
                       <div className="flex items-start gap-2">
                         <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-green-600" />
@@ -624,8 +630,13 @@ export default function CartPage() {
                         onOpenChange={setShowDestinationMap}
                         addressInput={destinationAddressInput}
                         onAddressInputChange={setDestinationAddressInput}
-                        onSearch={() => {
-                          const request = buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), destinationAddressInput || firstItem?.deliveryAddress);
+                        onSearch={async () => {
+                          const cleanCep = (cartCep || String(firstItem?.cepDestino ?? "")).replace(/\D/g, "");
+                          if (!cleanCep && destinationAddressInput.trim()) {
+                            try { setDestinationLocation(await geocodeAddress(destinationAddressInput.trim())); } catch { toast.error("Não foi possível localizar esse endereço. Tente outro termo."); }
+                            return;
+                          }
+                          const request = buildCartShippingRequest(cartItems, cleanCep, destinationAddressInput || firstItem?.deliveryAddress);
                           void calculateShipping.mutateAsync({ ...request, itemCount: distinctItemCount }).then((result: any) => { if (result.destinationLocation) setDestinationLocation(result.destinationLocation); setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null); }).catch(() => {});
                         }}
                         latitude={destinationLocation.latitude}

@@ -1,6 +1,7 @@
 
-## Ajuste responsivo de CEP e mapa — concluído
-- [x] Deixar o CEP em linha própria e os botões em grid de duas colunas iguais.
-- [x] Usar borda cinza sutil no campo CEP, inclusive no foco.
-- [x] Limitar o modal do mapa a 88dvh e reduzir o mapa para 230px no mobile.
-- [x] Manter o rodapé e Confirmar localização visíveis; validar TypeScript, build e diff final.
+## Ajuste final dos botões de entrega e mapa sem CEP — concluído
+- [x] Ampliar proporcionalmente Usar minha localização para evitar texto cortado.
+- [x] Permitir Ajustar no mapa sem CEP usando coordenada inicial da gráfica.
+- [x] Adicionar busca textual no modal e geocodificar rua/bairro antes de confirmar.
+- [x] Preencher CEP, endereço e recalcular frete após confirmar o pino.
+- [x] Validar TypeScript, build e diff final.

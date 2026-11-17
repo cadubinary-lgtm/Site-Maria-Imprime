@@ -41,7 +41,8 @@ import { getPrintRunWeightMultiplier, parsePrintRunValue } from "@/lib/print-run
 import { DeliveryLocationModal } from "@/components/checkout/DeliveryLocationModal";
 import { DeliveryAddressModal } from "@/components/checkout/DeliveryAddressModal";
 import { DeliveryQuickFields } from "@/components/checkout/DeliveryQuickFields";
-import type { ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
+import { geocodeAddress, type ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
+import { DEFAULT_DELIVERY_MAP_LOCATION } from "@/lib/delivery-map-defaults";
 
 // ─── Tipos de frete dinâmico ─────────────────────────────────────────────────
 interface ShippingQuote {
@@ -1992,7 +1993,11 @@ export default function ProductDetail() {
                     }
                   }}
                   onCepSubmit={() => { void handleCepSearch(); }}
-                  onOpenMap={() => setShowDestinationMap(true)}
+                  onOpenMap={() => {
+                    if (!destinationLocation) setDestinationLocation(DEFAULT_DELIVERY_MAP_LOCATION);
+                    setDestinationAddressInput(destinationAddressInput || "Cabo Frio, RJ");
+                    setShowDestinationMap(true);
+                  }}
                   loading={cepLoading || calculateShippingMutation.isPending}
                   onUseLocation={async (address: ReverseGeocodedLocation, coordinates) => {
                     const clean = address.postcode.replace(/\D/g, "").slice(0, 8);
@@ -2032,7 +2037,15 @@ export default function ProductDetail() {
                   onOpenChange={setShowDestinationMap}
                   addressInput={destinationAddressInput}
                   onAddressInputChange={setDestinationAddressInput}
-                  onSearch={() => { setDestinationLocation(null); void doCalculateShipping(cep.replace(/\D/g, ''), quantity, shippingQuotesRef.current, null); }}
+                  onSearch={async () => {
+                    const cleanCep = cep.replace(/\D/g, "");
+                    if (!cleanCep && destinationAddressInput.trim()) {
+                      try { setDestinationLocation(await geocodeAddress(destinationAddressInput.trim())); } catch { setCepError("Não foi possível localizar esse endereço. Tente outro termo."); }
+                      return;
+                    }
+                    setDestinationLocation(null);
+                    void doCalculateShipping(cleanCep, quantity, shippingQuotesRef.current, null);
+                  }}
                   latitude={destinationLocation.latitude}
                   longitude={destinationLocation.longitude}
                   distanceKm={routeDistanceKm}
