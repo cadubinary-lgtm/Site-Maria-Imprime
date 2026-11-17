@@ -55,8 +55,19 @@ export function getEffectiveCartWeight(item: {
   variationSnapshot?: unknown;
 }): number {
   const storedWeight = Number(item.shippingWeight);
+  const printRunMultiplier = getPrintRunMultiplierFromSnapshot(item.variationSnapshot);
+  // Itens com Tiragem precisam usar o peso-base do produto e a proporção da
+  // tiragem selecionada. Isso corrige linhas antigas que salvaram apenas o
+  // peso da menor tiragem em shippingWeight.
+  if (printRunMultiplier !== 1) {
+    const baseWeight = Number(item.productWeight);
+    const safeBaseWeight = Number.isFinite(baseWeight) && baseWeight > 0
+      ? baseWeight
+      : (Number.isFinite(storedWeight) && storedWeight > 0 ? storedWeight : 0.5);
+    return safeBaseWeight * printRunMultiplier;
+  }
   if (Number.isFinite(storedWeight) && storedWeight > 0) return storedWeight;
   const baseWeight = Number(item.productWeight);
   const safeBaseWeight = Number.isFinite(baseWeight) && baseWeight > 0 ? baseWeight : 0.5;
-  return safeBaseWeight * getPrintRunMultiplierFromSnapshot(item.variationSnapshot);
+  return safeBaseWeight;
 }

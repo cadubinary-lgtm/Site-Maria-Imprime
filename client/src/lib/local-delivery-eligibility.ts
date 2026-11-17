@@ -98,6 +98,12 @@ export function getLocalMotoRestrictionReason(input: LocalDeliveryEligibilityInp
       : `A entrega por Moto é exclusiva para pedidos com até ${limits.maxCartItems} itens.`;
   }
   if (input.items?.length) {
+    const minimumItemWeightLimit = Math.min(
+      ...input.items.map((item) => mergeLocalMotoLimits(limits, item.limits).maxWeightKg),
+    );
+    if (input.totalWeightKg > minimumItemWeightLimit) {
+      return `A entrega por Moto não está disponível acima de ${minimumItemWeightLimit} kg.`;
+    }
     for (const item of input.items) {
       const itemLimits = mergeLocalMotoLimits(limits, item.limits);
       const itemReason = getSingleRestrictionReason(item, itemLimits);

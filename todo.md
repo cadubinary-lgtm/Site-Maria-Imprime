@@ -1,7 +1,6 @@
 
-## CartSidePanel e frete único — concluído
-- [x] Remover distância e mapa do resumo financeiro do painel lateral.
-- [x] Recalcular elegibilidade Moto/Carro ao alterar quantidade ou itens, restaurando Moto quando elegível novamente.
-- [x] Impedir mistura de modalidades e unificar o frete do pedido.
-- [x] Recalcular o valor da modalidade escolhida para Correios e transportadoras com o peso/dimensões agregados.
-- [x] Adicionar regressões, validar TypeScript, build e diff, e salvar checkpoint.
+## Elegibilidade Moto no carrinho — concluído
+- [x] Corrigir peso proporcional da Tiragem no cálculo compartilhado do carrinho.
+- [x] Validar peso total, limites individuais e quantidade antes de manter Moto.
+- [x] Garantir conversão imediata do frete unificado para Carro e atualização do Checkout.
+- [x] Adicionar regressão do cenário Lona + Cartão 10.000, validar TypeScript, build e diff, e salvar checkpoint.

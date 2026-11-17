@@ -349,15 +349,17 @@ export default function CheckoutPage() {
     }
   }, []);
 
-  const hydratedCartShippingRef = useRef(false);
+  const lastSyncedCartShippingRef = useRef<string | null>(null);
   useEffect(() => {
-    if (hydratedCartShippingRef.current || !cartItems?.length) return;
+    if (!cartItems?.length) return;
     const item = cartItems[0] as any;
     if (!item.shippingMethod) {
-      hydratedCartShippingRef.current = true;
       return;
     }
     const isPickup = item.shippingMethod === "retirada" || item.shippingMethod === "pickup";
+    const shippingSignature = `${isPickup ? "retirada" : String(item.shippingMethod)}|${Number(item.shippingPrice ?? 0)}|${String(item.shippingLabel ?? "")}`;
+    if (lastSyncedCartShippingRef.current === shippingSignature) return;
+    lastSyncedCartShippingRef.current = shippingSignature;
     setSelectedFrete({
       id: isPickup ? "retirada" : String(item.shippingMethod),
       name: isPickup ? "Retirar na Loja" : (item.shippingLabel || "Entrega selecionada"),
@@ -367,7 +369,6 @@ export default function CheckoutPage() {
       logo: isPickup ? "🏪" : "📦",
     });
     if (item.cepDestino) setZipCode(formatCep(item.cepDestino));
-    hydratedCartShippingRef.current = true;
   }, [cartItems]);
 
   const getSelectedItemUnitPrice = (item: any) => {

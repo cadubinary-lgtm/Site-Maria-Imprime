@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { getEffectiveCartWeight } from "../client/src/lib/print-run-weight";
+import { getLocalMotoRestrictionReason } from "../client/src/lib/local-delivery-eligibility";
 
 const root = resolve(process.cwd());
 const sidePanel = readFileSync(resolve(root, "client/src/components/CartSidePanel.tsx"), "utf8");
 const cartPage = readFileSync(resolve(root, "client/src/pages/ecommerce/CartPage.tsx"), "utf8");
+const checkout = readFileSync(resolve(root, "client/src/pages/ecommerce/CheckoutPage.tsx"), "utf8");
 const cartRequest = readFileSync(resolve(root, "client/src/lib/cart-shipping-request.ts"), "utf8");
 const db = readFileSync(resolve(root, "server/db.ts"), "utf8");
 
@@ -32,8 +35,35 @@ describe("regras do carrinho lateral e frete único", () => {
     expect(cartPage).toContain("matchingLabel === first.shippingLabel");
   });
 
+  it("sincroniza no Checkout o frete atualizado pelo carrinho", () => {
+    expect(checkout).toContain("lastSyncedCartShippingRef");
+    expect(checkout).toContain("shippingSignature");
+    expect(checkout).toContain("setSelectedFrete({");
+  });
+
   it("permite a restauração automática da Moto quando a restrição deixa de existir", () => {
     expect(sidePanel).toContain("autoMotoFallbackRef.current");
     expect(sidePanel).toContain("!restrictionReason && currentIsCar");
+  });
+
+  it("bloqueia Moto quando a Tiragem 10.000 eleva o conjunto acima do limite", () => {
+    const cardWeight = getEffectiveCartWeight({
+      shippingWeight: 1,
+      productWeight: 1,
+      variationSnapshot: JSON.stringify([{ name: "Tiragem", value: "10.000", baseValue: "1.000" }]),
+    });
+    expect(cardWeight).toBe(10);
+
+    const reason = getLocalMotoRestrictionReason({
+      totalWeightKg: cardWeight + 0.5,
+      dimensionsCm: [100, 100, 40],
+      itemCount: 2,
+      limits: { maxWeightKg: 10, maxCartItems: 99 },
+      items: [
+        { totalWeightKg: 0.5, dimensionsCm: [100, 100, 40], limits: { maxWeightKg: 10, maxCartItems: 99 } },
+        { totalWeightKg: cardWeight, dimensionsCm: [30, 5, 40], limits: { maxWeightKg: 10, maxCartItems: 99 } },
+      ],
+    });
+    expect(reason).toContain("10 kg");
   });
 });
