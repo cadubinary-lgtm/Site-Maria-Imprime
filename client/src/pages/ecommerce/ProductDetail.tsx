@@ -39,6 +39,8 @@ import { getShippingPresentation } from "@/lib/shipping-option-presentation";
 import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, mergeLocalMotoLimits, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
 import { getPrintRunWeightMultiplier, parsePrintRunValue } from "@/lib/print-run-weight";
 import { DeliveryLocationModal } from "@/components/checkout/DeliveryLocationModal";
+import { DeliveryQuickFields } from "@/components/checkout/DeliveryQuickFields";
+import type { ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
 
 // ─── Tipos de frete dinâmico ─────────────────────────────────────────────────
 interface ShippingQuote {
@@ -224,6 +226,8 @@ export default function ProductDetail() {
   const [cepLoading, setCepLoading] = useState(false);
   const [cepError, setCepError] = useState<string | null>(null);
   const [cepAddress, setCepAddress] = useState<string | null>(null);
+  const [deliveryNumber, setDeliveryNumber] = useState("");
+  const [deliveryReference, setDeliveryReference] = useState("");
   const [destinationAddressInput, setDestinationAddressInput] = useState("");
   const [destinationLocation, setDestinationLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [showDestinationMap, setShowDestinationMap] = useState(false);
@@ -1968,40 +1972,54 @@ export default function ProductDetail() {
                   <div className="flex-1 h-px bg-gray-100" />
                 </div>
 
-                {/* CEP */}
-                <div className="flex gap-2">
-                  <Input
-                    type="text"
-                    placeholder="Digite seu CEP"
-                    value={cep}
-                    onChange={e => {
-                      const v = e.target.value.replace(/\D/g, "").slice(0, 8);
-                      const formatted = v.length > 5 ? `${v.slice(0,5)}-${v.slice(5)}` : v;
-                      setCep(formatted);
-                      setCepError(null);
-                      setCepAddress(null);
-                      // Auto-busca ao completar 8 dígitos
-                      if (v.length === 8) {
-                        // Passa o CEP diretamente para evitar problema de closure
-                        setTimeout(() => handleCepSearch(v), 100);
-                      } else {
-                        // Ao apagar o CEP, limpar as transportadoras
-                        setShippingQuotes([]);
-                        setShippingCalculated(false);
-                        // Se tinha transportadora selecionada, limpar
-                        if (selectedShipping && selectedShipping.fixedType !== 'pickup' && selectedShipping.id !== 'retirada') {
-                          setSelectedShipping(null);
-                        }
-                      }
-                    }}
-                    onKeyDown={e => e.key === "Enter" && handleCepSearch()}
-                    maxLength={9}
-                    className="flex-1"
-                  />
-                  {cepLoading && (
-                    <Loader2 className="w-4 h-4 animate-spin text-orange-500 flex-shrink-0" />
-                  )}
-                </div>
+                <DeliveryQuickFields
+                  idPrefix="product-delivery"
+                  cep={cep}
+                  onCepChange={(value) => {
+                    const formatted = value.length > 5 ? `${value.slice(0, 5)}-${value.slice(5)}` : value;
+                    setCep(formatted);
+                    setCepError(null);
+                    setCepAddress(null);
+                    if (value.length === 8) setTimeout(() => { void handleCepSearch(value); }, 100);
+                    else {
+                      setShippingQuotes([]);
+                      setShippingCalculated(false);
+                      if (selectedShipping && selectedShipping.fixedType !== 'pickup' && selectedShipping.id !== 'retirada') setSelectedShipping(null);
+                    }
+                  }}
+                  onCepSubmit={() => { void handleCepSearch(); }}
+                  number={deliveryNumber}
+                  reference={deliveryReference}
+                  onNumberChange={(value) => {
+                    setDeliveryNumber(value);
+                    const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
+                    localStorage.setItem("checkout_delivery_address", JSON.stringify({ ...saved, number: value }));
+                  }}
+                  onReferenceChange={(value) => {
+                    setDeliveryReference(value);
+                    const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
+                    localStorage.setItem("checkout_delivery_address", JSON.stringify({ ...saved, reference: value }));
+                  }}
+                  addressLocated={Boolean(cepAddress || destinationLocation)}
+                  loading={cepLoading || calculateShippingMutation.isPending}
+                  onOpenMap={() => setShowDestinationMap(true)}
+                  onUseLocation={async (address: ReverseGeocodedLocation, coordinates) => {
+                    const clean = address.postcode.replace(/\D/g, "").slice(0, 8);
+                    setDestinationLocation(coordinates);
+                    setDestinationAddressInput(address.formatted);
+                    setCepAddress(address.formatted || "Localização encontrada");
+                    setDeliveryNumber(address.number || deliveryNumber);
+                    setCep(clean.length === 8 ? `${clean.slice(0, 5)}-${clean.slice(5)}` : "");
+                    setShowDestinationMap(clean.length !== 8);
+                    localStorage.setItem("checkout_delivery_address", JSON.stringify({ zipCode: clean, street: address.street, number: address.number || deliveryNumber, reference: deliveryReference, neighborhood: address.neighborhood, city: address.city, state: address.state, latitude: coordinates.latitude, longitude: coordinates.longitude }));
+                    if (clean.length === 8) {
+                      setCepLoading(true);
+                      try { await doCalculateShipping(clean, quantity, shippingQuotesRef.current, coordinates); localStorage.setItem("checkout_cep", clean); }
+                      catch { setCepError("Não foi possível calcular o frete para sua localização."); }
+                      finally { setCepLoading(false); }
+                    }
+                  }}
+                />
                 {cepError && (
                   <div className="flex items-center gap-2 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mt-1">
                     <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0" />
@@ -2050,12 +2068,14 @@ export default function ProductDetail() {
                     if (address) {
                       const typedNumber = destinationAddressInput.match(/(?:,|\s|n[ºo]?\.?\s*)?(\d{1,6})(?:\s|$)/i)?.[1] ?? "";
                       const formatted = address.number ? address.formatted : `${address.formatted}${typedNumber ? `, ${typedNumber}` : ""}`;
+                      setDeliveryNumber(address.number || typedNumber || deliveryNumber);
                       setDestinationAddressInput(formatted);
                       setCepAddress(formatted);
                       localStorage.setItem("checkout_delivery_address", JSON.stringify({
                         zipCode: nextCep,
                         street: address.street,
-                        number: address.number || typedNumber,
+                        number: address.number || typedNumber || deliveryNumber,
+                        reference: deliveryReference,
                         neighborhood: address.neighborhood,
                         city: address.city,
                         state: address.state,

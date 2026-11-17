@@ -27,6 +27,8 @@ import { getEffectiveCartWeight } from "@/lib/print-run-weight";
 import { buildCartShippingRequest } from "@/lib/cart-shipping-request";
 import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
 import { DeliveryLocationModal } from "@/components/checkout/DeliveryLocationModal";
+import { DeliveryQuickFields } from "@/components/checkout/DeliveryQuickFields";
+import type { ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -310,6 +312,21 @@ export default function CartPage() {
   const [destinationLocation, setDestinationLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [showDestinationMap, setShowDestinationMap] = useState(false);
   const [destinationAddressInput, setDestinationAddressInput] = useState("");
+  const [cartCep, setCartCep] = useState("");
+  const [deliveryNumber, setDeliveryNumber] = useState("");
+  const [deliveryReference, setDeliveryReference] = useState("");
+
+  useEffect(() => {
+    const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
+    const initialCep = String(saved.zipCode || firstItem?.cepDestino || "").replace(/\D/g, "").slice(0, 8);
+    if (initialCep && !cartCep) setCartCep(initialCep);
+    if (saved.number && !deliveryNumber) setDeliveryNumber(String(saved.number));
+    if (saved.reference && !deliveryReference) setDeliveryReference(String(saved.reference));
+    if (saved.street || saved.city) {
+      setDestinationAddressInput([saved.street, saved.number, saved.neighborhood, saved.city, saved.state].filter(Boolean).join(", "));
+      if (Number.isFinite(Number(saved.latitude)) && Number.isFinite(Number(saved.longitude))) setDestinationLocation({ latitude: Number(saved.latitude), longitude: Number(saved.longitude) });
+    }
+  }, [firstItem?.cepDestino]);
 
   useEffect(() => {
     const first = cartItems[0];
@@ -379,6 +396,45 @@ export default function CartPage() {
     });
     return () => { cancelled = true; };
   }, [cartItems, distinctItemCount, itemCount, firstItem?.deliveryAddress, motoLimits, updateShipping.isPending]);
+
+  const persistCartDelivery = (zipCode: string, address: ReverseGeocodedLocation | null, number: string, reference: string, coordinates?: { latitude: number; longitude: number }) => {
+    const previous = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
+    localStorage.setItem("checkout_delivery_address", JSON.stringify({
+      ...previous,
+      zipCode: zipCode || previous.zipCode || "",
+      street: address?.street ?? previous.street ?? "",
+      number: address?.number || number || previous.number || "",
+      reference,
+      neighborhood: address?.neighborhood ?? previous.neighborhood ?? "",
+      city: address?.city ?? previous.city ?? "",
+      state: address?.state ?? previous.state ?? "",
+      latitude: coordinates?.latitude ?? previous.latitude,
+      longitude: coordinates?.longitude ?? previous.longitude,
+    }));
+    if (zipCode.length === 8) localStorage.setItem("checkout_cep", zipCode);
+  };
+
+  const recalculateCartShipping = async (cepOverride: string, addressText?: string, coordinates?: { latitude: number; longitude: number }) => {
+    const cleanCep = cepOverride.replace(/\D/g, "").slice(0, 8);
+    if (cleanCep.length !== 8 || !cartItems.length) return;
+    const request = buildCartShippingRequest(cartItems, cleanCep, addressText || firstItem?.deliveryAddress);
+    const result: any = await calculateShipping.mutateAsync({ ...request, itemCount: distinctItemCount, destinationLatitude: coordinates?.latitude, destinationLongitude: coordinates?.longitude });
+    if (result.destinationLocation) setDestinationLocation(result.destinationLocation);
+    setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null);
+    const quotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
+    const selected = quotes.find((quote: any) => String(quote.id) === String(firstItem?.shippingMethod));
+    if (selected && firstItem) {
+      const productionDays = Math.max(...cartItems.map((item) => Number(item.prazoHours ?? 0) / 24), 0);
+      const presentation = getShippingPresentation(selected, productionDays);
+      await updateShipping.mutateAsync({
+        shippingMethod: String(selected.id),
+        shippingPrice: Number(selected.price ?? 0),
+        shippingLabel: `${presentation.title}${presentation.deadline ? ` — ${presentation.deadline}` : ""}`,
+        destinationCep: cleanCep,
+      });
+      await refetch();
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gray-50 py-6 lg:py-8 px-4">
@@ -529,6 +585,39 @@ export default function CartPage() {
                       <span>{localDeliveryNotice}</span>
                     </div>
                   )}
+                  <DeliveryQuickFields
+                    idPrefix="cart-delivery"
+                    cep={cartCep || String(firstItem?.cepDestino ?? "")}
+                    onCepChange={(value) => {
+                      setCartCep(value);
+                      if (value.length === 8) void recalculateCartShipping(value, destinationAddressInput || firstItem?.deliveryAddress || undefined);
+                    }}
+                    onCepSubmit={() => { void recalculateCartShipping(cartCep || String(firstItem?.cepDestino ?? ""), destinationAddressInput || firstItem?.deliveryAddress || undefined); }}
+                    number={deliveryNumber}
+                    reference={deliveryReference}
+                    onNumberChange={(value) => {
+                      setDeliveryNumber(value);
+                      persistCartDelivery((cartCep || String(firstItem?.cepDestino ?? "")).replace(/\D/g, ""), null, value, deliveryReference, destinationLocation ?? undefined);
+                    }}
+                    onReferenceChange={(value) => {
+                      setDeliveryReference(value);
+                      persistCartDelivery((cartCep || String(firstItem?.cepDestino ?? "")).replace(/\D/g, ""), null, deliveryNumber, value, destinationLocation ?? undefined);
+                    }}
+                    addressLocated={Boolean(firstItem?.cepDestino || destinationLocation || destinationAddressInput)}
+                    loading={calculateShipping.isPending || updateShipping.isPending}
+                    onOpenMap={() => setShowDestinationMap(true)}
+                    onUseLocation={async (address: ReverseGeocodedLocation, coordinates) => {
+                      const clean = address.postcode.replace(/\D/g, "").slice(0, 8);
+                      const nextNumber = address.number || deliveryNumber;
+                      setCartCep(clean);
+                      setDestinationLocation(coordinates);
+                      setDestinationAddressInput(address.formatted);
+                      setDeliveryNumber(nextNumber);
+                      setShowDestinationMap(clean.length !== 8);
+                      persistCartDelivery(clean, address, nextNumber, deliveryReference, coordinates);
+                      await recalculateCartShipping(clean, address.formatted, coordinates);
+                    }}
+                  />
                   {routeDistanceKm !== null && destinationLocation && (
                     <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
                       <div className="flex items-center justify-between gap-2">
@@ -557,11 +646,13 @@ export default function CartPage() {
                           if (normalizedPostcode.length === 8) localStorage.setItem("checkout_cep", normalizedPostcode);
                           if (address) {
                             const typedNumber = destinationAddressInput.match(/(?:,|\s|n[ºo]?\.?\s*)?(\d{1,6})(?:\s|$)/i)?.[1] ?? "";
+                            setDeliveryNumber(address.number || typedNumber || deliveryNumber);
                             setDestinationAddressInput(address.number ? address.formatted : `${address.formatted}${typedNumber ? `, ${typedNumber}` : ""}`);
                             localStorage.setItem("checkout_delivery_address", JSON.stringify({
                               zipCode: nextCep,
                               street: address.street,
-                              number: address.number || typedNumber,
+                              number: address.number || typedNumber || deliveryNumber,
+                              reference: deliveryReference,
                               neighborhood: address.neighborhood,
                               city: address.city,
                               state: address.state,
