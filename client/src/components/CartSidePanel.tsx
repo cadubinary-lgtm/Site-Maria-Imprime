@@ -1,11 +1,10 @@
 import { useCartDrawer } from "@/contexts/CartDrawerContext";
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X, ShoppingCart, Minus, Plus, Trash2, Package, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { DeliveryLocationModal } from "@/components/checkout/DeliveryLocationModal";
 import { OrderItemSpecs } from "@/components/OrderItemSpecs";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
@@ -63,6 +62,7 @@ export function CartSidePanel() {
   const [, setLocation] = useLocation();
   const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [expandedItems, setExpandedItems] = useState<Set<number>>(new Set());
+  const autoMotoFallbackRef = useRef(false);
   const utils = trpc.useUtils();
 
   useEffect(() => {
@@ -125,21 +125,16 @@ export function CartSidePanel() {
   const shippingLabel = firstItem?.shippingLabel ?? null;
   const total = subtotal + shippingPrice;
   const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
-  const distinctItemCount = cartItems.length;
-  const [localDeliveryNotice, setLocalDeliveryNotice] = useState<string | null>(null);
-  const [routeDistanceKm, setRouteDistanceKm] = useState<number | null>(null);
-  const [destinationLocation, setDestinationLocation] = useState<{ latitude: number; longitude: number } | null>(null);
-  const [showDestinationMap, setShowDestinationMap] = useState(false);
-  const [destinationAddressInput, setDestinationAddressInput] = useState("");
 
   useEffect(() => {
     const routeRequest = buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), firstItem?.deliveryAddress);
-    const hasLocalShipping = Boolean(firstItem && /moto|motoboy|carro|entrega local/i.test(`${firstItem.shippingMethod ?? ""} ${firstItem.shippingLabel ?? ""}`));
+    const currentShippingText = `${firstItem?.shippingMethod ?? ""} ${firstItem?.shippingLabel ?? ""}`;
+    const hasShipping = Boolean(firstItem && firstItem.shippingMethod && !/retirada|pickup/i.test(currentShippingText));
     const { weight, width, height, length } = routeRequest;
     const restrictionReason = getLocalMotoRestrictionReason({
       totalWeightKg: weight,
       dimensionsCm: [width, height, length],
-      itemCount: distinctItemCount,
+      itemCount,
       limits: motoLimits,
       items: cartItems.map((item) => ({
         allowMotoExpress: item.allowMotoExpress,
@@ -161,40 +156,46 @@ export function CartSidePanel() {
         },
       })),
     });
-    if (!isOpen || !hasLocalShipping || updateShipping.isPending) return;
+    if (!isOpen || !hasShipping || updateShipping.isPending) return;
     const cep = String(firstItem.cepDestino ?? "").replace(/\D/g, "");
     if (cep.length !== 8) {
-      setLocalDeliveryNotice(`${restrictionReason} Escolha Carro ou outra transportadora no checkout.`);
       return;
     }
     let cancelled = false;
-    void calculateShipping.mutateAsync({ ...routeRequest, destinationCep: cep, itemCount: distinctItemCount }).then((result: any) => {
+    void calculateShipping.mutateAsync({ ...routeRequest, destinationCep: cep, itemCount }).then((result: any) => {
       if (cancelled) return;
-      if (result.destinationLocation) setDestinationLocation(result.destinationLocation);
-      setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null);
-      if (!restrictionReason || !/moto|motoboy/i.test(`${firstItem.shippingMethod ?? ""} ${firstItem.shippingLabel ?? ""}`)) return;
       const quotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
       const productionDays = Math.max(...cartItems.map((item) => Number(item.prazoHours ?? 0) / 24), 0);
+      const currentIsMoto = /moto|motoboy/i.test(currentShippingText);
+      const currentIsCar = /carro/i.test(currentShippingText);
+      if (!currentIsMoto && !currentIsCar) {
+        const matchingQuote = quotes.find((quote: any) => String(quote.id ?? "") === String(firstItem.shippingMethod ?? ""));
+        if (!matchingQuote) return;
+        const presentation = getShippingPresentation(matchingQuote, productionDays);
+        const label = `${presentation.title}${presentation.deadline ? ` — ${presentation.deadline}` : ""}`;
+        if (Math.abs(Number(matchingQuote.price ?? 0) - Number(firstItem.shippingPrice ?? 0)) < 0.01 && label === firstItem.shippingLabel) return;
+        void updateShipping.mutateAsync({ shippingMethod: String(matchingQuote.id), shippingPrice: Number(matchingQuote.price ?? 0), shippingLabel: label }).then(() => {
+          if (!cancelled) void utils.cart.getItems.invalidate();
+        });
+        return;
+      }
       const car = quotes.find((quote: any) => {
         const presentation = getShippingPresentation(quote, productionDays);
         return presentation.icon === "car" || /carro/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`);
       });
-      if (!car) {
-        setLocalDeliveryNotice(`${restrictionReason} Escolha Carro ou outra transportadora no checkout.`);
-        return;
-      }
-      const presentation = getShippingPresentation(car, productionDays);
+      const moto = quotes.find((quote: any) => getShippingPresentation(quote, productionDays).icon === "moto");
+      const target = restrictionReason && currentIsMoto ? car : !restrictionReason && currentIsCar && autoMotoFallbackRef.current ? moto : null;
+      if (!target) return;
+      const presentation = getShippingPresentation(target, productionDays);
       const label = `${presentation.title}${presentation.deadline ? ` — ${presentation.deadline}` : ""}`;
-      void updateShipping.mutateAsync({ shippingMethod: String(car.id), shippingPrice: Number(car.price ?? 0), shippingLabel: label }).then(() => {
+      void updateShipping.mutateAsync({ shippingMethod: String(target.id), shippingPrice: Number(target.price ?? 0), shippingLabel: label }).then(() => {
         if (cancelled) return;
-        setLocalDeliveryNotice(`${restrictionReason} Seu frete foi atualizado automaticamente para Carro.`);
+        autoMotoFallbackRef.current = Boolean(restrictionReason && currentIsMoto);
         void utils.cart.getItems.invalidate();
       });
-    }).catch(() => {
-      if (!cancelled) setLocalDeliveryNotice(`${restrictionReason} Escolha Carro ou outra transportadora no checkout.`);
-    });
+    }).catch(() => undefined);
     return () => { cancelled = true; };
-  }, [cartItems, distinctItemCount, firstItem, firstItem?.deliveryAddress, isOpen, itemCount, motoLimits, updateShipping.isPending]);
+  }, [cartItems, firstItem, firstItem?.deliveryAddress, isOpen, itemCount, motoLimits, updateShipping.isPending]);
 
   const handleUpdateQuantity = async (id: number, qty: number) => {
     if (qty < 1) return;
@@ -409,27 +410,6 @@ export function CartSidePanel() {
                   : fmt(shippingPrice)}
               </span>
             </div>
-            {localDeliveryNotice && (
-              <div className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800" role="status">
-                {localDeliveryNotice}
-              </div>
-            )}
-            {routeDistanceKm !== null && destinationLocation && (
-              <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
-                <div className="flex items-center justify-between gap-2"><span>Distância estimada: {routeDistanceKm.toFixed(1).replace('.', ',')} km</span><button type="button" className="font-semibold text-pink-600 hover:underline" onClick={() => setShowDestinationMap(true)}>Abrir mapa para marcar localização</button></div>
-                {showDestinationMap && <DeliveryLocationModal
-                  open={showDestinationMap}
-                  onOpenChange={setShowDestinationMap}
-                  addressInput={destinationAddressInput}
-                  onAddressInputChange={setDestinationAddressInput}
-                  onSearch={() => { const request = buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), destinationAddressInput || firstItem?.deliveryAddress); void calculateShipping.mutateAsync({ ...request, itemCount: distinctItemCount }).then((result: any) => { if (result.destinationLocation) setDestinationLocation(result.destinationLocation); setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null); }).catch(() => {}); }}
-                  latitude={destinationLocation.latitude}
-                  longitude={destinationLocation.longitude}
-                  distanceKm={routeDistanceKm}
-                  onPositionChange={(latitude, longitude, address) => { const typedNumber = destinationAddressInput.match(/(?:,|\s|n[ºo]?\.?\s*)?(\d{1,6})(?:\s|$)/i)?.[1] ?? ""; const displayAddress = address ? (address.number ? address.formatted : `${address.formatted}${typedNumber ? `, ${typedNumber}` : ""}`) : destinationAddressInput; if (address) setDestinationAddressInput(displayAddress); const request = buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), displayAddress || firstItem?.deliveryAddress); void calculateShipping.mutateAsync({ ...request, destinationLatitude: latitude, destinationLongitude: longitude, itemCount: distinctItemCount }).then((result: any) => { if (result.destinationLocation) setDestinationLocation(result.destinationLocation); setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null); }).catch(() => {}); }}
-                />}
-              </div>
-            )}
             <div className="flex justify-between font-bold text-base pt-1 border-t border-gray-100">
               <span>Total</span>
               <span className="text-pink-600">{fmt(total)}</span>

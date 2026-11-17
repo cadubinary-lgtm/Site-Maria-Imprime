@@ -1,5 +1,7 @@
 
-## Correção de Pagar na Retirada — concluído
-- [x] Exibir a opção somente quando a entrega for Retirada na Loja.
-- [x] Manter o restante do checkout e o botão Alterar forma de envio intactos.
-- [x] Atualizar regressão, validar TypeScript, build e diff, e salvar checkpoint.
+## CartSidePanel e frete único — concluído
+- [x] Remover distância e mapa do resumo financeiro do painel lateral.
+- [x] Recalcular elegibilidade Moto/Carro ao alterar quantidade ou itens, restaurando Moto quando elegível novamente.
+- [x] Impedir mistura de modalidades e unificar o frete do pedido.
+- [x] Recalcular o valor da modalidade escolhida para Correios e transportadoras com o peso/dimensões agregados.
+- [x] Adicionar regressões, validar TypeScript, build e diff, e salvar checkpoint.

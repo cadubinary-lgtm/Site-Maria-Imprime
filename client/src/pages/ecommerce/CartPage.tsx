@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
@@ -233,6 +233,7 @@ export default function CartPage() {
   const { data: motoLimits = DEFAULT_LOCAL_MOTO_LIMITS } = trpc.logistics.settings.getMotoLimits.useQuery();
 
   const [recalculating, setRecalculating] = useState<number | null>(null);
+  const autoMotoFallbackRef = useRef(false);
 
   const updateQty = trpc.cart.updateQuantity.useMutation({
     onSuccess: async (result, variables) => {
@@ -310,7 +311,6 @@ export default function CartPage() {
   const shippingLabel = firstItem?.shippingLabel ?? null;
   const total = subtotalItems + shippingPrice;
   const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
-  const distinctItemCount = cartItems.length;
   const [localDeliveryNotice, setLocalDeliveryNotice] = useState<string | null>(null);
   const [routeDistanceKm, setRouteDistanceKm] = useState<number | null>(null);
   const [destinationLocation, setDestinationLocation] = useState<{ latitude: number; longitude: number } | null>(null);
@@ -338,14 +338,15 @@ export default function CartPage() {
 
   useEffect(() => {
     const first = cartItems[0];
-    const motoWasSelected = Boolean(first && /moto|motoboy/i.test(`${first.shippingMethod ?? ""} ${first.shippingLabel ?? ""}`));
-    const hasLocalShipping = Boolean(first && /moto|motoboy|carro|entrega local/i.test(`${first.shippingMethod ?? ""} ${first.shippingLabel ?? ""}`));
+    const currentShippingText = `${first?.shippingMethod ?? ""} ${first?.shippingLabel ?? ""}`;
+    const motoWasSelected = Boolean(first && /moto|motoboy/i.test(currentShippingText));
+    const hasShipping = Boolean(first && first.shippingMethod && !/retirada|pickup/i.test(currentShippingText));
     const routeRequest = buildCartShippingRequest(cartItems, String(first?.cepDestino ?? ""), first?.deliveryAddress);
     const { weight, width, height, length } = routeRequest;
     const restrictionReason = getLocalMotoRestrictionReason({
       totalWeightKg: weight,
       dimensionsCm: [width, height, length],
-      itemCount: distinctItemCount,
+      itemCount,
       limits: motoLimits,
       items: cartItems.map((item) => ({
         allowMotoExpress: item.allowMotoExpress,
@@ -367,7 +368,7 @@ export default function CartPage() {
         },
       })),
     });
-    if (!first || !hasLocalShipping || updateShipping.isPending) {
+    if (!first || !hasShipping || updateShipping.isPending) {
       if (!restrictionReason || !motoWasSelected) setLocalDeliveryNotice(null);
       return;
     }
@@ -377,33 +378,47 @@ export default function CartPage() {
       return;
     }
     let cancelled = false;
-    void calculateShipping.mutateAsync({ ...routeRequest, itemCount: distinctItemCount }).then((result: any) => {
+    void calculateShipping.mutateAsync({ ...routeRequest, itemCount }).then((result: any) => {
       if (cancelled) return;
       if (result.destinationLocation) setDestinationLocation(result.destinationLocation);
       setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null);
-      if (!restrictionReason || !motoWasSelected) return;
-      const quotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
       const productionDays = Math.max(...cartItems.map((item) => Number(item.prazoHours ?? 0) / 24), 0);
+      const quotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
+      if (!motoWasSelected && !/carro/i.test(currentShippingText)) {
+        const matchingQuote = quotes.find((quote: any) => String(quote.id ?? "") === String(first.shippingMethod ?? ""));
+        if (!matchingQuote) return;
+        const matchingPresentation = getShippingPresentation(matchingQuote, productionDays);
+        const matchingLabel = `${matchingPresentation.title}${matchingPresentation.deadline ? ` — ${matchingPresentation.deadline}` : ""}`;
+        if (Math.abs(Number(matchingQuote.price ?? 0) - Number(first.shippingPrice ?? 0)) < 0.01 && matchingLabel === first.shippingLabel) return;
+        void updateShipping.mutateAsync({ shippingMethod: String(matchingQuote.id), shippingPrice: Number(matchingQuote.price ?? 0), shippingLabel: matchingLabel }).then(() => {
+          if (!cancelled) void refetch();
+        });
+        return;
+      }
       const carQuote = quotes.find((quote: any) => {
         const presentation = getShippingPresentation(quote, productionDays);
         return presentation.icon === "car" || /carro/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`);
       });
-      if (!carQuote) {
-        setLocalDeliveryNotice(`${restrictionReason} Escolha Carro ou outra transportadora no checkout.`);
-        return;
-      }
-      const presentation = getShippingPresentation(carQuote, productionDays);
+      const motoQuote = quotes.find((quote: any) => getShippingPresentation(quote, productionDays).icon === "moto");
+      const currentIsCar = /carro/i.test(`${first.shippingMethod ?? ""} ${first.shippingLabel ?? ""}`);
+      const targetQuote = restrictionReason && motoWasSelected
+        ? carQuote
+        : !restrictionReason && currentIsCar && autoMotoFallbackRef.current
+          ? motoQuote
+          : null;
+      if (!targetQuote) return;
+      const presentation = getShippingPresentation(targetQuote, productionDays);
       const label = `${presentation.title}${presentation.deadline ? ` — ${presentation.deadline}` : ""}`;
-      void updateShipping.mutateAsync({ shippingMethod: String(carQuote.id), shippingPrice: Number(carQuote.price ?? 0), shippingLabel: label }).then(() => {
+      void updateShipping.mutateAsync({ shippingMethod: String(targetQuote.id), shippingPrice: Number(targetQuote.price ?? 0), shippingLabel: label }).then(() => {
         if (cancelled) return;
-        setLocalDeliveryNotice(`${restrictionReason} Seu frete foi atualizado automaticamente para Carro.`);
+        autoMotoFallbackRef.current = Boolean(restrictionReason && motoWasSelected);
         void refetch();
       });
     }).catch(() => {
       if (!cancelled) setLocalDeliveryNotice(`${restrictionReason} Escolha Carro ou outra transportadora no checkout.`);
     });
     return () => { cancelled = true; };
-  }, [cartItems, distinctItemCount, itemCount, firstItem?.deliveryAddress, motoLimits, updateShipping.isPending]);
+  }, [cartItems, itemCount, firstItem?.deliveryAddress, motoLimits, updateShipping.isPending]);
 
   const persistCartDelivery = (zipCode: string, address: ReverseGeocodedLocation | null, number: string, reference: string, coordinates?: { latitude: number; longitude: number }) => {
     const previous = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
@@ -426,7 +441,7 @@ export default function CartPage() {
     const cleanCep = cepOverride.replace(/\D/g, "").slice(0, 8);
     if (cleanCep.length !== 8 || !cartItems.length) return;
     const request = buildCartShippingRequest(cartItems, cleanCep, addressText || firstItem?.deliveryAddress);
-    const result: any = await calculateShipping.mutateAsync({ ...request, itemCount: distinctItemCount, destinationLatitude: coordinates?.latitude, destinationLongitude: coordinates?.longitude });
+    const result: any = await calculateShipping.mutateAsync({ ...request, itemCount, destinationLatitude: coordinates?.latitude, destinationLongitude: coordinates?.longitude });
     if (result.destinationLocation) setDestinationLocation(result.destinationLocation);
     setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null);
     const quotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
@@ -641,7 +656,7 @@ export default function CartPage() {
                             return;
                           }
                           const request = buildCartShippingRequest(cartItems, cleanCep, destinationAddressInput || firstItem?.deliveryAddress);
-                          void calculateShipping.mutateAsync({ ...request, itemCount: distinctItemCount }).then((result: any) => { if (result.destinationLocation) setDestinationLocation(result.destinationLocation); setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null); }).catch(() => {});
+                          void calculateShipping.mutateAsync({ ...request, itemCount }).then((result: any) => { if (result.destinationLocation) setDestinationLocation(result.destinationLocation); setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null); }).catch(() => {});
                         }}
                         latitude={destinationLocation.latitude}
                         longitude={destinationLocation.longitude}
@@ -672,7 +687,7 @@ export default function CartPage() {
                           }
                           if (!nextCep) return;
                           const request = buildCartShippingRequest(cartItems, nextCep, firstItem?.deliveryAddress);
-                          void calculateShipping.mutateAsync({ ...request, destinationLatitude: latitude, destinationLongitude: longitude, itemCount: distinctItemCount }).then((result: any) => {
+                          void calculateShipping.mutateAsync({ ...request, destinationLatitude: latitude, destinationLongitude: longitude, itemCount }).then((result: any) => {
                             if (result.destinationLocation) setDestinationLocation(result.destinationLocation);
                             setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null);
                             if (normalizedPostcode.length === 8) {

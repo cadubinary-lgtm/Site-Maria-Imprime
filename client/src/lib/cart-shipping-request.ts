@@ -24,6 +24,6 @@ export function buildCartShippingRequest(items: CartShippingItem[], destinationC
     width,
     height,
     length,
-    itemCount: items.length,
+    itemCount: items.reduce((sum, item) => sum + Math.max(0, Number(item.quantity) || 0), 0),
   };
 }

@@ -1706,6 +1706,22 @@ export async function addToCart(data: {
 }) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
+  let shippingMethod = data.shippingMethod ?? "retirada";
+  let shippingPrice = data.shippingPrice ?? 0;
+  let shippingLabel = data.shippingLabel ?? null;
+  const existingRows = await db.execute(sql`
+    SELECT shippingMethod, shippingPrice, shippingLabel
+    FROM cartItems
+    WHERE userId <=> ${data.userId ?? null} AND sessionId <=> ${data.sessionId ?? null}
+    ORDER BY createdAt ASC, id ASC
+    LIMIT 1
+  `) as any;
+  const existingShipping = (existingRows[0] ?? [])[0] as { shippingMethod?: string | null; shippingPrice?: number | string | null; shippingLabel?: string | null } | undefined;
+  if (existingShipping?.shippingMethod) {
+    shippingMethod = existingShipping.shippingMethod;
+    shippingPrice = Number(existingShipping.shippingPrice ?? 0);
+    shippingLabel = existingShipping.shippingLabel ?? null;
+  }
   const result = await db.execute(
     sql`
       INSERT INTO cartItems (
@@ -1717,7 +1733,7 @@ export async function addToCart(data: {
         ${data.userId ?? null}, ${data.sessionId ?? null}, ${data.productId}, ${data.quantity}, ${data.shippingWeight ?? null},
         ${data.selectedAttributes ?? null}, ${data.customDimensions ?? null},
         ${data.priceAtCart}, ${data.pixPriceAtCart ?? data.priceAtCart}, ${data.cardPriceAtCart ?? data.priceAtCart}, ${data.selectedPaymentMethod ?? "pix"}, ${data.artFileUrl ?? null}, ${data.artFileUrls ?? null}, ${data.notes ?? null},
-        ${data.shippingMethod ?? "retirada"}, ${data.shippingPrice ?? 0}, ${data.shippingLabel ?? null},
+        ${shippingMethod}, ${shippingPrice}, ${shippingLabel},
         ${data.variationSnapshot ?? null}, ${data.prazoName ?? null}, ${data.prazoHours ?? 0},
         ${data.urgencyRate ?? null}, ${data.urgencyMultiplier ?? null}, ${data.urgencyUnit ?? null}, ${data.urgencySurcharge ?? null},
         ${data.forecastDate ?? null}, ${data.forecastLabel ?? null}, ${data.cepDestino ?? null}
