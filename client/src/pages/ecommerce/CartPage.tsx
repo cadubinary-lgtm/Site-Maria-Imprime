@@ -26,7 +26,7 @@ import { getShippingPresentation } from "@/lib/shipping-option-presentation";
 import { getEffectiveCartWeight } from "@/lib/print-run-weight";
 import { buildCartShippingRequest } from "@/lib/cart-shipping-request";
 import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
-import { DeliveryLocationMap } from "@/components/checkout/DeliveryLocationMap";
+import { DeliveryLocationModal } from "@/components/checkout/DeliveryLocationModal";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -533,27 +533,34 @@ export default function CartPage() {
                     <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
                       <div className="flex items-center justify-between gap-2">
                         <span>Distância estimada: {routeDistanceKm.toFixed(1).replace('.', ',')} km</span>
-                        <button type="button" className="font-semibold text-pink-600 hover:underline" onClick={() => setShowDestinationMap(value => !value)}>{showDestinationMap ? "Fechar mapa" : "Ajustar ponto exato"}</button>
+                        <button type="button" className="font-semibold text-pink-600 hover:underline" onClick={() => setShowDestinationMap(true)}>Abrir mapa para marcar localização</button>
                       </div>
-                      {showDestinationMap && <div className="space-y-2">
-                        <div className="flex gap-2"><Input value={destinationAddressInput} onChange={event => setDestinationAddressInput(event.target.value)} placeholder="Digite sua rua ou bairro" /><Button type="button" size="sm" variant="outline" onClick={() => {
+                      {showDestinationMap && <DeliveryLocationModal
+                        open={showDestinationMap}
+                        onOpenChange={setShowDestinationMap}
+                        addressInput={destinationAddressInput}
+                        onAddressInputChange={setDestinationAddressInput}
+                        onSearch={() => {
                           const request = buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), destinationAddressInput || firstItem?.deliveryAddress);
                           void calculateShipping.mutateAsync({ ...request, itemCount: distinctItemCount }).then((result: any) => { if (result.destinationLocation) setDestinationLocation(result.destinationLocation); setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null); }).catch(() => {});
-                        }}>Buscar</Button></div>
-                        <DeliveryLocationMap latitude={destinationLocation.latitude} longitude={destinationLocation.longitude} onPositionChange={(latitude, longitude, address) => {
-                        const next = { latitude, longitude };
-                        setDestinationLocation(next);
-                        if (address) {
-                          const typedNumber = destinationAddressInput.match(/(?:,|\s|n[ºo]?\.?\s*)?(\d{1,6})(?:\s|$)/i)?.[1] ?? "";
-                          setDestinationAddressInput(address.number ? address.formatted : `${address.formatted}${typedNumber ? `, ${typedNumber}` : ""}`);
-                        }
-                        const request = buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), firstItem?.deliveryAddress);
-                        void calculateShipping.mutateAsync({ ...request, destinationLatitude: latitude, destinationLongitude: longitude, itemCount: distinctItemCount }).then((result: any) => {
-                          if (result.destinationLocation) setDestinationLocation(result.destinationLocation);
-                          setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null);
-                        }).catch(() => {});
-                      }} />
-                      </div>}
+                        }}
+                        latitude={destinationLocation.latitude}
+                        longitude={destinationLocation.longitude}
+                        distanceKm={routeDistanceKm}
+                        onPositionChange={(latitude, longitude, address) => {
+                          const next = { latitude, longitude };
+                          setDestinationLocation(next);
+                          if (address) {
+                            const typedNumber = destinationAddressInput.match(/(?:,|\s|n[ºo]?\.?\s*)?(\d{1,6})(?:\s|$)/i)?.[1] ?? "";
+                            setDestinationAddressInput(address.number ? address.formatted : `${address.formatted}${typedNumber ? `, ${typedNumber}` : ""}`);
+                          }
+                          const request = buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), firstItem?.deliveryAddress);
+                          void calculateShipping.mutateAsync({ ...request, destinationLatitude: latitude, destinationLongitude: longitude, itemCount: distinctItemCount }).then((result: any) => {
+                            if (result.destinationLocation) setDestinationLocation(result.destinationLocation);
+                            setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null);
+                          }).catch(() => {});
+                        }}
+                      />}
                     </div>
                   )}
                   <Separator />

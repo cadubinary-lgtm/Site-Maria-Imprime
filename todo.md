@@ -1,5 +1,5 @@
 
-## Cobertura adicional do endereço — concluído
-- [x] Adicionar regressão do reverse geocoding e atualização do endereço no mapa.
-- [x] Adicionar regressão da obrigatoriedade do número no checkout.
-- [x] Reexecutar build/check rápido e salvar checkpoint final.
+## Modal amplo do mapa de entrega — concluído
+- [x] Substituir a exibição inline por modal grande e responsivo no produto, carrinho e checkout.
+- [x] Garantir busca, distância, mapa Leaflet e confirmação de localização preservados.
+- [x] Criar regressão visual e validar TypeScript/build antes do checkpoint.

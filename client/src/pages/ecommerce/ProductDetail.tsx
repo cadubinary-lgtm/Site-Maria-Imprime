@@ -38,7 +38,7 @@ import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
 import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, mergeLocalMotoLimits, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
 import { getPrintRunWeightMultiplier, parsePrintRunValue } from "@/lib/print-run-weight";
-import { DeliveryLocationMap } from "@/components/checkout/DeliveryLocationMap";
+import { DeliveryLocationModal } from "@/components/checkout/DeliveryLocationModal";
 
 // ─── Tipos de frete dinâmico ─────────────────────────────────────────────────
 interface ShippingQuote {
@@ -2003,35 +2003,32 @@ export default function ProductDetail() {
                 {routeDistanceKm !== null && (
                   <div className="mt-1 flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
                     <span>Distância estimada: {routeDistanceKm.toFixed(1).replace('.', ',')} km</span>
-                    <button type="button" className="font-semibold text-pink-600 hover:underline" onClick={() => setShowDestinationMap(value => !value)}>
-                      {showDestinationMap ? "Fechar mapa" : "Ajustar ponto exato no mapa"}
+                    <button type="button" className="font-semibold text-pink-600 hover:underline" onClick={() => setShowDestinationMap(true)}>
+                      Abrir mapa para marcar localização
                     </button>
                   </div>
                 )}
-                {showDestinationMap && destinationLocation && (
-                  <div className="mt-2 space-y-2 rounded-lg border border-pink-100 bg-pink-50/30 p-2">
-                    <div className="flex gap-2">
-                      <Input value={destinationAddressInput} onChange={event => setDestinationAddressInput(event.target.value)} placeholder="Digite sua rua ou bairro" />
-                      <Button type="button" size="sm" variant="outline" onClick={() => { setDestinationLocation(null); void doCalculateShipping(cep.replace(/\D/g, ''), quantity, shippingQuotesRef.current, null); }}>Buscar</Button>
-                    </div>
-                    <DeliveryLocationMap
-                      latitude={destinationLocation.latitude}
-                      longitude={destinationLocation.longitude}
-                      onPositionChange={(latitude, longitude, address) => {
-                        const next = { latitude, longitude };
-                        setDestinationLocation(next);
-                        if (address) {
-                          const typedNumber = destinationAddressInput.match(/(?:,|\s|n[ºo]?\.?\s*)?(\d{1,6})(?:\s|$)/i)?.[1] ?? "";
-                          const formatted = address.number ? address.formatted : `${address.formatted}${typedNumber ? `, ${typedNumber}` : ""}`;
-                          setDestinationAddressInput(formatted);
-                          setCepAddress(formatted);
-                        }
-                        void doCalculateShipping(cep.replace(/\D/g, ''), quantity, shippingQuotesRef.current, next);
-                      }}
-                    />
-                    <p className="text-[11px] text-gray-500">Clique no mapa ou arraste o pino para ajustar a porta de entrega.</p>
-                  </div>
-                )}
+                {showDestinationMap && destinationLocation && <DeliveryLocationModal
+                  open={showDestinationMap}
+                  onOpenChange={setShowDestinationMap}
+                  addressInput={destinationAddressInput}
+                  onAddressInputChange={setDestinationAddressInput}
+                  onSearch={() => { setDestinationLocation(null); void doCalculateShipping(cep.replace(/\D/g, ''), quantity, shippingQuotesRef.current, null); }}
+                  latitude={destinationLocation.latitude}
+                  longitude={destinationLocation.longitude}
+                  distanceKm={routeDistanceKm}
+                  onPositionChange={(latitude, longitude, address) => {
+                    const next = { latitude, longitude };
+                    setDestinationLocation(next);
+                    if (address) {
+                      const typedNumber = destinationAddressInput.match(/(?:,|\s|n[ºo]?\.?\s*)?(\d{1,6})(?:\s|$)/i)?.[1] ?? "";
+                      const formatted = address.number ? address.formatted : `${address.formatted}${typedNumber ? `, ${typedNumber}` : ""}`;
+                      setDestinationAddressInput(formatted);
+                      setCepAddress(formatted);
+                    }
+                    void doCalculateShipping(cep.replace(/\D/g, ''), quantity, shippingQuotesRef.current, next);
+                  }}
+                />}
 
                 {shippingCalculated && (
                   <div className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-sky-100 bg-sky-50 px-3 py-2" role="status" aria-live="polite">

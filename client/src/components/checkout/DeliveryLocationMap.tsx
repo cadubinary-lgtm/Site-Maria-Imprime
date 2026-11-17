@@ -2,10 +2,12 @@ import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { normalizeReverseGeocodedLocation, type ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
+import { cn } from "@/lib/utils";
 
 type DeliveryLocationMapProps = {
   latitude: number | null;
   longitude: number | null;
+  className?: string;
   onPositionChange: (latitude: number, longitude: number, address?: ReverseGeocodedLocation | null) => void;
 };
 
@@ -16,7 +18,7 @@ const destinationIcon = L.divIcon({
   iconAnchor: [13, 26],
 });
 
-export function DeliveryLocationMap({ latitude, longitude, onPositionChange }: DeliveryLocationMapProps) {
+export function DeliveryLocationMap({ latitude, longitude, className, onPositionChange }: DeliveryLocationMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
@@ -67,5 +69,5 @@ export function DeliveryLocationMap({ latitude, longitude, onPositionChange }: D
     markerRef.current = null;
   }, []);
 
-  return <div ref={containerRef} className="h-48 w-full overflow-hidden rounded-lg" aria-label="Mini-mapa para ajustar o ponto de entrega" />;
+  return <div ref={containerRef} className={cn("h-48 w-full overflow-hidden rounded-lg", className)} aria-label="Mapa para ajustar o ponto de entrega" />;
 }
