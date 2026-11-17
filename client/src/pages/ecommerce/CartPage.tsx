@@ -540,9 +540,13 @@ export default function CartPage() {
                           const request = buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), destinationAddressInput || firstItem?.deliveryAddress);
                           void calculateShipping.mutateAsync({ ...request, itemCount: distinctItemCount }).then((result: any) => { if (result.destinationLocation) setDestinationLocation(result.destinationLocation); setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null); }).catch(() => {});
                         }}>Buscar</Button></div>
-                        <DeliveryLocationMap latitude={destinationLocation.latitude} longitude={destinationLocation.longitude} onPositionChange={(latitude, longitude) => {
+                        <DeliveryLocationMap latitude={destinationLocation.latitude} longitude={destinationLocation.longitude} onPositionChange={(latitude, longitude, address) => {
                         const next = { latitude, longitude };
                         setDestinationLocation(next);
+                        if (address) {
+                          const typedNumber = destinationAddressInput.match(/(?:,|\s|n[ºo]?\.?\s*)?(\d{1,6})(?:\s|$)/i)?.[1] ?? "";
+                          setDestinationAddressInput(address.number ? address.formatted : `${address.formatted}${typedNumber ? `, ${typedNumber}` : ""}`);
+                        }
                         const request = buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), firstItem?.deliveryAddress);
                         void calculateShipping.mutateAsync({ ...request, destinationLatitude: latitude, destinationLongitude: longitude, itemCount: distinctItemCount }).then((result: any) => {
                           if (result.destinationLocation) setDestinationLocation(result.destinationLocation);

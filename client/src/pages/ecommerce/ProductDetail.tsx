@@ -2017,9 +2017,15 @@ export default function ProductDetail() {
                     <DeliveryLocationMap
                       latitude={destinationLocation.latitude}
                       longitude={destinationLocation.longitude}
-                      onPositionChange={(latitude, longitude) => {
+                      onPositionChange={(latitude, longitude, address) => {
                         const next = { latitude, longitude };
                         setDestinationLocation(next);
+                        if (address) {
+                          const typedNumber = destinationAddressInput.match(/(?:,|\s|n[ºo]?\.?\s*)?(\d{1,6})(?:\s|$)/i)?.[1] ?? "";
+                          const formatted = address.number ? address.formatted : `${address.formatted}${typedNumber ? `, ${typedNumber}` : ""}`;
+                          setDestinationAddressInput(formatted);
+                          setCepAddress(formatted);
+                        }
                         void doCalculateShipping(cep.replace(/\D/g, ''), quantity, shippingQuotesRef.current, next);
                       }}
                     />

@@ -12,7 +12,7 @@ import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation, type ShippingIconKind } from "@/lib/shipping-option-presentation";
 import { getEffectiveCartWeight } from "@/lib/print-run-weight";
 import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
-import { DeliveryLocationMap } from "@/components/checkout/DeliveryLocationMap";
+import { DeliveryLocationMap, type ReverseGeocodedLocation } from "@/components/checkout/DeliveryLocationMap";
 
 interface CartItem {
   productId: number;
@@ -55,6 +55,7 @@ interface ShippingMethodSelectorProps {
   preSelectedCep?: string;
   destinationAddress?: string;
   onMethodSelected: (method: ShippingMethod, zipCode: string) => void;
+  onDestinationAddressResolved?: (address: ReverseGeocodedLocation, coordinates: { latitude: number; longitude: number }) => void;
   disabled?: boolean;
 }
 
@@ -76,6 +77,7 @@ export function ShippingMethodSelector({
   preSelectedCep,
   destinationAddress,
   onMethodSelected,
+  onDestinationAddressResolved,
   disabled = false,
 }: ShippingMethodSelectorProps) {
   // Pré-carregar CEP: primeiro do carrinho, depois do localStorage
@@ -423,14 +425,20 @@ export function ShippingMethodSelector({
               <div className="space-y-2 rounded-lg border border-pink-100 bg-pink-50/30 p-2">
                 <div className="flex gap-2">
                   <Input value={destinationAddressInput} onChange={event => setDestinationAddressInput(event.target.value)} placeholder="Digite sua rua ou bairro" />
-                  <Button type="button" size="sm" variant="outline" onClick={() => { setDestinationLocation(null); void handleCalculateShipping(undefined, null); }}>Buscar</Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => { void handleCalculateShipping(undefined, null); }}>Buscar</Button>
                 </div>
                 <DeliveryLocationMap
                   latitude={destinationLocation.latitude}
                   longitude={destinationLocation.longitude}
-                  onPositionChange={(latitude, longitude) => {
+                  onPositionChange={(latitude, longitude, address) => {
                     const next = { latitude, longitude };
                     setDestinationLocation(next);
+                    if (address) {
+                      const typedNumber = destinationAddressInput.match(/(?:,|\s|n[ºo]?\.?\s*)?(\d{1,6})(?:\s|$)/i)?.[1] ?? "";
+                      const resolvedAddress = address.number ? address : { ...address, number: typedNumber };
+                      setDestinationAddressInput(resolvedAddress.formatted || destinationAddressInput);
+                      onDestinationAddressResolved?.(resolvedAddress, next);
+                    }
                     void handleCalculateShipping(undefined, next);
                   }}
                 />

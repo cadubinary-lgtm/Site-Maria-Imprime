@@ -1,6 +1,6 @@
 
-## Geocodificação em cascata e ponto ajustável — concluído
-- [x] Consultar ViaCEP/BrasilAPI e tentar Nominatim em quatro níveis de fallback.
-- [x] Retornar distância e coordenadas usadas pela rota para produto, carrinho e checkout.
-- [x] Exibir busca de rua/bairro e mini-mapa ajustável para CEP genérico ou correção manual.
-- [x] Cobrir os CEPs 28972-696 e 28930-000 com testes e validar build/checkpoint.
+## Geocodificação reversa e endereço completo — em andamento
+- [ ] Consultar reverse Nominatim ao mover o pino e atualizar rua, bairro, cidade/UF e busca.
+- [ ] Preservar número informado na busca e transportar dados do pino para o checkout.
+- [ ] Tornar número obrigatório antes de finalizar e exibir endereço completo nos detalhes operacionais.
+- [ ] Cobrir reverse geocoding, validação de número e build/checkpoint.

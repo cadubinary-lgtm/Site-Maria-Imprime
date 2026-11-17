@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { ShippingMethodSelector } from "@/components/checkout/ShippingMethodSelector";
+import type { ReverseGeocodedLocation } from "@/components/checkout/DeliveryLocationMap";
 import { OrderItemSpecs } from "@/components/OrderItemSpecs";
 import { MapView } from "@/components/Map";
 import { HOME_PRIMARY_ACTION_CLASS } from "@/lib/homeActionStyles";
@@ -610,6 +611,10 @@ export default function CheckoutPage() {
 
   const handleFinalize = async () => {
     if (!cartItems || cartItems.length === 0) { toast.error("Seu carrinho está vazio"); return; }
+    if (!isStorePickupSelected && !validateEndereco()) {
+      setStep("endereco");
+      return;
+    }
     setIsSubmitting(true);
     setMpError(null);
 
@@ -1187,7 +1192,7 @@ export default function CheckoutPage() {
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="number">Número *</Label>
-                        <Input id="number" placeholder="123" value={number} onChange={(e) => setNumber(e.target.value)} />
+                        <Input id="number" placeholder={number.trim() ? "123" : "Informe o número da residência"} value={number} onChange={(e) => setNumber(e.target.value)} aria-required="true" aria-invalid={!number.trim()} className={!number.trim() ? "border-amber-300 focus-visible:ring-amber-400" : undefined} />
                       </div>
                     </div>
                     <div className="space-y-2">
@@ -1238,6 +1243,15 @@ export default function CheckoutPage() {
                     preSelectedPrice={cartItems?.[0]?.shippingPrice ? Number(cartItems[0].shippingPrice) : undefined}
                     preSelectedCep={cartItems?.[0]?.cepDestino}
                     onMethodSelected={handleShippingMethodSelected}
+                    onDestinationAddressResolved={(address: ReverseGeocodedLocation, coordinates) => {
+                      setStreet(address.street);
+                      if (address.number) setNumber(address.number);
+                      setNeighborhood(address.neighborhood);
+                      setCity(address.city);
+                      setStateUF(address.state.length === 2 ? address.state : stateUF);
+                      setLocationCoordinates({ lat: coordinates.latitude, lng: coordinates.longitude });
+                      setCepMessage("Ponto de entrega atualizado pelo mapa. Confira o número da residência.");
+                    }}
                     disabled={isSubmitting}
                   />
                 )}
