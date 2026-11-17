@@ -438,6 +438,10 @@ export function ShippingMethodSelector({
                   const typedNumber = destinationAddressInput.match(/(?:,|\s|n[ºo]?\.?\s*)?(\d{1,6})(?:\s|$)/i)?.[1] ?? "";
                   const resolvedAddress = address.number ? address : { ...address, number: typedNumber };
                   setDestinationAddressInput(resolvedAddress.formatted || destinationAddressInput);
+                  if (resolvedAddress.postcode.length === 8) {
+                    setZipCode(`${resolvedAddress.postcode.slice(0, 5)}-${resolvedAddress.postcode.slice(5)}`);
+                    localStorage.setItem("checkout_cep", resolvedAddress.postcode);
+                  }
                   onDestinationAddressResolved?.(resolvedAddress, next);
                 }
                 void handleCalculateShipping(undefined, next);

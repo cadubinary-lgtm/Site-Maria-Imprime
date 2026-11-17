@@ -1922,7 +1922,7 @@ export const appRouter = router({
       }),
 
     updateShipping: publicProcedure
-      .input(z.object({ shippingMethod: z.string(), shippingPrice: z.number().nonnegative(), shippingLabel: z.string() }))
+      .input(z.object({ shippingMethod: z.string(), shippingPrice: z.number().nonnegative(), shippingLabel: z.string(), destinationCep: z.string().regex(/^\d{8}$/).optional() }))
       .mutation(async ({ ctx, input }) => {
         const req = ctx.req as ExpressRequest;
         const userId = ctx.user?.id ?? null;
@@ -1945,7 +1945,7 @@ export const appRouter = router({
           }
         }
         if (!userId && !sessionId) sessionId = getCookieFromReq(req, "cart_session") ?? null;
-        await updateCartShipping(userId, sessionId, input.shippingMethod, input.shippingPrice, input.shippingLabel);
+        await updateCartShipping(userId, sessionId, input.shippingMethod, input.shippingPrice, input.shippingLabel, input.destinationCep);
         return { success: true };
       }),
 

@@ -29,6 +29,7 @@ export function LocalOriginMap({ latitude, longitude, onPositionChange }: LocalO
     if (!Number.isFinite(initialLatitude) || !Number.isFinite(initialLongitude)) return;
 
     const map = L.map(containerRef.current, { scrollWheelZoom: true }).setView([initialLatitude, initialLongitude], 13);
+    map.scrollWheelZoom.enable();
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 19,

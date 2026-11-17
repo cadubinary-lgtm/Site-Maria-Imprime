@@ -550,14 +550,28 @@ export default function CartPage() {
                         onPositionChange={(latitude, longitude, address) => {
                           const next = { latitude, longitude };
                           setDestinationLocation(next);
+                          const normalizedPostcode = address?.postcode?.replace(/\D/g, "").slice(0, 8) ?? "";
+                          const previousCep = String(firstItem?.cepDestino ?? "").replace(/\D/g, "");
+                          const sameCityAsPreviousCep = !address?.city || !firstItem?.deliveryAddress || firstItem.deliveryAddress.toLocaleLowerCase().includes(address.city.toLocaleLowerCase());
+                          const nextCep = normalizedPostcode.length === 8 ? normalizedPostcode : sameCityAsPreviousCep ? previousCep : "";
+                          if (normalizedPostcode.length === 8) localStorage.setItem("checkout_cep", normalizedPostcode);
                           if (address) {
                             const typedNumber = destinationAddressInput.match(/(?:,|\s|n[ºo]?\.?\s*)?(\d{1,6})(?:\s|$)/i)?.[1] ?? "";
                             setDestinationAddressInput(address.number ? address.formatted : `${address.formatted}${typedNumber ? `, ${typedNumber}` : ""}`);
                           }
-                          const request = buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), firstItem?.deliveryAddress);
+                          if (!nextCep) return;
+                          const request = buildCartShippingRequest(cartItems, nextCep, firstItem?.deliveryAddress);
                           void calculateShipping.mutateAsync({ ...request, destinationLatitude: latitude, destinationLongitude: longitude, itemCount: distinctItemCount }).then((result: any) => {
                             if (result.destinationLocation) setDestinationLocation(result.destinationLocation);
                             setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null);
+                            if (normalizedPostcode.length === 8) {
+                              void updateShipping.mutateAsync({
+                                shippingMethod: String(firstItem?.shippingMethod ?? "retirada"),
+                                shippingPrice: Number(firstItem?.shippingPrice ?? 0),
+                                shippingLabel: String(firstItem?.shippingLabel ?? "Retirar na Loja"),
+                                destinationCep: normalizedPostcode,
+                              });
+                            }
                           }).catch(() => {});
                         }}
                       />}

@@ -22,18 +22,22 @@ export function DeliveryLocationMap({ latitude, longitude, className, onPosition
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
+  const reverseGeocodeRef = useRef<((position: L.LatLng) => void) | null>(null);
+  const lastReverseKeyRef = useRef<string | null>(null);
   const callbackRef = useRef(onPositionChange);
   callbackRef.current = onPositionChange;
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current || latitude === null || longitude === null) return;
-    const map = L.map(containerRef.current, { scrollWheelZoom: false }).setView([latitude, longitude], 13);
+    const map = L.map(containerRef.current, { scrollWheelZoom: true }).setView([latitude, longitude], 13);
+    map.scrollWheelZoom.enable();
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: "&copy; OpenStreetMap contributors",
       maxZoom: 19,
     }).addTo(map);
     const marker = L.marker([latitude, longitude], { icon: destinationIcon, draggable: true }).addTo(map);
     const reverseGeocode = async (position: L.LatLng) => {
+      lastReverseKeyRef.current = `${position.lat.toFixed(6)}:${position.lng.toFixed(6)}`;
       try {
         const params = new URLSearchParams({ format: "jsonv2", lat: String(position.lat), lon: String(position.lng), zoom: "18", addressdetails: "1" });
         const response = await fetch(`https://nominatim.openstreetmap.org/reverse?${params.toString()}`, { headers: { Accept: "application/json" } });
@@ -44,6 +48,7 @@ export function DeliveryLocationMap({ latitude, longitude, className, onPosition
         callbackRef.current(position.lat, position.lng, null);
       }
     };
+    reverseGeocodeRef.current = reverseGeocode;
     const update = (position: L.LatLng) => { void reverseGeocode(position); };
     marker.on("dragend", () => update(marker.getLatLng()));
     map.on("click", (event: L.LeafletMouseEvent) => {
@@ -61,12 +66,17 @@ export function DeliveryLocationMap({ latitude, longitude, className, onPosition
     if (!map || !marker || latitude === null || longitude === null) return;
     marker.setLatLng([latitude, longitude]);
     map.panTo([latitude, longitude], { animate: true });
+    const reverseKey = `${latitude.toFixed(6)}:${longitude.toFixed(6)}`;
+    if (lastReverseKeyRef.current !== reverseKey) {
+      reverseGeocodeRef.current?.(L.latLng(latitude, longitude));
+    }
   }, [latitude, longitude]);
 
   useEffect(() => () => {
     mapRef.current?.remove();
     mapRef.current = null;
     markerRef.current = null;
+    reverseGeocodeRef.current = null;
   }, []);
 
   return <div ref={containerRef} className={cn("h-48 w-full overflow-hidden rounded-lg", className)} aria-label="Mapa para ajustar o ponto de entrega" />;

@@ -1004,9 +1004,16 @@ export default function ProductDetail() {
   };
 
   // Recalcular frete automaticamente quando quantidade ou medida mudam.
-  const selectedPrintRunOptionId = (variationTypes ?? [])
-    .find((variationType: any) => String(variationType.name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase() === "tiragem")?.id;
-  const shippingConfigurationKey = `${quantity}:${shippingMeasureMultiplier.toFixed(4)}:${printRunWeightMultiplier.toFixed(4)}:${selectedPrintRunOptionId ? selectedVariations[selectedPrintRunOptionId] ?? "" : ""}`;
+  const shippingConfigurationKey = JSON.stringify({
+    quantity,
+    measureMultiplier: Number(shippingMeasureMultiplier.toFixed(4)),
+    printRunMultiplier: Number(printRunWeightMultiplier.toFixed(4)),
+    width: dimWidth,
+    height: dimHeight,
+    variations: selectedVariations,
+    attributes: selectedAttributes,
+    productionDeadline: selectedDeliveryOption?.id ?? selectedDeliveryOption?.name ?? "",
+  });
   const prevShippingConfigurationRef = useRef(shippingConfigurationKey);
   const shippingQuotesRef = useRef(shippingQuotes);
   useEffect(() => { shippingQuotesRef.current = shippingQuotes; }, [shippingQuotes]);
@@ -2020,13 +2027,28 @@ export default function ProductDetail() {
                   onPositionChange={(latitude, longitude, address) => {
                     const next = { latitude, longitude };
                     setDestinationLocation(next);
+                    const normalizedPostcode = address?.postcode?.replace(/\D/g, "").slice(0, 8) ?? "";
+                    const sameCityAsPreviousCep = !address?.city || !cepAddress || cepAddress.toLocaleLowerCase().includes(address.city.toLocaleLowerCase());
+                    const nextCep = normalizedPostcode.length === 8
+                      ? normalizedPostcode
+                      : sameCityAsPreviousCep ? cep.replace(/\D/g, "") : "";
+                    if (normalizedPostcode.length === 8) {
+                      setCep(`${normalizedPostcode.slice(0, 5)}-${normalizedPostcode.slice(5)}`);
+                      localStorage.setItem("checkout_cep", normalizedPostcode);
+                    } else if (!sameCityAsPreviousCep) {
+                      setCep("");
+                      setShippingCalculated(false);
+                      setSelectedShipping(null);
+                    }
                     if (address) {
                       const typedNumber = destinationAddressInput.match(/(?:,|\s|n[ºo]?\.?\s*)?(\d{1,6})(?:\s|$)/i)?.[1] ?? "";
                       const formatted = address.number ? address.formatted : `${address.formatted}${typedNumber ? `, ${typedNumber}` : ""}`;
                       setDestinationAddressInput(formatted);
                       setCepAddress(formatted);
                     }
-                    void doCalculateShipping(cep.replace(/\D/g, ''), quantity, shippingQuotesRef.current, next);
+                    if (nextCep.length === 8) {
+                      void doCalculateShipping(nextCep, quantity, shippingQuotesRef.current, next);
+                    }
                   }}
                 />}
 

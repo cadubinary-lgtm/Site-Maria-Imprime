@@ -1249,6 +1249,10 @@ export default function CheckoutPage() {
                       setNeighborhood(address.neighborhood);
                       setCity(address.city);
                       setStateUF(address.state.length === 2 ? address.state : stateUF);
+                      if (address.postcode.length === 8) {
+                        setZipCode(`${address.postcode.slice(0, 5)}-${address.postcode.slice(5)}`);
+                        localStorage.setItem("checkout_cep", address.postcode);
+                      }
                       setLocationCoordinates({ lat: coordinates.latitude, lng: coordinates.longitude });
                       setCepMessage("Ponto de entrega atualizado pelo mapa. Confira o número da residência.");
                     }}

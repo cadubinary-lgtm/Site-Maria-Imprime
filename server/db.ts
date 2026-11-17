@@ -1766,13 +1766,15 @@ export async function updateCartShipping(
   shippingMethod: string,
   shippingPrice: number,
   shippingLabel: string,
+  destinationCep?: string,
 ) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
+  const cepSql = destinationCep ? sql`, cepDestino = ${destinationCep}` : sql``;
   if (userId) {
-    await db.execute(sql`UPDATE cartItems SET shippingMethod = ${shippingMethod}, shippingPrice = ${shippingPrice}, shippingLabel = ${shippingLabel}, updatedAt = NOW() WHERE userId = ${userId}`);
+    await db.execute(sql`UPDATE cartItems SET shippingMethod = ${shippingMethod}, shippingPrice = ${shippingPrice}, shippingLabel = ${shippingLabel}${cepSql}, updatedAt = NOW() WHERE userId = ${userId}`);
   } else if (sessionId) {
-    await db.execute(sql`UPDATE cartItems SET shippingMethod = ${shippingMethod}, shippingPrice = ${shippingPrice}, shippingLabel = ${shippingLabel}, updatedAt = NOW() WHERE sessionId = ${sessionId}`);
+    await db.execute(sql`UPDATE cartItems SET shippingMethod = ${shippingMethod}, shippingPrice = ${shippingPrice}, shippingLabel = ${shippingLabel}${cepSql}, updatedAt = NOW() WHERE sessionId = ${sessionId}`);
   }
 }
 

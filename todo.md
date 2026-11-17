@@ -1,5 +1,6 @@
 
-## Proporção desktop do modal do mapa — concluído
-- [x] Ampliar a largura desktop e ajustar a altura da área do mapa.
-- [x] Preservar responsividade mobile e invalidateSize.
-- [x] Validar somente o build rápido e atualizar checkpoint.
+## Zoom, CEP reverso e recálculo do configurador — concluído
+- [x] Habilitar zoom por rodinha no mapa do cliente e no mapa de origem.
+- [x] Atualizar CEP ao mover/buscar endereço e recalcular frete com segurança.
+- [x] Recalcular frete ao alterar qualquer configuração do produto.
+- [x] Validar build rápido e salvar checkpoint.
