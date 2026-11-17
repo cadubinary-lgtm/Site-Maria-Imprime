@@ -179,6 +179,7 @@ export default function ProductDetail() {
   // Medidas
   const [dimWidth, setDimWidth] = useState("");
   const [dimHeight, setDimHeight] = useState("");
+  const [dimensionsConfirmed, setDimensionsConfirmed] = useState(false);
 
   // Acordeão
   const [openSteps, setOpenSteps] = useState<Record<number, boolean>>({ 0: true });
@@ -695,7 +696,7 @@ export default function ProductDetail() {
     (visibleAttributes ?? []).forEach((attr, idx) => {
       if (!selectedAttributes[attr.attributeId]) pendingSteps.push({ index: varCount + idx, id: `attr-${attr.attributeId}` });
     });
-    if (isM2 && area <= 0) pendingSteps.push({ index: dimStepIdx, id: "dimensions" });
+    if (isM2 && !dimensionsConfirmed) pendingSteps.push({ index: dimStepIdx, id: "dimensions" });
     const artComplete = fileMode === "upload"
       ? artFiles.length > 0 && artFilesConfirmed
       : Boolean(artLink.trim());
@@ -706,7 +707,7 @@ export default function ProductDetail() {
     const next = pendingSteps[0];
     if (next) openOnlyStep(next.index, next.id);
     else setOpenSteps({});
-  }, [advanceRequest, variationTypes, visibleAttributes, selectedVariations, selectedAttributes, isM2, area, fileMode, artFiles, artFilesConfirmed, artLink, selectedDeliveryOption, selectedShipping]);
+  }, [advanceRequest, variationTypes, visibleAttributes, selectedVariations, selectedAttributes, isM2, fileMode, artFiles, artFilesConfirmed, artLink, selectedDeliveryOption, selectedShipping]);
 
   // ─── Função para rolar até o campo correspondente ──────────────────────────
   const scrollToField = (fieldId: string) => {
@@ -762,12 +763,14 @@ export default function ProductDetail() {
     }, 1000);
     measuresTimerRef.current.advance = globalThis.setTimeout(() => {
       clearMeasuresTimer();
+      setDimensionsConfirmed(true);
       requestAdvanceToNextPendingStep();
     }, DIMENSIONS_AUTO_ADVANCE_MS);
   };
 
   const handleDimensionChange = (field: "width" | "height", value: string) => {
     measuresInteractedRef.current = true;
+    setDimensionsConfirmed(false);
     if (field === "width") {
       setDimWidth(value);
       startMeasuresTimer(value, dimHeight);
@@ -790,6 +793,7 @@ export default function ProductDetail() {
     const height = parseFloat(dimHeight.replace(",", "."));
     if (width > 0 && height > 0) {
       clearMeasuresTimer();
+      setDimensionsConfirmed(true);
       requestAdvanceToNextPendingStep();
     }
   };
@@ -799,6 +803,7 @@ export default function ProductDetail() {
     const height = parseFloat(dimHeight.replace(",", "."));
     if (!(width > 0 && height > 0)) return;
     clearMeasuresTimer();
+    setDimensionsConfirmed(true);
     requestAdvanceToNextPendingStep();
   };
 
@@ -1302,7 +1307,12 @@ export default function ProductDetail() {
     finally { setIsProcessing(false); }
   };
 
-  const toggleStep = (idx: number) => {
+  const toggleStep = (idx: number, isDimensionsStep = false) => {
+    if (isDimensionsStep && !openSteps[idx]) {
+      clearMeasuresTimer();
+      setDimensionsConfirmed(false);
+      measuresInteractedRef.current = false;
+    }
     if (openSteps[idx]) {
       setOpenSteps({});
       return;
@@ -1638,7 +1648,7 @@ export default function ProductDetail() {
                 number={dimStepIdx + 1}
                 title="Medidas (metros)"
                 isOpen={!!openSteps[dimStepIdx]}
-                onToggle={() => toggleStep(dimStepIdx)}
+                onToggle={() => toggleStep(dimStepIdx, true)}
                 summary={area > 0 ? `${dimWidth}×${dimHeight} m — ${billedArea.toFixed(2)} m²` : undefined}
               >
                 <div className="mt-3 space-y-4">

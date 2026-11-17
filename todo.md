@@ -1,3 +1,3 @@
 
-## Timer de medidas por interação real — concluído
-Removido o efeito que observava largura/altura e podia disparar durante a hidratação de valores iniciais. O único `measuresTimerRef` agora é iniciado exclusivamente pelo `onChange`, exige interação real e dois valores válidos, reinicia a cada tecla, exibe contagem regressiva de 4 a 1 segundo e mantém o botão de confirmação imediata e o offset mobile de 92px. Testes e build aprovados.
+## Reedição da etapa Medidas — concluído
+A confirmação agora é invalidada ao reabrir Medidas ou alterar qualquer valor. Timers antigos são cancelados, e a etapa só avança após nova contagem completa de 4 segundos ou pelo botão de confirmação imediata. Teste direcionado, TypeScript, build e diff aprovados.

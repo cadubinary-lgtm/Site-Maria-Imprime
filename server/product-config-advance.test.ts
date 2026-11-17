@@ -51,4 +51,15 @@ describe("autoavanço do configurador de produto", () => {
     expect(source).toContain("Medidas confirmadas — avançando em {measuresCountdown}s...");
     expect(source).not.toContain("useEffect(() => {\n    const w = dimWidth.trim();");
   });
+
+  it("redefine a confirmação ao reabrir Medidas e só confirma por timer ou botão", () => {
+    const source = readFileSync(productDetailPath, "utf8");
+
+    expect(source).toContain("const [dimensionsConfirmed, setDimensionsConfirmed] = useState(false);");
+    expect(source).toContain("if (isDimensionsStep && !openSteps[idx])");
+    expect(source).toContain("setDimensionsConfirmed(false);");
+    expect(source).toContain("measuresInteractedRef.current = false;");
+    expect(source).toContain("if (isM2 && !dimensionsConfirmed) pendingSteps.push({ index: dimStepIdx, id: \"dimensions\" });");
+    expect(source).toContain("setDimensionsConfirmed(true);");
+  });
 });
