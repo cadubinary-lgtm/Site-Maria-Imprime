@@ -40,10 +40,15 @@ describe("autoavanço do configurador de produto", () => {
   it("só inicia os 4 segundos com largura e altura válidas e reinicia a cada alteração", () => {
     const source = readFileSync(productDetailPath, "utf8");
 
+    expect(source).toContain("const measuresInteractedRef = useRef(false);");
+    expect(source).toContain("const measuresTimerRef = useRef<{");
     expect(source).toContain("const dimensionsAreValid = Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0;");
-    expect(source).toContain("if (dimensionsAdvanceTimerRef.current) {");
+    expect(source).toContain("if (!measuresInteractedRef.current || !dimensionsAreValid) return;");
+    expect(source).toContain('onChange={e => handleDimensionChange("width", e.target.value)}');
+    expect(source).toContain('onChange={e => handleDimensionChange("height", e.target.value)}');
+    expect(source).toContain("const handleDimensionChange = (field: \"width\" | \"height\", value: string)");
     expect(source).toContain("}, DIMENSIONS_AUTO_ADVANCE_MS);");
-    expect(source).toContain("const width = parseFloat(w.replace(\",\", \".\"));");
-    expect(source).toContain("const height = parseFloat(h.replace(\",\", \".\"));");
+    expect(source).toContain("Medidas confirmadas — avançando em {measuresCountdown}s...");
+    expect(source).not.toContain("useEffect(() => {\n    const w = dimWidth.trim();");
   });
 });

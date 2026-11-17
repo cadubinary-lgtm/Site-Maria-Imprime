@@ -735,32 +735,49 @@ export default function ProductDetail() {
 
   // ─── Auto-avanço: Medidas ──────────────────────────────────────────────
   const DIMENSIONS_AUTO_ADVANCE_MS = 4000;
-  const dimensionsAdvanceTimerRef = useRef<ReturnType<typeof globalThis.setTimeout> | undefined>(undefined);
-  useEffect(() => {
-    const w = dimWidth.trim();
-    const h = dimHeight.trim();
-    if (dimensionsAdvanceTimerRef.current) {
-      globalThis.clearTimeout(dimensionsAdvanceTimerRef.current);
-      dimensionsAdvanceTimerRef.current = undefined;
-    }
+  const [measuresCountdown, setMeasuresCountdown] = useState(0);
+  const measuresInteractedRef = useRef(false);
+  const measuresTimerRef = useRef<{
+    advance?: ReturnType<typeof globalThis.setTimeout>;
+    countdown?: ReturnType<typeof globalThis.setInterval>;
+  }>({});
 
-    const width = parseFloat(w.replace(",", "."));
-    const height = parseFloat(h.replace(",", "."));
+  const clearMeasuresTimer = () => {
+    if (measuresTimerRef.current.advance) globalThis.clearTimeout(measuresTimerRef.current.advance);
+    if (measuresTimerRef.current.countdown) globalThis.clearInterval(measuresTimerRef.current.countdown);
+    measuresTimerRef.current = {};
+    setMeasuresCountdown(0);
+  };
+
+  const startMeasuresTimer = (widthValue: string, heightValue: string) => {
+    clearMeasuresTimer();
+    const width = parseFloat(widthValue.replace(",", "."));
+    const height = parseFloat(heightValue.replace(",", "."));
     const dimensionsAreValid = Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0;
-    if (dimensionsAreValid) {
-      dimensionsAdvanceTimerRef.current = globalThis.setTimeout(() => {
-        dimensionsAdvanceTimerRef.current = undefined;
-        requestAdvanceToNextPendingStep();
-      }, DIMENSIONS_AUTO_ADVANCE_MS);
-    }
+    if (!measuresInteractedRef.current || !dimensionsAreValid) return;
 
-    return () => {
-      if (dimensionsAdvanceTimerRef.current) {
-        globalThis.clearTimeout(dimensionsAdvanceTimerRef.current);
-        dimensionsAdvanceTimerRef.current = undefined;
-      }
-    };
-  }, [dimWidth, dimHeight]); // eslint-disable-line react-hooks/exhaustive-deps
+    setMeasuresCountdown(4);
+    measuresTimerRef.current.countdown = globalThis.setInterval(() => {
+      setMeasuresCountdown((current) => Math.max(0, current - 1));
+    }, 1000);
+    measuresTimerRef.current.advance = globalThis.setTimeout(() => {
+      clearMeasuresTimer();
+      requestAdvanceToNextPendingStep();
+    }, DIMENSIONS_AUTO_ADVANCE_MS);
+  };
+
+  const handleDimensionChange = (field: "width" | "height", value: string) => {
+    measuresInteractedRef.current = true;
+    if (field === "width") {
+      setDimWidth(value);
+      startMeasuresTimer(value, dimHeight);
+    } else {
+      setDimHeight(value);
+      startMeasuresTimer(dimWidth, value);
+    }
+  };
+
+  useEffect(() => () => clearMeasuresTimer(), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleDimensionKeyDown = (event: React.KeyboardEvent<HTMLInputElement>, field: "width" | "height") => {
     if (event.key !== "Enter") return;
@@ -772,8 +789,7 @@ export default function ProductDetail() {
     const width = parseFloat(dimWidth.replace(",", "."));
     const height = parseFloat(dimHeight.replace(",", "."));
     if (width > 0 && height > 0) {
-      if (dimensionsAdvanceTimerRef.current) globalThis.clearTimeout(dimensionsAdvanceTimerRef.current);
-      dimensionsAdvanceTimerRef.current = undefined;
+      clearMeasuresTimer();
       requestAdvanceToNextPendingStep();
     }
   };
@@ -782,8 +798,7 @@ export default function ProductDetail() {
     const width = parseFloat(dimWidth.replace(",", "."));
     const height = parseFloat(dimHeight.replace(",", "."));
     if (!(width > 0 && height > 0)) return;
-    if (dimensionsAdvanceTimerRef.current) globalThis.clearTimeout(dimensionsAdvanceTimerRef.current);
-    dimensionsAdvanceTimerRef.current = undefined;
+    clearMeasuresTimer();
     requestAdvanceToNextPendingStep();
   };
 
@@ -1635,7 +1650,7 @@ export default function ProductDetail() {
                         placeholder="0,00"
                         min="0"
                         value={dimWidth}
-                        onChange={e => setDimWidth(e.target.value)}
+                        onChange={e => handleDimensionChange("width", e.target.value)}
                         onKeyDown={e => handleDimensionKeyDown(e, "width")}
                         onWheel={e => e.currentTarget.blur()}
                         id="product-dimension-width"
@@ -1652,7 +1667,7 @@ export default function ProductDetail() {
                         placeholder="0,00"
                         min="0"
                         value={dimHeight}
-                        onChange={e => setDimHeight(e.target.value)}
+                        onChange={e => handleDimensionChange("height", e.target.value)}
                         onKeyDown={e => handleDimensionKeyDown(e, "height")}
                         onWheel={e => e.currentTarget.blur()}
                         id="product-dimension-height"
@@ -1673,12 +1688,11 @@ export default function ProductDetail() {
                     <p className="text-xs text-blue-700">A área mínima cobrada é de 1 m²</p>
                   </div>
 
-                  {area > 0 && (
+                  {measuresCountdown > 0 && (
                     <div className="flex items-center gap-2 bg-green-50 border border-green-100 rounded-lg px-3 py-2">
                       <CheckCircle2 className="w-4 h-4 text-green-600 flex-shrink-0" />
                       <p className="text-xs text-green-700">
-                        <span className="hidden sm:inline">Medidas confirmadas — avançando em 4 segundos...</span>
-                        <span className="whitespace-nowrap text-[11px] sm:hidden">Medidas confirmadas — avançando em 2 segundos...</span>
+                        <span>Medidas confirmadas — avançando em {measuresCountdown}s...</span>
                       </p>
                     </div>
                   )}
