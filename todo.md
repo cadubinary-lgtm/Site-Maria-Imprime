@@ -1,6 +1,7 @@
 
-## Sanfona de detalhes do CartSidePanel — concluído
-- [x] Remover o max-height e overflow que cortavam os detalhes expandidos.
-- [x] Exibir ENTREGA completa com modalidade, valor e endereço persistido, incluindo número e referência quando disponíveis.
-- [x] Manter a área rolável do painel e a barra de quantidade/preço abaixo do conteúdo.
-- [x] Validar TypeScript, build e diff final.
+## Checkout — ordem de etapas e frete selecionado — concluído
+- [x] Reordenar Dados, Endereço, Entrega, Pagamento e Revisão.
+- [x] Remover o card rosa de localização da etapa Endereço.
+- [x] Mostrar apenas o frete selecionado até o cliente clicar em Alterar forma de envio.
+- [x] Preservar Moto/valor e limitar Pagar na Retirada à retirada na loja.
+- [x] Validar regressão direcionada, TypeScript, build e diff do checkout.

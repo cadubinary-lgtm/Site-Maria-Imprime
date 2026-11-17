@@ -37,17 +37,27 @@ describe("checkout público", () => {
     expect(source).toContain("formatCep(e.target.value)");
   });
 
-  it("mantém a revisão de Entrega antes de avançar para Endereço", () => {
+  it("mantém Endereço antes de Entrega e só avança após confirmar a modalidade", () => {
     const source = readFileSync(resolve(root, "client/src/pages/ecommerce/CheckoutPage.tsx"), "utf8");
     const callbackStart = source.indexOf("const handleShippingMethodSelected");
     const callbackEnd = source.indexOf("// Pré-selecionar frete", callbackStart);
     const callback = source.slice(callbackStart, callbackEnd);
 
-    expect(source).toContain('id: "entrega"');
+    expect(source.indexOf('id: "endereco"')).toBeLessThan(source.indexOf('id: "entrega"'));
     expect(source).toContain('if (step === "entrega" && !validateEntrega()) return;');
     expect(callback).toContain("setSelectedFrete(freteOption);");
     expect(callback).not.toContain('setStep(isPickup ? "pagamento" : "endereco")');
     expect(callback).toContain("A seleção atualiza apenas o resumo");
+  });
+
+  it("mantém a entrega confirmada enxuta e restringe pagamento na retirada", () => {
+    const source = readFileSync(resolve(root, "client/src/pages/ecommerce/CheckoutPage.tsx"), "utf8");
+
+    expect(source).toContain("shouldShowShippingOptions");
+    expect(source).toContain("Alterar forma de envio");
+    expect(source).toContain("canUsePickupPayment && isStorePickupSelected");
+    expect(source).toContain('if (!pickupSelected && paymentMethod === "retirada_loja")');
+    expect(source).not.toContain("Preencher endereço pela sua localização");
   });
 
   it("não duplica o aviso verde de retirada na revisão", () => {

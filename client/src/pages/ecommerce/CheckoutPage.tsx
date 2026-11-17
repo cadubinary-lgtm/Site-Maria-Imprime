@@ -11,7 +11,6 @@ import { toast } from "sonner";
 import { ShippingMethodSelector } from "@/components/checkout/ShippingMethodSelector";
 import type { ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
 import { OrderItemSpecs } from "@/components/OrderItemSpecs";
-import { MapView } from "@/components/Map";
 import { HOME_PRIMARY_ACTION_CLASS } from "@/lib/homeActionStyles";
 import { formatCpf, formatCep, formatPhone } from "@/lib/inputMasks";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
@@ -47,8 +46,8 @@ const FRETE_OPTIONS: FreteOption[] = [
 
 const STEPS: { id: Step; label: string; icon: React.ReactNode }[] = [
   { id: "dados",     label: "Dados",     icon: <ShoppingBag className="w-4 h-4" /> },
-  { id: "entrega",   label: "Entrega",   icon: <Truck className="w-4 h-4" /> },
   { id: "endereco",  label: "Endereço",  icon: <MapPin className="w-4 h-4" /> },
+  { id: "entrega",   label: "Entrega",   icon: <Truck className="w-4 h-4" /> },
   { id: "pagamento", label: "Pagamento", icon: <CreditCard className="w-4 h-4" /> },
   { id: "revisao",   label: "Revisão",   icon: <ClipboardList className="w-4 h-4" /> },
 ];
@@ -143,6 +142,7 @@ export default function CheckoutPage() {
   const [cepMessage, setCepMessage] = useState("");
   const [cepLoading, setCepLoading] = useState(false);
   const [locationCoordinates, setLocationCoordinates] = useState<{ lat: number; lng: number } | null>(null);
+  const checkoutAddressEditedRef = useRef(false);
   const [isRequestingLocation, setIsRequestingLocation] = useState(false);
   const [locationMessage, setLocationMessage] = useState("");
   const locationGeocodeAttemptedRef = useRef(false);
@@ -162,11 +162,13 @@ export default function CheckoutPage() {
 
   // Frete
   const [selectedFrete, setSelectedFrete] = useState<FreteOption | null>(null);
+  const [isChangingShipping, setIsChangingShipping] = useState(false);
   const entregaCardRef = useRef<HTMLDivElement>(null);
   const isResettingFreteRef = useRef(false); // bloqueia auto-select ao resetar frete
 
   // Pagamento
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | null>(null);
+  const paymentMethodUserSelectedRef = useRef(false);
   // Cartão
   const [cardNumber, setCardNumber] = useState("");
   const [cardName, setCardName] = useState("");
@@ -231,9 +233,19 @@ export default function CheckoutPage() {
   }, [isSellerCheckout]);
 
   useEffect(() => {
-    if (paymentMethod || !cartItems?.length) return;
+    if (!cartItems?.length) return;
+    const pickupSelected = selectedFrete?.id === "retirada" || selectedFrete?.id === "pickup";
+    if (!paymentMethodUserSelectedRef.current && pickupSelected && paymentMethod !== "retirada_loja" && cartItems[0]?.selectedPaymentMethod === "retirada_loja" && canUsePickupPayment) {
+      setPaymentMethod("retirada_loja");
+      return;
+    }
+    if (!pickupSelected && paymentMethod === "retirada_loja") {
+      setPaymentMethod("pix");
+      return;
+    }
+    if (paymentMethod) return;
     setPaymentMethod(cartItems[0]?.selectedPaymentMethod === "cartao" ? "cartao" : "pix");
-  }, [cartItems, paymentMethod]);
+  }, [cartItems, canUsePickupPayment, paymentMethod, selectedFrete]);
 
   const handleShippingMethodSelected = (method: any, zipCodeUsed: string) => {
     // Ignorar callback automático do ShippingMethodSelector durante reset de frete
@@ -252,6 +264,7 @@ export default function CheckoutPage() {
       logo: isPickup ? "🏪" : method.id === "moto_express" ? "🛵" : "📦",
     };
     setSelectedFrete(freteOption);
+    setIsChangingShipping(false);
     if (!isPickup) setZipCode(zipCodeUsed);
     // A seleção atualiza apenas o resumo. O cliente deve revisar a etapa Entrega
     // e clicar em Continuar; a navegação para endereço/pagamento ocorre em handleNext.
@@ -366,6 +379,7 @@ export default function CheckoutPage() {
 
   const isStorePickupSelected = selectedFrete?.id === "retirada" || selectedFrete?.id === "pickup";
   const isLocalDeliverySelected = Boolean(selectedFrete && !isStorePickupSelected && /moto|carro|entrega local/i.test(`${selectedFrete.id} ${selectedFrete.name}`));
+  const shouldShowShippingOptions = !selectedFrete || isChangingShipping;
 
   // Retirada na loja: ocultar Endereço da barra. Outras entregas: mostrar Endereço.
   // Antes de selecionar frete (selectedFrete null): mostrar todos os steps
@@ -451,6 +465,7 @@ export default function CheckoutPage() {
         setSelectedFrete(null);
         toast.info("A opção de entrega anterior não está disponível para o novo endereço. Escolha outra forma de envio.");
       }
+      checkoutAddressEditedRef.current = false;
     } catch {
       toast.error("Não foi possível recalcular o frete para o novo endereço. Confira o CEP e tente novamente.");
     }
@@ -459,7 +474,7 @@ export default function CheckoutPage() {
   const previousCheckoutCepRef = useRef("");
   useEffect(() => {
     const cleanCep = zipCode.replace(/\D/g, "");
-    if (step !== "endereco" || cleanCep.length !== 8 || previousCheckoutCepRef.current === cleanCep) return;
+    if (step !== "endereco" || cleanCep.length !== 8 || previousCheckoutCepRef.current === cleanCep || !checkoutAddressEditedRef.current) return;
     previousCheckoutCepRef.current = cleanCep;
     void recalculateShippingForCheckoutAddress(cleanCep);
   }, [zipCode, step]);
@@ -609,7 +624,7 @@ export default function CheckoutPage() {
   };
 
   const handleNext = async () => {
-    if (step === "dados") {
+      if (step === "dados") {
       if (!validateDados()) return;
       // Verificar se e-mail já está cadastrado antes de avançar
       if (!isSellerCheckout && !customerProfile && guestEmail.trim()) {
@@ -623,6 +638,10 @@ export default function CheckoutPage() {
           // Ignorar erro de rede — validação também ocorre no backend
         }
       }
+      if (step === "dados" && isStorePickupSelected) {
+        setStep("entrega");
+        return;
+      }
     }
     if (step === "entrega" && !validateEntrega()) return;
     // Após selecionar entrega: pular endereço se retirada na loja
@@ -631,7 +650,9 @@ export default function CheckoutPage() {
       return;
     }
     if (step === "endereco" && !validateEndereco()) return;
-    if (step === "endereco") await recalculateShippingForCheckoutAddress(zipCode.replace(/\D/g, ""));
+    if (step === "endereco" && checkoutAddressEditedRef.current) {
+      await recalculateShippingForCheckoutAddress(zipCode.replace(/\D/g, ""));
+    }
     if (step === "pagamento" && !validatePagamento()) return;
     const next = STEPS[stepIndex + 1];
     if (next) setStep(next.id);
@@ -1283,27 +1304,10 @@ export default function CheckoutPage() {
                 )}
                 {step === "endereco" && !isStorePickupSelected && (
                   <>
-                    {customerProfile?.addressZipCode && !isSellerCheckout && (
-                      <div className="flex items-start gap-2 bg-green-50 border border-green-200 rounded-lg px-4 py-3 text-sm text-green-800">
-                        <CheckCircle2 className="w-4 h-4 mt-0.5 flex-shrink-0 text-green-600" />
-                        <span>Endereço preenchido automaticamente com os dados do seu cadastro. Você pode editar se necessário.</span>
-                      </div>
-                    )}
-                    <div className="relative overflow-hidden rounded-xl border border-pink-200 bg-pink-50/60 p-4">
-                      {locationCoordinates && <MapView className="pointer-events-none absolute h-px w-px overflow-hidden opacity-0" initialCenter={locationCoordinates} initialZoom={15} onMapReady={suggestAddressFromLocation} />}
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex items-start gap-3">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-pink-100 text-pink-700"><MapPin className="h-4 w-4" aria-hidden="true" /></div>
-                          <div><p className="text-sm font-semibold text-slate-900">Preencher endereço pela sua localização</p><p className="mt-1 text-xs leading-5 text-slate-600">Opcional. Ao clicar, o navegador pedirá sua autorização. A coordenada serve somente para sugerir o endereço nesta sessão e não é salva no pedido.</p></div>
-                        </div>
-                        <Button type="button" variant="outline" className="shrink-0 border-pink-200 bg-white text-pink-700 hover:bg-pink-100" onClick={requestDeliveryLocation} disabled={isRequestingLocation}>{isRequestingLocation ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <MapPin className="mr-2 h-4 w-4" />}Usar minha localização</Button>
-                      </div>
-                      {locationMessage && <p className="mt-3 rounded-lg bg-white/80 px-3 py-2 text-xs text-slate-600" role="status">{locationMessage}</p>}
-                    </div>
                     <div className="space-y-2">
                       <Label htmlFor="zipCode">CEP *</Label>
                       <div className="relative">
-                        <Input id="zipCode" placeholder="00000-000" value={zipCode} onChange={(e) => setZipCode(formatCep(e.target.value))} onBlur={handleCepBlur} maxLength={9} aria-busy={cepLoading} />
+                        <Input id="zipCode" placeholder="00000-000" value={zipCode} onChange={(e) => { checkoutAddressEditedRef.current = true; setZipCode(formatCep(e.target.value)); }} onBlur={handleCepBlur} maxLength={9} aria-busy={cepLoading} />
                         {cepLoading && <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-pink-600" aria-label="Consultando CEP" />}
                       </div>
                       <p className={`text-xs ${cepMessage.includes("não encontrado") || cepMessage.includes("Não foi possível") ? "text-red-600" : cepMessage.includes("encontrado") ? "text-green-600" : "text-gray-500"}`} role={cepMessage ? "status" : undefined}>{cepMessage || "Digite o CEP para preencher o endereço automaticamente"}</p>
@@ -1311,16 +1315,16 @@ export default function CheckoutPage() {
                     <div className="grid grid-cols-3 gap-3">
                       <div className="col-span-2 space-y-2">
                         <Label htmlFor="street">Rua / Avenida *</Label>
-                        <Input id="street" placeholder="Nome da rua" value={street} onChange={(e) => setStreet(e.target.value)} />
+                        <Input id="street" placeholder="Nome da rua" value={street} onChange={(e) => { checkoutAddressEditedRef.current = true; setStreet(e.target.value); }} />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="number">Número *</Label>
-                        <Input id="number" placeholder={number.trim() ? "123" : "Informe o número da residência"} value={number} onChange={(e) => setNumber(e.target.value)} aria-required="true" aria-invalid={!number.trim()} className={!number.trim() ? "border-amber-300 focus-visible:ring-amber-400" : undefined} />
+                        <Input id="number" placeholder={number.trim() ? "123" : "Informe o número da residência"} value={number} onChange={(e) => { checkoutAddressEditedRef.current = true; setNumber(e.target.value); }} aria-required="true" aria-invalid={!number.trim()} className={!number.trim() ? "border-amber-300 focus-visible:ring-amber-400" : undefined} />
                       </div>
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="complement">Complemento</Label>
-                      <Input id="complement" placeholder="Apto, sala, bloco..." value={complement} onChange={(e) => setComplement(e.target.value)} />
+                      <Input id="complement" placeholder="Apto, sala, bloco..." value={complement} onChange={(e) => { checkoutAddressEditedRef.current = true; setComplement(e.target.value); }} />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="deliveryReference">Ponto de Referência {isLocalDeliverySelected ? "*" : "(opcional)"}</Label>
@@ -1328,7 +1332,7 @@ export default function CheckoutPage() {
                         id="deliveryReference"
                         placeholder="Ex: em frente à padaria, casa de muro azul"
                         value={deliveryReference}
-                        onChange={(e) => setDeliveryReference(e.target.value)}
+                        onChange={(e) => { checkoutAddressEditedRef.current = true; setDeliveryReference(e.target.value); }}
                         aria-required={isLocalDeliverySelected}
                         className={isLocalDeliverySelected && !deliveryReference.trim() ? "border-amber-300 focus-visible:ring-amber-400" : undefined}
                       />
@@ -1336,23 +1340,45 @@ export default function CheckoutPage() {
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="neighborhood">Bairro *</Label>
-                      <Input id="neighborhood" placeholder="Bairro" value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} />
+                      <Input id="neighborhood" placeholder="Bairro" value={neighborhood} onChange={(e) => { checkoutAddressEditedRef.current = true; setNeighborhood(e.target.value); }} />
                     </div>
                     <div className="grid grid-cols-3 gap-3">
                       <div className="col-span-2 space-y-2">
                         <Label htmlFor="city">Cidade *</Label>
-                        <Input id="city" placeholder="Cidade" value={city} onChange={(e) => setCity(e.target.value)} />
+                        <Input id="city" placeholder="Cidade" value={city} onChange={(e) => { checkoutAddressEditedRef.current = true; setCity(e.target.value); }} />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="stateUF">UF *</Label>
-                        <Input id="stateUF" placeholder="SP" value={stateUF} onChange={(e) => setStateUF(e.target.value.toUpperCase().slice(0, 2))} maxLength={2} />
+                        <Input id="stateUF" placeholder="SP" value={stateUF} onChange={(e) => { checkoutAddressEditedRef.current = true; setStateUF(e.target.value.toUpperCase().slice(0, 2)); }} maxLength={2} />
                       </div>
                     </div>
                   </>
                 )}
 
                 {/* ETAPA 3: Entrega / Frete */}
-                {step === "entrega" && (
+                {step === "entrega" && selectedFrete && !shouldShowShippingOptions && (
+                  <div className="rounded-xl border border-green-200 bg-green-50 p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-green-700">Entrega selecionada</p>
+                        <p className="mt-1 font-semibold text-green-900">{selectedFrete.name}</p>
+                        <p className="mt-0.5 text-sm text-green-800">{selectedFrete.description || selectedFrete.days}</p>
+                        <p className="mt-2 text-xs font-medium text-green-700">{selectedFrete.days}</p>
+                      </div>
+                      <span className="shrink-0 font-bold text-green-800">
+                        {selectedFrete.price === 0 ? "Grátis" : formatCurrency(selectedFrete.price)}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsChangingShipping(true)}
+                      className="mt-4 w-full rounded-lg border border-green-300 bg-white px-3 py-2 text-sm font-semibold text-green-800 transition hover:border-green-500 hover:bg-green-100"
+                    >
+                      Alterar forma de envio
+                    </button>
+                  </div>
+                )}
+                {step === "entrega" && shouldShowShippingOptions && (
                   <ShippingMethodSelector
                     cartItems={cartItems?.map((item: any) => ({
                       productId: item.productId,
@@ -1413,7 +1439,7 @@ export default function CheckoutPage() {
                       {/* PIX */}
                       <button
                         type="button"
-                        onClick={() => setPaymentMethod("pix")}
+                        onClick={() => { paymentMethodUserSelectedRef.current = true; setPaymentMethod("pix"); }}
                         aria-pressed={paymentMethod === "pix"}
                         aria-label="Pagar via PIX"
                         className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all ${
@@ -1433,10 +1459,10 @@ export default function CheckoutPage() {
                       </button>
 
                       {/* Pagamento na Retirada — apenas para clientes com permissão */}
-                      {canUsePickupPayment && (
+                      {canUsePickupPayment && isStorePickupSelected && (
                           <button
                             type="button"
-                            onClick={() => setPaymentMethod("retirada_loja")}
+                            onClick={() => { paymentMethodUserSelectedRef.current = true; setPaymentMethod("retirada_loja"); }}
                             aria-pressed={paymentMethod === "retirada_loja"}
                             aria-label="Pagar na retirada da loja"
                             className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all ${
@@ -1459,7 +1485,7 @@ export default function CheckoutPage() {
                       {/* Cartão */}
                       <button
                         type="button"
-                        onClick={() => setPaymentMethod("cartao")}
+                        onClick={() => { paymentMethodUserSelectedRef.current = true; setPaymentMethod("cartao"); }}
                         aria-pressed={paymentMethod === "cartao"}
                         aria-label="Pagar com cartão de débito ou crédito"
                         className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all ${
@@ -1819,25 +1845,24 @@ export default function CheckoutPage() {
                 </div>
 
                 {/* Alterar frete */}
-                {selectedFrete && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      // Ativa flag para bloquear auto-select do ShippingMethodSelector durante o reset
-                      isResettingFreteRef.current = true;
-                      setSelectedFrete(null);
-                      setStep("entrega");
-                      // Desativa a flag após o React re-renderizar (2 frames)
-                      setTimeout(() => {
-                        isResettingFreteRef.current = false;
-                        entregaCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-                      }, 150);
-                    }}
-                    className="w-full text-xs text-center text-gray-500 border border-gray-200 rounded-lg py-1.5 hover:border-orange-300 hover:text-orange-600 transition-colors"
-                  >
-                    Alterar forma de envio
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    // Ativa flag para bloquear auto-select do ShippingMethodSelector durante o reset
+                    isResettingFreteRef.current = true;
+                    setIsChangingShipping(true);
+                    setSelectedFrete(null);
+                    setStep("entrega");
+                    // Desativa a flag após o React re-renderizar (2 frames)
+                    setTimeout(() => {
+                      isResettingFreteRef.current = false;
+                      entregaCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }, 150);
+                  }}
+                  className="w-full text-xs text-center text-gray-500 border border-gray-200 rounded-lg py-1.5 hover:border-orange-300 hover:text-orange-600 transition-colors"
+                >
+                  Alterar forma de envio
+                </button>
 
                 {/* Alterar pagamento */}
                 {paymentMethod && step !== "pagamento" && (
