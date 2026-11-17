@@ -1,6 +1,6 @@
 
-## Transição após selecionar frete — concluído
-- [x] Após selecionar Moto, Carro ou transportadora, fechar os accordions.
-- [x] Rolar suavemente ao topo real dos accordions do configurador.
-- [x] Preservar rolagem ao fechar o modal de endereço e a lógica de frete.
+## Sanfona de detalhes do CartSidePanel — concluído
+- [x] Remover o max-height e overflow que cortavam os detalhes expandidos.
+- [x] Exibir ENTREGA completa com modalidade, valor e endereço persistido, incluindo número e referência quando disponíveis.
+- [x] Manter a área rolável do painel e a barra de quantidade/preço abaixo do conteúdo.
 - [x] Validar TypeScript, build e diff final.

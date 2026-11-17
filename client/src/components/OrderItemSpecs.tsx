@@ -50,6 +50,8 @@ export interface OrderItemSpecsProps {
   shippingLabel?: unknown;
   /** Preço do frete (0 = Grátis) */
   shippingPrice?: number | string | null;
+  /** Endereço de entrega persistido no carrinho, normalmente como JSON. */
+  deliveryAddress?: unknown;
   /** Composição persistida da taxa de urgência escolhida. */
   urgencyRate?: number | string | null;
   urgencyMultiplier?: number | string | null;
@@ -81,6 +83,23 @@ function displayValue(value: unknown): string {
 function parseJsonValue(raw: unknown): unknown {
   if (typeof raw !== "string") return raw;
   try { return JSON.parse(raw); } catch { return raw; }
+}
+
+function formatDeliveryAddress(raw: unknown): string {
+  const parsed = parseJsonValue(raw);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return displayValue(raw);
+  const address = parsed as Record<string, unknown>;
+  const street = displayValue(address.street ?? address.logradouro);
+  const number = displayValue(address.number ?? address.deliveryNumber);
+  const complement = displayValue(address.complement ?? address.complemento);
+  const reference = displayValue(address.reference ?? address.deliveryReference);
+  const neighborhood = displayValue(address.neighborhood ?? address.bairro);
+  const city = displayValue(address.city ?? address.cidade);
+  const state = displayValue(address.state ?? address.uf);
+  const zipCode = displayValue(address.zipCode ?? address.cep ?? address.postcode);
+  const firstLine = [street && `${street}${number ? `, ${number}` : ""}`, complement, reference && `Ref.: ${reference}`].filter(Boolean).join(" — ");
+  const secondLine = [neighborhood, city && `${city}${state ? `/${state}` : ""}`, zipCode].filter(Boolean).join(" — ");
+  return [firstLine, secondLine].filter(Boolean).join(" · ") || displayValue(raw);
 }
 
 function parseVariations(raw?: unknown): { name: string; value: string }[] {
@@ -191,6 +210,7 @@ export function OrderItemSpecs({
   forecastLabel,
   shippingLabel,
   shippingPrice,
+  deliveryAddress,
   urgencyRate,
   urgencyMultiplier,
   urgencyUnit,
@@ -237,7 +257,9 @@ export function OrderItemSpecs({
       : displayValue(prazoName);
   const resolvedForecastLabel = displayValue(forecastLabel);
   const resolvedShippingLabel = displayValue(shippingLabel);
-  const hasContent = largura || altura || allSpecs.length > 0 || resolvedArtFileUrl || resolvedNotes || resolvedPrazoName || resolvedForecastLabel || resolvedShippingLabel || urgencyBreakdown;
+  const resolvedDeliveryAddress = formatDeliveryAddress(deliveryAddress);
+  const shippingValue = resolvedShippingLabel ? `${formatShipping(resolvedShippingLabel, shippingPrice)}${resolvedDeliveryAddress ? ` · ${resolvedDeliveryAddress}` : ""}` : "";
+  const hasContent = largura || altura || allSpecs.length > 0 || resolvedArtFileUrl || resolvedNotes || resolvedPrazoName || resolvedForecastLabel || shippingValue || urgencyBreakdown;
   if (!hasContent) return null;
 
   // ── Bloco de especificação em layout vertical (rótulo acima do valor) ──────
@@ -282,8 +304,8 @@ export function OrderItemSpecs({
         {resolvedForecastLabel && (
           <p className="text-xs text-gray-700 leading-relaxed">{resolvedForecastLabel}</p>
         )}
-        {resolvedShippingLabel && (
-          <SpecLine label="Entrega" value={formatShipping(resolvedShippingLabel, shippingPrice)} />
+        {shippingValue && (
+          <SpecLine label="Entrega" value={shippingValue} />
         )}
       </div>
     );
@@ -338,8 +360,8 @@ export function OrderItemSpecs({
       )}
 
       {/* Entrega */}
-      {resolvedShippingLabel && (
-        <SpecBlock label="Entrega" value={formatShipping(resolvedShippingLabel, shippingPrice)} />
+      {shippingValue && (
+        <SpecBlock label="Entrega" value={shippingValue} />
       )}
     </div>
   );

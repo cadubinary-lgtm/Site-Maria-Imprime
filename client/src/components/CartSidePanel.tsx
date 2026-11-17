@@ -321,28 +321,31 @@ export function CartSidePanel() {
                   </div>
 
                   {/* Especificações detalhadas — recolhidas por padrão */}
-                  <div className={`overflow-hidden transition-all duration-200 ${isExpanded ? "max-h-96 mb-3" : "max-h-0"}`}>
-                    <div className="text-xs pt-1">
-                      <OrderItemSpecs
-                        customDimensions={item.customDimensions}
-                        variationSnapshot={item.variationSnapshot}
-                        selectedAttributes={item.selectedAttributes}
-                        artFileUrl={item.artFileUrl}
-                        notes={item.notes}
-                        prazoName={item.prazoName}
-                        prazoHours={item.prazoHours}
-                        formatDeadlineForDisplay
-                        urgencyRate={item.urgencyRate}
-                        urgencyMultiplier={item.urgencyMultiplier}
-                        urgencyUnit={item.urgencyUnit}
-                        urgencySurcharge={item.urgencySurcharge}
-                        quantity={item.quantity}
-                        forecastLabel={item.forecastLabel}
-                        shippingLabel={item.shippingLabel}
-                        shippingPrice={item.shippingPrice}
-                      />
+                  {isExpanded && (
+                    <div className="mb-3 min-h-0">
+                      <div className="pt-1 text-xs">
+                        <OrderItemSpecs
+                          customDimensions={item.customDimensions}
+                          variationSnapshot={item.variationSnapshot}
+                          selectedAttributes={item.selectedAttributes}
+                          artFileUrl={item.artFileUrl}
+                          notes={item.notes}
+                          prazoName={item.prazoName}
+                          prazoHours={item.prazoHours}
+                          formatDeadlineForDisplay
+                          urgencyRate={item.urgencyRate}
+                          urgencyMultiplier={item.urgencyMultiplier}
+                          urgencyUnit={item.urgencyUnit}
+                          urgencySurcharge={item.urgencySurcharge}
+                          quantity={item.quantity}
+                          forecastLabel={item.forecastLabel}
+                          shippingLabel={item.shippingLabel}
+                          shippingPrice={item.shippingPrice}
+                          deliveryAddress={item.deliveryAddress}
+                        />
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   {/* Quantidade + subtotal + remover */}
                   <div className="flex items-center justify-between">
