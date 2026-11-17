@@ -315,6 +315,7 @@ export default function CartPage() {
   const [routeDistanceKm, setRouteDistanceKm] = useState<number | null>(null);
   const [destinationLocation, setDestinationLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [showDestinationMap, setShowDestinationMap] = useState(false);
+  const [mapNeedsConfirmation, setMapNeedsConfirmation] = useState(false);
   const [destinationAddressInput, setDestinationAddressInput] = useState("");
   const [cartCep, setCartCep] = useState("");
   const [deliveryNumber, setDeliveryNumber] = useState("");
@@ -481,15 +482,16 @@ export default function CartPage() {
       if (!hasDetailedStreet) {
         const cityLocation = await geocodeAddress(`${data?.localidade || ""}, ${data?.uf || ""}`);
         setDestinationLocation(cityLocation);
+        setMapNeedsConfirmation(true);
         setRouteDistanceKm(null);
         setShowDestinationMap(true);
-        await recalculateCartShipping(clean, undefined, cityLocation);
         localStorage.setItem("checkout_cep", clean);
         return;
       }
       const address = [data.logradouro, data.bairro, data.localidade, data.uf].filter(Boolean).join(", ");
       setDestinationAddressInput(address);
       setDestinationLocation(null);
+      setMapNeedsConfirmation(false);
       persistCartDelivery(clean, {
         street: data.logradouro || "",
         number: "",
@@ -680,6 +682,7 @@ export default function CartPage() {
                       setDestinationAddressInput(address.formatted);
                       setDeliveryNumber(address.number || "");
                       setShowDestinationMap(clean.length !== 8);
+                      setMapNeedsConfirmation(clean.length !== 8);
                       persistCartDelivery(clean, address, address.number || "", "", coordinates);
                       await recalculateCartShipping(clean, address.formatted, coordinates);
                       if (clean.length === 8) setShowAddressModal(true);
@@ -691,7 +694,7 @@ export default function CartPage() {
                         <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-green-600" />
                         <p className="leading-5">{destinationAddressInput || firstItem?.deliveryAddress || "Endereço localizado"}{deliveryNumber ? `, ${deliveryNumber}` : ""}{deliveryReference ? ` — Ref: ${deliveryReference}` : ""}</p>
                       </div>
-                      <div className="mt-2 border-t border-green-200 pt-2">{routeDistanceKm !== null ? `Distância estimada: ${routeDistanceKm.toFixed(1).replace('.', ',')} km` : "Ajuste o ponto no mapa para calcular a distância"}</div>
+                      <div className="mt-2 border-t border-green-200 pt-2">{mapNeedsConfirmation ? "Marque o ponto exato no mapa para calcular o frete." : routeDistanceKm !== null ? `Distância estimada: ${routeDistanceKm.toFixed(1).replace('.', ',')} km` : "Ajuste o ponto no mapa para calcular a distância"}</div>
                     </div>
                     {showDestinationMap && <DeliveryLocationModal
                         open={showDestinationMap}
@@ -734,7 +737,7 @@ export default function CartPage() {
                               longitude,
                             }));
                           }
-                          if (!nextCep) return;
+                          if (!nextCep || mapNeedsConfirmation) return;
                           const request = buildCartShippingRequest(cartItems, nextCep, firstItem?.deliveryAddress);
                           void calculateShipping.mutateAsync({ ...request, destinationLatitude: latitude, destinationLongitude: longitude, itemCount }).then((result: any) => {
                             if (result.destinationLocation) setDestinationLocation(result.destinationLocation);
@@ -749,7 +752,17 @@ export default function CartPage() {
                             }
                           }).catch(() => {});
                         }}
-                        onConfirm={() => setShowAddressModal(true)}
+                        onConfirm={() => {
+                          const confirmedCep = (cartCep || String(firstItem?.cepDestino ?? "")).replace(/\D/g, "");
+                          setMapNeedsConfirmation(false);
+                          if (confirmedCep.length === 8 && destinationLocation) {
+                            void recalculateCartShipping(confirmedCep, destinationAddressInput, destinationLocation)
+                              .then(() => setShowAddressModal(true))
+                              .catch(() => toast.error("Não foi possível calcular o frete para esta localização."));
+                          } else {
+                            setShowAddressModal(true);
+                          }
+                        }}
                     />}
                     <DeliveryAddressModal
                       open={showAddressModal}

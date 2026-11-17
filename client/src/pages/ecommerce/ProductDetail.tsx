@@ -254,6 +254,7 @@ export default function ProductDetail() {
   const [destinationAddressInput, setDestinationAddressInput] = useState("");
   const [destinationLocation, setDestinationLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [showDestinationMap, setShowDestinationMap] = useState(false);
+  const [mapNeedsConfirmation, setMapNeedsConfirmation] = useState(false);
   const [routeDistanceKm, setRouteDistanceKm] = useState<number | null>(null);
   const [shippingQuotes, setShippingQuotes] = useState<ShippingQuote[]>([]);
   const [shippingCalculated, setShippingCalculated] = useState(false);
@@ -1078,27 +1079,28 @@ export default function ProductDetail() {
       const res = await fetch(`https://viacep.com.br/ws/${clean}/json/`);
       const d = await res.json();
       if (d.erro) {
-        setCepAddress("CEP sem logradouro detalhado. Busque sua rua ou arraste o pino no mapa.");
+        setCepAddress("Marque o ponto exato no mapa para calcular o frete.");
         const cityLocation = await geocodeAddress(`${d.localidade || ""}, ${d.uf || ""}`);
         setDestinationLocation(cityLocation);
+        setMapNeedsConfirmation(true);
         setShowDestinationMap(true);
-        await doCalculateShipping(clean, quantity);
         localStorage.setItem("checkout_cep", clean);
         return;
       }
       if (!d.logradouro) {
-        setCepAddress("CEP sem logradouro detalhado. Busque sua rua ou arraste o pino no mapa.");
+        setCepAddress("Marque o ponto exato no mapa para calcular o frete.");
         setDestinationAddressInput("");
         const cityLocation = await geocodeAddress(`${d.localidade || ""}, ${d.uf || ""}`);
         setDestinationLocation(cityLocation);
+        setMapNeedsConfirmation(true);
         setShowDestinationMap(true);
-        await doCalculateShipping(clean, quantity);
         localStorage.setItem("checkout_cep", clean);
         return;
       }
       const addressText = `${d.logradouro ? d.logradouro + ", " : ""}${d.bairro ? d.bairro + " — " : ""}${d.localidade}/${d.uf}`;
       setCepAddress(addressText);
       setDestinationAddressInput([d.logradouro, d.bairro, d.localidade, d.uf].filter(Boolean).join(", "));
+      setMapNeedsConfirmation(false);
       setShowDestinationMap(!d.logradouro);
       localStorage.setItem("checkout_delivery_address", JSON.stringify({
         zipCode: clean,
@@ -2105,6 +2107,7 @@ export default function ProductDetail() {
                     setDeliveryReference("");
                     setCep(clean.length === 8 ? `${clean.slice(0, 5)}-${clean.slice(5)}` : "");
                     setShowDestinationMap(clean.length !== 8);
+                    setMapNeedsConfirmation(clean.length !== 8);
                     localStorage.setItem("checkout_delivery_address", JSON.stringify({ zipCode: clean, street: address.street, number: address.number || "", reference: "", neighborhood: address.neighborhood, city: address.city, state: address.state, latitude: coordinates.latitude, longitude: coordinates.longitude }));
                     if (clean.length === 8) {
                       setCepLoading(true);
@@ -2180,11 +2183,21 @@ export default function ProductDetail() {
                         longitude,
                       }));
                     }
-                    if (nextCep.length === 8) {
+                    if (nextCep.length === 8 && !mapNeedsConfirmation) {
                       void doCalculateShipping(nextCep, quantity, shippingQuotesRef.current, next);
                     }
                   }}
-                  onConfirm={() => setShowAddressModal(true)}
+                  onConfirm={() => {
+                    const confirmedCep = cep.replace(/\D/g, "");
+                    setMapNeedsConfirmation(false);
+                    if (confirmedCep.length === 8 && destinationLocation) {
+                      void doCalculateShipping(confirmedCep, quantity, shippingQuotesRef.current, destinationLocation)
+                        .then(() => setShowAddressModal(true))
+                        .catch(() => setCepError("Não foi possível calcular o frete para esta localização."));
+                    } else {
+                      setShowAddressModal(true);
+                    }
+                  }}
                 />}
 
                 <DeliveryAddressModal

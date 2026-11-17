@@ -24,8 +24,10 @@ describe("fluxo de CEP genérico e localização", () => {
     expect(source).toContain('setDestinationAddressInput("");');
     expect(source).toContain("setShowDestinationMap(true);");
     expect(source).toContain("setShowAddressModal(true);");
-    expect(source).toContain("onConfirm={() => setShowAddressModal(true)}");
-    expect(source).not.toContain("setShowDestinationMap(true);\n        await doCalculateShipping(clean, quantity);\n        setShowAddressModal(true);");
+    expect(source).toContain("onConfirm={() => {");
+    expect(source).toContain("const [mapNeedsConfirmation, setMapNeedsConfirmation] = useState(false);");
+    expect(source).toContain("if (nextCep.length === 8 && !mapNeedsConfirmation)");
+    expect(source).toContain("setMapNeedsConfirmation(false);");
   });
 
   it("aplica a mesma limpeza e fluxo genérico no carrinho", () => {
@@ -33,6 +35,7 @@ describe("fluxo de CEP genérico e localização", () => {
     expect(source).toContain("const handleCartCepSearch = async (value: string)");
     expect(source).toContain("if (!hasDetailedStreet) {");
     expect(source).toContain("setShowDestinationMap(true);");
+    expect(source).toContain("if (!nextCep || mapNeedsConfirmation) return;");
     expect(source).toContain("onLocationStart={clearDeliverySnapshot}");
     expect(source).toContain("persistCartDelivery(clean, address, address.number || \"\", \"\", coordinates)");
   });
