@@ -702,7 +702,7 @@ export default function ProductDetail() {
       if (dimensionsAdvanceTimerRef.current) globalThis.clearTimeout(dimensionsAdvanceTimerRef.current);
       dimensionsAdvanceTimerRef.current = globalThis.setTimeout(() => {
         dimensionsAdvanceTimerRef.current = undefined;
-        openOnlyStep(fileStepIdx, "file-upload");
+        advanceToNextPendingStep();
       }, DIMENSIONS_AUTO_ADVANCE_MS);
     }
     prevDimRef.current = { width: w, height: h };
@@ -726,7 +726,7 @@ export default function ProductDetail() {
     if (width > 0 && height > 0) {
       if (dimensionsAdvanceTimerRef.current) globalThis.clearTimeout(dimensionsAdvanceTimerRef.current);
       dimensionsAdvanceTimerRef.current = undefined;
-      openOnlyStep(fileStepIdx, "file-upload");
+      advanceToNextPendingStep();
     }
   };
 
@@ -736,7 +736,7 @@ export default function ProductDetail() {
     if (!(width > 0 && height > 0)) return;
     if (dimensionsAdvanceTimerRef.current) globalThis.clearTimeout(dimensionsAdvanceTimerRef.current);
     dimensionsAdvanceTimerRef.current = undefined;
-    openOnlyStep(fileStepIdx, "file-upload");
+    advanceToNextPendingStep();
   };
 
   // ─── Arquivo ─────────────────────────────────────────────────────────────
@@ -820,11 +820,10 @@ export default function ProductDetail() {
     setArtFilesConfirmed(true);
     const isMobileViewport = window.matchMedia("(max-width: 767px)").matches;
     if (isMobileViewport) {
-      openOnlyStep(prazoStepIdx, "prazo");
+      advanceToNextPendingStep();
       return;
     }
-    setOpenSteps({ [prazoStepIdx]: true });
-    requestAnimationFrame(() => requestAnimationFrame(() => smoothScrollWindowTo(0, 900)));
+    advanceToNextPendingStep();
   };
 
   const handleTermsChange = (checked: boolean) => {
@@ -1278,6 +1277,38 @@ export default function ProductDetail() {
   const prazoStepIdx = fileStepIdx + 1;  // Prazo de produção
   const deliveryStepIdx = prazoStepIdx + 1;
 
+  // Após uma edição, não avance simplesmente para o índice seguinte: uma
+  // etapa posterior pode já estar concluída. Aguarde o commit dos estados
+  // selecionados e abra somente a primeira pendência encontrada em ordem.
+  const advanceToNextPendingStep = () => {
+    requestAnimationFrame(() => {
+      const pendingSteps: Array<{ index: number; id: string }> = [];
+      (variationTypes ?? []).forEach((vtype: any, idx: number) => {
+        if (!selectedVariations[vtype.id]) pendingSteps.push({ index: idx, id: `var-${vtype.id}` });
+      });
+      (visibleAttributes ?? []).forEach((attr, idx) => {
+        if (!selectedAttributes[attr.attributeId]) {
+          const index = varCount + idx;
+          pendingSteps.push({ index, id: `attr-${attr.attributeId}` });
+        }
+      });
+      if (isM2 && area <= 0) pendingSteps.push({ index: dimStepIdx, id: "dimensions" });
+      const artComplete = fileMode === "upload"
+        ? artFiles.length > 0 && artFilesConfirmed
+        : Boolean(artLink.trim());
+      if (!artComplete) pendingSteps.push({ index: fileStepIdx, id: "file-upload" });
+      if (!selectedDeliveryOption) pendingSteps.push({ index: prazoStepIdx, id: "prazo" });
+      if (!selectedShipping) pendingSteps.push({ index: deliveryStepIdx, id: "delivery-options" });
+
+      const next = pendingSteps[0];
+      if (next) {
+        openOnlyStep(next.index, next.id);
+      } else {
+        setOpenSteps({});
+      }
+    });
+  };
+
   return (
     <div className="bg-gray-50 min-h-screen pb-16">
       <div className="w-full mx-auto px-4 py-6 max-w-7xl">
@@ -1472,7 +1503,7 @@ export default function ProductDetail() {
                           type="button"
                           onClick={() => {
                             setSelectedVariations(prev => ({ ...prev, [vtype.id]: opt.id }));
-                            openOnlyStep(idx + 1);
+                            advanceToNextPendingStep();
                           }}
                           className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-left transition-all ${
                             isSel
@@ -1535,14 +1566,7 @@ export default function ProductDetail() {
                           type="button"
                           onClick={() => {
                             setSelectedAttributes(prev => ({ ...prev, [attr.attributeId]: { valueIds: [val.id] } }));
-                            openOnlyStep(globalIdx + 1);
-                            // Smooth scroll para o próximo step
-                            requestAnimationFrame(() => {
-                              const nextStep = document.getElementById(`attr-${attr.attributeId}`)?.nextElementSibling;
-                              if (nextStep) {
-                                nextStep.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                              }
-                            });
+                            advanceToNextPendingStep();
                           }}
                           className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-left transition-all ${
                             isSel
@@ -1805,7 +1829,7 @@ export default function ProductDetail() {
                             setArtLink(e.target.value);
                             // Avança automaticamente quando o link parece válido
                             if (e.target.value.startsWith("http")) {
-                              openOnlyStep(prazoStepIdx, "prazo");
+                              advanceToNextPendingStep();
                             }
                           }}
                           className="text-sm flex-1"
@@ -1847,7 +1871,7 @@ export default function ProductDetail() {
                       type="button"
                       onClick={() => {
                         setSelectedDeliveryOption(opt);
-                        openOnlyStep(deliveryStepIdx, "delivery-options");
+                        advanceToNextPendingStep();
                       }}
                       className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border text-sm transition-all duration-800 ${
                         selectedDeliveryOption?.id === opt.id
