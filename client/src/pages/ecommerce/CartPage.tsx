@@ -3,6 +3,7 @@ import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +26,7 @@ import { getShippingPresentation } from "@/lib/shipping-option-presentation";
 import { getEffectiveCartWeight } from "@/lib/print-run-weight";
 import { buildCartShippingRequest } from "@/lib/cart-shipping-request";
 import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
+import { DeliveryLocationMap } from "@/components/checkout/DeliveryLocationMap";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -304,10 +306,15 @@ export default function CartPage() {
   const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
   const distinctItemCount = cartItems.length;
   const [localDeliveryNotice, setLocalDeliveryNotice] = useState<string | null>(null);
+  const [routeDistanceKm, setRouteDistanceKm] = useState<number | null>(null);
+  const [destinationLocation, setDestinationLocation] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [showDestinationMap, setShowDestinationMap] = useState(false);
+  const [destinationAddressInput, setDestinationAddressInput] = useState("");
 
   useEffect(() => {
     const first = cartItems[0];
     const motoWasSelected = Boolean(first && /moto|motoboy/i.test(`${first.shippingMethod ?? ""} ${first.shippingLabel ?? ""}`));
+    const hasLocalShipping = Boolean(first && /moto|motoboy|carro|entrega local/i.test(`${first.shippingMethod ?? ""} ${first.shippingLabel ?? ""}`));
     const routeRequest = buildCartShippingRequest(cartItems, String(first?.cepDestino ?? ""), first?.deliveryAddress);
     const { weight, width, height, length } = routeRequest;
     const restrictionReason = getLocalMotoRestrictionReason({
@@ -335,7 +342,7 @@ export default function CartPage() {
         },
       })),
     });
-    if (!first || !restrictionReason || !motoWasSelected || updateShipping.isPending) {
+    if (!first || !hasLocalShipping || updateShipping.isPending) {
       if (!restrictionReason || !motoWasSelected) setLocalDeliveryNotice(null);
       return;
     }
@@ -347,6 +354,9 @@ export default function CartPage() {
     let cancelled = false;
     void calculateShipping.mutateAsync({ ...routeRequest, itemCount: distinctItemCount }).then((result: any) => {
       if (cancelled) return;
+      if (result.destinationLocation) setDestinationLocation(result.destinationLocation);
+      setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null);
+      if (!restrictionReason || !motoWasSelected) return;
       const quotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
       const productionDays = Math.max(...cartItems.map((item) => Number(item.prazoHours ?? 0) / 24), 0);
       const carQuote = quotes.find((quote: any) => {
@@ -517,6 +527,29 @@ export default function CartPage() {
                     <div className="flex items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800" role="status">
                       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                       <span>{localDeliveryNotice}</span>
+                    </div>
+                  )}
+                  {routeDistanceKm !== null && destinationLocation && (
+                    <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+                      <div className="flex items-center justify-between gap-2">
+                        <span>Distância estimada: {routeDistanceKm.toFixed(1).replace('.', ',')} km</span>
+                        <button type="button" className="font-semibold text-pink-600 hover:underline" onClick={() => setShowDestinationMap(value => !value)}>{showDestinationMap ? "Fechar mapa" : "Ajustar ponto exato"}</button>
+                      </div>
+                      {showDestinationMap && <div className="space-y-2">
+                        <div className="flex gap-2"><Input value={destinationAddressInput} onChange={event => setDestinationAddressInput(event.target.value)} placeholder="Digite sua rua ou bairro" /><Button type="button" size="sm" variant="outline" onClick={() => {
+                          const request = buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), destinationAddressInput || firstItem?.deliveryAddress);
+                          void calculateShipping.mutateAsync({ ...request, itemCount: distinctItemCount }).then((result: any) => { if (result.destinationLocation) setDestinationLocation(result.destinationLocation); setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null); }).catch(() => {});
+                        }}>Buscar</Button></div>
+                        <DeliveryLocationMap latitude={destinationLocation.latitude} longitude={destinationLocation.longitude} onPositionChange={(latitude, longitude) => {
+                        const next = { latitude, longitude };
+                        setDestinationLocation(next);
+                        const request = buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), firstItem?.deliveryAddress);
+                        void calculateShipping.mutateAsync({ ...request, destinationLatitude: latitude, destinationLongitude: longitude, itemCount: distinctItemCount }).then((result: any) => {
+                          if (result.destinationLocation) setDestinationLocation(result.destinationLocation);
+                          setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null);
+                        }).catch(() => {});
+                      }} />
+                      </div>}
                     </div>
                   )}
                   <Separator />

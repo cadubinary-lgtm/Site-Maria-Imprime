@@ -4,6 +4,8 @@ import { useLocation } from "wouter";
 import { useEffect, useState } from "react";
 import { X, ShoppingCart, Minus, Plus, Trash2, Package, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { DeliveryLocationMap } from "@/components/checkout/DeliveryLocationMap";
 import { OrderItemSpecs } from "@/components/OrderItemSpecs";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
@@ -125,9 +127,14 @@ export function CartSidePanel() {
   const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
   const distinctItemCount = cartItems.length;
   const [localDeliveryNotice, setLocalDeliveryNotice] = useState<string | null>(null);
+  const [routeDistanceKm, setRouteDistanceKm] = useState<number | null>(null);
+  const [destinationLocation, setDestinationLocation] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [showDestinationMap, setShowDestinationMap] = useState(false);
+  const [destinationAddressInput, setDestinationAddressInput] = useState("");
 
   useEffect(() => {
     const routeRequest = buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), firstItem?.deliveryAddress);
+    const hasLocalShipping = Boolean(firstItem && /moto|motoboy|carro|entrega local/i.test(`${firstItem.shippingMethod ?? ""} ${firstItem.shippingLabel ?? ""}`));
     const { weight, width, height, length } = routeRequest;
     const restrictionReason = getLocalMotoRestrictionReason({
       totalWeightKg: weight,
@@ -154,7 +161,7 @@ export function CartSidePanel() {
         },
       })),
     });
-    if (!isOpen || !restrictionReason || !firstItem || !/moto|motoboy/i.test(`${firstItem.shippingMethod ?? ""} ${firstItem.shippingLabel ?? ""}`) || updateShipping.isPending) return;
+    if (!isOpen || !hasLocalShipping || updateShipping.isPending) return;
     const cep = String(firstItem.cepDestino ?? "").replace(/\D/g, "");
     if (cep.length !== 8) {
       setLocalDeliveryNotice(`${restrictionReason} Escolha Carro ou outra transportadora no checkout.`);
@@ -163,6 +170,9 @@ export function CartSidePanel() {
     let cancelled = false;
     void calculateShipping.mutateAsync({ ...routeRequest, destinationCep: cep, itemCount: distinctItemCount }).then((result: any) => {
       if (cancelled) return;
+      if (result.destinationLocation) setDestinationLocation(result.destinationLocation);
+      setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null);
+      if (!restrictionReason || !/moto|motoboy/i.test(`${firstItem.shippingMethod ?? ""} ${firstItem.shippingLabel ?? ""}`)) return;
       const quotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
       const productionDays = Math.max(...cartItems.map((item) => Number(item.prazoHours ?? 0) / 24), 0);
       const car = quotes.find((quote: any) => {
@@ -399,6 +409,12 @@ export function CartSidePanel() {
             {localDeliveryNotice && (
               <div className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800" role="status">
                 {localDeliveryNotice}
+              </div>
+            )}
+            {routeDistanceKm !== null && destinationLocation && (
+              <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+                <div className="flex items-center justify-between gap-2"><span>Distância estimada: {routeDistanceKm.toFixed(1).replace('.', ',')} km</span><button type="button" className="font-semibold text-pink-600 hover:underline" onClick={() => setShowDestinationMap(value => !value)}>{showDestinationMap ? "Fechar mapa" : "Ajustar ponto exato"}</button></div>
+                {showDestinationMap && <div className="space-y-2"><div className="flex gap-2"><Input value={destinationAddressInput} onChange={event => setDestinationAddressInput(event.target.value)} placeholder="Digite sua rua ou bairro" /><Button type="button" size="sm" variant="outline" onClick={() => { const request = buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), destinationAddressInput || firstItem?.deliveryAddress); void calculateShipping.mutateAsync({ ...request, itemCount: distinctItemCount }).then((result: any) => { if (result.destinationLocation) setDestinationLocation(result.destinationLocation); setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null); }).catch(() => {}); }}>Buscar</Button></div><DeliveryLocationMap latitude={destinationLocation.latitude} longitude={destinationLocation.longitude} onPositionChange={(latitude, longitude) => { const request = buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), firstItem?.deliveryAddress); void calculateShipping.mutateAsync({ ...request, destinationLatitude: latitude, destinationLongitude: longitude, itemCount: distinctItemCount }).then((result: any) => { if (result.destinationLocation) setDestinationLocation(result.destinationLocation); setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null); }).catch(() => {}); }} /></div>}
               </div>
             )}
             <div className="flex justify-between font-bold text-base pt-1 border-t border-gray-100">

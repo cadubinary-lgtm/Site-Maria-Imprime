@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { DEFAULT_LOCAL_DISTANCE_BANDS, parseLocalDistanceBands, normalizeCoordinates } from "../server/local-distance";
+import { DEFAULT_LOCAL_DISTANCE_BANDS, parseLocalDistanceBands, normalizeCoordinates, buildGeocodeQueries, resolveDistanceForSettings } from "../server/local-distance";
 import { buildCartShippingRequest } from "../client/src/lib/cart-shipping-request";
 
 describe("local delivery distance configuration", () => {
@@ -25,6 +25,33 @@ describe("local delivery distance configuration", () => {
     expect(normalizeCoordinates("-22.89", "-42.02")).toEqual({ latitude: -22.89, longitude: -42.02 });
     expect(normalizeCoordinates(91, 0)).toBeNull();
     expect(normalizeCoordinates(0, "abc")).toBeNull();
+  });
+
+  it("uses the cascade for CEP 28972-696 and returns the 30-50 km band", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("viacep.com.br")) return new Response(JSON.stringify({ logradouro: "Estrada de Praia Seca", bairro: "Veneza", localidade: "Araruama", uf: "RJ" }), { status: 200 });
+      if (url.includes("nominatim.openstreetmap.org") && decodeURIComponent(url).includes("Estrada de Praia Seca")) return new Response("[]", { status: 200 });
+      if (url.includes("nominatim.openstreetmap.org")) return new Response(JSON.stringify([{ lat: "-22.87", lon: "-42.33" }]), { status: 200 });
+      return new Response(JSON.stringify({ routes: [{ distance: 35200 }] }), { status: 200 });
+    });
+    const result = await resolveDistanceForSettings({ localOriginLatitude: "-22.88", localOriginLongitude: "-42.02", localDeliveryRadiusKm: "50", localDistanceBands: JSON.stringify(DEFAULT_LOCAL_DISTANCE_BANDS) } as any, { postalCode: "28972-696" });
+    expect(result).toMatchObject({ withinRadius: true, distanceKm: 35.2, destination: { latitude: -22.87, longitude: -42.33 }, band: { motoPrice: 60, carPrice: 100 } });
+    fetchMock.mockRestore();
+  });
+
+  it("falls back to the municipality for generic CEP 28930-000", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("viacep.com.br")) return new Response(JSON.stringify({ erro: true }), { status: 200 });
+      if (url.includes("brasilapi.com.br")) return new Response(JSON.stringify({ city: "Arraial do Cabo", state: "RJ", street: "", neighborhood: "" }), { status: 200 });
+      if (url.includes("nominatim.openstreetmap.org")) return new Response(JSON.stringify([{ lat: "-22.97", lon: "-42.03" }]), { status: 200 });
+      return new Response(JSON.stringify({ routes: [{ distance: 12000 }] }), { status: 200 });
+    });
+    const result = await resolveDistanceForSettings({ localOriginLatitude: "-22.88", localOriginLongitude: "-42.02", localDeliveryRadiusKm: "50", localDistanceBands: JSON.stringify(DEFAULT_LOCAL_DISTANCE_BANDS) } as any, { postalCode: "28930-000" });
+    expect(result).toMatchObject({ withinRadius: true, distanceKm: 12, destination: { latitude: -22.97, longitude: -42.03 }, band: { motoPrice: 25, carPrice: 45 } });
+    expect(buildGeocodeQueries({ city: "Arraial do Cabo", state: "RJ" })).toContain("Arraial do Cabo, RJ, Brasil");
+    fetchMock.mockRestore();
   });
 
   it("rebuilds the route payload when the cart CEP or confirmed address changes", () => {

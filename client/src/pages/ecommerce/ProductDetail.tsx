@@ -38,6 +38,7 @@ import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
 import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, mergeLocalMotoLimits, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
 import { getPrintRunWeightMultiplier, parsePrintRunValue } from "@/lib/print-run-weight";
+import { DeliveryLocationMap } from "@/components/checkout/DeliveryLocationMap";
 
 // ─── Tipos de frete dinâmico ─────────────────────────────────────────────────
 interface ShippingQuote {
@@ -223,6 +224,10 @@ export default function ProductDetail() {
   const [cepLoading, setCepLoading] = useState(false);
   const [cepError, setCepError] = useState<string | null>(null);
   const [cepAddress, setCepAddress] = useState<string | null>(null);
+  const [destinationAddressInput, setDestinationAddressInput] = useState("");
+  const [destinationLocation, setDestinationLocation] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [showDestinationMap, setShowDestinationMap] = useState(false);
+  const [routeDistanceKm, setRouteDistanceKm] = useState<number | null>(null);
   const [shippingQuotes, setShippingQuotes] = useState<ShippingQuote[]>([]);
   const [shippingCalculated, setShippingCalculated] = useState(false);
   const [selectedShipping, setSelectedShipping] = useState<ShippingQuote | null>(null);
@@ -907,14 +912,19 @@ export default function ProductDetail() {
     return (quote.fixedType === "local" || text.includes("entrega local")) && /\bcarro\b|automovel|automóvel/.test(text);
   };
 
-  const doCalculateShipping = async (cleanCep: string, qty: number, prevQuotes?: ShippingQuote[]) => {
+  const doCalculateShipping = async (cleanCep: string, qty: number, prevQuotes?: ShippingQuote[], locationOverride?: { latitude: number; longitude: number } | null) => {
     const params = getShippingParams(qty);
     const quotes = await calculateShippingMutation.mutateAsync({
       destinationCep: cleanCep,
       ...params,
       itemCount: 1,
+      destinationLatitude: locationOverride === null ? undefined : locationOverride?.latitude ?? destinationLocation?.latitude,
+      destinationLongitude: locationOverride === null ? undefined : locationOverride?.longitude ?? destinationLocation?.longitude,
+      destinationAddress: destinationAddressInput.trim() || undefined,
     });
     const result = quotes as any;
+    if (result.destinationLocation) setDestinationLocation(result.destinationLocation);
+    setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null);
     const filteredQuotes: ShippingQuote[] = filterShippingOptions(
       (Array.isArray(result) ? result : (result.quotes ?? [])) as ShippingQuote[],
     );
@@ -969,13 +979,23 @@ export default function ProductDetail() {
   const handleCepSearch = async (cepOverride?: string) => {
     const clean = (cepOverride ?? cep).replace(/\D/g, "");
     if (clean.length !== 8) { setCepError("CEP deve ter 8 dígitos"); return; }
-    setCepLoading(true); setCepError(null); setCepAddress(null);
+    setCepLoading(true); setCepError(null); setCepAddress(null); setDestinationLocation(null); setRouteDistanceKm(null);
     setShippingQuotes([]); setShippingCalculated(false); setSelectedShipping(null);
     try {
       const res = await fetch(`https://viacep.com.br/ws/${clean}/json/`);
       const d = await res.json();
-      if (d.erro) { setCepError("CEP não encontrado"); return; }
-      setCepAddress(`${d.logradouro ? d.logradouro + ", " : ""}${d.bairro ? d.bairro + " — " : ""}${d.localidade}/${d.uf}`);
+      if (d.erro) {
+        setCepAddress("CEP sem logradouro detalhado. Ajuste o ponto no mapa.");
+        setDestinationAddressInput("");
+        setShowDestinationMap(true);
+        await doCalculateShipping(clean, quantity);
+        localStorage.setItem("checkout_cep", clean);
+        return;
+      }
+      const addressText = `${d.logradouro ? d.logradouro + ", " : ""}${d.bairro ? d.bairro + " — " : ""}${d.localidade}/${d.uf}`;
+      setCepAddress(addressText);
+      setDestinationAddressInput([d.logradouro, d.bairro, d.localidade, d.uf].filter(Boolean).join(", "));
+      setShowDestinationMap(!d.logradouro);
       await doCalculateShipping(clean, quantity);
       // Salvar CEP no localStorage para pré-carregar no checkout
       localStorage.setItem("checkout_cep", clean);
@@ -1978,6 +1998,32 @@ export default function ProductDetail() {
                   <div className="flex items-center gap-2 bg-green-50 border border-green-200 rounded-lg px-3 py-2 mt-1">
                     <CheckCircle2 className="w-3.5 h-3.5 text-green-600 flex-shrink-0" />
                     <p className="text-xs text-green-700">{cepAddress}</p>
+                  </div>
+                )}
+                {routeDistanceKm !== null && (
+                  <div className="mt-1 flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+                    <span>Distância estimada: {routeDistanceKm.toFixed(1).replace('.', ',')} km</span>
+                    <button type="button" className="font-semibold text-pink-600 hover:underline" onClick={() => setShowDestinationMap(value => !value)}>
+                      {showDestinationMap ? "Fechar mapa" : "Ajustar ponto exato no mapa"}
+                    </button>
+                  </div>
+                )}
+                {showDestinationMap && destinationLocation && (
+                  <div className="mt-2 space-y-2 rounded-lg border border-pink-100 bg-pink-50/30 p-2">
+                    <div className="flex gap-2">
+                      <Input value={destinationAddressInput} onChange={event => setDestinationAddressInput(event.target.value)} placeholder="Digite sua rua ou bairro" />
+                      <Button type="button" size="sm" variant="outline" onClick={() => { setDestinationLocation(null); void doCalculateShipping(cep.replace(/\D/g, ''), quantity, shippingQuotesRef.current, null); }}>Buscar</Button>
+                    </div>
+                    <DeliveryLocationMap
+                      latitude={destinationLocation.latitude}
+                      longitude={destinationLocation.longitude}
+                      onPositionChange={(latitude, longitude) => {
+                        const next = { latitude, longitude };
+                        setDestinationLocation(next);
+                        void doCalculateShipping(cep.replace(/\D/g, ''), quantity, shippingQuotesRef.current, next);
+                      }}
+                    />
+                    <p className="text-[11px] text-gray-500">Clique no mapa ou arraste o pino para ajustar a porta de entrega.</p>
                   </div>
                 )}
 

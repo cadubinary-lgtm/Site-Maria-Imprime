@@ -384,14 +384,21 @@ const shippingRouter = router({
       }
 
       // 2b. Quando não há faixa de CEP, usa a rota real (OSRM) e a tabela de faixas por km.
+      let destinationLocation: { latitude: number; longitude: number } | null = null;
+      let calculatedDistanceKm: number | null = null;
       if (!matchedLocalCepRule && (settings?.localOriginLatitude || settings?.localOriginAddress)) {
         try {
           const distance = await resolveDistanceForSettings(settings, {
             latitude: input.destinationLatitude,
             longitude: input.destinationLongitude,
-            query: input.destinationAddress || input.destinationCep,
+              postalCode: input.destinationCep,
+              query: input.destinationAddress,
           });
-          if (distance?.band && distance.withinRadius) {
+          if (distance) {
+            destinationLocation = distance.destination ?? null;
+            calculatedDistanceKm = distance.distanceKm ?? null;
+          }
+            if (distance?.band && distance.withinRadius) {
             const adjustedDays = isPastCutoff ? distance.band.deliveryDays + 1 : distance.band.deliveryDays;
             const motoBlocked = input.itemCount > motoLimits.maxCartItems || input.weight > motoLimits.maxWeightKg || input.width > motoLimits.maxWidthCm || input.height > motoLimits.maxHeightCm || input.length > motoLimits.maxLengthCm;
             if (!motoBlocked) {
@@ -461,6 +468,8 @@ const shippingRouter = router({
             cutoffTime,
             isPastCutoff,
             restrictedCarriers,
+            destinationLocation,
+            distanceKm: calculatedDistanceKm,
           };
         }
       } catch (_) {
@@ -473,6 +482,8 @@ const shippingRouter = router({
         cutoffTime,
         isPastCutoff,
         restrictedCarriers: [],
+        destinationLocation,
+        distanceKm: calculatedDistanceKm,
       };
     }),
 });

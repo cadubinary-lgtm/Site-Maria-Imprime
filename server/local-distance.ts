@@ -15,6 +15,14 @@ export const DEFAULT_LOCAL_DISTANCE_BANDS: LocalDistanceBand[] = [
   { minKm: 30, maxKm: 50, motoPrice: 60, carPrice: 100, deliveryDays: 3 },
 ];
 
+export type DestinationAddressData = {
+  postalCode?: string;
+  street?: string;
+  neighborhood?: string;
+  city?: string;
+  state?: string;
+};
+
 export function parseLocalDistanceBands(value: unknown): LocalDistanceBand[] {
   try {
     const parsed = typeof value === "string" ? JSON.parse(value) : value;
@@ -41,6 +49,10 @@ export function normalizeCoordinates(latitude: unknown, longitude: unknown) {
   return { latitude: lat, longitude: lon };
 }
 
+function cleanCep(value: unknown) {
+  return String(value ?? "").replace(/\D/g, "").slice(0, 8);
+}
+
 async function fetchJson(url: string, timeoutMs = 7000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -56,6 +68,43 @@ async function fetchJson(url: string, timeoutMs = 7000) {
   }
 }
 
+export async function lookupBrazilianCep(postalCode: string): Promise<DestinationAddressData | null> {
+  const cep = cleanCep(postalCode);
+  if (cep.length !== 8) return null;
+  try {
+    const data = await fetchJson(`https://viacep.com.br/ws/${cep}/json/`);
+    if (!data?.erro) {
+      return { postalCode: cep, street: data.logradouro || "", neighborhood: data.bairro || "", city: data.localidade || "", state: data.uf || "" };
+    }
+  } catch {
+    // BrasilAPI é o fallback quando o ViaCEP está indisponível.
+  }
+  try {
+    const data = await fetchJson(`https://brasilapi.com.br/api/cep/v2/${cep}`);
+    return { postalCode: cep, street: data.street || "", neighborhood: data.neighborhood || "", city: data.city || "", state: data.state || "" };
+  } catch {
+    return null;
+  }
+}
+
+export function buildGeocodeQueries(address: DestinationAddressData | null, fallbackQuery?: string) {
+  const street = address?.street?.trim();
+  const neighborhood = address?.neighborhood?.trim();
+  const city = address?.city?.trim();
+  const state = address?.state?.trim();
+  const queries: string[] = [];
+  const add = (parts: Array<string | undefined>) => {
+    const query = parts.filter(Boolean).join(", ");
+    if (query && !queries.includes(query)) queries.push(query);
+  };
+  add([street, neighborhood, city, state, "Brasil"]);
+  add([neighborhood, city, state, "Brasil"]);
+  add([street, city, state, "Brasil"]);
+  add([city, state, "Brasil"]);
+  if (fallbackQuery?.trim()) add([fallbackQuery.trim(), "Brasil"]);
+  return queries;
+}
+
 export async function geocodeDestination(query: string) {
   const normalized = query.trim();
   if (!normalized) return null;
@@ -69,6 +118,20 @@ export async function geocodeDestination(query: string) {
   return normalizeCoordinates(first?.lat, first?.lon);
 }
 
+export async function geocodeDestinationCascade(postalCode: string, query?: string) {
+  const address = await lookupBrazilianCep(postalCode);
+  const queries = buildGeocodeQueries(address, query || postalCode);
+  for (const candidate of queries) {
+    try {
+      const coordinates = await geocodeDestination(candidate);
+      if (coordinates) return { ...coordinates, query: candidate, address };
+    } catch {
+      // Tenta o próximo nível sem bloquear opções de frete.
+    }
+  }
+  return null;
+}
+
 export async function routeDistanceKm(origin: { latitude: number; longitude: number }, destination: { latitude: number; longitude: number }) {
   const coordinates = `${origin.longitude},${origin.latitude};${destination.longitude},${destination.latitude}`;
   const url = `https://router.project-osrm.org/route/v1/driving/${coordinates}?overview=false&alternatives=false&steps=false`;
@@ -77,16 +140,19 @@ export async function routeDistanceKm(origin: { latitude: number; longitude: num
   return Number.isFinite(meters) && meters >= 0 ? meters / 1000 : null;
 }
 
-export async function resolveDistanceForSettings(settings: LogisticsSettings | null | undefined, destination: { latitude?: unknown; longitude?: unknown; query?: string }) {
+export async function resolveDistanceForSettings(settings: LogisticsSettings | null | undefined, destination: { latitude?: unknown; longitude?: unknown; query?: string; postalCode?: string }) {
   const origin = normalizeCoordinates(settings?.localOriginLatitude, settings?.localOriginLongitude);
   if (!origin) return null;
   const direct = normalizeCoordinates(destination.latitude, destination.longitude);
-  const target = direct ?? (destination.query ? await geocodeDestination(destination.query) : null);
-  if (!target) return null;
-  const distanceKm = await routeDistanceKm(origin, target);
+  const resolved = direct
+    ? { ...direct, query: destination.query, address: null as DestinationAddressData | null }
+    : await geocodeDestinationCascade(destination.postalCode || "", destination.query);
+  if (!resolved) return null;
+  const distanceKm = await routeDistanceKm(origin, resolved);
   if (distanceKm === null) return null;
   const radiusKm = Number(settings?.localDeliveryRadiusKm ?? 50);
-  if (Number.isFinite(radiusKm) && distanceKm > radiusKm) return { distanceKm, band: null, withinRadius: false };
+  const base = { distanceKm, destination: { latitude: resolved.latitude, longitude: resolved.longitude }, geocodeQuery: resolved.query };
+  if (Number.isFinite(radiusKm) && distanceKm > radiusKm) return { ...base, band: null, withinRadius: false };
   const band = parseLocalDistanceBands(settings?.localDistanceBands).find((candidate) => distanceKm >= candidate.minKm && distanceKm <= candidate.maxKm);
-  return { distanceKm, band: band ?? null, withinRadius: true };
+  return { ...base, band: band ?? null, withinRadius: true };
 }

@@ -28,5 +28,10 @@ describe("local delivery restriction flow", () => {
     expect(cartPanel).toContain("limits: motoLimits");
     expect(cartDb).toContain("export async function updateCartShipping");
     expect(routers).toContain("updateShipping: publicProcedure");
+    expect(cartPage).toContain("DeliveryLocationMap");
+    expect(cartPage).toContain("routeDistanceKm");
+    expect(cartPanel).toContain("DeliveryLocationMap");
+    expect(cartPanel).toContain("routeDistanceKm");
+    expect(selector).toContain("Digite sua rua ou bairro");
   });
 });
