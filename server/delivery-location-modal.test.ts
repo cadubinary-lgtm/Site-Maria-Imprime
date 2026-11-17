@@ -12,8 +12,10 @@ function readSource(relativePath: string) {
 
 describe("janela modal do mapa de entrega", () => {
   it("usa uma janela ampla, responsiva e com área de mapa flexível", () => {
-    expect(modalSource).toContain('h-[88vh] w-[92vw] max-w-6xl');
-    expect(modalSource).toContain('sm:h-[86vh] sm:w-[90vw]');
+    expect(modalSource).toContain('h-[90vh] w-[95vw] max-w-[95vw]');
+    expect(modalSource).toContain('sm:h-[680px] sm:w-[90vw] sm:max-w-3xl');
+    expect(modalSource).toContain('lg:h-[700px] lg:max-w-4xl');
+    expect(modalSource).toContain('sm:h-[420px] lg:h-[460px]');
     expect(modalSource).toContain('Confirmar localização');
     expect(modalSource).toContain('Digite sua rua, bairro ou ponto de referência');
     expect(modalSource).toContain('distanceKm');

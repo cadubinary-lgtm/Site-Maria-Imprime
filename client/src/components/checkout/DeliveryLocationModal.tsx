@@ -34,7 +34,7 @@ export function DeliveryLocationModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex h-[88vh] w-[92vw] max-w-6xl flex-col gap-3 overflow-hidden p-4 sm:h-[86vh] sm:w-[90vw] sm:p-6">
+      <DialogContent className="flex h-[90vh] w-[95vw] max-w-[95vw] flex-col gap-3 overflow-hidden p-4 sm:h-[680px] sm:w-[90vw] sm:max-w-3xl sm:p-6 lg:h-[700px] lg:max-w-4xl">
         <DialogHeader className="shrink-0 pr-8 text-left">
           <DialogTitle className="flex items-center gap-2 text-slate-900">
             <MapPinned className="h-5 w-5 text-pink-600" />
@@ -65,7 +65,7 @@ export function DeliveryLocationModal({
           {distanceKm !== null && <strong>Distância estimada: {distanceKm.toFixed(1).replace(".", ",")} km</strong>}
         </div>
 
-        <div className="min-h-0 flex-1 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+        <div className="h-[52vh] min-h-[300px] max-h-[460px] shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 sm:h-[420px] lg:h-[460px]">
           <DeliveryLocationMap
             latitude={latitude}
             longitude={longitude}
