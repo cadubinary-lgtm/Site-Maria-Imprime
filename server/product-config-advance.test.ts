@@ -62,4 +62,15 @@ describe("autoavanço do configurador de produto", () => {
     expect(source).toContain("if (isM2 && !dimensionsConfirmed) pendingSteps.push({ index: dimStepIdx, id: \"dimensions\" });");
     expect(source).toContain("setDimensionsConfirmed(true);");
   });
+
+  it("abre e posiciona o Resumo do pedido quando os termos são o último pendente", () => {
+    const source = readFileSync(productDetailPath, "utf8");
+
+    expect(source).toContain("const scrollToOrderSummary = () =>");
+    expect(source).toContain("const noPendingConfiguration = missingFields.every((field) => field.id === \"terms\");");
+    expect(source).toContain("setIsOrderSummaryOpen(true);");
+    expect(source).toContain("scrollToOrderSummary();");
+    expect(source).toContain('id="product-order-summary"');
+    expect(source).toContain("scroll-mt-24");
+  });
 });

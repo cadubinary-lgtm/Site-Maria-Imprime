@@ -251,6 +251,20 @@ export default function ProductDetail() {
   const scrollToConfiguratorTop = () => {
     window.requestAnimationFrame(() => document.getElementById("product-configurator-top")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
+  const scrollToOrderSummary = () => {
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        const summary = document.getElementById("product-order-summary");
+        if (!summary) return;
+        const rect = summary.getBoundingClientRect();
+        const headerOffset = 92;
+        window.scrollTo({
+          top: Math.max(0, window.scrollY + rect.top - headerOffset),
+          behavior: "smooth",
+        });
+      });
+    });
+  };
   const [destinationAddressInput, setDestinationAddressInput] = useState("");
   const [destinationLocation, setDestinationLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [showDestinationMap, setShowDestinationMap] = useState(false);
@@ -913,7 +927,12 @@ export default function ProductDetail() {
     if (checked) {
       localStorage.setItem("maria_imprime_terms_version", "2026-08-12");
       setValidationError(null);
-      if (!window.matchMedia("(max-width: 767px)").matches) {
+      const noPendingConfiguration = missingFields.every((field) => field.id === "terms");
+      if (noPendingConfiguration) {
+        setOpenSteps({});
+        setIsOrderSummaryOpen(true);
+        scrollToOrderSummary();
+      } else if (!window.matchMedia("(max-width: 767px)").matches) {
         requestAnimationFrame(() => requestAnimationFrame(() => smoothScrollWindowTo(0, 900)));
       }
     } else {
@@ -2336,7 +2355,7 @@ export default function ProductDetail() {
              COLUNA DIREITA — Resumo do Pedido
          ═══════════════════════════════════════════════════════════════ */}
           <div className="h-fit space-y-4 lg:sticky lg:top-4">
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden" style={{ paddingTop: "0px", paddingBottom: "20px", paddingLeft: "1px" }}>
+             <div id="product-order-summary" className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden scroll-mt-24" style={{ paddingTop: "0px", paddingBottom: "20px", paddingLeft: "1px" }}>
 
               {/* Header do resumo */}
               <div className="border-b border-gray-100">
