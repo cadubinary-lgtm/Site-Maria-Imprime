@@ -18,7 +18,7 @@ import { SELLER_ASSOCIATED_CLIENT_KEY, SELLER_STORE_MODE_KEY, type AssociatedSel
 import {
   ChevronRight, ChevronLeft, ChevronDown, ShoppingBag, MapPin,
   ClipboardList, CheckCircle2, Loader2, Truck, CreditCard,
-  QrCode, Copy, Check, Store, AlertCircle, RefreshCw,
+  QrCode, Copy, Check, Store, AlertCircle, RefreshCw, Eye, EyeOff,
 } from "lucide-react";
 
 type Step = "dados" | "endereco" | "entrega" | "pagamento" | "revisao";
@@ -186,6 +186,7 @@ export default function CheckoutPage() {
   const [guestEmail, setGuestEmail] = useState("");
   const [showInlineLogin, setShowInlineLogin] = useState(false);
   const [inlineLoginPassword, setInlineLoginPassword] = useState("");
+  const [showInlineLoginPassword, setShowInlineLoginPassword] = useState(false);
   const [associatedClient, setAssociatedClient] = useState<AssociatedSellerClient | null>(null);
   const [createAccountPassword, setCreateAccountPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -1190,20 +1191,32 @@ export default function CheckoutPage() {
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="inlineLoginPassword">Senha</Label>
-                        <Input
-                          id="inlineLoginPassword"
-                          type="password"
-                          name="checkout-login-password"
-                          autoComplete="current-password"
-                          placeholder="Sua senha"
-                          value={inlineLoginPassword}
-                          onChange={(event) => setInlineLoginPassword(event.target.value)}
-                          onKeyDown={(event) => {
-                            if (event.key === "Enter" && guestEmail.trim() && inlineLoginPassword) {
-                              customerLoginMutation.mutate({ email: guestEmail.trim(), password: inlineLoginPassword });
-                            }
-                          }}
-                        />
+                        <div className="relative">
+                          <Input
+                            id="inlineLoginPassword"
+                            type={showInlineLoginPassword ? "text" : "password"}
+                            name="checkout-login-password"
+                            autoComplete="current-password"
+                            placeholder="Sua senha"
+                            value={inlineLoginPassword}
+                            onChange={(event) => setInlineLoginPassword(event.target.value)}
+                            onKeyDown={(event) => {
+                              if (event.key === "Enter" && guestEmail.trim() && inlineLoginPassword) {
+                                customerLoginMutation.mutate({ email: guestEmail.trim(), password: inlineLoginPassword });
+                              }
+                            }}
+                            className="pr-10"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowInlineLoginPassword((value) => !value)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 transition-colors hover:text-gray-600"
+                            aria-label={showInlineLoginPassword ? "Ocultar senha" : "Mostrar senha"}
+                            aria-pressed={showInlineLoginPassword}
+                          >
+                            {showInlineLoginPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                          </button>
+                        </div>
                       </div>
                       <div className="flex items-center gap-3">
                         <Button
@@ -1290,7 +1303,7 @@ export default function CheckoutPage() {
                                 aria-label={showPassword ? "Ocultar senha" : "Exibir senha"}
                                 aria-pressed={showPassword}
                               >
-                                {showPassword ? "🙈" : "👁"}
+                                {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                               </button>
                             </div>
                             {createAccountPassword && createAccountPassword.length < 6 && (

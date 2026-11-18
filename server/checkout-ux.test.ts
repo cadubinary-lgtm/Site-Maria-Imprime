@@ -78,4 +78,14 @@ describe("checkout público", () => {
     expect(source).toContain('aria-required="true"');
     expect(source).toContain('aria-invalid={!number.trim()}');
   });
+
+  it("usa o padrão Eye/EyeOff nas senhas de Dados do cliente", () => {
+    const source = readFileSync(resolve(root, "client/src/pages/ecommerce/CheckoutPage.tsx"), "utf8");
+
+    expect(source).toContain("Eye, EyeOff");
+    expect(source).toContain("showInlineLoginPassword");
+    expect(source).toContain('type={showInlineLoginPassword ? "text" : "password"}');
+    expect(source).toContain('aria-label={showInlineLoginPassword ? "Ocultar senha" : "Mostrar senha"}');
+    expect(source).toContain("showPassword ? <EyeOff");
+  });
 });

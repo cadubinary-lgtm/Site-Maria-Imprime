@@ -1,3 +1,3 @@
 
-## Rolagem ao resumo após aceitar termos — concluído
-Ao aceitar os termos, quando `missingFields` contém apenas `terms`, o configurador fecha as etapas, abre o Resumo do pedido e rola suavemente para ele com compensação de 92px do cabeçalho. Se ainda houver pendências, o comportamento anterior é preservado. Teste direcionado com 6 casos, TypeScript, build e diff aprovados.
+## Olho na senha em Dados do cliente — concluído
+A etapa Dados do cliente agora possui ícone Eye/EyeOff para mostrar e ocultar a senha do login inline em desktop e mobile. O campo opcional de criação de conta também usa o mesmo padrão Lucide, substituindo os emojis anteriores. Fluxo de autenticação preservado; regressão com 8 casos, TypeScript, build e diff aprovados.
