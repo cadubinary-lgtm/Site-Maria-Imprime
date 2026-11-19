@@ -319,12 +319,14 @@ export default function CartPage() {
   const [destinationAddressInput, setDestinationAddressInput] = useState("");
   const [cartCep, setCartCep] = useState("");
   const [deliveryNumber, setDeliveryNumber] = useState("");
+  const [deliveryNeighborhood, setDeliveryNeighborhood] = useState("");
   const [deliveryReference, setDeliveryReference] = useState("");
   const [showAddressModal, setShowAddressModal] = useState(false);
   const clearDeliverySnapshot = () => {
     setDestinationAddressInput("");
     setDestinationLocation(null);
     setDeliveryNumber("");
+    setDeliveryNeighborhood("");
     setDeliveryReference("");
     setRouteDistanceKm(null);
     setShowDestinationMap(false);
@@ -341,6 +343,7 @@ export default function CartPage() {
     const initialCep = String(saved.zipCode || firstItem?.cepDestino || "").replace(/\D/g, "").slice(0, 8);
     if (initialCep && !cartCep) setCartCep(initialCep);
     if (saved.number && !deliveryNumber) setDeliveryNumber(String(saved.number));
+    if (saved.neighborhood && !deliveryNeighborhood) setDeliveryNeighborhood(String(saved.neighborhood));
     if (saved.reference && !deliveryReference) setDeliveryReference(String(saved.reference));
     if (saved.street || saved.city) {
       setDestinationAddressInput([saved.street, saved.number, saved.neighborhood, saved.city, saved.state].filter(Boolean).join(", "));
@@ -433,7 +436,7 @@ export default function CartPage() {
     return () => { cancelled = true; };
   }, [cartItems, itemCount, firstItem?.deliveryAddress, motoLimits, mapNeedsConfirmation, updateShipping.isPending]);
 
-  const persistCartDelivery = (zipCode: string, address: ReverseGeocodedLocation | null, number: string, reference: string, coordinates?: { latitude: number; longitude: number }) => {
+  const persistCartDelivery = (zipCode: string, address: ReverseGeocodedLocation | null, number: string, reference: string, coordinates?: { latitude: number; longitude: number }, neighborhoodOverride?: string) => {
     const previous = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
     localStorage.setItem("checkout_delivery_address", JSON.stringify({
       ...previous,
@@ -441,7 +444,7 @@ export default function CartPage() {
       street: address?.street ?? previous.street ?? "",
       number: address?.number || number || previous.number || "",
       reference,
-      neighborhood: address?.neighborhood ?? previous.neighborhood ?? "",
+      neighborhood: neighborhoodOverride ?? address?.neighborhood ?? previous.neighborhood ?? "",
       city: address?.city ?? previous.city ?? "",
       state: address?.state ?? previous.state ?? "",
       latitude: coordinates?.latitude ?? previous.latitude,
@@ -492,6 +495,7 @@ export default function CartPage() {
       }
       const address = [data.logradouro, data.bairro, data.localidade, data.uf].filter(Boolean).join(", ");
       setDestinationAddressInput(address);
+      setDeliveryNeighborhood(data.bairro || "");
       setDestinationLocation(null);
       setMapNeedsConfirmation(false);
       persistCartDelivery(clean, {
@@ -727,6 +731,7 @@ export default function CartPage() {
                           if (address) {
                             const typedNumber = destinationAddressInput.match(/(?:,|\s|n[ºo]?\.?\s*)?(\d{1,6})(?:\s|$)/i)?.[1] ?? "";
                             setDeliveryNumber(address.number || typedNumber || deliveryNumber);
+                            setDeliveryNeighborhood(address.neighborhood || deliveryNeighborhood);
                             setDestinationAddressInput(address.number ? address.formatted : `${address.formatted}${typedNumber ? `, ${typedNumber}` : ""}`);
                             localStorage.setItem("checkout_delivery_address", JSON.stringify({
                               zipCode: nextCep,
@@ -771,8 +776,13 @@ export default function CartPage() {
                       open={showAddressModal}
                       onOpenChange={setShowAddressModal}
                       addressLabel={`${destinationAddressInput || firstItem?.deliveryAddress || "Endereço localizado"}${deliveryNumber ? `, ${deliveryNumber}` : ""}${deliveryReference ? ` — Ref: ${deliveryReference}` : ""}`}
+                      neighborhood={deliveryNeighborhood}
                       number={deliveryNumber}
                       reference={deliveryReference}
+                      onNeighborhoodChange={(value) => {
+                        setDeliveryNeighborhood(value);
+                        persistCartDelivery((cartCep || String(firstItem?.cepDestino ?? "")).replace(/\D/g, ""), null, deliveryNumber, deliveryReference, destinationLocation ?? undefined, value);
+                      }}
                       onNumberChange={(value) => {
                         setDeliveryNumber(value);
                         persistCartDelivery((cartCep || String(firstItem?.cepDestino ?? "")).replace(/\D/g, ""), null, value, deliveryReference, destinationLocation ?? undefined);

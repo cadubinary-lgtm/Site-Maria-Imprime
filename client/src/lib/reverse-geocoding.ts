@@ -12,10 +12,17 @@ export function normalizeReverseGeocodedLocation(data: { display_name?: string; 
   const address = data.address ?? {};
   const street = address.road || address.pedestrian || address.highway || address.path || "";
   const number = address.house_number || "";
-  const neighborhood = address.suburb || address.neighbourhood || address.quarter || address.city_district || address.village || address.hamlet || address.locality || address.residential || "";
   const city = address.city || address.town || address.municipality || "";
   const state = address.state_code?.replace(/^BR-/i, "") || address.state || "";
   const postcode = (address.postcode || "").replace(/\D/g, "").slice(0, 8);
+  const structuredNeighborhood = address.suburb || address.neighbourhood || address.quarter || address.city_district || address.village || address.hamlet || address.locality || address.residential || "";
+  const displayParts = String(data.display_name || "").split(",").map((part) => part.trim()).filter(Boolean);
+  const streetIndex = street ? displayParts.findIndex((part) => part.toLocaleLowerCase().startsWith(street.toLocaleLowerCase())) : -1;
+  const cityIndex = city ? displayParts.findIndex((part) => part.toLocaleLowerCase() === city.toLocaleLowerCase()) : -1;
+  const displayNeighborhood = !structuredNeighborhood && streetIndex >= 0 && cityIndex > streetIndex + 1
+    ? displayParts.slice(streetIndex + 1, cityIndex).find((part) => part && !/^\d+$/.test(part)) || ""
+    : "";
+  const neighborhood = structuredNeighborhood || displayNeighborhood;
   const formatted = [street && `${street}${number ? `, ${number}` : ""}`, neighborhood, city, state].filter(Boolean).join(", ");
   return { street, number, neighborhood, city, state, postcode, formatted: formatted || data.display_name || "" };
 }
@@ -32,14 +39,17 @@ export async function reverseGeocodeAddress(latitude: number, longitude: number)
 
   const detailed = await request("18");
   if (detailed.neighborhood || !detailed.street) return detailed;
-  try {
-    const neighborhoodLevel = await request("14");
-    if (!neighborhoodLevel.neighborhood) return detailed;
-    const formatted = [detailed.street && `${detailed.street}${detailed.number ? `, ${detailed.number}` : ""}`, neighborhoodLevel.neighborhood, detailed.city || neighborhoodLevel.city, detailed.state || neighborhoodLevel.state].filter(Boolean).join(", ");
-    return { ...detailed, neighborhood: neighborhoodLevel.neighborhood, city: detailed.city || neighborhoodLevel.city, state: detailed.state || neighborhoodLevel.state, formatted: formatted || detailed.formatted };
-  } catch {
-    return detailed;
+  for (const zoom of ["15", "14", "13"]) {
+    try {
+      const neighborhoodLevel = await request(zoom);
+      if (!neighborhoodLevel.neighborhood) continue;
+      const formatted = [detailed.street && `${detailed.street}${detailed.number ? `, ${detailed.number}` : ""}`, neighborhoodLevel.neighborhood, detailed.city || neighborhoodLevel.city, detailed.state || neighborhoodLevel.state].filter(Boolean).join(", ");
+      return { ...detailed, neighborhood: neighborhoodLevel.neighborhood, city: detailed.city || neighborhoodLevel.city, state: detailed.state || neighborhoodLevel.state, formatted: formatted || detailed.formatted };
+    } catch {
+      // Tente o próximo nível de zoom antes de desistir.
+    }
   }
+  return detailed;
 }
 
 export async function geocodeAddress(query: string): Promise<{ latitude: number; longitude: number }> {

@@ -8,8 +8,10 @@ type DeliveryAddressModalProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   addressLabel: string;
+  neighborhood: string;
   number: string;
   reference: string;
+  onNeighborhoodChange: (value: string) => void;
   onNumberChange: (value: string) => void;
   onReferenceChange: (value: string) => void;
   onSave: () => void;
@@ -20,8 +22,10 @@ export function DeliveryAddressModal({
   open,
   onOpenChange,
   addressLabel,
+  neighborhood,
   number,
   reference,
+  onNeighborhoodChange,
   onNumberChange,
   onReferenceChange,
   onSave,
@@ -39,6 +43,10 @@ export function DeliveryAddressModal({
             {addressLabel || "Endereço localizado"}
           </DialogDescription>
         </DialogHeader>
+        <div className="space-y-1.5">
+          <Label htmlFor="delivery-address-neighborhood">Bairro</Label>
+          <Input id="delivery-address-neighborhood" placeholder="Ex: Centro, Praia Grande ou Figueira" value={neighborhood} onChange={(event) => onNeighborhoodChange(event.target.value)} />
+        </div>
         <div className="grid gap-3 sm:grid-cols-[minmax(100px,0.3fr)_minmax(0,0.7fr)]">
           <div className="space-y-1.5">
             <Label htmlFor="delivery-address-number">Número</Label>

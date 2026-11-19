@@ -25,12 +25,22 @@ describe("normalização de endereço do Nominatim", () => {
     });
     expect(location.neighborhood).toBe("Centro");
   });
+
+  it("usa um termo intermediário do display_name quando a rua não traz bairro estruturado", () => {
+    const location = normalizeReverseGeocodedLocation({
+      display_name: "Rua Vilas Boas, Centro, Arraial do Cabo, Rio de Janeiro, Brasil",
+      address: { road: "Rua Vilas Boas", house_number: "21", city: "Arraial do Cabo", state: "Rio de Janeiro" },
+    });
+    expect(location.neighborhood).toBe("Centro");
+    expect(location.formatted).toContain("Centro");
+  });
 });
 
 describe("fallback reverso por nível de bairro", () => {
   it("faz a segunda consulta no zoom 14 quando o ponto exato tem rua sem bairro", async () => {
     const source = await import("../client/src/lib/reverse-geocoding");
-    expect(source.reverseGeocodeAddress.toString()).toContain('request("14")');
+    expect(source.reverseGeocodeAddress.toString()).toContain('["15", "14", "13"]');
+    expect(source.reverseGeocodeAddress.toString()).toContain('request(zoom)');
     expect(source.reverseGeocodeAddress.toString()).toContain("detailed.neighborhood");
   });
 });

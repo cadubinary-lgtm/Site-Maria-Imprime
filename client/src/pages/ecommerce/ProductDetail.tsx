@@ -243,6 +243,7 @@ export default function ProductDetail() {
   const [cepError, setCepError] = useState<string | null>(null);
   const [cepAddress, setCepAddress] = useState<string | null>(null);
   const [deliveryNumber, setDeliveryNumber] = useState("");
+  const [deliveryNeighborhood, setDeliveryNeighborhood] = useState("");
   const [deliveryReference, setDeliveryReference] = useState("");
   const [showAddressModal, setShowAddressModal] = useState(false);
   const scrollToDeliveryOptions = () => {
@@ -282,6 +283,7 @@ export default function ProductDetail() {
     setDestinationAddressInput("");
     setDestinationLocation(null);
     setDeliveryNumber("");
+    setDeliveryNeighborhood("");
     setDeliveryReference("");
     setRouteDistanceKm(null);
     setShowDestinationMap(false);
@@ -1120,6 +1122,7 @@ export default function ProductDetail() {
       }
       const addressText = `${d.logradouro ? d.logradouro + ", " : ""}${d.bairro ? d.bairro + " — " : ""}${d.localidade}/${d.uf}`;
       setCepAddress(addressText);
+      setDeliveryNeighborhood(d.bairro || "");
       setDestinationAddressInput([d.logradouro, d.bairro, d.localidade, d.uf].filter(Boolean).join(", "));
       setMapNeedsConfirmation(false);
       setShowDestinationMap(!d.logradouro);
@@ -2127,6 +2130,7 @@ export default function ProductDetail() {
                     setDestinationAddressInput(address.formatted);
                     setCepAddress(address.formatted || "Localização encontrada");
                     setDeliveryNumber(address.number || "");
+                    setDeliveryNeighborhood(address.neighborhood || "");
                     setDeliveryReference("");
                     setCep(clean.length === 8 ? `${clean.slice(0, 5)}-${clean.slice(5)}` : "");
                     setShowDestinationMap(clean.length !== 8);
@@ -2193,6 +2197,7 @@ export default function ProductDetail() {
                       const typedNumber = destinationAddressInput.match(/(?:,|\s|n[ºo]?\.?\s*)?(\d{1,6})(?:\s|$)/i)?.[1] ?? "";
                       const formatted = address.number ? address.formatted : `${address.formatted}${typedNumber ? `, ${typedNumber}` : ""}`;
                       setDeliveryNumber(address.number || typedNumber || deliveryNumber);
+                      setDeliveryNeighborhood(address.neighborhood || deliveryNeighborhood);
                       setDestinationAddressInput(formatted);
                       setCepAddress(formatted);
                       localStorage.setItem("checkout_delivery_address", JSON.stringify({
@@ -2228,8 +2233,14 @@ export default function ProductDetail() {
                   open={showAddressModal}
                   onOpenChange={setShowAddressModal}
                   addressLabel={`${cepAddress || destinationAddressInput}${deliveryNumber ? `, ${deliveryNumber}` : ""}${deliveryReference ? ` — Ref: ${deliveryReference}` : ""}`}
+                  neighborhood={deliveryNeighborhood}
                   number={deliveryNumber}
                   reference={deliveryReference}
+                  onNeighborhoodChange={(value) => {
+                    setDeliveryNeighborhood(value);
+                    const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
+                    localStorage.setItem("checkout_delivery_address", JSON.stringify({ ...saved, neighborhood: value }));
+                  }}
                   onNumberChange={(value) => {
                     setDeliveryNumber(value);
                     const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
