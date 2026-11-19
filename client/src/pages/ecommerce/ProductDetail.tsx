@@ -143,6 +143,7 @@ function AccordionStep({
 export default function ProductDetail() {
   const { user } = useAuth();
   const { customer } = useCustomerAuth();
+  const { data: customerProfile } = trpc.customerAuth.getProfile.useQuery(undefined, { staleTime: 5 * 60 * 1000 });
   const { company } = useCompanySettings();
   const isOperator = user?.role === "admin";
   const [, params] = useRoute("/produto/:id");
@@ -1127,6 +1128,7 @@ export default function ProductDetail() {
       setMapNeedsConfirmation(false);
       setShowDestinationMap(!d.logradouro);
       localStorage.setItem("checkout_delivery_address", JSON.stringify({
+        customerId: customerProfile?.id,
         zipCode: clean,
         street: d.logradouro || "",
         neighborhood: d.bairro || "",
@@ -1140,6 +1142,49 @@ export default function ProductDetail() {
     } catch { setCepError("Erro ao calcular frete. Tente novamente."); }
     finally { setCepLoading(false); }
   };
+
+  // Clientes autenticados começam a compra com o endereço padrão já salvo.
+  // Um snapshot da mesma conta indica que o cliente já editou o endereço nesta compra;
+  // nesse caso, preservamos a escolha manual em vez de sobrescrevê-la.
+  useEffect(() => {
+    if (!customerProfile || !customerProfile.addressZipCode || !customerProfile.addressStreet || !customerProfile.addressNumber || !customerProfile.addressNeighborhood || !customerProfile.addressCity || !customerProfile.addressState) return;
+    const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "null") as { customerId?: number } | null;
+    if (saved?.customerId === customerProfile.id) return;
+    const clean = customerProfile.addressZipCode.replace(/\D/g, "").slice(0, 8);
+    if (clean.length !== 8) return;
+    let cancelled = false;
+    const hydrate = async () => {
+      const profileAddress = [
+        `${customerProfile.addressStreet}, ${customerProfile.addressNumber}`,
+        customerProfile.addressComplement ? `— ${customerProfile.addressComplement}` : "",
+        customerProfile.addressNeighborhood,
+        `${customerProfile.addressCity} - ${String(customerProfile.addressState).toUpperCase()}`,
+      ].filter(Boolean).join(", ");
+      const geocodeText = [customerProfile.addressStreet, customerProfile.addressNumber, customerProfile.addressNeighborhood, customerProfile.addressCity, customerProfile.addressState, "Brasil"].filter(Boolean).join(", ");
+      setCep(`${clean.slice(0, 5)}-${clean.slice(5)}`);
+      setCepAddress(profileAddress);
+      setDestinationAddressInput([customerProfile.addressStreet, customerProfile.addressNumber, customerProfile.addressNeighborhood, customerProfile.addressCity, customerProfile.addressState].filter(Boolean).join(", "));
+      setDeliveryNumber(String(customerProfile.addressNumber));
+      setDeliveryNeighborhood(String(customerProfile.addressNeighborhood));
+      setDeliveryReference("");
+      setMapNeedsConfirmation(false);
+      setShowDestinationMap(false);
+      setShowAddressModal(false);
+      localStorage.setItem("checkout_cep", clean);
+      try {
+        const coordinates = await geocodeAddress(geocodeText);
+        if (cancelled) return;
+        setDestinationLocation(coordinates);
+        localStorage.setItem("checkout_delivery_address", JSON.stringify({ customerId: customerProfile.id, zipCode: clean, street: customerProfile.addressStreet, number: customerProfile.addressNumber, complement: customerProfile.addressComplement || "", reference: "", neighborhood: customerProfile.addressNeighborhood, city: customerProfile.addressCity, state: customerProfile.addressState, latitude: coordinates.latitude, longitude: coordinates.longitude }));
+        setCepLoading(true);
+        try { await doCalculateShipping(clean, quantity, shippingQuotesRef.current, coordinates); } finally { if (!cancelled) setCepLoading(false); }
+      } catch {
+        if (!cancelled) setCepError("Não foi possível calcular o frete para o endereço cadastrado.");
+      }
+    };
+    void hydrate();
+    return () => { cancelled = true; };
+  }, [customerProfile]);
 
   // Recalcular frete automaticamente quando quantidade ou medida mudam.
   const shippingConfigurationKey = JSON.stringify({
@@ -2136,7 +2181,7 @@ export default function ProductDetail() {
                     setCep(clean.length === 8 ? `${clean.slice(0, 5)}-${clean.slice(5)}` : "");
                     setShowDestinationMap(clean.length !== 8);
                     setMapNeedsConfirmation(clean.length !== 8);
-                    localStorage.setItem("checkout_delivery_address", JSON.stringify({ zipCode: clean, street: address.street, number: address.number || "", reference: "", neighborhood: "", city: address.city, state: address.state, latitude: coordinates.latitude, longitude: coordinates.longitude }));
+                    localStorage.setItem("checkout_delivery_address", JSON.stringify({ customerId: customerProfile?.id, zipCode: clean, street: address.street, number: address.number || "", reference: "", neighborhood: "", city: address.city, state: address.state, latitude: coordinates.latitude, longitude: coordinates.longitude }));
                     if (clean.length === 8) {
                       setCepLoading(true);
                       try { await doCalculateShipping(clean, quantity, shippingQuotesRef.current, coordinates); localStorage.setItem("checkout_cep", clean); setShowAddressModal(true); }
@@ -2202,6 +2247,7 @@ export default function ProductDetail() {
                       setDestinationAddressInput(formatted);
                       setCepAddress([address.street && `${address.street}${address.number ? `, ${address.number}` : typedNumber ? `, ${typedNumber}` : ""}`, address.city, address.state].filter(Boolean).join(", "));
                       localStorage.setItem("checkout_delivery_address", JSON.stringify({
+                        customerId: customerProfile?.id,
                         zipCode: nextCep,
                         street: address.street,
                         number: address.number || typedNumber || deliveryNumber,

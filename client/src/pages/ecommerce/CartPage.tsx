@@ -226,6 +226,7 @@ function CartItemCard({
 
 export default function CartPage() {
   const [, setLocation] = useLocation();
+  const { data: customerProfile } = trpc.customerAuth.getProfile.useQuery(undefined, { staleTime: 5 * 60 * 1000 });
   const [updatingId, setUpdatingId] = useState<number | null>(null);
 
   // Carrinho funciona para todos: visitantes (cart_session), clientes (customer_session) e admin (session_token)
@@ -440,6 +441,7 @@ export default function CartPage() {
     const previous = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
     localStorage.setItem("checkout_delivery_address", JSON.stringify({
       ...previous,
+      customerId: customerProfile?.id ?? previous.customerId,
       zipCode: zipCode || previous.zipCode || "",
       street: address?.street ?? previous.street ?? "",
       number: address?.number || number || previous.number || "",
@@ -474,6 +476,39 @@ export default function CartPage() {
       await refetch();
     }
   };
+
+  // Perfil autenticado: iniciar o carrinho com o endereço padrão sem abrir modais.
+  useEffect(() => {
+    if (!customerProfile || !customerProfile.addressZipCode || !customerProfile.addressStreet || !customerProfile.addressNumber || !customerProfile.addressNeighborhood || !customerProfile.addressCity || !customerProfile.addressState || !cartItems.length) return;
+    const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "null") as { customerId?: number } | null;
+    if (saved?.customerId === customerProfile.id) return;
+    const clean = customerProfile.addressZipCode.replace(/\D/g, "").slice(0, 8);
+    if (clean.length !== 8) return;
+    let cancelled = false;
+    const hydrate = async () => {
+      const addressText = [customerProfile.addressStreet, customerProfile.addressNumber, customerProfile.addressNeighborhood, customerProfile.addressCity, customerProfile.addressState].filter(Boolean).join(", ");
+      setCartCep(clean);
+      setDestinationAddressInput(addressText);
+      setDeliveryNumber(String(customerProfile.addressNumber));
+      setDeliveryNeighborhood(String(customerProfile.addressNeighborhood));
+      setDeliveryReference("");
+      setMapNeedsConfirmation(false);
+      setShowDestinationMap(false);
+      setShowAddressModal(false);
+      localStorage.setItem("checkout_cep", clean);
+      try {
+        const coordinates = await geocodeAddress([customerProfile.addressStreet, customerProfile.addressNumber, customerProfile.addressNeighborhood, customerProfile.addressCity, customerProfile.addressState, "Brasil"].filter(Boolean).join(", "));
+        if (cancelled) return;
+        setDestinationLocation(coordinates);
+        persistCartDelivery(clean, { street: String(customerProfile.addressStreet), number: String(customerProfile.addressNumber), neighborhood: String(customerProfile.addressNeighborhood), city: String(customerProfile.addressCity), state: String(customerProfile.addressState), postcode: clean, formatted: addressText }, String(customerProfile.addressNumber), "", coordinates, String(customerProfile.addressNeighborhood));
+        await recalculateCartShipping(clean, addressText, coordinates);
+      } catch {
+        if (!cancelled) toast.error("Não foi possível calcular o frete para o endereço cadastrado.");
+      }
+    };
+    void hydrate();
+    return () => { cancelled = true; };
+  }, [customerProfile, cartItems.length]);
 
   const handleCartCepSearch = async (value: string) => {
     const clean = value.replace(/\D/g, "").slice(0, 8);
@@ -734,6 +769,7 @@ export default function CartPage() {
                             setDeliveryNeighborhood("");
                             setDestinationAddressInput([address.street && `${address.street}${address.number ? `, ${address.number}` : typedNumber ? `, ${typedNumber}` : ""}`, address.city, address.state].filter(Boolean).join(", "));
                             localStorage.setItem("checkout_delivery_address", JSON.stringify({
+                              customerId: customerProfile?.id,
                               zipCode: nextCep,
                               street: address.street,
                               number: address.number || typedNumber || deliveryNumber,
