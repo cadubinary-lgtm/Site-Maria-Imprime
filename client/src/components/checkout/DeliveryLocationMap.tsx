@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { normalizeReverseGeocodedLocation, type ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
+import { reverseGeocodeAddress, type ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
 import { cn } from "@/lib/utils";
 
 type DeliveryLocationMapProps = {
@@ -39,11 +39,7 @@ export function DeliveryLocationMap({ latitude, longitude, className, onPosition
     const reverseGeocode = async (position: L.LatLng) => {
       lastReverseKeyRef.current = `${position.lat.toFixed(6)}:${position.lng.toFixed(6)}`;
       try {
-        const params = new URLSearchParams({ format: "jsonv2", lat: String(position.lat), lon: String(position.lng), zoom: "18", addressdetails: "1" });
-        const response = await fetch(`https://nominatim.openstreetmap.org/reverse?${params.toString()}`, { headers: { Accept: "application/json" } });
-        if (!response.ok) throw new Error("reverse geocoding failed");
-        const data = await response.json() as { display_name?: string; address?: Record<string, string> };
-        callbackRef.current(position.lat, position.lng, normalizeReverseGeocodedLocation(data));
+        callbackRef.current(position.lat, position.lng, await reverseGeocodeAddress(position.lat, position.lng));
       } catch {
         callbackRef.current(position.lat, position.lng, null);
       }

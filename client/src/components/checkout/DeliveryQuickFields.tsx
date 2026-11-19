@@ -3,7 +3,7 @@ import { MapPin, Navigation, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { normalizeReverseGeocodedLocation, type ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
+import { reverseGeocodeAddress, type ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
 
 type Coordinates = { latitude: number; longitude: number };
 
@@ -20,18 +20,7 @@ type DeliveryQuickFieldsProps = {
 };
 
 async function reverseGeocode(latitude: number, longitude: number): Promise<ReverseGeocodedLocation> {
-  const params = new URLSearchParams({
-    lat: String(latitude),
-    lon: String(longitude),
-    format: "jsonv2",
-    addressdetails: "1",
-    zoom: "18",
-  });
-  const response = await fetch(`https://nominatim.openstreetmap.org/reverse?${params.toString()}`, {
-    headers: { Accept: "application/json" },
-  });
-  if (!response.ok) throw new Error("Não foi possível localizar o endereço.");
-  return normalizeReverseGeocodedLocation(await response.json());
+  return reverseGeocodeAddress(latitude, longitude);
 }
 
 export function DeliveryQuickFields({
