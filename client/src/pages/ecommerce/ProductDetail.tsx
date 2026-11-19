@@ -41,7 +41,7 @@ import { getPrintRunWeightMultiplier, parsePrintRunValue } from "@/lib/print-run
 import { DeliveryLocationModal } from "@/components/checkout/DeliveryLocationModal";
 import { DeliveryAddressModal } from "@/components/checkout/DeliveryAddressModal";
 import { DeliveryQuickFields } from "@/components/checkout/DeliveryQuickFields";
-import { geocodeAddress, type ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
+import { geocodeAddress, geocodeAddressCascade, type ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
 import { DEFAULT_DELIVERY_MAP_LOCATION } from "@/lib/delivery-map-defaults";
 
 // ─── Tipos de frete dinâmico ─────────────────────────────────────────────────
@@ -1155,12 +1155,12 @@ export default function ProductDetail() {
     let cancelled = false;
     const hydrate = async () => {
       const profileAddress = [
-        `${customerProfile.addressStreet}, ${customerProfile.addressNumber}`,
-        customerProfile.addressComplement ? `— ${customerProfile.addressComplement}` : "",
+        `${customerProfile.addressStreet}, ${customerProfile.addressNumber}${customerProfile.addressComplement ? ` — ${customerProfile.addressComplement}` : ""}`,
         customerProfile.addressNeighborhood,
         `${customerProfile.addressCity} - ${String(customerProfile.addressState).toUpperCase()}`,
       ].filter(Boolean).join(", ");
-      const geocodeText = [customerProfile.addressStreet, customerProfile.addressNumber, customerProfile.addressNeighborhood, customerProfile.addressCity, customerProfile.addressState, "Brasil"].filter(Boolean).join(", ");
+      // O Nominatim recebe somente rua/bairro/cidade/UF: número e complemento
+      // são dados de entrega, não parte da busca cartográfica.
       setCep(`${clean.slice(0, 5)}-${clean.slice(5)}`);
       setCepAddress(profileAddress);
       setDestinationAddressInput([customerProfile.addressStreet, customerProfile.addressNumber, customerProfile.addressNeighborhood, customerProfile.addressCity, customerProfile.addressState].filter(Boolean).join(", "));
@@ -1172,7 +1172,12 @@ export default function ProductDetail() {
       setShowAddressModal(false);
       localStorage.setItem("checkout_cep", clean);
       try {
-        const coordinates = await geocodeAddress(geocodeText);
+        const coordinates = await geocodeAddressCascade({
+          street: customerProfile.addressStreet,
+          neighborhood: customerProfile.addressNeighborhood,
+          city: customerProfile.addressCity,
+          state: customerProfile.addressState,
+        });
         if (cancelled) return;
         setDestinationLocation(coordinates);
         localStorage.setItem("checkout_delivery_address", JSON.stringify({ customerId: customerProfile.id, zipCode: clean, street: customerProfile.addressStreet, number: customerProfile.addressNumber, complement: customerProfile.addressComplement || "", reference: "", neighborhood: customerProfile.addressNeighborhood, city: customerProfile.addressCity, state: customerProfile.addressState, latitude: coordinates.latitude, longitude: coordinates.longitude }));
@@ -1444,6 +1449,21 @@ export default function ProductDetail() {
   const fileStepIdx = attrCount + (isM2 ? 1 : 0);
   const prazoStepIdx = fileStepIdx + 1;  // Prazo de produção
   const deliveryStepIdx = prazoStepIdx + 1;
+
+  // Se o cliente chega à etapa de entrega com um CEP já preenchido (inclusive
+  // pelo perfil autenticado), calcula imediatamente usando a configuração atual.
+  // O ref evita uma segunda cotação causada apenas pela abertura do acordeão.
+  const deliveryAutoCalculationRef = useRef<string | null>(null);
+  useEffect(() => {
+    const clean = cep.replace(/\D/g, "");
+    if (!openSteps[deliveryStepIdx] || clean.length !== 8 || mapNeedsConfirmation || shippingCalculated) return;
+    const key = `${clean}|${quantity}|${shippingConfigurationKey}`;
+    if (deliveryAutoCalculationRef.current === key) return;
+    deliveryAutoCalculationRef.current = key;
+    void doCalculateShipping(clean, quantity, shippingQuotesRef.current).catch(() => {
+      deliveryAutoCalculationRef.current = null;
+    });
+  }, [openSteps, deliveryStepIdx, cep, mapNeedsConfirmation, shippingCalculated, quantity, shippingConfigurationKey]);
 
   return (
     <div className="bg-gray-50 min-h-screen pb-16">

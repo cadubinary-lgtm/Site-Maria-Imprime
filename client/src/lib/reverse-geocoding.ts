@@ -61,3 +61,33 @@ export async function geocodeAddress(query: string): Promise<{ latitude: number;
   if (!results[0]) throw new Error("Endereço não encontrado.");
   return { latitude: Number(results[0].lat), longitude: Number(results[0].lon) };
 }
+
+/** Geocodifica o endereço cadastrado sem complemento/número e usa fallbacks municipais. */
+export async function geocodeAddressCascade(input: {
+  street?: string | null;
+  neighborhood?: string | null;
+  city?: string | null;
+  state?: string | null;
+}): Promise<{ latitude: number; longitude: number }> {
+  const street = String(input.street ?? "").replace(/\s+/g, " ").trim();
+  const neighborhood = String(input.neighborhood ?? "").replace(/\s+/g, " ").trim();
+  const city = String(input.city ?? "").replace(/\s+/g, " ").trim();
+  const state = String(input.state ?? "").replace(/\s+/g, " ").trim();
+  const queries = [
+    [street, neighborhood, city, state, "Brasil"],
+    [neighborhood, city, state, "Brasil"],
+    [city, state, "Brasil"],
+  ]
+    .map((parts) => parts.filter(Boolean).join(", "))
+    .filter((query, index, all) => query && all.indexOf(query) === index);
+
+  let lastError: unknown;
+  for (const query of queries) {
+    try {
+      return await geocodeAddress(query);
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("Endereço não encontrado.");
+}

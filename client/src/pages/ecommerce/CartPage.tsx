@@ -31,7 +31,7 @@ import { DeliveryLocationModal } from "@/components/checkout/DeliveryLocationMod
 import { DeliveryAddressModal } from "@/components/checkout/DeliveryAddressModal";
 import { DeliveryQuickFields } from "@/components/checkout/DeliveryQuickFields";
 import type { ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
-import { geocodeAddress } from "@/lib/reverse-geocoding";
+import { geocodeAddress, geocodeAddressCascade } from "@/lib/reverse-geocoding";
 import { DEFAULT_DELIVERY_MAP_LOCATION } from "@/lib/delivery-map-defaults";
 import {
   AlertDialog,
@@ -497,7 +497,12 @@ export default function CartPage() {
       setShowAddressModal(false);
       localStorage.setItem("checkout_cep", clean);
       try {
-        const coordinates = await geocodeAddress([customerProfile.addressStreet, customerProfile.addressNumber, customerProfile.addressNeighborhood, customerProfile.addressCity, customerProfile.addressState, "Brasil"].filter(Boolean).join(", "));
+        const coordinates = await geocodeAddressCascade({
+          street: customerProfile.addressStreet,
+          neighborhood: customerProfile.addressNeighborhood,
+          city: customerProfile.addressCity,
+          state: customerProfile.addressState,
+        });
         if (cancelled) return;
         setDestinationLocation(coordinates);
         persistCartDelivery(clean, { street: String(customerProfile.addressStreet), number: String(customerProfile.addressNumber), neighborhood: String(customerProfile.addressNeighborhood), city: String(customerProfile.addressCity), state: String(customerProfile.addressState), postcode: clean, formatted: addressText }, String(customerProfile.addressNumber), "", coordinates, String(customerProfile.addressNeighborhood));

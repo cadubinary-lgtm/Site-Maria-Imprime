@@ -56,4 +56,23 @@ describe("fluxo de CEP genérico e localização", () => {
     expect(readFileSync(resolve(process.cwd(), "client/src/lib/reverse-geocoding.ts"), "utf8")).toContain('countrycodes: "br"');
     expect(readFileSync(resolve(process.cwd(), "client/src/components/checkout/DeliveryLocationMap.tsx"), "utf8")).toContain("lastReverseKeyRef.current = `${latitude.toFixed(6)}:${longitude.toFixed(6)}`;");
   });
+
+  it("geocodifica o endereço cadastrado sem complemento ou número e usa cascata municipal", () => {
+    const product = readFileSync(productPath, "utf8");
+    const reverse = readFileSync(resolve(process.cwd(), "client/src/lib/reverse-geocoding.ts"), "utf8");
+    expect(product).toContain("geocodeAddressCascade({");
+    expect(product).toContain("street: customerProfile.addressStreet");
+    expect(product).toContain("neighborhood: customerProfile.addressNeighborhood");
+    expect(reverse).toContain("[street, neighborhood, city, state, \"Brasil\"]");
+    expect(reverse).toContain("[neighborhood, city, state, \"Brasil\"]");
+    expect(reverse).toContain("[city, state, \"Brasil\"]");
+  });
+
+  it("calcula frete ao abrir Opções de Entrega e mantém recálculo por configuração", () => {
+    const product = readFileSync(productPath, "utf8");
+    expect(product).toContain("if (!openSteps[deliveryStepIdx] || clean.length !== 8 || mapNeedsConfirmation || shippingCalculated) return;");
+    expect(product).toContain("deliveryAutoCalculationRef.current = key;");
+    expect(product).toContain("doCalculateShipping(clean, quantity, shippingQuotesRef.current)");
+    expect(product).toContain("shippingConfigurationKey");
+  });
 });

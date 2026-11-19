@@ -1,6 +1,6 @@
 
-## Foco inicial do modal de endereço — concluído
-O campo Bairro recebe foco automaticamente quando está vazio; quando já vem preenchido pelo ViaCEP, o foco inicial permanece no campo Número. O foco do Ponto de referência não foi alterado. TypeScript, build e diff aprovados.
+## Endereço cadastrado e recálculo final — em andamento
+Limpar a consulta de geocodificação do perfil, adicionar cascata segura, corrigir duplicidade visual e garantir cálculo ao abrir Opções de Entrega e após mudanças no configurador.
 
-## Endereço padrão do cliente logado — concluído
-ProductDetail e CartPage consultam o perfil completo, preenchem CEP formatado, rua, número, complemento, bairro, cidade e UF, geocodificam o endereço e calculam o frete automaticamente sem abrir modais. Snapshots recebem `customerId` para preservar edições manuais da sessão e evitar que outro perfil reutilize cache antigo. O Checkout mantém prioridade para o snapshot confirmado e usa os dados do perfil quando não há alteração nesta compra. TypeScript, build e diff aprovados.
+## Endereço cadastrado e recálculo final — concluído
+A consulta do endereço do perfil agora envia ao Nominatim apenas rua, bairro, cidade e UF, sem número duplicado ou complemento, com fallback automático por bairro/cidade e cidade/UF. A faixa verde mantém número e complemento apenas na apresentação, uma única vez. Ao abrir Opções de Entrega com CEP válido, o frete é calculado automaticamente; alterações de variação, medidas, tiragem, prazo e quantidade continuam disparando o recálculo e atualizando a seleção de frete. Regressão direcionada, TypeScript, build e diff aprovados.
