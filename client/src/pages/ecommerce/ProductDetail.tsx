@@ -2127,15 +2127,16 @@ export default function ProductDetail() {
                     clearDeliverySnapshot();
                     const clean = address.postcode.replace(/\D/g, "").slice(0, 8);
                     setDestinationLocation(coordinates);
+                    const gpsDisplayAddress = [address.street && `${address.street}${address.number ? `, ${address.number}` : ""}`, address.city, address.state].filter(Boolean).join(", ");
                     setDestinationAddressInput(address.formatted);
-                    setCepAddress(address.formatted || "Localização encontrada");
+                    setCepAddress(gpsDisplayAddress || "Localização encontrada");
                     setDeliveryNumber(address.number || "");
-                    setDeliveryNeighborhood(address.neighborhood || "");
+                    setDeliveryNeighborhood("");
                     setDeliveryReference("");
                     setCep(clean.length === 8 ? `${clean.slice(0, 5)}-${clean.slice(5)}` : "");
                     setShowDestinationMap(clean.length !== 8);
                     setMapNeedsConfirmation(clean.length !== 8);
-                    localStorage.setItem("checkout_delivery_address", JSON.stringify({ zipCode: clean, street: address.street, number: address.number || "", reference: "", neighborhood: address.neighborhood, city: address.city, state: address.state, latitude: coordinates.latitude, longitude: coordinates.longitude }));
+                    localStorage.setItem("checkout_delivery_address", JSON.stringify({ zipCode: clean, street: address.street, number: address.number || "", reference: "", neighborhood: "", city: address.city, state: address.state, latitude: coordinates.latitude, longitude: coordinates.longitude }));
                     if (clean.length === 8) {
                       setCepLoading(true);
                       try { await doCalculateShipping(clean, quantity, shippingQuotesRef.current, coordinates); localStorage.setItem("checkout_cep", clean); setShowAddressModal(true); }
@@ -2197,15 +2198,15 @@ export default function ProductDetail() {
                       const typedNumber = destinationAddressInput.match(/(?:,|\s|n[ºo]?\.?\s*)?(\d{1,6})(?:\s|$)/i)?.[1] ?? "";
                       const formatted = address.number ? address.formatted : `${address.formatted}${typedNumber ? `, ${typedNumber}` : ""}`;
                       setDeliveryNumber(address.number || typedNumber || deliveryNumber);
-                      setDeliveryNeighborhood(address.neighborhood || deliveryNeighborhood);
+                      setDeliveryNeighborhood("");
                       setDestinationAddressInput(formatted);
-                      setCepAddress(formatted);
+                      setCepAddress([address.street && `${address.street}${address.number ? `, ${address.number}` : typedNumber ? `, ${typedNumber}` : ""}`, address.city, address.state].filter(Boolean).join(", "));
                       localStorage.setItem("checkout_delivery_address", JSON.stringify({
                         zipCode: nextCep,
                         street: address.street,
                         number: address.number || typedNumber || deliveryNumber,
                         reference: deliveryReference,
-                        neighborhood: address.neighborhood,
+                        neighborhood: "",
                         city: address.city,
                         state: address.state,
                         latitude,

@@ -731,14 +731,14 @@ export default function CartPage() {
                           if (address) {
                             const typedNumber = destinationAddressInput.match(/(?:,|\s|n[ºo]?\.?\s*)?(\d{1,6})(?:\s|$)/i)?.[1] ?? "";
                             setDeliveryNumber(address.number || typedNumber || deliveryNumber);
-                            setDeliveryNeighborhood(address.neighborhood || deliveryNeighborhood);
-                            setDestinationAddressInput(address.number ? address.formatted : `${address.formatted}${typedNumber ? `, ${typedNumber}` : ""}`);
+                            setDeliveryNeighborhood("");
+                            setDestinationAddressInput([address.street && `${address.street}${address.number ? `, ${address.number}` : typedNumber ? `, ${typedNumber}` : ""}`, address.city, address.state].filter(Boolean).join(", "));
                             localStorage.setItem("checkout_delivery_address", JSON.stringify({
                               zipCode: nextCep,
                               street: address.street,
                               number: address.number || typedNumber || deliveryNumber,
                               reference: deliveryReference,
-                              neighborhood: address.neighborhood,
+                              neighborhood: "",
                               city: address.city,
                               state: address.state,
                               latitude,
