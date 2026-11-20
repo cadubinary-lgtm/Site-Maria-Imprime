@@ -75,4 +75,26 @@ describe("fluxo de CEP genérico e localização", () => {
     expect(product).toContain("doCalculateShipping(clean, quantity, shippingQuotesRef.current)");
     expect(product).toContain("shippingConfigurationKey");
   });
+
+  it("não apaga Rua ou Bairro do endereço salvo quando o ViaCEP retorna campos vazios", () => {
+    const checkout = readFileSync(resolve(process.cwd(), "client/src/pages/ecommerce/CheckoutPage.tsx"), "utf8");
+    expect(checkout).toContain("if (data.logradouro?.trim()) setStreet(data.logradouro.trim());");
+    expect(checkout).toContain("if (data.bairro?.trim()) setNeighborhood(data.bairro.trim());");
+    expect(checkout).not.toContain('setStreet(data.logradouro || "");');
+    expect(checkout).not.toContain('setNeighborhood(data.bairro || "");');
+  });
+
+  it("prioriza o snapshot completo do frete e usa o perfil como fallback no Checkout", () => {
+    const checkout = readFileSync(resolve(process.cwd(), "client/src/pages/ecommerce/CheckoutPage.tsx"), "utf8");
+    expect(checkout).toContain("saved.street || profile?.addressStreet");
+    expect(checkout).toContain("saved.neighborhood || profile?.addressNeighborhood");
+    expect(checkout).toContain("}, [customerProfile]);");
+  });
+
+  it("não bloqueia novas compras do cliente logado por snapshot antigo", () => {
+    const product = readFileSync(productPath, "utf8");
+    expect(product).toContain("const hydrate = async () => {");
+    expect(product).toContain("geocodeAddressCascade({");
+    expect(product).not.toContain("if (saved?.customerId === customerProfile.id) return;");
+  });
 });

@@ -1149,8 +1149,6 @@ export default function ProductDetail() {
   // nesse caso, preservamos a escolha manual em vez de sobrescrevê-la.
   useEffect(() => {
     if (!customerProfile || !customerProfile.addressZipCode || !customerProfile.addressStreet || !customerProfile.addressNumber || !customerProfile.addressNeighborhood || !customerProfile.addressCity || !customerProfile.addressState) return;
-    const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "null") as { customerId?: number } | null;
-    if (saved?.customerId === customerProfile.id) return;
     const clean = customerProfile.addressZipCode.replace(/\D/g, "").slice(0, 8);
     if (clean.length !== 8) return;
     let cancelled = false;

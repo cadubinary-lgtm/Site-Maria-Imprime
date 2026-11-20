@@ -314,10 +314,8 @@ export default function CheckoutPage() {
   // O endereço confirmado no cálculo de frete tem prioridade sobre um endereço
   // antigo do perfil nesta sessão de compra. Assim, o checkout não recalcula ou
   // salva o pedido com um CEP diferente do endereço usado no frete.
-  const hydratedDeliveryAddressRef = useRef(false);
   useEffect(() => {
-    if (hydratedDeliveryAddressRef.current || typeof window === "undefined") return;
-    hydratedDeliveryAddressRef.current = true;
+    if (typeof window === "undefined") return;
     try {
       const raw = window.localStorage.getItem(DELIVERY_ADDRESS_STORAGE_KEY);
       if (!raw) return;
@@ -333,14 +331,15 @@ export default function CheckoutPage() {
         latitude: number;
         longitude: number;
       }>;
-      if (saved.zipCode) setZipCode(formatCep(saved.zipCode));
-      if (saved.street) setStreet(saved.street);
-      if (saved.number) setNumber(saved.number);
-      if (saved.complement) setComplement(saved.complement);
+      const profile = customerProfile;
+      if (saved.zipCode || profile?.addressZipCode) setZipCode(formatCep(saved.zipCode || profile?.addressZipCode || ""));
+      if (saved.street || profile?.addressStreet) setStreet(saved.street || profile?.addressStreet || "");
+      if (saved.number || profile?.addressNumber) setNumber(saved.number || profile?.addressNumber || "");
+      if (saved.complement || profile?.addressComplement) setComplement(saved.complement || profile?.addressComplement || "");
       if (saved.reference) setDeliveryReference(saved.reference);
-      if (saved.neighborhood) setNeighborhood(saved.neighborhood);
-      if (saved.city) setCity(saved.city);
-      if (saved.state) setStateUF(saved.state.toUpperCase().slice(0, 2));
+      if (saved.neighborhood || profile?.addressNeighborhood) setNeighborhood(saved.neighborhood || profile?.addressNeighborhood || "");
+      if (saved.city || profile?.addressCity) setCity(saved.city || profile?.addressCity || "");
+      if (saved.state || profile?.addressState) setStateUF((saved.state || profile?.addressState || "").toUpperCase().slice(0, 2));
       if (typeof saved.latitude === "number" && typeof saved.longitude === "number") {
         setLocationCoordinates({ lat: saved.latitude, lng: saved.longitude });
       }
@@ -348,7 +347,7 @@ export default function CheckoutPage() {
     } catch {
       window.localStorage.removeItem(DELIVERY_ADDRESS_STORAGE_KEY);
     }
-  }, []);
+  }, [customerProfile]);
 
   const lastSyncedCartShippingRef = useRef<string | null>(null);
   useEffect(() => {
@@ -413,10 +412,10 @@ export default function CheckoutPage() {
       if (data.erro) {
         setCepMessage("CEP não encontrado. Confira os números ou preencha o endereço manualmente.");
       } else {
-        setStreet(data.logradouro || "");
-        setNeighborhood(data.bairro || "");
-        setCity(data.localidade || "");
-        setStateUF(data.uf || "");
+        if (data.logradouro?.trim()) setStreet(data.logradouro.trim());
+        if (data.bairro?.trim()) setNeighborhood(data.bairro.trim());
+        if (data.localidade?.trim()) setCity(data.localidade.trim());
+        if (data.uf?.trim()) setStateUF(data.uf.trim());
         setCepMessage("CEP encontrado. Endereço preenchido automaticamente.");
       }
     } catch {

@@ -41,7 +41,7 @@ describe("modal de complemento do endereço", () => {
   it("propaga o Bairro digitado para o Checkout e para a O.S.", () => {
     const checkout = readSource("client/src/pages/ecommerce/CheckoutPage.tsx");
     const orderPrint = readSource("client/src/pages/admin/AdminOSPrint.tsx");
-    expect(checkout).toContain("if (saved.neighborhood) setNeighborhood(saved.neighborhood);");
+    expect(checkout).toContain("saved.neighborhood || profile?.addressNeighborhood");
     expect(checkout).toContain("deliveryNeighborhood: neighborhood");
     expect(orderPrint).toContain("o.deliveryNeighborhood");
   });
