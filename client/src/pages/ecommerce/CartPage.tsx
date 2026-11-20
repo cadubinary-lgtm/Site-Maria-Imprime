@@ -33,6 +33,7 @@ import { DeliveryQuickFields } from "@/components/checkout/DeliveryQuickFields";
 import type { ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
 import { geocodeAddress, geocodeAddressCascade } from "@/lib/reverse-geocoding";
 import { DEFAULT_DELIVERY_MAP_LOCATION } from "@/lib/delivery-map-defaults";
+import { formatDeliveryAddressLabel } from "@/lib/delivery-address";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -738,7 +739,7 @@ export default function CartPage() {
                     <div className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-700">
                       <div className="flex items-start gap-2">
                         <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-green-600" />
-                        <p className="leading-5">{destinationAddressInput || firstItem?.deliveryAddress || "Endereço localizado"}{deliveryNumber ? `, ${deliveryNumber}` : ""}{deliveryReference ? ` — Ref: ${deliveryReference}` : ""}</p>
+                        <p className="leading-5">{formatDeliveryAddressLabel(destinationAddressInput || firstItem?.deliveryAddress || "Endereço localizado", deliveryNeighborhood, deliveryNumber, deliveryReference)}</p>
                       </div>
                       <div className="mt-2 border-t border-green-200 pt-2">{mapNeedsConfirmation ? "Marque o ponto exato no mapa para calcular o frete." : routeDistanceKm !== null ? `Distância estimada: ${routeDistanceKm.toFixed(1).replace('.', ',')} km` : "Ajuste o ponto no mapa para calcular a distância"}</div>
                     </div>
@@ -816,7 +817,7 @@ export default function CartPage() {
                     <DeliveryAddressModal
                       open={showAddressModal}
                       onOpenChange={setShowAddressModal}
-                      addressLabel={`${destinationAddressInput || firstItem?.deliveryAddress || "Endereço localizado"}${deliveryNumber ? `, ${deliveryNumber}` : ""}${deliveryReference ? ` — Ref: ${deliveryReference}` : ""}`}
+                      addressLabel={formatDeliveryAddressLabel(destinationAddressInput || firstItem?.deliveryAddress || "Endereço localizado", deliveryNeighborhood, deliveryNumber, deliveryReference)}
                       neighborhood={deliveryNeighborhood}
                       number={deliveryNumber}
                       reference={deliveryReference}
@@ -832,7 +833,18 @@ export default function CartPage() {
                         setDeliveryReference(value);
                         persistCartDelivery((cartCep || String(firstItem?.cepDestino ?? "")).replace(/\D/g, ""), null, deliveryNumber, value, destinationLocation ?? undefined);
                       }}
-                      onSave={() => { setShowAddressModal(false); scrollToDeliveryOptions(); }}
+                      onSave={() => {
+                        persistCartDelivery(
+                          (cartCep || String(firstItem?.cepDestino ?? "")).replace(/\D/g, ""),
+                          null,
+                          deliveryNumber,
+                          deliveryReference,
+                          destinationLocation ?? undefined,
+                          deliveryNeighborhood.trim(),
+                        );
+                        setShowAddressModal(false);
+                        scrollToDeliveryOptions();
+                      }}
                       onFillLater={() => { setShowAddressModal(false); scrollToDeliveryOptions(); }}
                     />
                   </>)}</div>

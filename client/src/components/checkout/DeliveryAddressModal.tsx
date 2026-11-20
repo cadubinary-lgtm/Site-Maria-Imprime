@@ -43,24 +43,26 @@ export function DeliveryAddressModal({
             {addressLabel || "Endereço localizado"}
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-1.5">
-          <Label htmlFor="delivery-address-neighborhood">Bairro</Label>
-          <Input id="delivery-address-neighborhood" placeholder="Digite o nome do seu bairro" value={neighborhood} onChange={(event) => onNeighborhoodChange(event.target.value)} autoFocus={!neighborhood.trim()} />
-        </div>
-        <div className="grid gap-3 sm:grid-cols-[minmax(100px,0.3fr)_minmax(0,0.7fr)]">
+        <form onSubmit={(event) => { event.preventDefault(); onSave(); }}>
           <div className="space-y-1.5">
-            <Label htmlFor="delivery-address-number">Número</Label>
-            <Input id="delivery-address-number" placeholder="Ex: 651 ou S/N" value={number} onChange={(event) => onNumberChange(event.target.value)} autoFocus={Boolean(neighborhood.trim())} />
+            <Label htmlFor="delivery-address-neighborhood">Bairro</Label>
+            <Input id="delivery-address-neighborhood" placeholder="Digite o nome do seu bairro" value={neighborhood} onChange={(event) => onNeighborhoodChange(event.target.value)} autoFocus={!neighborhood.trim()} />
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="delivery-address-reference">Ponto de referência</Label>
-            <Input id="delivery-address-reference" placeholder="Ex: Próximo à padaria, portão branco" value={reference} onChange={(event) => onReferenceChange(event.target.value)} />
+          <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(100px,0.3fr)_minmax(0,0.7fr)]">
+            <div className="space-y-1.5">
+              <Label htmlFor="delivery-address-number">Número</Label>
+              <Input id="delivery-address-number" placeholder="Ex: 651 ou S/N" value={number} onChange={(event) => onNumberChange(event.target.value)} autoFocus={Boolean(neighborhood.trim())} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="delivery-address-reference">Ponto de referência</Label>
+              <Input id="delivery-address-reference" placeholder="Ex: Próximo à padaria, portão branco" value={reference} onChange={(event) => onReferenceChange(event.target.value)} />
+            </div>
           </div>
-        </div>
-        <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="ghost" className="text-slate-500 hover:text-slate-700" onClick={onFillLater}>Preencher depois no checkout</Button>
-          <Button type="button" className="bg-pink-600 text-white hover:bg-pink-700" onClick={onSave}>Salvar endereço</Button>
-        </DialogFooter>
+          <DialogFooter className="mt-4 flex-col gap-2 sm:flex-row sm:justify-end">
+            <Button type="button" variant="ghost" className="text-slate-500 hover:text-slate-700" onClick={onFillLater}>Preencher depois no checkout</Button>
+            <Button type="submit" className="bg-pink-600 text-white hover:bg-pink-700">Salvar endereço</Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

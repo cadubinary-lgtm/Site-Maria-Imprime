@@ -43,6 +43,7 @@ import { DeliveryAddressModal } from "@/components/checkout/DeliveryAddressModal
 import { DeliveryQuickFields } from "@/components/checkout/DeliveryQuickFields";
 import { geocodeAddress, geocodeAddressCascade, type ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
 import { DEFAULT_DELIVERY_MAP_LOCATION } from "@/lib/delivery-map-defaults";
+import { formatDeliveryAddressLabel } from "@/lib/delivery-address";
 
 // ─── Tipos de frete dinâmico ─────────────────────────────────────────────────
 interface ShippingQuote {
@@ -2217,7 +2218,7 @@ export default function ProductDetail() {
                   <div className="mt-1 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-700">
                     <div className="flex items-start gap-2">
                       <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-green-600" />
-                      <p className="leading-5">{cepAddress}{deliveryNumber ? `, ${deliveryNumber}` : ""}{deliveryReference ? ` — Ref: ${deliveryReference}` : ""}</p>
+                      <p className="leading-5">{formatDeliveryAddressLabel(cepAddress, deliveryNeighborhood, deliveryNumber, deliveryReference)}</p>
                     </div>
                     {routeDistanceKm !== null && <div className="mt-2 border-t border-green-200 pt-2">Distância estimada: {routeDistanceKm.toFixed(1).replace('.', ',')} km</div>}
                   </div>
@@ -2296,7 +2297,7 @@ export default function ProductDetail() {
                 <DeliveryAddressModal
                   open={showAddressModal}
                   onOpenChange={setShowAddressModal}
-                  addressLabel={`${cepAddress || destinationAddressInput}${deliveryNumber ? `, ${deliveryNumber}` : ""}${deliveryReference ? ` — Ref: ${deliveryReference}` : ""}`}
+                  addressLabel={formatDeliveryAddressLabel(cepAddress || destinationAddressInput, deliveryNeighborhood, deliveryNumber, deliveryReference)}
                   neighborhood={deliveryNeighborhood}
                   number={deliveryNumber}
                   reference={deliveryReference}
@@ -2315,7 +2316,18 @@ export default function ProductDetail() {
                     const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
                     localStorage.setItem("checkout_delivery_address", JSON.stringify({ ...saved, reference: value }));
                   }}
-                  onSave={() => { setShowAddressModal(false); scrollToDeliveryOptions(); }}
+                  onSave={() => {
+                    const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
+                    localStorage.setItem("checkout_delivery_address", JSON.stringify({
+                      ...saved,
+                      customerId: customerProfile?.id ?? saved.customerId,
+                      number: deliveryNumber,
+                      neighborhood: deliveryNeighborhood.trim(),
+                      reference: deliveryReference,
+                    }));
+                    setShowAddressModal(false);
+                    scrollToDeliveryOptions();
+                  }}
                   onFillLater={() => { setShowAddressModal(false); scrollToDeliveryOptions(); }}
                 />
 

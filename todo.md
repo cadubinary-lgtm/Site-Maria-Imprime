@@ -7,3 +7,7 @@ A consulta do endereço do perfil agora envia ao Nominatim apenas rua, bairro, c
 
 ## Correção do erro de Hooks no ProductDetail — concluído
 O Hook de cálculo automático ao abrir Opções de Entrega foi movido para antes dos retornos condicionais de carregamento/produto não encontrado, garantindo a mesma ordem de Hooks em todas as renderizações. Regressões de CEP e autoavanço, TypeScript, build e git diff --check aprovados.
+
+## Modal Complete o endereço — Bairro e Enter
+- [x] Persistir e exibir o Bairro digitado no produto, carrinho, Checkout e O.S.
+- [x] Permitir salvar o modal pressionando Enter em Bairro, Número ou Ponto de referência.
