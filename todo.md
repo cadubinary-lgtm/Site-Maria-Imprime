@@ -4,3 +4,6 @@ Limpar a consulta de geocodificação do perfil, adicionar cascata segura, corri
 
 ## Endereço cadastrado e recálculo final — concluído
 A consulta do endereço do perfil agora envia ao Nominatim apenas rua, bairro, cidade e UF, sem número duplicado ou complemento, com fallback automático por bairro/cidade e cidade/UF. A faixa verde mantém número e complemento apenas na apresentação, uma única vez. Ao abrir Opções de Entrega com CEP válido, o frete é calculado automaticamente; alterações de variação, medidas, tiragem, prazo e quantidade continuam disparando o recálculo e atualizando a seleção de frete. Regressão direcionada, TypeScript, build e diff aprovados.
+
+## Correção do erro de Hooks no ProductDetail — concluído
+O Hook de cálculo automático ao abrir Opções de Entrega foi movido para antes dos retornos condicionais de carregamento/produto não encontrado, garantindo a mesma ordem de Hooks em todas as renderizações. Regressões de CEP e autoavanço, TypeScript, build e git diff --check aprovados.

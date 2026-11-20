@@ -1420,6 +1420,26 @@ export default function ProductDetail() {
     openOnlyStep(idx);
   };
 
+  // Estes Hooks precisam ser executados em toda renderização, inclusive enquanto
+  // o produto ainda está carregando, para manter a ordem de Hooks estável.
+  const varCount = variationTypes?.length ?? 0;
+  const attrCount = (visibleAttributes?.length ?? 0) + varCount;
+  const dimStepIdx = attrCount;
+  const fileStepIdx = attrCount + (isM2 ? 1 : 0);
+  const prazoStepIdx = fileStepIdx + 1;
+  const deliveryStepIdx = prazoStepIdx + 1;
+  const deliveryAutoCalculationRef = useRef<string | null>(null);
+  useEffect(() => {
+    const clean = cep.replace(/\D/g, "");
+    if (!openSteps[deliveryStepIdx] || clean.length !== 8 || mapNeedsConfirmation || shippingCalculated) return;
+    const key = `${clean}|${quantity}|${shippingConfigurationKey}`;
+    if (deliveryAutoCalculationRef.current === key) return;
+    deliveryAutoCalculationRef.current = key;
+    void doCalculateShipping(clean, quantity, shippingQuotesRef.current).catch(() => {
+      deliveryAutoCalculationRef.current = null;
+    });
+  }, [openSteps, deliveryStepIdx, cep, mapNeedsConfirmation, shippingCalculated, quantity, shippingConfigurationKey]);
+
   // ─── Loading / Not Found ─────────────────────────────────────────────────
   if (isLoading) {
     return (
@@ -1441,29 +1461,6 @@ export default function ProductDetail() {
       </div>
     );
   }
-
-  // Número de steps — combina variações + atributos
-  const varCount = variationTypes?.length ?? 0;
-  const attrCount = (visibleAttributes?.length ?? 0) + varCount;
-  const dimStepIdx = attrCount;       // Medidas (se m²)
-  const fileStepIdx = attrCount + (isM2 ? 1 : 0);
-  const prazoStepIdx = fileStepIdx + 1;  // Prazo de produção
-  const deliveryStepIdx = prazoStepIdx + 1;
-
-  // Se o cliente chega à etapa de entrega com um CEP já preenchido (inclusive
-  // pelo perfil autenticado), calcula imediatamente usando a configuração atual.
-  // O ref evita uma segunda cotação causada apenas pela abertura do acordeão.
-  const deliveryAutoCalculationRef = useRef<string | null>(null);
-  useEffect(() => {
-    const clean = cep.replace(/\D/g, "");
-    if (!openSteps[deliveryStepIdx] || clean.length !== 8 || mapNeedsConfirmation || shippingCalculated) return;
-    const key = `${clean}|${quantity}|${shippingConfigurationKey}`;
-    if (deliveryAutoCalculationRef.current === key) return;
-    deliveryAutoCalculationRef.current = key;
-    void doCalculateShipping(clean, quantity, shippingQuotesRef.current).catch(() => {
-      deliveryAutoCalculationRef.current = null;
-    });
-  }, [openSteps, deliveryStepIdx, cep, mapNeedsConfirmation, shippingCalculated, quantity, shippingConfigurationKey]);
 
   return (
     <div className="bg-gray-50 min-h-screen pb-16">
