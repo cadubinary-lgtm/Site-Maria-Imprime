@@ -12,12 +12,19 @@ function readSource(relativePath: string) {
 describe("modal de complemento do endereço", () => {
   it("exibe Bairro, número e referência na faixa verde", () => {
     expect(formatDeliveryAddressLabel("Rua Campos Sales, Arraial do Cabo, RJ", "Centro", "223", "praça guarany"))
-      .toBe("Rua Campos Sales, 223, Centro, Arraial do Cabo, RJ — Ref: praça guarany");
+      .toBe("Rua Campos Sales, 223 - Centro, Arraial do Cabo/RJ — Ref: praça guarany");
   });
 
   it("não duplica o Bairro quando ele já está no endereço base", () => {
     expect(formatDeliveryAddressLabel("Rua Campos Sales, Centro, Arraial do Cabo, RJ", "Centro", "223", ""))
-      .toBe("Rua Campos Sales, 223, Centro, Arraial do Cabo, RJ");
+      .toBe("Rua Campos Sales, 223 - Centro, Arraial do Cabo/RJ");
+  });
+
+  it("remove número e bairro repetidos vindos do texto de origem", () => {
+    expect(formatDeliveryAddressLabel("Avenida Getúlio Vargas, 19, centro, 19, Arraial do Cabo, Rio de Janeiro", "Centro", "19", ""))
+      .toBe("Avenida Getúlio Vargas, 19 - Centro, Arraial do Cabo/RJ");
+    expect(formatDeliveryAddressLabel("Avenida Vereador Antônio Ferreira dos Santos, 651, Braga, Braga — Cabo Frio/RJ", "Braga", "651", ""))
+      .toBe("Avenida Vereador Antônio Ferreira dos Santos, 651 - Braga, Cabo Frio/RJ");
   });
 
   it("submete o mesmo salvamento ao pressionar Enter", () => {

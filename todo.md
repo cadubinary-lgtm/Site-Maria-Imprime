@@ -15,3 +15,7 @@ O Hook de cálculo automático ao abrir Opções de Entrega foi movido para ante
 ## Editar endereço salvo na faixa verde
 - [x] Adicionar botão Editar no endereço do ProductDetail e CartPage.
 - [x] Reabrir o modal existente sem alterar cálculo ou persistência.
+
+## Formatação única do endereço na faixa verde
+- [x] Reconstruir o texto sem duplicar número ou Bairro.
+- [x] Aplicar o padrão Rua, número - Bairro, Cidade/UF e Referência.
