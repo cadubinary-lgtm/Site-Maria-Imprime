@@ -38,4 +38,15 @@ describe("modal de complemento do endereço", () => {
     expect(checkout).toContain("deliveryNeighborhood: neighborhood");
     expect(orderPrint).toContain("o.deliveryNeighborhood");
   });
+
+  it("oferece edição rápida do endereço salvo no produto e no carrinho", () => {
+    for (const relativePath of [
+      "client/src/pages/ecommerce/ProductDetail.tsx",
+      "client/src/pages/ecommerce/CartPage.tsx",
+    ]) {
+      const source = readSource(relativePath);
+      expect(source).toContain('aria-label="Editar endereço de entrega"');
+      expect(source).toContain("onClick={() => setShowAddressModal(true)}");
+    }
+  });
 });

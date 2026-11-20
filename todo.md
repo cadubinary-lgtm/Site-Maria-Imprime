@@ -11,3 +11,7 @@ O Hook de cálculo automático ao abrir Opções de Entrega foi movido para ante
 ## Modal Complete o endereço — Bairro e Enter
 - [x] Persistir e exibir o Bairro digitado no produto, carrinho, Checkout e O.S.
 - [x] Permitir salvar o modal pressionando Enter em Bairro, Número ou Ponto de referência.
+
+## Editar endereço salvo na faixa verde
+- [x] Adicionar botão Editar no endereço do ProductDetail e CartPage.
+- [x] Reabrir o modal existente sem alterar cálculo ou persistência.
