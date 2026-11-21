@@ -6,3 +6,8 @@
 ## Ponto de Referência no cadastro de clientes
 - [x] Adicionar o campo no banco, cadastro, perfil Minha Conta e painel Clientes Site.
 - [x] Propagar o valor para ProductDetail, CartPage, Checkout e modal de endereço, salvando alterações do cliente logado.
+
+## Limite de Peso do Carro e exibição de fretes
+- [x] Adicionar Peso Máximo Carro no produto, admin e banco.
+- [x] Aplicar bloqueio de Carro e ocultar transportadoras quando houver entrega local disponível.
+- [x] Validar configurador, carrinho e Checkout sem regressão das regras de Moto.

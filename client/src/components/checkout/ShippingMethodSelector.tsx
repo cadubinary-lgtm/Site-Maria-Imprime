@@ -11,7 +11,7 @@ import { HOME_PRIMARY_ACTION_CLASS } from "@/lib/homeActionStyles";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation, type ShippingIconKind } from "@/lib/shipping-option-presentation";
 import { getEffectiveCartWeight } from "@/lib/print-run-weight";
-import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
+import { getLocalMotoRestrictionReason, getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
 import { DeliveryLocationModal } from "@/components/checkout/DeliveryLocationModal";
 import type { ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
 
@@ -34,6 +34,7 @@ interface CartItem {
   motoMaxHeightM?: number | string | null;
   motoMaxLengthM?: number | string | null;
   motoMaxCartItems?: number | string | null;
+  carMaxWeightKg?: number | string | null;
 }
 
 interface ShippingMethod {
@@ -119,6 +120,7 @@ export function ShippingMethodSelector({
     items: (cartItems ?? []).map((item) => ({
       allowMotoExpress: item.allowMotoExpress,
       totalWeightKg: getEffectiveCartWeight(item) * Math.max(1, Number(item.quantity ?? 1)),
+      carMaxWeightKg: Number(item.carMaxWeightKg ?? 0),
       dimensionsCm: [parseCustomDimensionsCm(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0), parseCustomDimensionsCm(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0), Number(item.productLength ?? 0)],
       dimensionsM: [parseCustomDimensionsM(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0) / 100, parseCustomDimensionsM(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0) / 100, Number(item.productLength ?? 0) / 100],
       dimensionMode: getLocalMotoDimensionMode(item.calculationType),
@@ -136,12 +138,24 @@ export function ShippingMethodSelector({
       },
     })),
   });
+  const localDeliveryEligibility = getLocalDeliveryEligibility({
+    totalWeightKg: cartWeight,
+    dimensionsCm: [cartDimensions("productWidth"), cartDimensions("productHeight"), cartDimensions("productLength")],
+    itemCount: cartItemCount,
+    limits: motoLimits,
+    items: (cartItems ?? []).map((item) => ({
+      allowMotoExpress: item.allowMotoExpress,
+      totalWeightKg: getEffectiveCartWeight(item) * Math.max(1, Number(item.quantity ?? 1)),
+      carMaxWeightKg: Number(item.carMaxWeightKg ?? 0),
+      dimensionsCm: [Number(item.productWidth ?? 0), Number(item.productHeight ?? 0), Number(item.productLength ?? 0)],
+    })),
+  });
   const isMotoMethod = (method: ShippingMethod) => method.shippingIcon === "moto" || /\bmoto\b|motocicleta/i.test(method.name);
   const isCarMethod = (method: ShippingMethod) => method.shippingIcon === "car" || /\bcarro\b/i.test(method.name);
   const cartShippingSignature = JSON.stringify([destinationAddress ?? "", ...(cartItems ?? []).map((item) => [
     item.productId, item.quantity, item.shippingMethod, item.shippingWeight, item.productWeight, item.productWidth,
     item.productHeight, item.productLength, item.allowMotoExpress, item.customDimensions,
-    item.motoMaxWeightKg, item.motoMaxWidthM, item.motoMaxHeightM, item.motoMaxLengthM, item.motoMaxCartItems,
+    item.motoMaxWeightKg, item.motoMaxWidthM, item.motoMaxHeightM, item.motoMaxLengthM, item.motoMaxCartItems, item.carMaxWeightKg,
   ])]);
   const previousCartShippingSignatureRef = React.useRef("");
   useEffect(() => {
@@ -213,9 +227,18 @@ export function ShippingMethodSelector({
         if (!destinationAddress && !destinationAddressInput) setShowDestinationMap(true);
       }
       setRouteDistanceKm(Number.isFinite(Number(rawQuotes.distanceKm)) ? Number(rawQuotes.distanceKm) : null);
-      const quotesArray = filterShippingOptions(
+      const rawQuotesArray = filterShippingOptions(
         (Array.isArray(rawQuotes) ? rawQuotes : (rawQuotes.quotes ?? [])) as any[],
       );
+      const eligibleQuotes = rawQuotesArray.filter((quote: any) => {
+        const icon = getShippingPresentation(quote, productionDays).icon;
+        return (icon !== "moto" || localDeliveryEligibility.motoEligible)
+          && (icon !== "car" || localDeliveryEligibility.carEligible);
+      });
+      const hasEligibleLocal = eligibleQuotes.some((quote: any) => quote.fixedType === "local" || /entrega local/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`));
+      const quotesArray = hasEligibleLocal && localDeliveryEligibility.hasLocalDelivery
+        ? eligibleQuotes.filter((quote: any) => quote.fixedType === "pickup" || /retirar na loja|entrega local/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`))
+        : eligibleQuotes;
 
       // Montar métodos de entrega (transportadoras) — sem retirada na loja (ela é fixa)
       const methods: ShippingMethod[] = quotesArray
@@ -234,7 +257,10 @@ export function ShippingMethodSelector({
           };
         });
 
-      const visibleMethods = localMotoRestrictionReason ? methods.filter((method) => !isMotoMethod(method)) : methods;
+      const visibleMethods = methods.filter((method) =>
+        (!isMotoMethod(method) || localDeliveryEligibility.motoEligible)
+        && (!isCarMethod(method) || localDeliveryEligibility.carEligible),
+      );
       setDeliveryMethods(visibleMethods);
       if (localMotoRestrictionReason) {
         const previousWasMoto = preSelectedFromCart && /moto/i.test(`${preSelectedFromCart} ${preSelectedLabel ?? ""}`);

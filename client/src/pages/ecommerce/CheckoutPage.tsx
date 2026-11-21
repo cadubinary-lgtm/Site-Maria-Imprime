@@ -1445,6 +1445,7 @@ export default function CheckoutPage() {
                       motoMaxHeightM: item.motoMaxHeightM,
                       motoMaxLengthM: item.motoMaxLengthM,
                       motoMaxCartItems: item.motoMaxCartItems,
+                      carMaxWeightKg: item.carMaxWeightKg,
                     })) || []}
                     destinationAddress={[street, number, complement, neighborhood, city, stateUF, zipCode].filter(Boolean).join(", ")}
                     preSelectedMethod={cartItems?.[0]?.shippingMethod}

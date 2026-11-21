@@ -36,7 +36,7 @@ import { formatProductSpecificationItems } from "@/lib/product-specifications";
 import { analyzeImageQuality, professionalFileNotice, type ImageQualityResult } from "@/lib/fileValidation";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
-import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, mergeLocalMotoLimits, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
+import { getLocalMotoRestrictionReason, getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS, mergeLocalMotoLimits, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
 import { getPrintRunWeightMultiplier, parsePrintRunValue } from "@/lib/print-run-weight";
 import { DeliveryLocationModal } from "@/components/checkout/DeliveryLocationModal";
 import { DeliveryAddressModal } from "@/components/checkout/DeliveryAddressModal";
@@ -1021,6 +1021,28 @@ export default function ProductDetail() {
     });
   }, [currentShippingParams, dimHeight, dimWidth, motoLimits, product, quantity, shippingMeasureMultiplier]);
 
+  const localDeliveryEligibility = useMemo(() => {
+    const eligibility = getLocalDeliveryEligibility({
+      allowMotoExpress: (product as any)?.allowMotoExpress,
+      totalWeightKg: currentShippingParams.weight,
+      carMaxWeightKg: Number((product as any)?.carMaxWeightKg ?? 0),
+      dimensionsCm: [currentShippingParams.width, currentShippingParams.height, currentShippingParams.length],
+      itemCount: 1,
+      limits: motoLimits,
+      items: [{
+        allowMotoExpress: (product as any)?.allowMotoExpress,
+        totalWeightKg: currentShippingParams.weight,
+        carMaxWeightKg: Number((product as any)?.carMaxWeightKg ?? 0),
+        dimensionsCm: [currentShippingParams.width, currentShippingParams.height, currentShippingParams.length],
+      }],
+    });
+    return {
+      ...eligibility,
+      motoEligible: !localMotoRestrictionReason,
+      hasLocalDelivery: !localMotoRestrictionReason || eligibility.carEligible,
+    };
+  }, [currentShippingParams, localMotoRestrictionReason, motoLimits, product]);
+
   const isMotoLocalQuote = (quote: ShippingQuote) => {
     const text = `${quote.company ?? ""} ${quote.name ?? ""}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     return (quote.fixedType === "local" || text.includes("entrega local")) && /\bmoto\b|motocicleta/.test(text);
@@ -1046,9 +1068,14 @@ export default function ProductDetail() {
     const filteredQuotes: ShippingQuote[] = filterShippingOptions(
       (Array.isArray(result) ? result : (result.quotes ?? [])) as ShippingQuote[],
     );
-    const quotesArray = localMotoRestrictionReason
-      ? filteredQuotes.filter((quote) => !isMotoLocalQuote(quote))
-      : filteredQuotes;
+    const eligibleLocalQuotes = filteredQuotes.filter((quote) =>
+      (!isMotoLocalQuote(quote) || localDeliveryEligibility.motoEligible)
+      && (!isCarLocalQuote(quote) || localDeliveryEligibility.carEligible),
+    );
+    const hasEligibleLocal = eligibleLocalQuotes.some((quote) => isMotoLocalQuote(quote) || isCarLocalQuote(quote));
+    const quotesArray = hasEligibleLocal
+      ? eligibleLocalQuotes.filter((quote) => (quote as any).fixedType === "pickup" || /retirar na loja/i.test(`${quote.company ?? ""} ${quote.name ?? ""}`) || isMotoLocalQuote(quote) || isCarLocalQuote(quote))
+      : eligibleLocalQuotes;
     const serverCutoff: string = result.cutoffTime ?? '13:00';
     const restrictedCarriers = Array.isArray(result.restrictedCarriers) ? result.restrictedCarriers : [];
 
@@ -1081,9 +1108,10 @@ export default function ProductDetail() {
     // Atualizar seleção se já havia uma transportadora selecionada
     setSelectedShipping(prev => {
       if (!prev) return null;
-      if (localMotoRestrictionReason && isMotoLocalQuote(prev)) {
+      if (!localDeliveryEligibility.motoEligible && isMotoLocalQuote(prev)) {
         return quotesArray.find(isCarLocalQuote) ?? null;
       }
+      if (!localDeliveryEligibility.carEligible && isCarLocalQuote(prev)) return null;
       // Tentar encontrar a mesma transportadora nas novas cotações
       const updated = quotesArray.find(q => q.id === prev.id);
       if (!updated) {

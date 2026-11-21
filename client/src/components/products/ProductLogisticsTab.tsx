@@ -30,6 +30,7 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
   const [motoMaxHeightM, setMotoMaxHeightM] = useState('1.00');
   const [motoMaxLengthM, setMotoMaxLengthM] = useState('1.00');
   const [motoMaxCartItems, setMotoMaxCartItems] = useState('1');
+  const [carMaxWeightKg, setCarMaxWeightKg] = useState('0');
   const [selectedCarriers, setSelectedCarriers] = useState<number[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const hydratedProductIdRef = useRef<number | null>(null);
@@ -60,6 +61,7 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
       motoMaxHeightM: Number((product as any).motoMaxHeightM ?? 1).toFixed(2),
       motoMaxLengthM: Number((product as any).motoMaxLengthM ?? 1).toFixed(2),
       motoMaxCartItems: String((product as any).motoMaxCartItems ?? 1),
+      carMaxWeightKg: String((product as any).carMaxWeightKg ?? 0),
     };
     hasUserEditedRef.current = false;
     savedSignatureRef.current = createProductLogisticsSignature(initialDraft);
@@ -75,10 +77,11 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
     setMotoMaxHeightM(initialDraft.motoMaxHeightM);
     setMotoMaxLengthM(initialDraft.motoMaxLengthM);
     setMotoMaxCartItems(initialDraft.motoMaxCartItems);
+    setCarMaxWeightKg(initialDraft.carMaxWeightKg);
   }, [product, productId]);
 
   const handleSave = async () => {
-    const draft = { weight, width, height, length, selectedCarriers, allowMotoExpress, motoMaxWeightKg, motoMaxWidthM, motoMaxHeightM, motoMaxLengthM, motoMaxCartItems };
+    const draft = { weight, width, height, length, selectedCarriers, allowMotoExpress, motoMaxWeightKg, motoMaxWidthM, motoMaxHeightM, motoMaxLengthM, motoMaxCartItems, carMaxWeightKg };
     if (!product || product.id !== productId || hydratedProductIdRef.current !== productId || isSaving ||
       !shouldAutoSaveProductLogistics(hasUserEditedRef.current, savedSignatureRef.current, draft)) return;
     const submittedSignature = createProductLogisticsSignature(draft);
@@ -102,6 +105,7 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
         motoMaxHeightM: Number(motoMaxHeightM),
         motoMaxLengthM: Number(motoMaxLengthM),
         motoMaxCartItems: Number(motoMaxCartItems),
+        carMaxWeightKg: Number(carMaxWeightKg) || 0,
         allowedCarrierIds: selectedCarriers,
       } as any);
       if (hydratedProductIdRef.current === productId) {
@@ -125,7 +129,7 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
 
   useEffect(() => {
     if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
-    const draft = { weight, width, height, length, selectedCarriers, allowMotoExpress, motoMaxWeightKg, motoMaxWidthM, motoMaxHeightM, motoMaxLengthM, motoMaxCartItems };
+    const draft = { weight, width, height, length, selectedCarriers, allowMotoExpress, motoMaxWeightKg, motoMaxWidthM, motoMaxHeightM, motoMaxLengthM, motoMaxCartItems, carMaxWeightKg };
     if (hydratedProductIdRef.current !== productId || isSaving ||
       !shouldAutoSaveProductLogistics(hasUserEditedRef.current, savedSignatureRef.current, draft)) return;
     saveTimerRef.current = window.setTimeout(() => {
@@ -134,7 +138,7 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
     return () => {
       if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
     };
-  }, [weight, width, height, length, selectedCarriers, allowMotoExpress, motoMaxWeightKg, motoMaxWidthM, motoMaxHeightM, motoMaxLengthM, motoMaxCartItems, productId, isSaving]);
+  }, [weight, width, height, length, selectedCarriers, allowMotoExpress, motoMaxWeightKg, motoMaxWidthM, motoMaxHeightM, motoMaxLengthM, motoMaxCartItems, carMaxWeightKg, productId, isSaving]);
 
   if (productLoading || carriersLoading) {
     return (
@@ -222,6 +226,7 @@ export function ProductLogisticsTab({ productId }: ProductLogisticsTabProps) {
               <div className="mt-4 grid grid-cols-2 gap-4 xl:grid-cols-5">
                 {[
                   ['Peso Máximo Moto (kg)', motoMaxWeightKg, setMotoMaxWeightKg, '0.01', 'moto-max-weight'],
+                  ['Peso Máximo Carro (kg)', carMaxWeightKg, setCarMaxWeightKg, '0.01', 'car-max-weight'],
                   ...(isMeasureBased ? [
                     ['Largura Máxima Moto (m)', motoMaxWidthM, setMotoMaxWidthM, '0.01', 'moto-max-width'],
                     ['Altura Máxima Moto (m)', motoMaxHeightM, setMotoMaxHeightM, '0.01', 'moto-max-height'],

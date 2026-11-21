@@ -50,6 +50,7 @@ const getInitialCreateLogistics = () => ({
   motoMaxHeightM: "1.00",
   motoMaxLengthM: "1.00",
   motoMaxCartItems: "1",
+  carMaxWeightKg: "0",
   allowedCarrierIds: [] as number[],
 });
 
@@ -232,6 +233,7 @@ export default function AdminNewProduct() {
       motoMaxHeightM: Number(source.motoMaxHeightM ?? 1).toFixed(2),
       motoMaxLengthM: Number(source.motoMaxLengthM ?? 1).toFixed(2),
       motoMaxCartItems: String(source.motoMaxCartItems ?? 1),
+      carMaxWeightKg: String(source.carMaxWeightKg ?? 0),
       allowedCarrierIds: sourceAllowedCarrierIds,
     };
 
@@ -323,6 +325,7 @@ export default function AdminNewProduct() {
       motoMaxHeightM: Number(createLogistics.motoMaxHeightM),
       motoMaxLengthM: Number(createLogistics.motoMaxLengthM),
       motoMaxCartItems: Number(createLogistics.motoMaxCartItems),
+      carMaxWeightKg: Number(createLogistics.carMaxWeightKg) || 0,
       allowedCarrierIds: createLogistics.allowedCarrierIds,
       specifications: createForm.specifications.length > 0 ? JSON.stringify(createForm.specifications) : undefined,
       tags: createForm.tags.length > 0 ? JSON.stringify(createForm.tags) : undefined,
@@ -910,6 +913,7 @@ export default function AdminNewProduct() {
                       <div className="mt-4 grid grid-cols-2 gap-4 xl:grid-cols-5">
                         {[
                           ["Peso Máximo Moto (kg)", "motoMaxWeightKg", "0.01"],
+                          ["Peso Máximo Carro (kg)", "carMaxWeightKg", "0.01"],
                           ...(isMeasureBased ? [
                             ["Largura Máxima Moto (m)", "motoMaxWidthM", "0.01"],
                             ["Altura Máxima Moto (m)", "motoMaxHeightM", "0.01"],

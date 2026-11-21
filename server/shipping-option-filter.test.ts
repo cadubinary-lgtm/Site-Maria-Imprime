@@ -33,4 +33,18 @@ describe("filtro comercial de opções de frete", () => {
 
     expect(filterShippingOptions(options).map((option) => option.id)).toEqual(["cheaper"]);
   });
+
+  it("prioriza somente retirada e modalidades locais quando há entrega local elegível", () => {
+    const options = [
+      { id: "local-moto", name: "ENTREGA LOCAL - MOTO", company: "", fixedType: "local" },
+      { id: "local-carro", name: "ENTREGA LOCAL - CARRO", company: "", fixedType: "local" },
+      { id: "pac", name: "PAC", company: "Correios" },
+      { id: "retirada", name: "Retirar na Loja", company: "", fixedType: "pickup" },
+    ];
+    expect(filterShippingOptions(options, true).map((option) => option.id)).toEqual([
+      "local-moto",
+      "local-carro",
+      "retirada",
+    ]);
+  });
 });

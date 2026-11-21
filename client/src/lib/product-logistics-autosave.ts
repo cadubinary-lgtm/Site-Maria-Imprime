@@ -10,6 +10,7 @@ export interface ProductLogisticsDraft {
   motoMaxHeightM?: string;
   motoMaxLengthM?: string;
   motoMaxCartItems?: string;
+  carMaxWeightKg?: string;
 }
 
 // Comparar valores equivalentes sem tratar formatação decimal como alteração.
@@ -31,6 +32,7 @@ export function createProductLogisticsSignature(draft: ProductLogisticsDraft): s
     motoMaxHeightM: normalize(draft.motoMaxHeightM ?? "1.00"),
     motoMaxLengthM: normalize(draft.motoMaxLengthM ?? "1.00"),
     motoMaxCartItems: normalize(draft.motoMaxCartItems ?? "1"),
+    carMaxWeightKg: normalize(draft.carMaxWeightKg ?? "0"),
   });
 }
 

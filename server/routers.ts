@@ -411,6 +411,7 @@ export const appRouter = router({
         motoMaxHeightM: z.number().nonnegative().optional(),
         motoMaxLengthM: z.number().nonnegative().optional(),
         motoMaxCartItems: z.number().int().nonnegative().optional(),
+        carMaxWeightKg: z.number().nonnegative().optional(),
         allowedCarrierIds: z.array(z.number()).optional(),
         specifications: z.string().optional(), // JSON array de { label, value }
         tags: z.string().optional(), // JSON array de tags
@@ -463,6 +464,7 @@ export const appRouter = router({
             motoMaxHeightM: input.motoMaxHeightM ?? 1,
             motoMaxLengthM: input.motoMaxLengthM ?? 1,
             motoMaxCartItems: input.motoMaxCartItems ?? 1,
+            carMaxWeightKg: input.carMaxWeightKg ?? 0,
             allowedCarriers: input.allowedCarrierIds && input.allowedCarrierIds.length > 0 ? JSON.stringify(input.allowedCarrierIds) : '[]',
             specifications: input.specifications || null,
             tags: input.tags || null,
@@ -1265,6 +1267,7 @@ export const appRouter = router({
         motoMaxHeightM: z.number().nonnegative().optional(),
         motoMaxLengthM: z.number().nonnegative().optional(),
         motoMaxCartItems: z.number().int().nonnegative().optional(),
+        carMaxWeightKg: z.number().nonnegative().optional(),
         allowedCarrierIds: z.array(z.number()).optional(),
       }))
       .mutation(async ({ input }) => {
@@ -1310,6 +1313,7 @@ export const appRouter = router({
         if (input.motoMaxHeightM !== undefined) updateData.motoMaxHeightM = input.motoMaxHeightM;
         if (input.motoMaxLengthM !== undefined) updateData.motoMaxLengthM = input.motoMaxLengthM;
         if (input.motoMaxCartItems !== undefined) updateData.motoMaxCartItems = input.motoMaxCartItems;
+        if (input.carMaxWeightKg !== undefined) updateData.carMaxWeightKg = input.carMaxWeightKg;
         if (input.allowedCarrierIds !== undefined) updateData.allowedCarriers = JSON.stringify(input.allowedCarrierIds);
         
         const result = await db.update(products)

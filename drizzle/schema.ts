@@ -63,6 +63,7 @@ export const products = mysqlTable("products", {
   motoMaxHeightM: decimal("motoMaxHeightM", { precision: 10, scale: 2 }).default("1").notNull(),
   motoMaxLengthM: decimal("motoMaxLengthM", { precision: 10, scale: 2 }).default("1").notNull(),
   motoMaxCartItems: int("motoMaxCartItems").default(1).notNull(),
+  carMaxWeightKg: decimal("carMaxWeightKg", { precision: 10, scale: 3 }).default("0").notNull(),
   allowedCarriers: longtext("allowedCarriers").default("[]").notNull(), // JSON array de IDs de transportadoras
   specifications: longtext("specifications"), // JSON array de { label, value } para especificações técnicas
   tags: longtext("tags"), // JSON array de tags: ["Mais vendido", "Promoção", "Destaque", "Novo"]

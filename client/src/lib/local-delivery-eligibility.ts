@@ -29,6 +29,7 @@ export const DEFAULT_LOCAL_MOTO_LIMITS: LocalMotoLimits = {
 export interface LocalDeliveryEligibilityInput {
   allowMotoExpress?: boolean | null;
   totalWeightKg: number;
+  carMaxWeightKg?: number | null;
   dimensionsCm: Array<number | null | undefined>;
   dimensionsM?: Array<number | null | undefined>;
   dimensionMode?: LocalMotoDimensionMode;
@@ -41,6 +42,7 @@ export interface LocalDeliveryEligibilityInput {
 export interface LocalMotoItem {
   allowMotoExpress?: boolean | null;
   totalWeightKg: number;
+  carMaxWeightKg?: number | null;
   dimensionsCm: Array<number | null | undefined>;
   dimensionsM?: Array<number | null | undefined>;
   dimensionMode?: LocalMotoDimensionMode;
@@ -121,6 +123,32 @@ export function getLocalMotoRestrictionReason(input: LocalDeliveryEligibilityInp
 
 export function canUseLocalMoto(input: LocalDeliveryEligibilityInput): boolean {
   return getLocalMotoRestrictionReason(input) === null;
+}
+
+export interface LocalDeliveryEligibility {
+  motoEligible: boolean;
+  carEligible: boolean;
+  hasLocalDelivery: boolean;
+  motoReason: string | null;
+  carReason: string | null;
+}
+
+/** O limite 0/nulo do Carro é ilimitado para manter compatibilidade com produtos existentes. */
+export function getLocalDeliveryEligibility(input: LocalDeliveryEligibilityInput): LocalDeliveryEligibility {
+  const motoReason = getLocalMotoRestrictionReason(input);
+  const items = input.items?.length ? input.items : [input];
+  const carLimits = items
+    .map((item) => Number(item.carMaxWeightKg ?? input.carMaxWeightKg ?? 0))
+    .filter((limit) => Number.isFinite(limit) && limit > 0);
+  const carMaxWeight = carLimits.length ? Math.min(...carLimits) : Number.POSITIVE_INFINITY;
+  const carEligible = input.totalWeightKg <= carMaxWeight;
+  return {
+    motoEligible: !motoReason,
+    carEligible,
+    hasLocalDelivery: !motoReason || carEligible,
+    motoReason,
+    carReason: carEligible ? null : `A entrega local por Carro não está disponível acima de ${carMaxWeight} kg.`,
+  };
 }
 
 export function parseCustomDimensionsCm(value: unknown): [number, number] | null {

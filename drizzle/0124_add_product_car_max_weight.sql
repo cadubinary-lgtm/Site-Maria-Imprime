@@ -1,0 +1,1 @@
+ALTER TABLE `products` ADD COLUMN IF NOT EXISTS `carMaxWeightKg` DECIMAL(10,3) NOT NULL DEFAULT 0 AFTER `motoMaxCartItems`;

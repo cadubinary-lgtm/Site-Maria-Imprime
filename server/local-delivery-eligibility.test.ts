@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canUseLocalMoto, getLocalMotoRestrictionReason, getLocalMotoDimensionMode, parseCustomDimensionsCm } from "../client/src/lib/local-delivery-eligibility";
+import { canUseLocalMoto, getLocalDeliveryEligibility, getLocalMotoRestrictionReason, getLocalMotoDimensionMode, parseCustomDimensionsCm } from "../client/src/lib/local-delivery-eligibility";
 
 describe("local delivery moto eligibility", () => {
   it("allows moto for a single small product", () => {
@@ -73,5 +73,66 @@ describe("local delivery moto eligibility", () => {
       limits: { maxWidthCm: 1, maxHeightCm: 1, maxLengthCm: 1, maxCartItems: 1 },
       itemCount: 1,
     })).toBe(true);
+  });
+
+  it("keeps Moto and Carro within both configured limits", () => {
+    const result = getLocalDeliveryEligibility({
+      allowMotoExpress: true,
+      totalWeightKg: 5,
+      dimensionsCm: [30, 40, 50],
+      itemCount: 1,
+      carMaxWeightKg: 20,
+    });
+    expect(result).toMatchObject({ motoEligible: true, carEligible: true, hasLocalDelivery: true });
+  });
+
+  it("keeps only Carro between the Moto and Carro limits", () => {
+    const result = getLocalDeliveryEligibility({
+      allowMotoExpress: true,
+      totalWeightKg: 12,
+      dimensionsCm: [30, 40, 50],
+      itemCount: 1,
+      carMaxWeightKg: 20,
+    });
+    expect(result.motoEligible).toBe(false);
+    expect(result.carEligible).toBe(true);
+    expect(result.hasLocalDelivery).toBe(true);
+  });
+
+  it("removes both local modes above the Carro limit", () => {
+    const result = getLocalDeliveryEligibility({
+      allowMotoExpress: true,
+      totalWeightKg: 21,
+      dimensionsCm: [30, 40, 50],
+      itemCount: 1,
+      carMaxWeightKg: 20,
+    });
+    expect(result.motoEligible).toBe(false);
+    expect(result.carEligible).toBe(false);
+    expect(result.hasLocalDelivery).toBe(false);
+  });
+
+  it("treats zero Carro limit as unlimited for legacy products", () => {
+    const result = getLocalDeliveryEligibility({
+      allowMotoExpress: false,
+      totalWeightKg: 250,
+      dimensionsCm: [300, 300, 300],
+      itemCount: 1,
+      carMaxWeightKg: 0,
+    });
+    expect(result.carEligible).toBe(true);
+  });
+
+  it("uses the strictest Carro limit across a cart", () => {
+    const result = getLocalDeliveryEligibility({
+      totalWeightKg: 16,
+      dimensionsCm: [30, 40, 50],
+      itemCount: 2,
+      items: [
+        { totalWeightKg: 8, dimensionsCm: [30, 40, 50], carMaxWeightKg: 25 },
+        { totalWeightKg: 8, dimensionsCm: [30, 40, 50], carMaxWeightKg: 15 },
+      ],
+    });
+    expect(result.carEligible).toBe(false);
   });
 });

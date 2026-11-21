@@ -47,7 +47,10 @@ function isFasterPrivateOption(candidate: ShippingOptionForFilter, current: Ship
  * Mantém a ordem original e limita as opções de transportadora à seleção comercial:
  * locais, PAC, SEDEX e a transportadora privada mais rápida.
  */
-export function filterShippingOptions<T extends ShippingOptionForFilter>(options: T[]): T[] {
+export function filterShippingOptions<T extends ShippingOptionForFilter>(options: T[], prioritizeLocal = false): T[] {
+  if (prioritizeLocal) {
+    return options.filter((option) => isPickup(option) || isLocal(option));
+  }
   const allowed = new Set<string | number>();
   let fastestPrivate: T | undefined;
 

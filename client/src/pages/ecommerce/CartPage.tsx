@@ -26,7 +26,7 @@ import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
 import { getEffectiveCartWeight } from "@/lib/print-run-weight";
 import { buildCartShippingRequest } from "@/lib/cart-shipping-request";
-import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
+import { getLocalMotoRestrictionReason, getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
 import { DeliveryLocationModal } from "@/components/checkout/DeliveryLocationModal";
 import { DeliveryAddressModal } from "@/components/checkout/DeliveryAddressModal";
 import { DeliveryQuickFields } from "@/components/checkout/DeliveryQuickFields";
@@ -85,6 +85,7 @@ interface CartItem {
   motoMaxHeightM?: number | string | null;
   motoMaxLengthM?: number | string | null;
   motoMaxCartItems?: number | string | null;
+  carMaxWeightKg?: number | string | null;
 }
 
 function formatCurrency(value: number | string) {
@@ -369,6 +370,7 @@ export default function CartPage() {
       items: cartItems.map((item) => ({
         allowMotoExpress: item.allowMotoExpress,
         totalWeightKg: getEffectiveCartWeight(item) * item.quantity,
+        carMaxWeightKg: Number(item.carMaxWeightKg ?? 0),
         dimensionsCm: [parseCustomDimensionsCm(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0), parseCustomDimensionsCm(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0), Number(item.productLength ?? 0)],
         dimensionsM: [parseCustomDimensionsM(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0) / 100, parseCustomDimensionsM(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0) / 100, Number(item.productLength ?? 0) / 100],
         dimensionMode: getLocalMotoDimensionMode(item.calculationType),
@@ -402,7 +404,27 @@ export default function CartPage() {
       if (result.destinationLocation) setDestinationLocation(result.destinationLocation);
       setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null);
       const productionDays = Math.max(...cartItems.map((item) => Number(item.prazoHours ?? 0) / 24), 0);
-      const quotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
+      const rawQuotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
+      const eligibility = getLocalDeliveryEligibility({
+        totalWeightKg: weight,
+        dimensionsCm: [width, height, length],
+        itemCount,
+        limits: motoLimits,
+        items: cartItems.map((item) => ({
+          allowMotoExpress: item.allowMotoExpress,
+          totalWeightKg: getEffectiveCartWeight(item) * item.quantity,
+          carMaxWeightKg: Number(item.carMaxWeightKg ?? 0),
+          dimensionsCm: [Number(item.productWidth ?? 0), Number(item.productHeight ?? 0), Number(item.productLength ?? 0)],
+        })),
+      });
+      const eligibleQuotes = rawQuotes.filter((quote: any) =>
+        (!/moto|motoboy/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`) || eligibility.motoEligible)
+        && (!/carro/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`) || eligibility.carEligible),
+      );
+      const hasEligibleLocal = eligibleQuotes.some((quote: any) => quote.fixedType === "local" || /entrega local/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`));
+      const quotes = hasEligibleLocal && eligibility.hasLocalDelivery
+        ? eligibleQuotes.filter((quote: any) => quote.fixedType === "pickup" || /retirar na loja|entrega local/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`))
+        : eligibleQuotes;
       if (!motoWasSelected && !/carro/i.test(currentShippingText)) {
         const matchingQuote = quotes.find((quote: any) => String(quote.id ?? "") === String(first.shippingMethod ?? ""));
         if (!matchingQuote) return;
@@ -420,9 +442,9 @@ export default function CartPage() {
       });
       const motoQuote = quotes.find((quote: any) => getShippingPresentation(quote, productionDays).icon === "moto");
       const currentIsCar = /carro/i.test(`${first.shippingMethod ?? ""} ${first.shippingLabel ?? ""}`);
-      const targetQuote = restrictionReason && motoWasSelected
+      const targetQuote = (!eligibility.motoEligible || !eligibility.carEligible) && motoWasSelected
         ? carQuote
-        : !restrictionReason && currentIsCar && autoMotoFallbackRef.current
+        : eligibility.motoEligible && eligibility.carEligible && currentIsCar && autoMotoFallbackRef.current
           ? motoQuote
           : null;
       if (!targetQuote) return;
@@ -464,8 +486,31 @@ export default function CartPage() {
     const result: any = await calculateShipping.mutateAsync({ ...request, itemCount, destinationLatitude: coordinates?.latitude, destinationLongitude: coordinates?.longitude });
     if (result.destinationLocation) setDestinationLocation(result.destinationLocation);
     setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null);
-    const quotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
-    const selected = quotes.find((quote: any) => String(quote.id) === String(firstItem?.shippingMethod));
+    const rawQuotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
+    const eligibility = getLocalDeliveryEligibility({
+      totalWeightKg: request.weight,
+      dimensionsCm: [request.width, request.height, request.length],
+      itemCount,
+      limits: motoLimits,
+      items: cartItems.map((item) => ({
+        allowMotoExpress: item.allowMotoExpress,
+        totalWeightKg: getEffectiveCartWeight(item) * item.quantity,
+        carMaxWeightKg: Number(item.carMaxWeightKg ?? 0),
+        dimensionsCm: [Number(item.productWidth ?? 0), Number(item.productHeight ?? 0), Number(item.productLength ?? 0)],
+      })),
+    });
+    const eligibleQuotes = rawQuotes.filter((quote: any) => {
+      const text = `${quote.name ?? ""} ${quote.company ?? ""}`;
+      return (!/moto|motoboy/i.test(text) || eligibility.motoEligible)
+        && (!/carro/i.test(text) || eligibility.carEligible);
+    });
+    const hasEligibleLocal = eligibleQuotes.some((quote: any) => quote.fixedType === "local" || /entrega local/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`));
+    const quotes = hasEligibleLocal && eligibility.hasLocalDelivery
+      ? eligibleQuotes.filter((quote: any) => quote.fixedType === "pickup" || /retirar na loja|entrega local/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`))
+      : eligibleQuotes;
+    const selected = quotes.find((quote: any) => String(quote.id) === String(firstItem?.shippingMethod))
+      ?? (eligibility.motoEligible ? quotes.find((quote: any) => /moto|motoboy/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`)) : null)
+      ?? (eligibility.carEligible ? quotes.find((quote: any) => /carro/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`)) : null);
     if (selected && firstItem) {
       const productionDays = Math.max(...cartItems.map((item) => Number(item.prazoHours ?? 0) / 24), 0);
       const presentation = getShippingPresentation(selected, productionDays);

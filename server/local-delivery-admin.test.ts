@@ -14,11 +14,13 @@ describe("local delivery mode administration", () => {
     expect(adminForm).toContain("create-local-delivery-mode");
     expect(adminForm).toContain("Somente Carro (Restringir Moto)");
     expect(adminForm).toContain("Peso Máximo Moto (kg)");
+    expect(adminForm).toContain("Peso Máximo Carro (kg)");
     expect(adminForm).toContain("Máx. de Itens no Carrinho");
     expect(logisticsTab).toContain("local-delivery-mode");
     expect(logisticsTab).toContain("allowMotoExpress");
     expect(logisticsTab).toContain("motoMaxWeightKg");
     expect(logisticsTab).toContain("motoMaxCartItems");
+    expect(logisticsTab).toContain("Peso Máximo Carro (kg)");
     expect(adminForm).toContain("Largura Máxima Moto (m)");
     expect(adminForm).toContain("Altura Máxima Moto (m)");
     expect(adminForm).toContain("isMeasureBased");
@@ -40,6 +42,9 @@ describe("local delivery mode administration", () => {
     expect(routers).toContain("motoMaxLengthM: z.number().nonnegative().optional()");
     expect(routers).toContain("motoMaxCartItems: z.number().int().nonnegative().optional()");
     expect(routers).toContain("updateData.motoMaxWeightKg = input.motoMaxWeightKg");
+    expect(routers).toContain("carMaxWeightKg: z.number().nonnegative().optional()");
+    expect(routers).toContain("carMaxWeightKg: input.carMaxWeightKg ?? 0");
+    expect(routers).toContain("updateData.carMaxWeightKg = input.carMaxWeightKg");
   });
 
   it("exposes editable global Moto limits and saves them with safe defaults", () => {
@@ -70,5 +75,13 @@ describe("local delivery mode administration", () => {
     expect(migration).toContain("CHANGE COLUMN `motoMaxWidthCm` `motoMaxWidthM`");
     expect(migration).toContain("`motoMaxWidthM` = `motoMaxWidthM` / 100");
     expect(routers).toContain("motoMaxWidthM: z.number().nonnegative().optional()");
+  });
+
+  it("propagates the Carro limit to schema, product queries and logistics drafts", () => {
+    expect(schema).toContain('carMaxWeightKg: decimal("carMaxWeightKg"');
+    expect(logisticsTab).toContain("carMaxWeightKg");
+    expect(adminForm).toContain("carMaxWeightKg");
+    expect(readFileSync(new URL("../server/db.ts", import.meta.url), "utf8")).toContain("p.carMaxWeightKg");
+    expect(readFileSync(new URL("../client/src/lib/product-logistics-autosave.ts", import.meta.url), "utf8")).toContain("carMaxWeightKg");
   });
 });
