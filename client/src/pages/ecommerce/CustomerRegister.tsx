@@ -47,6 +47,7 @@ export default function CustomerRegister() {
     addressStreet: "",
     addressNumber: "",
     addressComplement: "",
+    addressReference: "",
     addressNeighborhood: "",
     addressCity: "",
     addressState: "",
@@ -164,6 +165,7 @@ export default function CustomerRegister() {
       addressStreet: form.addressStreet || undefined,
       addressNumber: form.addressNumber || undefined,
       addressComplement: form.addressComplement || undefined,
+      addressReference: form.addressReference || undefined,
       addressNeighborhood: form.addressNeighborhood || undefined,
       addressCity: form.addressCity || undefined,
       addressState: form.addressState ? form.addressState.toUpperCase() : undefined,
@@ -332,6 +334,12 @@ export default function CustomerRegister() {
               <div className="space-y-1">
                 <Label htmlFor="addressComplement">Complemento</Label>
                 <Input id="addressComplement" name="addressComplement" value={form.addressComplement} onChange={handleChange} placeholder="Apto, sala, bloco..." autoComplete="address-line2" />
+              </div>
+
+              {/* Ponto de Referência */}
+              <div className="space-y-1">
+                <Label htmlFor="addressReference">Ponto de Referência</Label>
+                <Input id="addressReference" name="addressReference" value={form.addressReference} onChange={handleChange} placeholder="Ex: Em frente à padaria, casa de muro azul" />
               </div>
 
               {/* Bairro */}

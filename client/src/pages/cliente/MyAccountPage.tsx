@@ -50,6 +50,7 @@ const EMPTY_FORM = {
   addressStreet: "",
   addressNumber: "",
   addressComplement: "",
+  addressReference: "",
   addressNeighborhood: "",
   addressCity: "",
   addressState: "",
@@ -104,6 +105,7 @@ export default function MyAccountPage() {
         addressStreet: profile.addressStreet || "",
         addressNumber: profile.addressNumber || "",
         addressComplement: profile.addressComplement || "",
+        addressReference: profile.addressReference || "",
         addressNeighborhood: profile.addressNeighborhood || "",
         addressCity: profile.addressCity || "",
         addressState: profile.addressState || "",
@@ -163,6 +165,7 @@ export default function MyAccountPage() {
         addressStreet: profile.addressStreet || "",
         addressNumber: profile.addressNumber || "",
         addressComplement: profile.addressComplement || "",
+        addressReference: profile.addressReference || "",
         addressNeighborhood: profile.addressNeighborhood || "",
         addressCity: profile.addressCity || "",
         addressState: profile.addressState || "",
@@ -386,6 +389,11 @@ export default function MyAccountPage() {
                         <Input id="profile-address-complement" value={editForm.addressComplement} onChange={setField("addressComplement")} placeholder="Apto, sala, bloco..." />
                       </div>
 
+                      <div className="space-y-1 md:col-span-2">
+                        <Label htmlFor="profile-address-reference">Ponto de Referência</Label>
+                        <Input id="profile-address-reference" value={editForm.addressReference} onChange={setField("addressReference")} placeholder="Ex: Em frente à padaria, casa de muro azul" />
+                      </div>
+
                       <div className="space-y-1">
                         <Label htmlFor="profile-address-neighborhood">Bairro</Label>
                         <Input id="profile-address-neighborhood" value={editForm.addressNeighborhood} onChange={setField("addressNeighborhood")} placeholder="Bairro" />
@@ -416,6 +424,7 @@ export default function MyAccountPage() {
                             {profile.addressStreet}{profile.addressNumber ? `, ${profile.addressNumber}` : ""}
                             {profile.addressComplement ? ` — ${profile.addressComplement}` : ""}
                           </p>
+                          {profile.addressReference && <p className="text-gray-600">Referência: {profile.addressReference}</p>}
                           {profile.addressNeighborhood && (
                             <p className="text-gray-600">{profile.addressNeighborhood}</p>
                           )}

@@ -228,6 +228,7 @@ function CartItemCard({
 export default function CartPage() {
   const [, setLocation] = useLocation();
   const { data: customerProfile } = trpc.customerAuth.getProfile.useQuery(undefined, { staleTime: 5 * 60 * 1000 });
+  const updateCustomerProfile = trpc.customerAuth.updateProfile.useMutation();
   const [updatingId, setUpdatingId] = useState<number | null>(null);
 
   // Carrinho funciona para todos: visitantes (cart_session), clientes (customer_session) e admin (session_token)
@@ -492,7 +493,7 @@ export default function CartPage() {
       setDestinationAddressInput(addressText);
       setDeliveryNumber(String(customerProfile.addressNumber));
       setDeliveryNeighborhood(String(customerProfile.addressNeighborhood));
-      setDeliveryReference("");
+      setDeliveryReference(String(customerProfile.addressReference || ""));
       setMapNeedsConfirmation(false);
       setShowDestinationMap(false);
       setShowAddressModal(false);
@@ -853,6 +854,9 @@ export default function CartPage() {
                           deliveryNeighborhood.trim(),
                         );
                         setShowAddressModal(false);
+                        if (customerProfile) {
+                          void updateCustomerProfile.mutateAsync({ addressReference: deliveryReference, addressNumber: deliveryNumber, addressNeighborhood: deliveryNeighborhood });
+                        }
                         scrollToDeliveryOptions();
                       }}
                       onFillLater={() => { setShowAddressModal(false); scrollToDeliveryOptions(); }}

@@ -145,6 +145,7 @@ export default function ProductDetail() {
   const { user } = useAuth();
   const { customer } = useCustomerAuth();
   const { data: customerProfile } = trpc.customerAuth.getProfile.useQuery(undefined, { staleTime: 5 * 60 * 1000 });
+  const updateCustomerProfile = trpc.customerAuth.updateProfile.useMutation();
   const { company } = useCompanySettings();
   const isOperator = user?.role === "admin";
   const [, params] = useRoute("/produto/:id");
@@ -1165,7 +1166,7 @@ export default function ProductDetail() {
       setDestinationAddressInput([customerProfile.addressStreet, customerProfile.addressNumber, customerProfile.addressNeighborhood, customerProfile.addressCity, customerProfile.addressState].filter(Boolean).join(", "));
       setDeliveryNumber(String(customerProfile.addressNumber));
       setDeliveryNeighborhood(String(customerProfile.addressNeighborhood));
-      setDeliveryReference("");
+      setDeliveryReference(String(customerProfile.addressReference || ""));
       setMapNeedsConfirmation(false);
       setShowDestinationMap(false);
       setShowAddressModal(false);
@@ -1179,7 +1180,7 @@ export default function ProductDetail() {
         });
         if (cancelled) return;
         setDestinationLocation(coordinates);
-        localStorage.setItem("checkout_delivery_address", JSON.stringify({ customerId: customerProfile.id, zipCode: clean, street: customerProfile.addressStreet, number: customerProfile.addressNumber, complement: customerProfile.addressComplement || "", reference: "", neighborhood: customerProfile.addressNeighborhood, city: customerProfile.addressCity, state: customerProfile.addressState, latitude: coordinates.latitude, longitude: coordinates.longitude }));
+        localStorage.setItem("checkout_delivery_address", JSON.stringify({ customerId: customerProfile.id, zipCode: clean, street: customerProfile.addressStreet, number: customerProfile.addressNumber, complement: customerProfile.addressComplement || "", reference: customerProfile.addressReference || "", neighborhood: customerProfile.addressNeighborhood, city: customerProfile.addressCity, state: customerProfile.addressState, latitude: coordinates.latitude, longitude: coordinates.longitude }));
         setCepLoading(true);
         try { await doCalculateShipping(clean, quantity, shippingQuotesRef.current, coordinates); } finally { if (!cancelled) setCepLoading(false); }
       } catch {
@@ -2334,6 +2335,9 @@ export default function ProductDetail() {
                       reference: deliveryReference,
                     }));
                     setShowAddressModal(false);
+                    if (customerProfile) {
+                      void updateCustomerProfile.mutateAsync({ addressReference: deliveryReference, addressNumber: deliveryNumber, addressComplement: saved.complement || undefined, addressNeighborhood: deliveryNeighborhood });
+                    }
                     scrollToDeliveryOptions();
                   }}
                   onFillLater={() => { setShowAddressModal(false); scrollToDeliveryOptions(); }}

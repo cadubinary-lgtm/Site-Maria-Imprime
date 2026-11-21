@@ -252,6 +252,12 @@ function CustomerDetailModal({
                     <p className="text-xs text-gray-500 mb-0.5">Bairro</p>
                     <p className="text-gray-900">{customer.addressNeighborhood || "—"}</p>
                   </div>
+                  {customer.addressReference && (
+                    <div>
+                      <p className="text-xs text-gray-500 mb-0.5">Ponto de Referência</p>
+                      <p className="text-gray-900">{customer.addressReference}</p>
+                    </div>
+                  )}
                   <div>
                     <p className="text-xs text-gray-500 mb-0.5">Cidade / UF</p>
                     <p className="text-gray-900">{customer.addressCity} — {customer.addressState}</p>
@@ -360,7 +366,7 @@ function CustomerDetailModal({
 }
 
 export function CustomerEditDialog({ customer, open, onClose, onSaved }: { customer: any | null; open: boolean; onClose: () => void; onSaved: () => void }) {
-  const [form, setForm] = useState({ firstName: "", lastName: "", email: "", phone: "", cpfCnpj: "", newPassword: "", confirmPassword: "", priceTier: "final" as "final" | "reseller", accountType: "customer" as "customer" | "balcao" | "reseller" | "agency", addressZipCode: "", addressStreet: "", addressNumber: "", addressComplement: "", addressNeighborhood: "", addressCity: "", addressState: "" });
+  const [form, setForm] = useState({ firstName: "", lastName: "", email: "", phone: "", cpfCnpj: "", newPassword: "", confirmPassword: "", priceTier: "final" as "final" | "reseller", accountType: "customer" as "customer" | "balcao" | "reseller" | "agency", addressZipCode: "", addressStreet: "", addressNumber: "", addressComplement: "", addressReference: "", addressNeighborhood: "", addressCity: "", addressState: "" });
   const updateCustomer = trpc.customerAuth.adminUpdateCustomer.useMutation({
     onSuccess: (result) => {
       toast.success(result.emailVerificationSent ? "Cliente atualizado. Uma confirmação foi enviada ao novo e-mail." : "Cliente atualizado com sucesso.");
@@ -374,7 +380,7 @@ export function CustomerEditDialog({ customer, open, onClose, onSaved }: { custo
     if (!customer) return;
     setForm({
       firstName: customer.firstName || "", lastName: customer.lastName || "", email: customer.email || "", phone: customer.phone || "", cpfCnpj: customer.cpfCnpj || "", newPassword: "", confirmPassword: "", priceTier: customer.priceTier === "reseller" ? "reseller" : "final", accountType: customer.accountType === "balcao" || customer.accountType === "reseller" || customer.accountType === "agency" ? customer.accountType : "customer",
-      addressZipCode: customer.addressZipCode || "", addressStreet: customer.addressStreet || "", addressNumber: customer.addressNumber || "", addressComplement: customer.addressComplement || "", addressNeighborhood: customer.addressNeighborhood || "", addressCity: customer.addressCity || "", addressState: customer.addressState || "",
+      addressZipCode: customer.addressZipCode || "", addressStreet: customer.addressStreet || "", addressNumber: customer.addressNumber || "", addressComplement: customer.addressComplement || "", addressReference: customer.addressReference || "", addressNeighborhood: customer.addressNeighborhood || "", addressCity: customer.addressCity || "", addressState: customer.addressState || "",
     });
   }, [customer]);
 
@@ -405,7 +411,7 @@ export function CustomerEditDialog({ customer, open, onClose, onSaved }: { custo
             <div className="mb-4"><h3 className="font-semibold text-gray-900">Endereço de Entrega</h3><p className="text-xs text-gray-500">Usado para preencher o checkout quando disponível.</p></div>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {field("addressZipCode", "CEP", "00000-000", "md:col-span-2")}{field("addressStreet", "Rua / Avenida", "Nome da rua")}{field("addressNumber", "Número", "123")}
-              {field("addressComplement", "Complemento", "Apto, sala, bloco...", "md:col-span-2")}{field("addressNeighborhood", "Bairro", "Bairro", "md:col-span-2")}{field("addressCity", "Cidade", "Cidade")}{field("addressState", "UF", "SP")}
+              {field("addressComplement", "Complemento", "Apto, sala, bloco...", "md:col-span-2")}{field("addressReference", "Ponto de Referência", "Ex: Em frente à padaria, casa de muro azul", "md:col-span-2")}{field("addressNeighborhood", "Bairro", "Bairro", "md:col-span-2")}{field("addressCity", "Cidade", "Cidade")}{field("addressState", "UF", "SP")}
             </div>
           </section>
           <div className="flex gap-2"><Button type="submit" disabled={updateCustomer.isPending}>Salvar alterações</Button><Button type="button" variant="outline" onClick={onClose}>Cancelar</Button></div>
@@ -443,10 +449,10 @@ export default function AdminCustomers() {
   const [collapsedActionCustomerIds, setCollapsedActionCustomerIds] = useState<Set<number>>(() => new Set());
   const [showPartnerForm, setShowPartnerForm] = useState(newCustomerMode);
   const [creationClientType, setCreationClientType] = useState<"site" | "balcao" | "revendedor" | "agencia">(forcedClientType ?? "site");
-  const [partnerForm, setPartnerForm] = useState({ firstName: "", lastName: "", email: "", phone: "", cpfCnpj: "", password: "", confirmPassword: "", priceTier: "final" as "final" | "reseller", addressZipCode: "", addressStreet: "", addressNumber: "", addressComplement: "", addressNeighborhood: "", addressCity: "", addressState: "" });
+  const [partnerForm, setPartnerForm] = useState({ firstName: "", lastName: "", email: "", phone: "", cpfCnpj: "", password: "", confirmPassword: "", priceTier: "final" as "final" | "reseller", addressZipCode: "", addressStreet: "", addressNumber: "", addressComplement: "", addressReference: "", addressNeighborhood: "", addressCity: "", addressState: "" });
   const isBalcaoCreation = creationClientType === "balcao";
   const accountTypeForCreation = creationClientType === "revendedor" ? "reseller" : creationClientType === "agencia" ? "agency" : "customer";
-  const resetCreationForm = () => setPartnerForm({ firstName: "", lastName: "", email: "", phone: "", cpfCnpj: "", password: "", confirmPassword: "", priceTier: "final", addressZipCode: "", addressStreet: "", addressNumber: "", addressComplement: "", addressNeighborhood: "", addressCity: "", addressState: "" });
+  const resetCreationForm = () => setPartnerForm({ firstName: "", lastName: "", email: "", phone: "", cpfCnpj: "", password: "", confirmPassword: "", priceTier: "final", addressZipCode: "", addressStreet: "", addressNumber: "", addressComplement: "", addressReference: "", addressNeighborhood: "", addressCity: "", addressState: "" });
 
   const { data, isLoading, refetch } = trpc.customerAuth.adminListCustomers.useQuery({
     search: search || undefined,
@@ -529,6 +535,7 @@ export default function AdminCustomers() {
         addressStreet: partnerForm.addressStreet,
         addressNumber: partnerForm.addressNumber,
         addressComplement: partnerForm.addressComplement,
+        addressReference: partnerForm.addressReference,
         addressNeighborhood: partnerForm.addressNeighborhood,
         addressCity: partnerForm.addressCity,
         addressState: partnerForm.addressState,
@@ -581,6 +588,7 @@ export default function AdminCustomers() {
               <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Rua / Avenida</span><Input className="uppercase" value={partnerForm.addressStreet} onChange={(e) => setPartnerForm({ ...partnerForm, addressStreet: e.target.value })} /></label>
               <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Número</span><Input value={partnerForm.addressNumber} onChange={(e) => setPartnerForm({ ...partnerForm, addressNumber: e.target.value })} /></label>
               <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Complemento</span><Input className="uppercase" value={partnerForm.addressComplement} onChange={(e) => setPartnerForm({ ...partnerForm, addressComplement: e.target.value })} /></label>
+              <label className="grid gap-1.5 text-sm font-medium text-gray-700 md:col-span-2"><span>Ponto de Referência</span><Input value={partnerForm.addressReference} onChange={(e) => setPartnerForm({ ...partnerForm, addressReference: e.target.value })} placeholder="Ex: Em frente à padaria, casa de muro azul" /></label>
               <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Bairro</span><Input className="uppercase" value={partnerForm.addressNeighborhood} onChange={(e) => setPartnerForm({ ...partnerForm, addressNeighborhood: e.target.value })} /></label>
               <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>Cidade</span><Input className="uppercase" value={partnerForm.addressCity} onChange={(e) => setPartnerForm({ ...partnerForm, addressCity: e.target.value })} /></label>
               <label className="grid gap-1.5 text-sm font-medium text-gray-700"><span>UF</span><Input maxLength={2} value={partnerForm.addressState} onChange={(e) => setPartnerForm({ ...partnerForm, addressState: e.target.value.toUpperCase() })} /></label>

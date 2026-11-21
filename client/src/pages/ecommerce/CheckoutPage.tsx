@@ -198,6 +198,7 @@ export default function CheckoutPage() {
 
   const { data: cartItems, isLoading: cartLoading } = trpc.cart.getItems.useQuery();
   const { data: customerProfile } = trpc.customerAuth.getProfile.useQuery();
+  const updateCustomerProfile = trpc.customerAuth.updateProfile.useMutation();
   const canUsePickupPayment = isSellerCheckout ? sellerProfile?.allowStorePickupPayment === true : customerProfile?.allowStorePickup === true;
   const clearPaidCart = trpc.cart.clear.useMutation();
   const createOrderMutation = trpc.checkout.createOrder.useMutation();
@@ -290,7 +291,7 @@ export default function CheckoutPage() {
   // Pré-preencher com dados do perfil do cliente quando carregarem
   useEffect(() => {
     if (!customerProfile || isSellerCheckout) return;
-    const { firstName, lastName, phone: cPhone, addressZipCode, addressStreet, addressNumber, addressComplement, addressNeighborhood, addressCity, addressState } = customerProfile;
+    const { firstName, lastName, phone: cPhone, addressZipCode, addressStreet, addressNumber, addressComplement, addressReference, addressNeighborhood, addressCity, addressState } = customerProfile;
     const hasConfirmedDeliveryAddress = typeof window !== "undefined" && Boolean(window.localStorage.getItem(DELIVERY_ADDRESS_STORAGE_KEY));
     if (firstName || lastName) setFullName(`${firstName ?? ""} ${lastName ?? ""}`.trim());
     if (cPhone) setPhone(cPhone);
@@ -302,6 +303,7 @@ export default function CheckoutPage() {
     if (addressStreet) setStreet(addressStreet);
     if (addressNumber) setNumber(addressNumber);
     if (addressComplement) setComplement(addressComplement);
+    if (addressReference) setDeliveryReference(addressReference);
     if (addressNeighborhood) setNeighborhood(addressNeighborhood);
     if (addressCity) setCity(addressCity);
     if (addressState) setStateUF(addressState);
@@ -336,7 +338,7 @@ export default function CheckoutPage() {
       if (saved.street || profile?.addressStreet) setStreet(saved.street || profile?.addressStreet || "");
       if (saved.number || profile?.addressNumber) setNumber(saved.number || profile?.addressNumber || "");
       if (saved.complement || profile?.addressComplement) setComplement(saved.complement || profile?.addressComplement || "");
-      if (saved.reference) setDeliveryReference(saved.reference);
+      if (saved.reference || profile?.addressReference) setDeliveryReference(saved.reference || profile?.addressReference || "");
       if (saved.neighborhood || profile?.addressNeighborhood) setNeighborhood(saved.neighborhood || profile?.addressNeighborhood || "");
       if (saved.city || profile?.addressCity) setCity(saved.city || profile?.addressCity || "");
       if (saved.state || profile?.addressState) setStateUF((saved.state || profile?.addressState || "").toUpperCase().slice(0, 2));
@@ -599,6 +601,20 @@ export default function CheckoutPage() {
     return true;
   };
 
+  const persistCheckoutAddress = async () => {
+    if (!customerProfile || isSellerCheckout) return;
+    await updateCustomerProfile.mutateAsync({
+      addressZipCode: zipCode.replace(/\D/g, ""),
+      addressStreet: street,
+      addressNumber: number,
+      addressComplement: complement,
+      addressReference: deliveryReference,
+      addressNeighborhood: neighborhood,
+      addressCity: city,
+      addressState: stateUF,
+    });
+  };
+
   const validatePagamento = () => {
     if (!paymentMethod) { toast.error("Selecione uma forma de pagamento"); return false; }
     if (paymentMethod === "retirada_loja" && !canUsePickupPayment) {
@@ -665,6 +681,9 @@ export default function CheckoutPage() {
       return;
     }
     if (step === "endereco" && !validateEndereco()) return;
+    if (step === "endereco") {
+      await persistCheckoutAddress();
+    }
     if (step === "endereco" && checkoutAddressEditedRef.current) {
       await recalculateShippingForCheckoutAddress(zipCode.replace(/\D/g, ""));
     }

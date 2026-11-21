@@ -90,6 +90,7 @@ function CustomerDetailsDialog({ selectedClient, open, onClose, onRefetch }: { s
     addressStreet: rawCustomer.addressStreet,
     addressNumber: rawCustomer.addressNumber,
     addressComplement: rawCustomer.addressComplement,
+    addressReference: rawCustomer.addressReference,
     addressNeighborhood: rawCustomer.addressNeighborhood,
     addressCity: rawCustomer.addressCity,
     addressState: rawCustomer.addressState,
@@ -146,7 +147,7 @@ function CustomerDetailsDialog({ selectedClient, open, onClose, onRefetch }: { s
             <Separator />
             <section>
               <h3 className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-pink-600"><MapPin className="h-4 w-4" />Endereço de Entrega</h3>
-              {customer.addressStreet ? <div className="grid grid-cols-2 gap-3 text-sm"><div><p className="mb-0.5 text-xs text-gray-500">CEP</p><p className="text-gray-900">{customer.addressZipCode || "—"}</p></div><div><p className="mb-0.5 text-xs text-gray-500">Rua / Avenida</p><p className="text-gray-900">{customer.addressStreet}, {customer.addressNumber || "s/n"}</p></div>{customer.addressComplement && <div><p className="mb-0.5 text-xs text-gray-500">Complemento</p><p className="text-gray-900">{customer.addressComplement}</p></div>}<div><p className="mb-0.5 text-xs text-gray-500">Bairro</p><p className="text-gray-900">{customer.addressNeighborhood || "—"}</p></div><div><p className="mb-0.5 text-xs text-gray-500">Cidade / UF</p><p className="text-gray-900">{customer.addressCity || "—"}{customer.addressState ? ` — ${customer.addressState}` : ""}</p></div></div> : <p className="text-sm italic text-gray-400">Endereço não cadastrado</p>}
+              {customer.addressStreet ? <div className="grid grid-cols-2 gap-3 text-sm"><div><p className="mb-0.5 text-xs text-gray-500">CEP</p><p className="text-gray-900">{customer.addressZipCode || "—"}</p></div><div><p className="mb-0.5 text-xs text-gray-500">Rua / Avenida</p><p className="text-gray-900">{customer.addressStreet}, {customer.addressNumber || "s/n"}</p></div>{customer.addressComplement && <div><p className="mb-0.5 text-xs text-gray-500">Complemento</p><p className="text-gray-900">{customer.addressComplement}</p></div>}<div><p className="mb-0.5 text-xs text-gray-500">Bairro</p><p className="text-gray-900">{customer.addressNeighborhood || "—"}</p></div>{customer.addressReference && <div><p className="mb-0.5 text-xs text-gray-500">Ponto de Referência</p><p className="text-gray-900">{customer.addressReference}</p></div>}<div><p className="mb-0.5 text-xs text-gray-500">Cidade / UF</p><p className="text-gray-900">{customer.addressCity || "—"}{customer.addressState ? ` — ${customer.addressState}` : ""}</p></div></div> : <p className="text-sm italic text-gray-400">Endereço não cadastrado</p>}
             </section>
             <Separator />
             <section>
