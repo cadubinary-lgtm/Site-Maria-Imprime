@@ -12,6 +12,7 @@ import { getEffectiveCartWeight } from "@/lib/print-run-weight";
 import { buildCartShippingRequest } from "@/lib/cart-shipping-request";
 import { getLocalMotoRestrictionReason, getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
 import { toast } from "sonner";
+import { getCartDeliveryForecast, getCartShippingDisplayLabel } from "@/lib/cart-delivery-summary";
 
 interface CartItem {
   id: number;
@@ -60,7 +61,7 @@ function fmt(v: number) {
 
 export function CartSidePanel() {
   const { isOpen, closeCart } = useCartDrawer();
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
   const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [expandedItems, setExpandedItems] = useState<Set<number>>(new Set());
   const autoMotoFallbackRef = useRef(false);
@@ -117,8 +118,6 @@ export function CartSidePanel() {
   const calculateShipping = trpc.logistics.shipping.calculate.useMutation();
   const updateShipping = trpc.cart.updateShipping.useMutation();
 
-  if (!isOpen) return null;
-
   const cartItems = items as CartItem[];
   const subtotal = cartItems.reduce((sum, item) => sum + Number(item.priceAtCart) * item.quantity, 0);
   const firstItem = cartItems[0];
@@ -126,6 +125,7 @@ export function CartSidePanel() {
   const shippingLabel = firstItem?.shippingLabel ?? null;
   const total = subtotal + shippingPrice;
   const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  const deliveryForecast = getCartDeliveryForecast(cartItems);
 
   useEffect(() => {
     const routeRequest = buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), firstItem?.deliveryAddress);
@@ -167,6 +167,7 @@ export function CartSidePanel() {
     void calculateShipping.mutateAsync({ ...routeRequest, destinationCep: cep, itemCount }).then((result: any) => {
       if (cancelled) return;
       const rawQuotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
+      const productionDays = Math.max(...cartItems.map((item) => Number(item.prazoHours ?? 0) / 24), 0);
       const eligibility = getLocalDeliveryEligibility({
         totalWeightKg: weight,
         dimensionsCm: [width, height, length],
@@ -187,9 +188,9 @@ export function CartSidePanel() {
       const quotes = hasEligibleLocal && eligibility.hasLocalDelivery
         ? eligibleQuotes.filter((quote: any) => quote.fixedType === "pickup" || /retirar na loja|entrega local/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`))
         : eligibleQuotes;
-      const productionDays = Math.max(...cartItems.map((item) => Number(item.prazoHours ?? 0) / 24), 0);
       const currentIsMoto = /moto|motoboy/i.test(currentShippingText);
       const currentIsCar = /carro/i.test(currentShippingText);
+      const canRestoreMoto = !restrictionReason && currentIsCar && eligibility.motoEligible && eligibility.carEligible && autoMotoFallbackRef.current;
       if (!currentIsMoto && !currentIsCar) {
         const matchingQuote = quotes.find((quote: any) => String(quote.id ?? "") === String(firstItem.shippingMethod ?? ""));
         if (!matchingQuote) return;
@@ -206,7 +207,15 @@ export function CartSidePanel() {
         return presentation.icon === "car" || /carro/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`);
       });
       const moto = quotes.find((quote: any) => getShippingPresentation(quote, productionDays).icon === "moto");
-      const target = (!eligibility.motoEligible || !eligibility.carEligible) && currentIsMoto ? car : eligibility.motoEligible && eligibility.carEligible && currentIsCar && autoMotoFallbackRef.current ? moto : null;
+      const carrier = quotes.find((quote: any) => quote.fixedType !== "local" && quote.fixedType !== "pickup" && !/moto|motoboy|carro/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`));
+      const currentIsLocal = /moto|motoboy|carro|entrega local/i.test(currentShippingText);
+      const target = currentIsLocal && !eligibility.carEligible
+        ? carrier
+        : (!eligibility.motoEligible || !eligibility.carEligible) && currentIsMoto
+          ? car
+          : canRestoreMoto
+            ? moto
+            : null;
       if (!target) return;
       const presentation = getShippingPresentation(target, productionDays);
       const label = `${presentation.title}${presentation.deadline ? ` — ${presentation.deadline}` : ""}`;
@@ -218,6 +227,8 @@ export function CartSidePanel() {
     }).catch(() => undefined);
     return () => { cancelled = true; };
   }, [cartItems, firstItem, firstItem?.deliveryAddress, isOpen, itemCount, motoLimits, updateShipping.isPending]);
+
+  if (!isOpen) return null;
 
   const handleUpdateQuantity = async (id: number, qty: number) => {
     if (qty < 1) return;
@@ -245,6 +256,15 @@ export function CartSidePanel() {
   const handleCheckout = () => {
     closeCart();
     setLocation("/checkout");
+  };
+
+  const handleChangeShipping = () => {
+    if (location.startsWith("/produto/")) {
+      window.dispatchEvent(new Event("maria:edit-cart-shipping"));
+      return;
+    }
+    closeCart();
+    setLocation("/carrinho");
   };
 
   const handleContinueShopping = () => {
@@ -426,17 +446,34 @@ export function CartSidePanel() {
             </div>
             <div className="flex justify-between text-gray-600">
               <span>Frete</span>
+              <span className="ml-1">: {getCartShippingDisplayLabel(firstItem?.shippingMethod, shippingLabel)}</span>
               <span className={shippingPrice === 0 ? "text-green-600 font-medium" : "font-medium"}>
                 {shippingPrice === 0
                   ? shippingLabel ?? "A calcular"
                   : fmt(shippingPrice)}
               </span>
             </div>
+            {deliveryForecast && (
+              <div className="border-t border-gray-100 pt-2 text-gray-700">
+                <div className="flex justify-between gap-3">
+                  <span>Previsão de entrega</span>
+                  <span className="text-right font-medium">{deliveryForecast.label.replace("Previsão de entrega: ", "")}</span>
+                </div>
+                {deliveryForecast.note && <p className="mt-1 text-right text-[11px] text-gray-400">{deliveryForecast.note}</p>}
+              </div>
+            )}
             <div className="flex justify-between font-bold text-base pt-1 border-t border-gray-100">
               <span>Total</span>
               <span className="text-pink-600">{fmt(total)}</span>
             </div>
           </div>
+          <button
+            type="button"
+            onClick={handleChangeShipping}
+            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-pink-300 hover:bg-pink-50 hover:text-pink-700"
+          >
+            Alterar forma de envio
+          </button>
           <button
             onClick={handleCheckout}
             disabled={cartItems.some(item => item.id < 0)}

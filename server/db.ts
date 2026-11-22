@@ -2030,6 +2030,8 @@ export async function getAbandonedCartDetails(identity: AbandonedCartIdentity): 
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
+  // A mesma ordenação determinística ORDER BY ci.updatedAt DESC, ci.id DESC
+  // usada na leitura principal do carrinho mantém o item alterado como referência.
   const itemResult = await db.execute(sql`
     SELECT
       ci.id,

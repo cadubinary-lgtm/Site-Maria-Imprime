@@ -44,6 +44,7 @@ import { DeliveryQuickFields } from "@/components/checkout/DeliveryQuickFields";
 import { geocodeAddress, geocodeAddressCascade, type ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
 import { DEFAULT_DELIVERY_MAP_LOCATION } from "@/lib/delivery-map-defaults";
 import { formatDeliveryAddressLabel } from "@/lib/delivery-address";
+import { buildCartShippingRequest } from "@/lib/cart-shipping-request";
 
 // ─── Tipos de frete dinâmico ─────────────────────────────────────────────────
 interface ShippingQuote {
@@ -239,6 +240,7 @@ export default function ProductDetail() {
     });
   }, [artFiles.length, artFilesConfirmed, fileMode]);
   const [isOrderSummaryOpen, setIsOrderSummaryOpen] = useState(false);
+  const [isDeliveryOverrideOpen, setIsDeliveryOverrideOpen] = useState(false);
 
   // Frete dinâmico
   const [cep, setCep] = useState("");
@@ -344,6 +346,15 @@ export default function ProductDetail() {
     { productId: productId || 0 }, { enabled: !!productId }
   );
   const addToCartMutation = trpc.cart.addItem.useMutation();
+  const updateCartShipping = trpc.cart.updateShipping.useMutation();
+  const { data: existingCartItems = [] } = trpc.cart.getItems.useQuery(undefined, {
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
+  });
+  const hasActiveCartShipping = useMemo(
+    () => (existingCartItems as any[]).some((item) => Boolean(item?.shippingMethod)),
+    [existingCartItems],
+  );
 
   // ─── Galeria ─────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -700,13 +711,13 @@ export default function ProductDetail() {
     if (!selectedDeliveryOption) missing.push({ id: "prazo", message: "Selecione o prazo de produção" });
 
     // 6. Entrega
-    if (!selectedShipping) missing.push({ id: "delivery-options", message: "Selecione uma opção de entrega" });
+    if (!selectedShipping && !hasActiveCartShipping) missing.push({ id: "delivery-options", message: "Selecione uma opção de entrega" });
     
     // 7. Termos
     if (!acceptedTerms) missing.push({ id: "terms", message: "Aceite os termos e condições" });
     
     return missing;
-  }, [variationTypes, selectedVariations, visibleAttributes, selectedAttributes, isM2, area, fileMode, artFiles, artFilesConfirmed, artLink, selectedDeliveryOption, selectedShipping, acceptedTerms]);
+  }, [variationTypes, selectedVariations, visibleAttributes, selectedAttributes, isM2, area, fileMode, artFiles, artFilesConfirmed, artLink, selectedDeliveryOption, selectedShipping, hasActiveCartShipping, acceptedTerms]);
 
   const canAddToCart = missingFields.length === 0;
 
@@ -735,12 +746,12 @@ export default function ProductDetail() {
       : Boolean(artLink.trim());
     if (!artComplete) pendingSteps.push({ index: fileStepIdx, id: "file-upload" });
     if (!selectedDeliveryOption) pendingSteps.push({ index: prazoStepIdx, id: "prazo" });
-    if (!selectedShipping) pendingSteps.push({ index: deliveryStepIdx, id: "delivery-options" });
+    if (!selectedShipping && !hasActiveCartShipping) pendingSteps.push({ index: deliveryStepIdx, id: "delivery-options" });
 
     const next = pendingSteps[0];
     if (next) openOnlyStep(next.index, next.id);
     else setOpenSteps({});
-  }, [advanceRequest, variationTypes, visibleAttributes, selectedVariations, selectedAttributes, isM2, fileMode, artFiles, artFilesConfirmed, artLink, selectedDeliveryOption, selectedShipping]);
+  }, [advanceRequest, variationTypes, visibleAttributes, selectedVariations, selectedAttributes, isM2, fileMode, artFiles, artFilesConfirmed, artLink, selectedDeliveryOption, selectedShipping, hasActiveCartShipping]);
 
   // ─── Função para rolar até o campo correspondente ──────────────────────────
   const scrollToField = (fieldId: string) => {
@@ -1435,6 +1446,48 @@ export default function ProductDetail() {
     finally { setIsProcessing(false); }
   };
 
+  const handleShippingOptionSelect = async (option: ShippingQuote) => {
+    setSelectedShipping(option);
+    setIsDeliveryOverrideOpen(false);
+    if (hasActiveCartShipping) {
+      try {
+        if (option.fixedType === "pickup" || option.id === "retirada") {
+          await updateCartShipping.mutateAsync({
+            shippingMethod: "retirada",
+            shippingPrice: 0,
+            shippingLabel: "Retirar na Loja",
+          });
+          void utils.cart.getItems.invalidate();
+          setOpenSteps({});
+          scrollToConfiguratorTop();
+          return;
+        }
+        const cart = existingCartItems as any[];
+        const firstCartItem = cart[0];
+        const destinationCep = String(firstCartItem?.cepDestino ?? cep).replace(/\D/g, "");
+        const request = buildCartShippingRequest(cart, destinationCep, firstCartItem?.deliveryAddress);
+        const result: any = await calculateShippingMutation.mutateAsync({ ...request, itemCount: request.itemCount });
+        const quotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
+        const consolidated = quotes.find((quote: any) => String(quote.id) === String(option.id));
+        const selected = consolidated ?? option;
+        const label = selected.company && !selected.name.startsWith(selected.company)
+          ? `${selected.company} — ${selected.name}`
+          : selected.name;
+        await updateCartShipping.mutateAsync({
+          shippingMethod: String(selected.id),
+          shippingPrice: Number(selected.price ?? 0),
+          shippingLabel: label,
+          destinationCep: destinationCep.length === 8 ? destinationCep : undefined,
+        });
+        void utils.cart.getItems.invalidate();
+      } catch {
+        toast.error("Não foi possível atualizar a forma de envio.");
+      }
+    }
+    setOpenSteps({});
+    scrollToConfiguratorTop();
+  };
+
   const toggleStep = (idx: number, isDimensionsStep = false) => {
     if (isDimensionsStep && !openSteps[idx]) {
       clearMeasuresTimer();
@@ -1467,6 +1520,15 @@ export default function ProductDetail() {
       deliveryAutoCalculationRef.current = null;
     });
   }, [openSteps, deliveryStepIdx, cep, mapNeedsConfirmation, shippingCalculated, quantity, shippingConfigurationKey]);
+
+  useEffect(() => {
+    const reopenDelivery = () => {
+      setIsDeliveryOverrideOpen(true);
+      openOnlyStep(deliveryStepIdx, "delivery-options");
+    };
+    window.addEventListener("maria:edit-cart-shipping", reopenDelivery);
+    return () => window.removeEventListener("maria:edit-cart-shipping", reopenDelivery);
+  }, [deliveryStepIdx]);
 
   // ─── Loading / Not Found ─────────────────────────────────────────────────
   if (isLoading) {
@@ -2095,7 +2157,7 @@ export default function ProductDetail() {
             )}
 
             {/* ── Opções de Entrega ── */}
-            <div id="delivery-options-anchor" className="scroll-mt-24">
+            {(!hasActiveCartShipping || isDeliveryOverrideOpen) && <div id="delivery-options-anchor" className="scroll-mt-24">
             <AccordionStep
               id="delivery-options"
               number={deliveryStepIdx + 1}
@@ -2124,7 +2186,7 @@ export default function ProductDetail() {
                           if (isPickupSel) {
                             setSelectedShipping(null);
                           } else {
-                            setSelectedShipping(pickupQuote);
+                            handleShippingOptionSelect(pickupQuote);
                             // Limpar CEP ao selecionar retirada
                             setCep('');
                             setShippingQuotes([]);
@@ -2413,9 +2475,7 @@ export default function ProductDetail() {
                       key={String(opt.id)}
                       type="button"
                       onClick={() => {
-                        setSelectedShipping(opt);
-                        setOpenSteps({});
-                        scrollToConfiguratorTop();
+                        handleShippingOptionSelect(opt);
                       }}
                       className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl border text-left transition-all ${
                         isSel
@@ -2463,7 +2523,7 @@ export default function ProductDetail() {
 
               </div>
             </AccordionStep>
-            </div>
+            </div>}
 
             {/* Termos */}
             <div id="terms">
@@ -2565,7 +2625,7 @@ export default function ProductDetail() {
                 )}
 
                 {/* Entrega */}
-                {selectedShipping && (
+                {!hasActiveCartShipping && selectedShipping && (
                   <div className="flex justify-between gap-2 pb-2 border-b border-gray-100">
                     <span className="text-xs text-gray-400 flex-shrink-0">Entrega</span>
                     <div className="text-right">

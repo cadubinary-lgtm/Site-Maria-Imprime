@@ -34,6 +34,7 @@ import type { ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
 import { geocodeAddress, geocodeAddressCascade } from "@/lib/reverse-geocoding";
 import { DEFAULT_DELIVERY_MAP_LOCATION } from "@/lib/delivery-map-defaults";
 import { formatDeliveryAddressLabel } from "@/lib/delivery-address";
+import { getCartDeliveryForecast, getCartShippingDisplayLabel } from "@/lib/cart-delivery-summary";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -315,6 +316,7 @@ export default function CartPage() {
   const shippingLabel = firstItem?.shippingLabel ?? null;
   const total = subtotalItems + shippingPrice;
   const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  const deliveryForecast = getCartDeliveryForecast(cartItems);
   const [localDeliveryNotice, setLocalDeliveryNotice] = useState<string | null>(null);
   const [routeDistanceKm, setRouteDistanceKm] = useState<number | null>(null);
   const [destinationLocation, setDestinationLocation] = useState<{ latitude: number; longitude: number } | null>(null);
@@ -441,8 +443,12 @@ export default function CartPage() {
         return presentation.icon === "car" || /carro/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`);
       });
       const motoQuote = quotes.find((quote: any) => getShippingPresentation(quote, productionDays).icon === "moto");
+      const carrierQuote = quotes.find((quote: any) => quote.fixedType !== "local" && quote.fixedType !== "pickup" && !/moto|motoboy|carro/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`));
       const currentIsCar = /carro/i.test(`${first.shippingMethod ?? ""} ${first.shippingLabel ?? ""}`);
-      const targetQuote = (!eligibility.motoEligible || !eligibility.carEligible) && motoWasSelected
+      const currentIsLocal = /moto|motoboy|carro|entrega local/i.test(currentShippingText);
+      const targetQuote = currentIsLocal && !eligibility.carEligible
+        ? carrierQuote
+        : (!eligibility.motoEligible || !eligibility.carEligible) && motoWasSelected
         ? carQuote
         : eligibility.motoEligible && eligibility.carEligible && currentIsCar && autoMotoFallbackRef.current
           ? motoQuote
@@ -737,7 +743,7 @@ export default function CartPage() {
                     <span>{formatCurrency(subtotalItems)}</span>
                   </div>
                   <div className="flex justify-between text-sm text-gray-500">
-                    <span>Frete</span>
+                    <span>Frete: {getCartShippingDisplayLabel(firstItem?.shippingMethod, shippingLabel)}</span>
                     {shippingPrice === 0 ? (
                       <span className="text-green-600">{shippingLabel ?? "Retirar na Loja"} — Grátis</span>
                     ) : (
@@ -750,6 +756,23 @@ export default function CartPage() {
                       <span>{localDeliveryNotice}</span>
                     </div>
                   )}
+                  {deliveryForecast && (
+                    <div className="border-t border-gray-100 pt-2 text-sm text-gray-700">
+                      <div className="flex justify-between gap-3">
+                        <span>Previsão de entrega</span>
+                        <span className="text-right font-medium">{deliveryForecast.label.replace("Previsão de entrega: ", "")}</span>
+                      </div>
+                      {deliveryForecast.note && <p className="mt-1 text-right text-xs text-gray-400">{deliveryForecast.note}</p>}
+                    </div>
+                  )}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full border-slate-200 text-xs font-semibold text-slate-600 hover:border-pink-300 hover:bg-pink-50 hover:text-pink-700"
+                    onClick={scrollToDeliveryOptions}
+                  >
+                    Alterar forma de envio
+                  </Button>
                   <div id="cart-delivery-options-anchor" className="scroll-mt-24">
                   <DeliveryQuickFields
                     idPrefix="cart-delivery"

@@ -1,13 +1,7 @@
 
-## Sincronização de endereço único e cliente logado
-- [x] Priorizar endereço salvo do frete no Checkout sem apagar Rua/Bairro por respostas vazias do ViaCEP.
-- [x] Usar dados do perfil como fallback e recarregar o endereço cadastrado em novas páginas de produto.
-
-## Ponto de Referência no cadastro de clientes
-- [x] Adicionar o campo no banco, cadastro, perfil Minha Conta e painel Clientes Site.
-- [x] Propagar o valor para ProductDetail, CartPage, Checkout e modal de endereço, salvando alterações do cliente logado.
-
-## Limite de Peso do Carro e exibição de fretes
-- [x] Adicionar Peso Máximo Carro no produto, admin e banco.
-- [x] Aplicar bloqueio de Carro e ocultar transportadoras quando houver entrega local disponível.
-- [x] Validar configurador, carrinho e Checkout sem regressão das regras de Moto.
+## Melhorias conectadas de carrinho e entrega
+- [x] Ocultar Opções de Entrega em novos produtos quando o carrinho já tiver frete definido, mantendo reabertura manual.
+- [x] Adicionar Alterar forma de envio no CartSidePanel e CartPage com recálculo ao vivo.
+- [x] Exibir modalidade do frete, recalcular ao adicionar itens e consolidar previsão pelo maior prazo.
+- [x] Revalidar Moto, Carro e transportadoras ao alterar quantidade/remover itens.
+- [x] Preservar mapa, endereço, Ponto de Referência, cronômetro de 4s, Checkout e regras existentes.
