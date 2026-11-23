@@ -13,6 +13,7 @@ import { buildCartShippingRequest } from "@/lib/cart-shipping-request";
 import { getLocalMotoRestrictionReason, getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
 import { toast } from "sonner";
 import { getCartDeliveryForecast, getCartShippingDisplayLabel } from "@/lib/cart-delivery-summary";
+import { CartShippingChangeModal } from "@/components/CartShippingChangeModal";
 
 interface CartItem {
   id: number;
@@ -64,6 +65,7 @@ export function CartSidePanel() {
   const [location, setLocation] = useLocation();
   const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [expandedItems, setExpandedItems] = useState<Set<number>>(new Set());
+  const [isShippingModalOpen, setIsShippingModalOpen] = useState(false);
   const autoMotoFallbackRef = useRef(false);
   const utils = trpc.useUtils();
 
@@ -259,24 +261,7 @@ export function CartSidePanel() {
   };
 
   const handleChangeShipping = () => {
-    if (location.startsWith("/produto/")) {
-      const isMobile = window.matchMedia("(max-width: 767px)").matches;
-      if (isMobile) {
-        closeCart();
-        window.setTimeout(() => {
-          window.dispatchEvent(new CustomEvent("maria:edit-cart-shipping", { detail: { reopenCart: true } }));
-          const target = document.getElementById("delivery-options-anchor");
-          if (!target) return;
-          const targetTop = target.getBoundingClientRect().top + window.scrollY - 92;
-          window.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
-        }, 240);
-      } else {
-        window.dispatchEvent(new Event("maria:edit-cart-shipping"));
-      }
-      return;
-    }
-    closeCart();
-    setLocation("/carrinho");
+    setIsShippingModalOpen(true);
   };
 
   const handleContinueShopping = () => {
@@ -291,6 +276,7 @@ export function CartSidePanel() {
   };
 
   return (
+    <>
     <div className="fixed inset-x-0 top-[52px] z-40 flex h-[calc(100dvh-52px)] w-full min-w-0 max-w-none flex-shrink-0 flex-col overflow-hidden overscroll-contain border-t border-gray-200 bg-white shadow-2xl transition-transform duration-300 ease-out animate-in slide-in-from-right lg:animate-none lg:static lg:top-auto lg:z-auto lg:h-screen lg:w-[30%] lg:min-w-[320px] lg:max-w-[420px] lg:border-l lg:border-t-0 lg:shadow-lg">
       {/* Header */}
       <div className="flex flex-shrink-0 items-center justify-between border-b border-gray-100 bg-white px-5 py-4">
@@ -520,5 +506,7 @@ export function CartSidePanel() {
         </div>
       )}
     </div>
+    <CartShippingChangeModal open={isShippingModalOpen} onOpenChange={setIsShippingModalOpen} items={cartItems} motoLimits={motoLimits} />
+    </>
   );
 }

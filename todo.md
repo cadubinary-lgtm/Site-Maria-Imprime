@@ -14,3 +14,8 @@
 ## Refinamentos mobile do painel lateral
 - [x] Aguardar o fechamento do painel e rolar para Opções de Entrega com offset de 92px.
 - [x] Aplicar entrada lateral suave ao reabrir o painel após a seleção do frete.
+
+## Modal dedicado de alteração de frete
+- [x] Criar seleção de frete independente no CartSidePanel, sem reabrir ProductDetail.
+- [x] Exibir cards consolidados de frete no resumo do CartPage e remover botão redundante.
+- [x] Preservar visibilidade condicional das Opções de Entrega no ProductDetail.

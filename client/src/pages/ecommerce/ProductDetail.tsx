@@ -240,7 +240,6 @@ export default function ProductDetail() {
     });
   }, [artFiles.length, artFilesConfirmed, fileMode]);
   const [isOrderSummaryOpen, setIsOrderSummaryOpen] = useState(false);
-  const [isDeliveryOverrideOpen, setIsDeliveryOverrideOpen] = useState(false);
 
   // Frete dinâmico
   const [cep, setCep] = useState("");
@@ -300,7 +299,6 @@ export default function ProductDetail() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [, setLocation] = useLocation();
   const { openCart } = useCartDrawer();
-  const reopenCartAfterShippingRef = useRef(false);
   const utils = trpc.useUtils();
   const { state: uploadState, upload: doChunkedUpload, cancel: cancelUpload, reset: resetUpload } = useChunkedUpload();
 
@@ -1449,12 +1447,6 @@ export default function ProductDetail() {
 
   const handleShippingOptionSelect = async (option: ShippingQuote) => {
     setSelectedShipping(option);
-    setIsDeliveryOverrideOpen(false);
-    const reopenCartAfterShipping = () => {
-      if (!reopenCartAfterShippingRef.current) return;
-      reopenCartAfterShippingRef.current = false;
-      window.setTimeout(() => openCart(), 180);
-    };
     if (hasActiveCartShipping) {
       try {
         if (option.fixedType === "pickup" || option.id === "retirada") {
@@ -1466,7 +1458,6 @@ export default function ProductDetail() {
           void utils.cart.getItems.invalidate();
           setOpenSteps({});
           scrollToConfiguratorTop();
-          reopenCartAfterShipping();
           return;
         }
         const cart = existingCartItems as any[];
@@ -1487,12 +1478,10 @@ export default function ProductDetail() {
           destinationCep: destinationCep.length === 8 ? destinationCep : undefined,
         });
         void utils.cart.getItems.invalidate();
-        reopenCartAfterShipping();
       } catch {
         toast.error("Não foi possível atualizar a forma de envio.");
       }
     }
-    if (!hasActiveCartShipping) reopenCartAfterShipping();
     setOpenSteps({});
     scrollToConfiguratorTop();
   };
@@ -1529,17 +1518,6 @@ export default function ProductDetail() {
       deliveryAutoCalculationRef.current = null;
     });
   }, [openSteps, deliveryStepIdx, cep, mapNeedsConfirmation, shippingCalculated, quantity, shippingConfigurationKey]);
-
-  useEffect(() => {
-    const reopenDelivery = (event: Event) => {
-      const detail = (event as CustomEvent<{ reopenCart?: boolean }>).detail;
-      reopenCartAfterShippingRef.current = Boolean(detail?.reopenCart);
-      setIsDeliveryOverrideOpen(true);
-      openOnlyStep(deliveryStepIdx, "delivery-options");
-    };
-    window.addEventListener("maria:edit-cart-shipping", reopenDelivery);
-    return () => window.removeEventListener("maria:edit-cart-shipping", reopenDelivery);
-  }, [deliveryStepIdx]);
 
   // ─── Loading / Not Found ─────────────────────────────────────────────────
   if (isLoading) {
@@ -2168,7 +2146,7 @@ export default function ProductDetail() {
             )}
 
             {/* ── Opções de Entrega ── */}
-            {(!hasActiveCartShipping || isDeliveryOverrideOpen) && <div id="delivery-options-anchor" className="scroll-mt-24">
+            {!hasActiveCartShipping && <div id="delivery-options-anchor" className="scroll-mt-24">
             <AccordionStep
               id="delivery-options"
               number={deliveryStepIdx + 1}

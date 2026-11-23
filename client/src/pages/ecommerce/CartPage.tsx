@@ -328,6 +328,7 @@ export default function CartPage() {
   const [deliveryNeighborhood, setDeliveryNeighborhood] = useState("");
   const [deliveryReference, setDeliveryReference] = useState("");
   const [showAddressModal, setShowAddressModal] = useState(false);
+  const [availableShippingQuotes, setAvailableShippingQuotes] = useState<any[]>([]);
   const clearDeliverySnapshot = () => {
     setDestinationAddressInput("");
     setDestinationLocation(null);
@@ -361,7 +362,6 @@ export default function CartPage() {
     const first = cartItems[0];
     const currentShippingText = `${first?.shippingMethod ?? ""} ${first?.shippingLabel ?? ""}`;
     const motoWasSelected = Boolean(first && /moto|motoboy/i.test(currentShippingText));
-    const hasShipping = Boolean(first && first.shippingMethod && !/retirada|pickup/i.test(currentShippingText));
     const routeRequest = buildCartShippingRequest(cartItems, String(first?.cepDestino ?? ""), first?.deliveryAddress);
     const { weight, width, height, length } = routeRequest;
     const restrictionReason = getLocalMotoRestrictionReason({
@@ -390,7 +390,7 @@ export default function CartPage() {
         },
       })),
     });
-    if (!first || !hasShipping || updateShipping.isPending) {
+    if (!first || updateShipping.isPending) {
       if (!restrictionReason || !motoWasSelected) setLocalDeliveryNotice(null);
       return;
     }
@@ -427,6 +427,7 @@ export default function CartPage() {
       const quotes = hasEligibleLocal && eligibility.hasLocalDelivery
         ? eligibleQuotes.filter((quote: any) => quote.fixedType === "pickup" || /retirar na loja|entrega local/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`))
         : eligibleQuotes;
+      setAvailableShippingQuotes(quotes);
       if (!motoWasSelected && !/carro/i.test(currentShippingText)) {
         const matchingQuote = quotes.find((quote: any) => String(quote.id ?? "") === String(first.shippingMethod ?? ""));
         if (!matchingQuote) return;
@@ -514,6 +515,7 @@ export default function CartPage() {
     const quotes = hasEligibleLocal && eligibility.hasLocalDelivery
       ? eligibleQuotes.filter((quote: any) => quote.fixedType === "pickup" || /retirar na loja|entrega local/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`))
       : eligibleQuotes;
+    setAvailableShippingQuotes(quotes);
     const selected = quotes.find((quote: any) => String(quote.id) === String(firstItem?.shippingMethod))
       ?? (eligibility.motoEligible ? quotes.find((quote: any) => /moto|motoboy/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`)) : null)
       ?? (eligibility.carEligible ? quotes.find((quote: any) => /carro/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`)) : null);
@@ -527,6 +529,23 @@ export default function CartPage() {
         destinationCep: cleanCep,
       });
       await refetch();
+    }
+  };
+
+  const handleSelectShippingOption = async (quote: any) => {
+    if (!firstItem) return;
+    const productionDays = Math.max(...cartItems.map((item) => Number(item.prazoHours ?? 0) / 24), 0);
+    const presentation = getShippingPresentation(quote, productionDays);
+    try {
+      await updateShipping.mutateAsync({
+        shippingMethod: String(quote.fixedType === "pickup" ? "retirada" : quote.id),
+        shippingPrice: Number(quote.price ?? 0),
+        shippingLabel: quote.fixedType === "pickup" ? "Retirar na Loja" : `${presentation.title}${presentation.deadline ? ` — ${presentation.deadline}` : ""}`,
+        destinationCep: cartCep.replace(/\D/g, "").length === 8 ? cartCep.replace(/\D/g, "") : undefined,
+      });
+      await refetch();
+    } catch {
+      toast.error("Não foi possível atualizar a forma de envio.");
     }
   };
 
@@ -745,9 +764,9 @@ export default function CartPage() {
                   <div className="flex justify-between text-sm text-gray-500">
                     <span>Frete: {getCartShippingDisplayLabel(firstItem?.shippingMethod, shippingLabel)}</span>
                     {shippingPrice === 0 ? (
-                      <span className="text-green-600">{shippingLabel ?? "Retirar na Loja"} — Grátis</span>
+                      <span className="text-green-600">Grátis</span>
                     ) : (
-                      <span>{shippingLabel ?? "Frete"} — {formatCurrency(shippingPrice)}</span>
+                      <span>{formatCurrency(shippingPrice)}</span>
                     )}
                   </div>
                   {localDeliveryNotice && (
@@ -765,14 +784,6 @@ export default function CartPage() {
                       {deliveryForecast.note && <p className="mt-1 text-right text-xs text-gray-400">{deliveryForecast.note}</p>}
                     </div>
                   )}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full border-slate-200 text-xs font-semibold text-slate-600 hover:border-pink-300 hover:bg-pink-50 hover:text-pink-700"
-                    onClick={scrollToDeliveryOptions}
-                  >
-                    Alterar forma de envio
-                  </Button>
                   <div id="cart-delivery-options-anchor" className="scroll-mt-24">
                   <DeliveryQuickFields
                     idPrefix="cart-delivery"
@@ -929,7 +940,21 @@ export default function CartPage() {
                       }}
                       onFillLater={() => { setShowAddressModal(false); scrollToDeliveryOptions(); }}
                     />
-                  </>)}</div>
+                  </>)}
+                  <div className="space-y-2 border-t border-slate-100 pt-3" aria-label="Opções de frete disponíveis">
+                    <p className="text-xs font-semibold text-slate-700">Opções de entrega</p>
+                    <button type="button" onClick={() => void handleSelectShippingOption({ id: "retirada", fixedType: "pickup", name: "Retirar na Loja", price: 0, deliveryDays: 0 })} className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-sm transition ${firstItem?.shippingMethod === "retirada" ? "border-pink-300 bg-pink-50" : "border-slate-200 hover:border-pink-200"}`}>
+                      <span>Retirar na Loja</span><strong className="text-green-600">Grátis</strong>
+                    </button>
+                    {availableShippingQuotes.filter((quote) => quote.fixedType !== "pickup").map((quote) => {
+                      const productionDays = Math.max(...cartItems.map((item) => Number(item.prazoHours ?? 0) / 24), 0);
+                      const presentation = getShippingPresentation(quote, productionDays);
+                      const selected = String(firstItem?.shippingMethod ?? "") === String(quote.id);
+                      return <button key={String(quote.id)} type="button" onClick={() => void handleSelectShippingOption(quote)} className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-xs transition ${selected ? "border-pink-300 bg-pink-50" : "border-slate-200 hover:border-pink-200"}`}><span className="min-w-0 truncate"><strong className="mr-1">{presentation.title}</strong>{presentation.deadline && <span className="text-slate-500">— {presentation.deadline}</span>}</span><strong className="ml-2 whitespace-nowrap text-pink-700">{Number(quote.price ?? 0) > 0 ? formatCurrency(Number(quote.price)) : "Grátis"}</strong></button>;
+                    })}
+                    {availableShippingQuotes.length === 0 && <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">Informe um CEP para carregar as opções disponíveis.</p>}
+                  </div>
+                  </div>
                   <Separator />
                   <div className="flex justify-between font-bold text-lg">
                     <span>Total</span>

@@ -22,17 +22,22 @@ describe("fluxo de múltiplos produtos no carrinho", () => {
     expect(getCartShippingDisplayLabel("retirada", "Retirar na Loja")).toBe("Retirar na Loja");
   });
 
-  it("oculta e reabre a entrega do produto sem perder o fluxo existente", () => {
+  it("mantém a entrega do produto oculta e usa modal dedicado no painel", () => {
     const product = readFileSync(resolve(root, "client/src/pages/ecommerce/ProductDetail.tsx"), "utf8");
     const side = readFileSync(resolve(root, "client/src/components/CartSidePanel.tsx"), "utf8");
     expect(product).toContain("hasActiveCartShipping");
-    expect(product).toContain("maria:edit-cart-shipping");
+    expect(product).not.toContain("maria:edit-cart-shipping");
+    expect(side).toContain("CartShippingChangeModal");
     expect(side).toContain("Alterar forma de envio");
   });
 
   it("mantém a edição de frete também no carrinho completo", () => {
     const cart = readFileSync(resolve(root, "client/src/pages/ecommerce/CartPage.tsx"), "utf8");
-    expect(cart).toContain("Alterar forma de envio");
+    expect(cart).toContain("Opções de entrega");
+    expect(cart).toContain("Retirar na Loja");
+    expect(cart).toContain("availableShippingQuotes.filter");
+    expect(cart).toContain("setAvailableShippingQuotes(quotes)");
+    expect(cart).toContain("const quotes = hasEligibleLocal");
     expect(cart).toContain("getCartDeliveryForecast");
   });
 

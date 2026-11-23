@@ -51,13 +51,9 @@ describe("Experiência do carrinho lateral", () => {
     expect(drawer).toContain("[&::-webkit-scrollbar]:hidden");
     expect(drawer).toContain("lg:static");
     expect(drawer).toContain('window.matchMedia("(max-width: 1023px)")');
-    expect(drawer).toContain('window.matchMedia("(max-width: 767px)")');
-    expect(drawer).toContain('detail: { reopenCart: true }');
-    expect(drawer).toContain("}, 240);");
-    expect(drawer).toContain("getBoundingClientRect().top + window.scrollY - 92");
-    expect(drawer).toContain("window.scrollTo({ top: Math.max(0, targetTop), behavior: \"smooth\" })");
-    expect(drawer).toContain("animate-in slide-in-from-right");
-    expect(drawer).toContain("transition-transform duration-300 ease-out");
+    expect(drawer).toContain("CartShippingChangeModal");
+    expect(drawer).toContain("setIsShippingModalOpen(true)");
+    expect(drawer).not.toContain("maria:edit-cart-shipping");
     expect(drawer).toContain('document.body.style.overflow = "hidden"');
     expect(drawer).toContain('publicScrollContainer.style.overflow = "hidden"');
     expect(drawer).toContain("return () => {");
