@@ -6,6 +6,8 @@ import { getLocalMotoRestrictionReason } from "../client/src/lib/local-delivery-
 
 const root = resolve(process.cwd());
 const sidePanel = readFileSync(resolve(root, "client/src/components/CartSidePanel.tsx"), "utf8");
+const shippingModal = readFileSync(resolve(root, "client/src/components/CartShippingChangeModal.tsx"), "utf8");
+const quickFields = readFileSync(resolve(root, "client/src/components/checkout/DeliveryQuickFields.tsx"), "utf8");
 const cartPage = readFileSync(resolve(root, "client/src/pages/ecommerce/CartPage.tsx"), "utf8");
 const checkout = readFileSync(resolve(root, "client/src/pages/ecommerce/CheckoutPage.tsx"), "utf8");
 const cartRequest = readFileSync(resolve(root, "client/src/lib/cart-shipping-request.ts"), "utf8");
@@ -17,6 +19,19 @@ describe("regras do carrinho lateral e frete único", () => {
     expect(sidePanel).not.toContain("Abrir mapa para marcar localização");
     expect(sidePanel).toContain("<span>Frete: {getCartShippingDisplayLabel");
     expect(sidePanel).toContain("<span>Total</span>");
+  });
+
+  it("padroniza endereço, edição e peso nos contextos de troca de frete", () => {
+    expect(shippingModal).toContain("firstItem?.deliveryAddress || address");
+    expect(shippingModal).toContain("formatDeliveryAddressLabel");
+    expect(shippingModal).toContain("Peso total considerado no frete");
+    expect(shippingModal).toContain("Editar endereço de entrega");
+    expect(quickFields).toContain("grid-cols-[1.45fr_1fr]");
+    expect(quickFields).toContain("whitespace-normal text-center text-xs");
+    expect(quickFields).not.toContain("truncate text-xs");
+    expect(cartPage).toContain("mt-3.5 rounded-lg border border-green-200");
+    expect(cartPage).toContain("Peso total considerado no frete");
+    expect(cartPage).not.toContain("Distância estimada:");
   });
 
   it("calcula itemCount pela quantidade total do carrinho", () => {

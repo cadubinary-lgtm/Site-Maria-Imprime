@@ -14,6 +14,7 @@ import { getEffectiveCartWeight } from "@/lib/print-run-weight";
 import { getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS } from "@/lib/local-delivery-eligibility";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
+import { formatDeliveryAddressLabel } from "@/lib/delivery-address";
 
 type CartShippingItem = {
   quantity: number;
@@ -81,6 +82,7 @@ export function CartShippingChangeModal({
   const [mapOpen, setMapOpen] = useState(false);
   const [loadingQuotes, setLoadingQuotes] = useState(false);
   const [mapAddress, setMapAddress] = useState("");
+  const [addressDetails, setAddressDetails] = useState({ number: "", neighborhood: "", reference: "" });
 
   const request = useMemo(() => buildCartShippingRequest(items, cep, address), [items, cep, address]);
   const itemCount = items.reduce((sum, item) => sum + Math.max(0, Number(item.quantity) || 0), 0);
@@ -140,6 +142,12 @@ export function CartShippingChangeModal({
     const initialCep = String(firstItem?.cepDestino ?? "").replace(/\D/g, "");
     setCep(initialCep);
     setAddress(String(firstItem?.deliveryAddress ?? ""));
+    try {
+      const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
+      setAddressDetails({ number: String(saved.number ?? ""), neighborhood: String(saved.neighborhood ?? ""), reference: String(saved.reference ?? "") });
+    } catch {
+      setAddressDetails({ number: "", neighborhood: "", reference: "" });
+    }
     setSelectedId(firstItem?.shippingMethod ?? null);
     setQuotes([]);
     if (initialCep.length === 8) void calculateQuotes(initialCep, String(firstItem?.deliveryAddress ?? ""));
@@ -202,9 +210,11 @@ export function CartShippingChangeModal({
             onUseLocation={handleUseLocation}
             loading={loadingQuotes || updateShipping.isPending}
           />
-          {address && <div className="flex items-start gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /><span>{address}</span></div>}
-          <div className="flex items-center justify-between rounded-lg border border-sky-100 bg-sky-50 px-3 py-2 text-sm text-sky-800"><span className="flex items-center gap-2"><Package className="h-4 w-4" />Peso total considerado no frete</span><strong>{request.weight.toFixed(2)} kg</strong></div>
-          {distanceKm !== null && <p className="text-xs text-slate-500">Distância estimada: {distanceKm.toFixed(1).replace(".", ",")} km</p>}
+          {(firstItem?.deliveryAddress || address) && <div className="mt-3.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
+            <div className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /><span className="min-w-0 flex-1 whitespace-normal leading-5">{formatDeliveryAddressLabel(firstItem?.deliveryAddress || address, addressDetails.neighborhood, addressDetails.number, addressDetails.reference)}</span></div>
+            <div className="mt-2 flex justify-end border-t border-green-200 pt-2"><Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs font-semibold text-pink-700 hover:bg-white/70 hover:text-pink-800" onClick={() => { setMapAddress(address || firstItem?.deliveryAddress || ""); setMapOpen(true); }} aria-label="Editar endereço de entrega">Editar</Button></div>
+          </div>}
+          <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600"><span className="flex items-center gap-2"><Package className="h-4 w-4" />Peso total considerado no frete</span><strong className="text-slate-800">{request.weight.toFixed(2)} kg</strong></div>
           <div className="space-y-2">
             {loadingQuotes && <div className="flex items-center justify-center gap-2 py-6 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" />Calculando opções...</div>}
             {!loadingQuotes && quotes.map((quote) => {

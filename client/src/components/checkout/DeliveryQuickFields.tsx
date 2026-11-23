@@ -94,7 +94,7 @@ export function DeliveryQuickFields({
             className="h-10 min-w-0 border-slate-200 bg-white px-2 text-pink-700 hover:border-slate-300 hover:bg-slate-50 sm:px-3"
           >
             {isLocating ? <Loader2 className="mr-1.5 h-4 w-4 shrink-0 animate-spin" /> : <Navigation className="mr-1.5 h-4 w-4 shrink-0" />}
-            <span className="truncate text-xs sm:text-sm">Usar minha localização</span>
+            <span className="whitespace-normal text-center text-xs leading-tight">Usar minha localização</span>
           </Button>
           <Button
             type="button"
@@ -105,7 +105,7 @@ export function DeliveryQuickFields({
             className="h-10 min-w-0 border-slate-200 bg-white px-2 text-pink-700 hover:border-slate-300 hover:bg-slate-50 sm:px-3"
           >
             <MapPin className="mr-1.5 h-4 w-4 shrink-0" />
-            <span className="truncate text-xs sm:text-sm">Ajustar no mapa</span>
+            <span className="whitespace-normal text-center text-xs leading-tight">Ajustar no mapa</span>
           </Button>
         </div>
       </div>

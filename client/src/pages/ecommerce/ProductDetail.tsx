@@ -2293,22 +2293,23 @@ export default function ProductDetail() {
                   </div>
                 )}
                 {cepAddress && (
-                  <div className="mt-1 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-700">
+                  <div className="mt-3.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-700">
                     <div className="flex items-start gap-2">
                       <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-green-600" />
                       <p className="min-w-0 flex-1 leading-5">{formatDeliveryAddressLabel(cepAddress, deliveryNeighborhood, deliveryNumber, deliveryReference)}</p>
+                    </div>
+                    <div className="mt-2 flex justify-end border-t border-green-200 pt-2">
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="h-7 shrink-0 px-2 text-xs font-semibold text-pink-700 hover:bg-white/70 hover:text-pink-800"
+                        className="h-7 px-2 text-xs font-semibold text-pink-700 hover:bg-white/70 hover:text-pink-800"
                         onClick={() => setShowAddressModal(true)}
                         aria-label="Editar endereço de entrega"
                       >
                         Editar
                       </Button>
                     </div>
-                    {routeDistanceKm !== null && <div className="mt-2 border-t border-green-200 pt-2">Distância estimada: {routeDistanceKm.toFixed(1).replace('.', ',')} km</div>}
                   </div>
                 )}
                 {showDestinationMap && destinationLocation && <DeliveryLocationModal

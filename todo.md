@@ -19,3 +19,7 @@
 - [x] Criar seleção de frete independente no CartSidePanel, sem reabrir ProductDetail.
 - [x] Exibir cards consolidados de frete no resumo do CartPage e remover botão redundante.
 - [x] Preservar visibilidade condicional das Opções de Entrega no ProductDetail.
+
+## Refinos visuais do endereço e resumo de frete
+- [x] Padronizar caixa verde, botão Editar e espaçamento nos três fluxos.
+- [x] Exibir peso consolidado no resumo do CartPage e manter botões sem truncamento.
