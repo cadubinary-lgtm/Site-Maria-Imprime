@@ -10,3 +10,7 @@
 - [x] Fechar o painel no mobile ao alterar o frete e reabri-lo após a nova seleção.
 - [x] Padronizar o botão Alterar forma de envio com borda e texto rosa.
 - [x] Alinhar o rótulo completo Frete: modalidade e manter somente o valor à direita.
+
+## Refinamentos mobile do painel lateral
+- [x] Aguardar o fechamento do painel e rolar para Opções de Entrega com offset de 92px.
+- [x] Aplicar entrada lateral suave ao reabrir o painel após a seleção do frete.
