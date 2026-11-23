@@ -5,3 +5,8 @@
 - [x] Exibir modalidade do frete, recalcular ao adicionar itens e consolidar previsão pelo maior prazo.
 - [x] Revalidar Moto, Carro e transportadoras ao alterar quantidade/remover itens.
 - [x] Preservar mapa, endereço, Ponto de Referência, cronômetro de 4s, Checkout e regras existentes.
+
+## Ajustes finos do painel lateral do carrinho
+- [x] Fechar o painel no mobile ao alterar o frete e reabri-lo após a nova seleção.
+- [x] Padronizar o botão Alterar forma de envio com borda e texto rosa.
+- [x] Alinhar o rótulo completo Frete: modalidade e manter somente o valor à direita.

@@ -260,7 +260,16 @@ export function CartSidePanel() {
 
   const handleChangeShipping = () => {
     if (location.startsWith("/produto/")) {
-      window.dispatchEvent(new Event("maria:edit-cart-shipping"));
+      const isMobile = window.matchMedia("(max-width: 767px)").matches;
+      if (isMobile) {
+        closeCart();
+        window.setTimeout(() => {
+          window.dispatchEvent(new CustomEvent("maria:edit-cart-shipping", { detail: { reopenCart: true } }));
+          document.getElementById("delivery-options-anchor")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 50);
+      } else {
+        window.dispatchEvent(new Event("maria:edit-cart-shipping"));
+      }
       return;
     }
     closeCart();
@@ -445,12 +454,9 @@ export function CartSidePanel() {
               <span className="font-medium">{fmt(subtotal)}</span>
             </div>
             <div className="flex justify-between text-gray-600">
-              <span>Frete</span>
-              <span className="ml-1">: {getCartShippingDisplayLabel(firstItem?.shippingMethod, shippingLabel)}</span>
+              <span>Frete: {getCartShippingDisplayLabel(firstItem?.shippingMethod, shippingLabel)}</span>
               <span className={shippingPrice === 0 ? "text-green-600 font-medium" : "font-medium"}>
-                {shippingPrice === 0
-                  ? shippingLabel ?? "A calcular"
-                  : fmt(shippingPrice)}
+                {shippingPrice === 0 ? "Grátis" : fmt(shippingPrice)}
               </span>
             </div>
             {deliveryForecast && (
@@ -470,7 +476,7 @@ export function CartSidePanel() {
           <button
             type="button"
             onClick={handleChangeShipping}
-            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-pink-300 hover:bg-pink-50 hover:text-pink-700"
+            className="w-full rounded-lg border border-[#e6007e] bg-white px-3 py-2 text-xs font-semibold text-[#e6007e] transition hover:bg-[#e6007e]/5 active:scale-[0.99]"
           >
             Alterar forma de envio
           </button>

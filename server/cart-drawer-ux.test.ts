@@ -51,9 +51,20 @@ describe("Experiência do carrinho lateral", () => {
     expect(drawer).toContain("[&::-webkit-scrollbar]:hidden");
     expect(drawer).toContain("lg:static");
     expect(drawer).toContain('window.matchMedia("(max-width: 1023px)")');
+    expect(drawer).toContain('window.matchMedia("(max-width: 767px)")');
+    expect(drawer).toContain('detail: { reopenCart: true }');
     expect(drawer).toContain('document.body.style.overflow = "hidden"');
     expect(drawer).toContain('publicScrollContainer.style.overflow = "hidden"');
     expect(drawer).toContain("return () => {");
+  });
+
+  it("mantém o botão de troca de envio rosa e o resumo com modalidade no rótulo", () => {
+    const drawer = readFileSync(resolve(root, "client/src/components/CartSidePanel.tsx"), "utf8");
+
+    expect(drawer).toContain('className="w-full rounded-lg border border-[#e6007e]');
+    expect(drawer).toContain('text-[#e6007e] transition hover:bg-[#e6007e]/5 active:scale-[0.99]');
+    expect(drawer).toContain("<span>Frete: {getCartShippingDisplayLabel");
+    expect(drawer).not.toContain('<span>Frete</span>');
   });
 
   it("mantém a ordem de inclusão dos itens no carrinho", () => {

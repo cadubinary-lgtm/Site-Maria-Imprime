@@ -15,7 +15,7 @@ describe("regras do carrinho lateral e frete único", () => {
   it("mantém o resumo do painel sem distância ou link de mapa", () => {
     expect(sidePanel).not.toContain("Distância estimada:");
     expect(sidePanel).not.toContain("Abrir mapa para marcar localização");
-    expect(sidePanel).toContain("<span>Frete</span>");
+    expect(sidePanel).toContain("<span>Frete: {getCartShippingDisplayLabel");
     expect(sidePanel).toContain("<span>Total</span>");
   });
 
