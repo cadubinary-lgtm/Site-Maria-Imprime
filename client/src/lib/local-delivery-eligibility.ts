@@ -52,12 +52,14 @@ export interface LocalMotoItem {
 
 export function mergeLocalMotoLimits(base: LocalMotoLimits, specific?: Partial<LocalMotoLimits>): LocalMotoLimits {
   if (!specific) return base;
+  const positiveOrBase = (value: number | undefined, fallback: number) =>
+    value !== undefined && Number.isFinite(value) && value > 0 ? value : fallback;
   return {
-    maxWeightKg: Math.min(base.maxWeightKg, specific.maxWeightKg ?? base.maxWeightKg),
-    maxWidthCm: Math.min(base.maxWidthCm, specific.maxWidthCm ?? base.maxWidthCm),
-    maxHeightCm: Math.min(base.maxHeightCm, specific.maxHeightCm ?? base.maxHeightCm),
-    maxLengthCm: Math.min(base.maxLengthCm, specific.maxLengthCm ?? base.maxLengthCm),
-    maxCartItems: Math.min(base.maxCartItems, specific.maxCartItems ?? base.maxCartItems),
+    maxWeightKg: Math.min(base.maxWeightKg, positiveOrBase(specific.maxWeightKg, base.maxWeightKg)),
+    maxWidthCm: Math.min(base.maxWidthCm, positiveOrBase(specific.maxWidthCm, base.maxWidthCm)),
+    maxHeightCm: Math.min(base.maxHeightCm, positiveOrBase(specific.maxHeightCm, base.maxHeightCm)),
+    maxLengthCm: Math.min(base.maxLengthCm, positiveOrBase(specific.maxLengthCm, base.maxLengthCm)),
+    maxCartItems: Math.min(base.maxCartItems, positiveOrBase(specific.maxCartItems, base.maxCartItems)),
   };
 }
 

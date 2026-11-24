@@ -154,9 +154,9 @@ export function CartSidePanel() {
           maxCartItems: Number(item.motoMaxCartItems ?? motoLimits.maxCartItems),
         },
         limitsM: {
-          maxWidthM: Number(item.motoMaxWidthM ?? motoLimits.maxWidthCm / 100),
-          maxHeightM: Number(item.motoMaxHeightM ?? motoLimits.maxHeightCm / 100),
-          maxLengthM: Number(item.motoMaxLengthM ?? motoLimits.maxLengthCm / 100),
+          maxWidthM: Number(item.motoMaxWidthM) > 0 ? Number(item.motoMaxWidthM) : motoLimits.maxWidthCm / 100,
+          maxHeightM: Number(item.motoMaxHeightM) > 0 ? Number(item.motoMaxHeightM) : motoLimits.maxHeightCm / 100,
+          maxLengthM: Number(item.motoMaxLengthM) > 0 ? Number(item.motoMaxLengthM) : motoLimits.maxLengthCm / 100,
         },
       })),
     });

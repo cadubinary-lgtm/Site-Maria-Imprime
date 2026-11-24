@@ -37,7 +37,7 @@ import { analyzeImageQuality, professionalFileNotice, type ImageQualityResult } 
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
 import { getLocalMotoRestrictionReason, getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS, mergeLocalMotoLimits, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
-import { getPrintRunWeightMultiplier, parsePrintRunValue } from "@/lib/print-run-weight";
+import { getEffectiveCartWeight, getPrintRunWeightMultiplier, parsePrintRunValue } from "@/lib/print-run-weight";
 import { DeliveryLocationModal } from "@/components/checkout/DeliveryLocationModal";
 import { DeliveryAddressModal } from "@/components/checkout/DeliveryAddressModal";
 import { DeliveryQuickFields } from "@/components/checkout/DeliveryQuickFields";
@@ -278,6 +278,8 @@ export default function ProductDetail() {
   const [shippingQuotes, setShippingQuotes] = useState<ShippingQuote[]>([]);
   const [shippingCalculated, setShippingCalculated] = useState(false);
   const [selectedShipping, setSelectedShipping] = useState<ShippingQuote | null>(null);
+  const [combinedShippingPreview, setCombinedShippingPreview] = useState<ShippingQuote | null>(null);
+  const [combinedShippingWarning, setCombinedShippingWarning] = useState<string | null>(null);
   const [cutoffTime, setCutoffTime] = useState<string>('13:00');
   const [shippingLimitWarning, setShippingLimitWarning] = useState<string | null>(null);
   const calculateShippingMutation = trpc.logistics.shipping.calculate.useMutation();
@@ -617,7 +619,8 @@ export default function ProductDetail() {
     return basePrice;
   }, [isM2, isMetroLinear, billedArea, commercialProductPrice, basePrice, selectedVariations, variationTypes, selectedAttributes, productAttributes, selectedDeliveryOption, deliveryTax, dimWidth, dimHeight]);
 
-  const shippingSummary = getShippingSummary({ selectedShipping, shippingCalculated });
+  const summaryShipping = hasActiveCartShipping ? (combinedShippingPreview ?? selectedShipping) : selectedShipping;
+  const shippingSummary = getShippingSummary({ selectedShipping: summaryShipping, shippingCalculated: shippingCalculated || Boolean(combinedShippingPreview) });
   const fretePrice = shippingSummary.amount;
   const cardEffectivePrice = calculateCardPriceFromBase(effectivePrice, Number(cardPricing?.cardFeePercentage ?? 0));
   const cardSubtotal = cardEffectivePrice * quantity;
@@ -1024,9 +1027,9 @@ export default function ProductDetail() {
       dimensionMode,
       limits: productLimits,
       limitsM: {
-        maxWidthM: Number((product as any)?.motoMaxWidthM ?? motoLimits.maxWidthCm / 100),
-        maxHeightM: Number((product as any)?.motoMaxHeightM ?? motoLimits.maxHeightCm / 100),
-        maxLengthM: Number((product as any)?.motoMaxLengthM ?? motoLimits.maxLengthCm / 100),
+        maxWidthM: Number((product as any)?.motoMaxWidthM) > 0 ? Number((product as any)?.motoMaxWidthM) : motoLimits.maxWidthCm / 100,
+        maxHeightM: Number((product as any)?.motoMaxHeightM) > 0 ? Number((product as any)?.motoMaxHeightM) : motoLimits.maxHeightCm / 100,
+        maxLengthM: Number((product as any)?.motoMaxLengthM) > 0 ? Number((product as any)?.motoMaxLengthM) : motoLimits.maxLengthCm / 100,
       },
     });
   }, [currentShippingParams, dimHeight, dimWidth, motoLimits, product, quantity, shippingMeasureMultiplier]);
@@ -1256,6 +1259,94 @@ export default function ProductDetail() {
     }, 500);
     return () => window.clearTimeout(debounceId);
   }, [shippingConfigurationKey, cep, shippingCalculated, mapNeedsConfirmation, isM2, isMetroLinear, billedArea, deadlineLinearMeters]);
+
+  // Prévia do frete único para o carrinho inteiro, sem persistir alterações
+  // enquanto o cliente ainda está configurando este novo produto.
+  useEffect(() => {
+    const cart = existingCartItems as any[];
+    const activeItem = cart.find((item) => item?.shippingMethod);
+    const cleanCep = String(activeItem?.cepDestino ?? cep).replace(/\D/g, "");
+    if (!activeItem || !product || cleanCep.length !== 8 || mapNeedsConfirmation) {
+      setCombinedShippingPreview(null);
+      setCombinedShippingWarning(null);
+      return;
+    }
+    let cancelled = false;
+    const preview = async () => {
+      try {
+        const currentItem = {
+          quantity,
+          shippingWeight: currentShippingParams.weight,
+          productWeight: currentShippingParams.weight,
+          productWidth: currentShippingParams.width,
+          productHeight: currentShippingParams.height,
+          productLength: currentShippingParams.length,
+          customDimensions: isM2 && dimWidth && dimHeight ? `${dimWidth}x${dimHeight}m` : undefined,
+          allowMotoExpress: (product as any).allowMotoExpress,
+          carMaxWeightKg: Number((product as any).carMaxWeightKg ?? 0),
+          motoMaxWeightKg: Number((product as any).motoMaxWeightKg ?? 0),
+          motoMaxWidthM: Number((product as any).motoMaxWidthM ?? 0),
+          motoMaxHeightM: Number((product as any).motoMaxHeightM ?? 0),
+          motoMaxLengthM: Number((product as any).motoMaxLengthM ?? 0),
+          motoMaxCartItems: Number((product as any).motoMaxCartItems ?? 0),
+          calculationType: (product as any).calculationType,
+        };
+        const combinedItems = [...cart, currentItem];
+        const request = buildCartShippingRequest(combinedItems, cleanCep, activeItem.deliveryAddress);
+        const result: any = await calculateShippingMutation.mutateAsync({ ...request, itemCount: request.itemCount });
+        if (cancelled) return;
+        const rawQuotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
+        const eligibility = getLocalDeliveryEligibility({
+          totalWeightKg: request.weight,
+          dimensionsCm: [request.width, request.height, request.length],
+          itemCount: request.itemCount,
+          limits: motoLimits,
+          items: combinedItems.map((item: any) => ({
+            allowMotoExpress: item.allowMotoExpress,
+            totalWeightKg: getEffectiveCartWeight(item) * Math.max(1, Number(item.quantity ?? 1)),
+            carMaxWeightKg: Number(item.carMaxWeightKg ?? 0),
+            dimensionsCm: [Number(item.productWidth ?? 0), Number(item.productHeight ?? 0), Number(item.productLength ?? 0)],
+            limits: {
+              maxWeightKg: Number(item.motoMaxWeightKg ?? 0),
+              maxWidthCm: Number(item.motoMaxWidthM ?? 0) * 100,
+              maxHeightCm: Number(item.motoMaxHeightM ?? 0) * 100,
+              maxLengthCm: Number(item.motoMaxLengthM ?? 0) * 100,
+              maxCartItems: Number(item.motoMaxCartItems ?? 0),
+            },
+          })),
+        });
+        const eligible = rawQuotes.filter((quote: any) => {
+          const text = `${quote.name ?? ""} ${quote.company ?? ""}`;
+          return (!isMotoLocalQuote(quote) || eligibility.motoEligible)
+            && (!isCarLocalQuote(quote) || eligibility.carEligible);
+        });
+        const localAvailable = eligible.some((quote: any) => isMotoLocalQuote(quote) || isCarLocalQuote(quote));
+        const visible = localAvailable && eligibility.hasLocalDelivery
+          ? eligible.filter((quote: any) => quote.fixedType === "pickup" || /retirar na loja/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`) || isMotoLocalQuote(quote) || isCarLocalQuote(quote))
+          : eligible;
+        const selected = visible.find((quote: any) => String(quote.id) === String(activeItem.shippingMethod))
+          ?? (eligibility.motoEligible ? visible.find(isMotoLocalQuote) : null)
+          ?? (eligibility.carEligible ? visible.find(isCarLocalQuote) : null)
+          ?? visible.find((quote: any) => quote.fixedType === "pickup")
+          ?? visible[0];
+        if (!selected) return;
+        const currentPrice = Number(activeItem.shippingPrice ?? 0);
+        const changed = Math.abs(currentPrice - Number(selected.price ?? 0)) > 0.01
+          || !String(activeItem.shippingLabel ?? "").toLowerCase().includes(String(selected.name ?? selected.id).toLowerCase());
+        setCombinedShippingPreview(selected as ShippingQuote);
+        setCombinedShippingWarning(changed
+          ? `Devido ao peso/tamanho do pedido, a entrega foi atualizada automaticamente para ${isCarLocalQuote(selected) ? "Carro" : isMotoLocalQuote(selected) ? "Moto" : selected.name ?? "Transportadora"}.`
+          : null);
+      } catch {
+        if (!cancelled) {
+          setCombinedShippingPreview(null);
+          setCombinedShippingWarning(null);
+        }
+      }
+    };
+    const timer = window.setTimeout(() => void preview(), 450);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [existingCartItems, product, quantity, currentShippingParams, dimWidth, dimHeight, isM2, cep, mapNeedsConfirmation, motoLimits]);
 
   // ─── Add to Cart ─────────────────────────────────────────────────────────
   const handleAddToCart = async () => {
