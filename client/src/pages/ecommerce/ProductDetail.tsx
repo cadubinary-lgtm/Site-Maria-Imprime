@@ -1336,6 +1336,26 @@ export default function ProductDetail() {
         ? `${dimWidth}x${dimHeight}`
         : undefined;
 
+      // O frete fica consolidado no carrinho, mas o endereço precisa sobreviver
+      // ao fechamento do configurador para o modal de troca de envio e o Checkout.
+      try {
+        const savedDelivery = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
+        if (savedDelivery.street || savedDelivery.city || savedDelivery.zipCode) {
+          localStorage.setItem("cart_delivery_address", JSON.stringify({
+            ...savedDelivery,
+            zipCode: savedDelivery.zipCode || cepDestinoVal || "",
+            street: savedDelivery.street || destinationAddressInput,
+            number: savedDelivery.number || deliveryNumber,
+            neighborhood: savedDelivery.neighborhood || deliveryNeighborhood,
+            reference: savedDelivery.reference || deliveryReference,
+            latitude: savedDelivery.latitude ?? destinationLocation?.latitude,
+            longitude: savedDelivery.longitude ?? destinationLocation?.longitude,
+          }));
+        }
+      } catch {
+        // Um snapshot inválido não deve impedir a inclusão do produto.
+      }
+
       // Atualiza o drawer e o contador imediatamente; o envio e a confirmação seguem em segundo plano.
       await Promise.all([
         utils.cart.getItems.cancel(),
@@ -2393,27 +2413,35 @@ export default function ProductDetail() {
                   onNeighborhoodChange={(value) => {
                     setDeliveryNeighborhood(value);
                     const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
-                    localStorage.setItem("checkout_delivery_address", JSON.stringify({ ...saved, neighborhood: value }));
+                    const next = { ...saved, neighborhood: value };
+                    localStorage.setItem("checkout_delivery_address", JSON.stringify(next));
+                    localStorage.setItem("cart_delivery_address", JSON.stringify(next));
                   }}
                   onNumberChange={(value) => {
                     setDeliveryNumber(value);
                     const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
-                    localStorage.setItem("checkout_delivery_address", JSON.stringify({ ...saved, number: value }));
+                    const next = { ...saved, number: value };
+                    localStorage.setItem("checkout_delivery_address", JSON.stringify(next));
+                    localStorage.setItem("cart_delivery_address", JSON.stringify(next));
                   }}
                   onReferenceChange={(value) => {
                     setDeliveryReference(value);
                     const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
-                    localStorage.setItem("checkout_delivery_address", JSON.stringify({ ...saved, reference: value }));
+                    const next = { ...saved, reference: value };
+                    localStorage.setItem("checkout_delivery_address", JSON.stringify(next));
+                    localStorage.setItem("cart_delivery_address", JSON.stringify(next));
                   }}
                   onSave={() => {
                     const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
-                    localStorage.setItem("checkout_delivery_address", JSON.stringify({
+                    const next = {
                       ...saved,
                       customerId: customerProfile?.id ?? saved.customerId,
                       number: deliveryNumber,
                       neighborhood: deliveryNeighborhood.trim(),
                       reference: deliveryReference,
-                    }));
+                    };
+                    localStorage.setItem("checkout_delivery_address", JSON.stringify(next));
+                    localStorage.setItem("cart_delivery_address", JSON.stringify(next));
                     setShowAddressModal(false);
                     if (customerProfile) {
                       void updateCustomerProfile.mutateAsync({ addressReference: deliveryReference, addressNumber: deliveryNumber, addressComplement: saved.complement || undefined, addressNeighborhood: deliveryNeighborhood });

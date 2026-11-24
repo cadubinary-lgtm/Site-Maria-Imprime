@@ -470,7 +470,7 @@ export default function CartPage() {
 
   const persistCartDelivery = (zipCode: string, address: ReverseGeocodedLocation | null, number: string, reference: string, coordinates?: { latitude: number; longitude: number }, neighborhoodOverride?: string) => {
     const previous = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
-    localStorage.setItem("checkout_delivery_address", JSON.stringify({
+    const snapshot = {
       ...previous,
       customerId: customerProfile?.id ?? previous.customerId,
       zipCode: zipCode || previous.zipCode || "",
@@ -482,7 +482,9 @@ export default function CartPage() {
       state: address?.state ?? previous.state ?? "",
       latitude: coordinates?.latitude ?? previous.latitude,
       longitude: coordinates?.longitude ?? previous.longitude,
-    }));
+    };
+    localStorage.setItem("checkout_delivery_address", JSON.stringify(snapshot));
+    localStorage.setItem("cart_delivery_address", JSON.stringify(snapshot));
     if (zipCode.length === 8) localStorage.setItem("checkout_cep", zipCode);
   };
 

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DeliveryQuickFields } from "@/components/checkout/DeliveryQuickFields";
 import { DeliveryLocationModal } from "@/components/checkout/DeliveryLocationModal";
+import { DeliveryAddressModal } from "@/components/checkout/DeliveryAddressModal";
 import type { ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
 import { geocodeAddress } from "@/lib/reverse-geocoding";
 import { DEFAULT_DELIVERY_MAP_LOCATION } from "@/lib/delivery-map-defaults";
@@ -72,6 +73,7 @@ export function CartShippingChangeModal({
   const utils = trpc.useUtils();
   const calculateShipping = trpc.logistics.shipping.calculate.useMutation();
   const updateShipping = trpc.cart.updateShipping.useMutation();
+  const { data: customerProfile } = trpc.customerAuth.getProfile.useQuery(undefined, { staleTime: 5 * 60 * 1000 });
   const firstItem = items[0];
   const [cep, setCep] = useState("");
   const [address, setAddress] = useState("");
@@ -83,6 +85,13 @@ export function CartShippingChangeModal({
   const [loadingQuotes, setLoadingQuotes] = useState(false);
   const [mapAddress, setMapAddress] = useState("");
   const [addressDetails, setAddressDetails] = useState({ number: "", neighborhood: "", reference: "" });
+  const [detailsOpen, setDetailsOpen] = useState(false);
+
+  const persistDeliverySnapshot = (snapshot: Record<string, unknown>) => {
+    const normalized = { ...snapshot, updatedAt: Date.now() };
+    localStorage.setItem("cart_delivery_address", JSON.stringify(normalized));
+    localStorage.setItem("checkout_delivery_address", JSON.stringify(normalized));
+  };
 
   const request = useMemo(() => buildCartShippingRequest(items, cep, address), [items, cep, address]);
   const itemCount = items.reduce((sum, item) => sum + Math.max(0, Number(item.quantity) || 0), 0);
@@ -139,27 +148,53 @@ export function CartShippingChangeModal({
 
   useEffect(() => {
     if (!open) return;
-    const initialCep = String(firstItem?.cepDestino ?? "").replace(/\D/g, "");
-    setCep(initialCep);
-    setAddress(String(firstItem?.deliveryAddress ?? ""));
+    let saved: Record<string, any> = {};
     try {
-      const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
-      setAddressDetails({ number: String(saved.number ?? ""), neighborhood: String(saved.neighborhood ?? ""), reference: String(saved.reference ?? "") });
+      saved = JSON.parse(localStorage.getItem("cart_delivery_address") || localStorage.getItem("checkout_delivery_address") || "{}");
     } catch {
-      setAddressDetails({ number: "", neighborhood: "", reference: "" });
+      saved = {};
     }
+    const profile = customerProfile as any;
+    const source = (saved.street || saved.city || saved.zipCode) ? saved : profile?.addressStreet ? {
+      zipCode: profile.addressZipCode,
+      street: profile.addressStreet,
+      number: profile.addressNumber,
+      complement: profile.addressComplement || "",
+      neighborhood: profile.addressNeighborhood,
+      city: profile.addressCity,
+      state: profile.addressState,
+      reference: profile.addressReference || "",
+      latitude: undefined,
+      longitude: undefined,
+    } : saved;
+    const initialCep = String(source.zipCode || firstItem?.cepDestino || "").replace(/\D/g, "");
+    const sourceBase = [source.street, source.city, source.state].filter(Boolean).join(", ") || String(firstItem?.deliveryAddress ?? "");
+    setCep(initialCep);
+    setAddress(sourceBase);
+    setCoordinates(Number.isFinite(Number(source.latitude)) && Number.isFinite(Number(source.longitude)) ? { latitude: Number(source.latitude), longitude: Number(source.longitude) } : null);
+    setAddressDetails({ number: String(source.number ?? ""), neighborhood: String(source.neighborhood ?? ""), reference: String(source.reference ?? "") });
+    if (source.street || source.city || source.zipCode) persistDeliverySnapshot(source);
     setSelectedId(firstItem?.shippingMethod ?? null);
     setQuotes([]);
     if (initialCep.length === 8) void calculateQuotes(initialCep, String(firstItem?.deliveryAddress ?? ""));
-  }, [open, firstItem?.cepDestino, firstItem?.deliveryAddress, firstItem?.shippingMethod]);
+  }, [open, firstItem?.cepDestino, firstItem?.deliveryAddress, firstItem?.shippingMethod, customerProfile]);
 
   const handleCepChange = (value: string) => {
     const clean = value.replace(/\D/g, "").slice(0, 8);
+    if (clean !== cep) {
+      setAddressDetails({ number: "", neighborhood: "", reference: "" });
+      persistDeliverySnapshot({ zipCode: clean, street: "", number: "", neighborhood: "", city: "", state: "", reference: "", latitude: undefined, longitude: undefined });
+    }
     setCep(clean);
     if (clean.length === 8) {
       void fetch(`https://viacep.com.br/ws/${clean}/json/`).then((response) => response.json()).then((data) => {
         const nextAddress = [data?.logradouro, data?.bairro, data?.localidade, data?.uf].filter(Boolean).join(", ");
         setAddress(nextAddress);
+        setAddressDetails((previous) => {
+          const next = { ...previous, neighborhood: String(data?.bairro || previous.neighborhood) };
+          persistDeliverySnapshot({ zipCode: clean, street: data?.logradouro || "", neighborhood: next.neighborhood, city: data?.localidade || "", state: data?.uf || "", number: next.number, reference: next.reference, latitude: coordinates?.latitude, longitude: coordinates?.longitude });
+          return next;
+        });
         void calculateQuotes(clean, nextAddress);
       }).catch(() => toast.error("Não foi possível consultar este CEP."));
     }
@@ -167,8 +202,11 @@ export function CartShippingChangeModal({
 
   const handleUseLocation = async (location: ReverseGeocodedLocation, nextCoordinates: { latitude: number; longitude: number }) => {
     const nextCep = location.postcode.replace(/\D/g, "").slice(0, 8);
+    const clearedDetails = { number: location.number || "", neighborhood: "", reference: "" };
+    setAddressDetails(clearedDetails);
     setAddress(location.formatted);
     setCoordinates(nextCoordinates);
+    persistDeliverySnapshot({ zipCode: nextCep, street: location.street || location.formatted, number: clearedDetails.number, neighborhood: clearedDetails.neighborhood, city: location.city, state: location.state, reference: clearedDetails.reference, latitude: nextCoordinates.latitude, longitude: nextCoordinates.longitude });
     if (nextCep.length === 8) {
       setCep(nextCep);
       await calculateQuotes(nextCep, location.formatted, nextCoordinates);
@@ -212,7 +250,7 @@ export function CartShippingChangeModal({
           />
           {(firstItem?.deliveryAddress || address) && <div className="mt-3.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
             <div className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /><span className="min-w-0 flex-1 whitespace-normal leading-5">{formatDeliveryAddressLabel(firstItem?.deliveryAddress || address, addressDetails.neighborhood, addressDetails.number, addressDetails.reference)}</span></div>
-            <div className="mt-2 flex justify-end border-t border-green-200 pt-2"><Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs font-semibold text-pink-700 hover:bg-white/70 hover:text-pink-800" onClick={() => { setMapAddress(address || firstItem?.deliveryAddress || ""); setMapOpen(true); }} aria-label="Editar endereço de entrega">Editar</Button></div>
+            <div className="mt-2 flex justify-end border-t border-green-200 pt-2"><Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs font-semibold text-pink-700 hover:bg-white/70 hover:text-pink-800" onClick={() => setDetailsOpen(true)} aria-label="Editar endereço de entrega">Editar</Button></div>
           </div>}
           <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600"><span className="flex items-center gap-2"><Package className="h-4 w-4" />Peso total considerado no frete</span><strong className="text-slate-800">{request.weight.toFixed(2)} kg</strong></div>
           <div className="space-y-2">
@@ -227,7 +265,23 @@ export function CartShippingChangeModal({
         </div>
         <div className="flex shrink-0 justify-end gap-2 border-t border-slate-100 p-4"><Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button><Button type="button" className="bg-pink-600 text-white hover:bg-pink-700" disabled={!selectedQuote || updateShipping.isPending} onClick={() => void handleConfirm()}>{updateShipping.isPending ? "Salvando..." : "Confirmar envio"}</Button></div>
       </div>
-      <DeliveryLocationModal open={mapOpen} onOpenChange={setMapOpen} addressInput={mapAddress} onAddressInputChange={setMapAddress} onSearch={async () => { try { const next = await geocodeAddress(mapAddress); setCoordinates(next); setAddress(mapAddress); } catch { toast.error("Não foi possível localizar esse endereço."); } }} latitude={coordinates?.latitude ?? DEFAULT_DELIVERY_MAP_LOCATION.latitude} longitude={coordinates?.longitude ?? DEFAULT_DELIVERY_MAP_LOCATION.longitude} distanceKm={distanceKm} onPositionChange={(latitude, longitude, nextAddress) => { setCoordinates({ latitude, longitude }); if (nextAddress?.formatted) setAddress(nextAddress.formatted); }} onConfirm={() => { setMapOpen(false); if (cep.length === 8) void calculateQuotes(cep, address, coordinates ?? undefined); }} />
+          <DeliveryLocationModal open={mapOpen} onOpenChange={setMapOpen} addressInput={mapAddress} onAddressInputChange={setMapAddress} onSearch={async () => { try { const next = await geocodeAddress(mapAddress); const clearedDetails = { number: "", neighborhood: "", reference: "" }; setAddressDetails(clearedDetails); setCoordinates(next); setAddress(mapAddress); persistDeliverySnapshot({ zipCode: cep, street: mapAddress, number: "", neighborhood: "", city: "", state: "", reference: "", latitude: next.latitude, longitude: next.longitude }); } catch { toast.error("Não foi possível localizar esse endereço."); } }} latitude={coordinates?.latitude ?? DEFAULT_DELIVERY_MAP_LOCATION.latitude} longitude={coordinates?.longitude ?? DEFAULT_DELIVERY_MAP_LOCATION.longitude} distanceKm={distanceKm} onPositionChange={(latitude, longitude, nextAddress) => { const clearedDetails = { number: nextAddress?.number || "", neighborhood: "", reference: "" }; setAddressDetails(clearedDetails); setCoordinates({ latitude, longitude }); if (nextAddress?.formatted) setAddress(nextAddress.formatted); persistDeliverySnapshot({ zipCode: cep, street: nextAddress?.street || nextAddress?.formatted || address, number: clearedDetails.number, neighborhood: "", city: nextAddress?.city || "", state: nextAddress?.state || "", reference: "", latitude, longitude }); }} onConfirm={() => { setMapOpen(false); persistDeliverySnapshot({ zipCode: cep, street: address, number: addressDetails.number, neighborhood: addressDetails.neighborhood, city: "", state: "", reference: addressDetails.reference, latitude: coordinates?.latitude, longitude: coordinates?.longitude }); setDetailsOpen(true); if (cep.length === 8) void calculateQuotes(cep, address, coordinates ?? undefined); }} />
+          <DeliveryAddressModal
+            open={detailsOpen}
+            onOpenChange={setDetailsOpen}
+            addressLabel={formatDeliveryAddressLabel(firstItem?.deliveryAddress || address, addressDetails.neighborhood, addressDetails.number, addressDetails.reference)}
+            neighborhood={addressDetails.neighborhood}
+            number={addressDetails.number}
+            reference={addressDetails.reference}
+            onNeighborhoodChange={(value) => setAddressDetails((previous) => ({ ...previous, neighborhood: value }))}
+            onNumberChange={(value) => setAddressDetails((previous) => ({ ...previous, number: value }))}
+            onReferenceChange={(value) => setAddressDetails((previous) => ({ ...previous, reference: value }))}
+            onSave={() => {
+              persistDeliverySnapshot({ zipCode: cep, street: address, number: addressDetails.number, neighborhood: addressDetails.neighborhood, city: "", state: "", reference: addressDetails.reference, latitude: coordinates?.latitude, longitude: coordinates?.longitude });
+              setDetailsOpen(false);
+            }}
+            onFillLater={() => setDetailsOpen(false)}
+          />
     </div>
   );
 }

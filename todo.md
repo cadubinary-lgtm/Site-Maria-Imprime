@@ -23,3 +23,8 @@
 ## Refinos visuais do endereço e resumo de frete
 - [x] Padronizar caixa verde, botão Editar e espaçamento nos três fluxos.
 - [x] Exibir peso consolidado no resumo do CartPage e manter botões sem truncamento.
+
+## Endereço persistido no carrinho e modal de frete
+- [x] Persistir snapshot completo do endereço ao adicionar o primeiro produto.
+- [x] Priorizar snapshot do carrinho e fallback no perfil dentro do modal.
+- [x] Sincronizar edições do modal com carrinho e Checkout.

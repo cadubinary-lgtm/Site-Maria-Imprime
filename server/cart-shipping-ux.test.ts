@@ -34,6 +34,18 @@ describe("regras do carrinho lateral e frete único", () => {
     expect(cartPage).not.toContain("Distância estimada:");
   });
 
+  it("prioriza o snapshot do carrinho e mantém o Checkout sincronizado", () => {
+    const product = readFileSync(resolve(root, "client/src/pages/ecommerce/ProductDetail.tsx"), "utf8");
+    expect(product).toContain('localStorage.setItem("cart_delivery_address"');
+    expect(product).toContain("const savedDelivery = JSON.parse(localStorage.getItem(\"checkout_delivery_address\")");
+    expect(shippingModal).toContain('localStorage.getItem("cart_delivery_address")');
+    expect(shippingModal).toContain("profile?.addressStreet");
+    expect(shippingModal).toContain('localStorage.setItem("checkout_delivery_address"');
+    expect(shippingModal).toContain("DeliveryAddressModal");
+    expect(shippingModal).toContain("const clearedDetails = { number: \"\", neighborhood: \"\", reference: \"\" }");
+    expect(shippingModal).toContain("setDetailsOpen(true)");
+  });
+
   it("calcula itemCount pela quantidade total do carrinho", () => {
     expect(cartRequest).toContain("items.reduce((sum, item) => sum + Math.max(0, Number(item.quantity) || 0), 0)");
   });
