@@ -34,4 +34,4 @@
 - [x] Consolidar peso por soma, quantidade total e maior dimensão individual no carrinho/modal/checkout.
 - [x] Adicionar regressões direcionadas.
 - [x] Validar TypeScript, build e diff.
-- [ ] Salvar checkpoint publicável.
+- [x] Salvar checkpoint publicável.
