@@ -8,7 +8,7 @@ import { DeliveryAddressModal } from "@/components/checkout/DeliveryAddressModal
 import type { ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
 import { geocodeAddress } from "@/lib/reverse-geocoding";
 import { DEFAULT_DELIVERY_MAP_LOCATION } from "@/lib/delivery-map-defaults";
-import { buildCartShippingRequest } from "@/lib/cart-shipping-request";
+import { buildCartShippingRequest, getCartItemDimensionsCm } from "@/lib/cart-shipping-request";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
 import { getEffectiveCartWeight } from "@/lib/print-run-weight";
@@ -120,7 +120,7 @@ export function CartShippingChangeModal({
           allowMotoExpress: item.allowMotoExpress,
           totalWeightKg: getEffectiveCartWeight(item) * item.quantity,
           carMaxWeightKg: Number(item.carMaxWeightKg ?? 0),
-          dimensionsCm: [Number(item.productWidth ?? 0), Number(item.productHeight ?? 0), Number(item.productLength ?? 0)],
+          dimensionsCm: getCartItemDimensionsCm(item),
         })),
       });
       const eligible = rawQuotes.filter((quote) => {

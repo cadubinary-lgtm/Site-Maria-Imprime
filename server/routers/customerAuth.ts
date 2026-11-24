@@ -10,7 +10,7 @@ import bcrypt from "bcryptjs";
 import { nanoid } from "nanoid";
 import { parse as parseCookieHeader } from "cookie";
 import type { Request, Response } from "express";
-import { getDb, addToCart } from "../db";
+import { getDb, addToCart, mergeGuestCartIntoCustomer } from "../db";
 import {
   customerAccounts,
   customerSessions,
@@ -450,6 +450,11 @@ export const customerAuthRouter = router({
         ...getSessionCookieOptions(req),
         maxAge: SESSION_DURATION_MS / 1000,
       });
+      const guestCartSession = parseCookieHeader(req.headers.cookie || "").cart_session;
+      if (guestCartSession) {
+        await mergeGuestCartIntoCustomer(guestCartSession, customer.id);
+        res.clearCookie("cart_session", { path: "/" });
+      }
       res.clearCookie("admin_session", { path: "/" });
 
       return {

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { getEffectiveCartWeight } from "../client/src/lib/print-run-weight";
+import { buildCartShippingRequest } from "../client/src/lib/cart-shipping-request";
 import { getLocalMotoRestrictionReason } from "../client/src/lib/local-delivery-eligibility";
 
 const root = resolve(process.cwd());
@@ -12,6 +13,8 @@ const cartPage = readFileSync(resolve(root, "client/src/pages/ecommerce/CartPage
 const checkout = readFileSync(resolve(root, "client/src/pages/ecommerce/CheckoutPage.tsx"), "utf8");
 const cartRequest = readFileSync(resolve(root, "client/src/lib/cart-shipping-request.ts"), "utf8");
 const db = readFileSync(resolve(root, "server/db.ts"), "utf8");
+const customerAuth = readFileSync(resolve(root, "server/routers/customerAuth.ts"), "utf8");
+const customerAuthContext = readFileSync(resolve(root, "client/src/contexts/CustomerAuthContext.tsx"), "utf8");
 
 describe("regras do carrinho lateral e frete único", () => {
   it("mantém o resumo do painel sem distância ou link de mapa", () => {
@@ -92,5 +95,22 @@ describe("regras do carrinho lateral e frete único", () => {
       ],
     });
     expect(reason).toContain("10 kg");
+  });
+
+  it("soma peso e quantidade, mas usa a maior dimensão individual", () => {
+    const request = buildCartShippingRequest([
+      { quantity: 3, shippingWeight: 0.5, productWidth: 100, productHeight: 100, productLength: 40 },
+    ], "28930000");
+    expect(request.weight).toBe(1.5);
+    expect(request.itemCount).toBe(3);
+    expect(request.width).toBe(100);
+    expect(request.height).toBe(100);
+  });
+
+  it("mescla carrinho visitante no login e invalida contador e itens no cliente", () => {
+    expect(customerAuth).toContain("mergeGuestCartIntoCustomer");
+    expect(customerAuth).toContain('res.clearCookie("cart_session", { path: "/" })');
+    expect(customerAuthContext).toContain("utils.cart.getItems.invalidate()");
+    expect(customerAuthContext).toContain("utils.cart.getCount.invalidate()");
   });
 });

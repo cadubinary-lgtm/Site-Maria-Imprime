@@ -14,6 +14,8 @@ import { OrderItemSpecs } from "@/components/OrderItemSpecs";
 import { HOME_PRIMARY_ACTION_CLASS } from "@/lib/homeActionStyles";
 import { formatCpfCnpj, formatCep, formatPhone, isValidCpfCnpj } from "@/lib/inputMasks";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
+import { getEffectiveCartWeight } from "@/lib/print-run-weight";
+import { getCartItemDimensionsCm } from "@/lib/cart-shipping-request";
 import { SELLER_ASSOCIATED_CLIENT_KEY, SELLER_STORE_MODE_KEY, type AssociatedSellerClient } from "@/components/seller/SellerStoreBar";
 import {
   ChevronRight, ChevronLeft, ChevronDown, ShoppingBag, MapPin,
@@ -438,20 +440,17 @@ export default function CheckoutPage() {
   ) => {
     if (!cartItems?.length || cep.length !== 8) return;
     const items = cartItems as any[];
-    const weight = items.reduce((total, item) => total + (Number(item.shippingWeight ?? item.productWeight ?? 1) || 1) * Math.max(1, Number(item.quantity ?? 1)), 0);
-    const dimensions = (key: "productWidth" | "productHeight" | "productLength", fallback: number) => Math.max(fallback, ...items.map((item) => {
-      const parts = String(item.customDimensions ?? "").match(/([\d.,]+)\s*[x×]\s*([\d.,]+)/i);
-      if (parts && key !== "productLength") return Number(String(key === "productWidth" ? parts[1] : parts[2]).replace(",", ".")) * 100;
-      return Number(item[key] ?? 0) || 0;
-    }));
+    const weight = items.reduce((total, item) => total + getEffectiveCartWeight(item) * Math.max(1, Number(item.quantity ?? 1)), 0);
+    const dimensions = (index: 0 | 1 | 2, fallback: number) => Math.max(fallback, ...items.map((item) => getCartItemDimensionsCm(item)[index]));
+    const itemCount = items.reduce((total, item) => total + Math.max(0, Number(item.quantity ?? 0)), 0);
     try {
       const result = await recalculateAddressShipping.mutateAsync({
         destinationCep: cep,
         weight: Math.max(0.001, weight),
-        width: dimensions("productWidth", 30),
-        height: dimensions("productHeight", 5),
-        length: dimensions("productLength", 40),
-        itemCount: Math.max(1, items.length),
+        width: dimensions(0, 30),
+        height: dimensions(1, 5),
+        length: dimensions(2, 40),
+        itemCount: Math.max(1, itemCount),
         destinationLatitude: coordinatesOverride?.lat,
         destinationLongitude: coordinatesOverride?.lng,
         destinationAddress: addressOverride || [street, number, complement, neighborhood, city, stateUF].filter(Boolean).join(", ") || undefined,

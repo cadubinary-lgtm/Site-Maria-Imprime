@@ -9,7 +9,7 @@ import { OrderItemSpecs } from "@/components/OrderItemSpecs";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
 import { getEffectiveCartWeight } from "@/lib/print-run-weight";
-import { buildCartShippingRequest } from "@/lib/cart-shipping-request";
+import { buildCartShippingRequest, getCartItemDimensionsCm } from "@/lib/cart-shipping-request";
 import { getLocalMotoRestrictionReason, getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
 import { toast } from "sonner";
 import { getCartDeliveryForecast, getCartShippingDisplayLabel } from "@/lib/cart-delivery-summary";
@@ -143,7 +143,7 @@ export function CartSidePanel() {
         allowMotoExpress: item.allowMotoExpress,
         totalWeightKg: getEffectiveCartWeight(item) * item.quantity,
         carMaxWeightKg: Number(item.carMaxWeightKg ?? 0),
-        dimensionsCm: [parseCustomDimensionsCm(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0), parseCustomDimensionsCm(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0), Number(item.productLength ?? 0)],
+          dimensionsCm: getCartItemDimensionsCm(item),
         dimensionsM: [parseCustomDimensionsM(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0) / 100, parseCustomDimensionsM(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0) / 100, Number(item.productLength ?? 0) / 100],
         dimensionMode: getLocalMotoDimensionMode(item.calculationType),
         limits: {
@@ -179,7 +179,7 @@ export function CartSidePanel() {
           allowMotoExpress: item.allowMotoExpress,
           totalWeightKg: getEffectiveCartWeight(item) * item.quantity,
           carMaxWeightKg: Number(item.carMaxWeightKg ?? 0),
-          dimensionsCm: [Number(item.productWidth ?? 0), Number(item.productHeight ?? 0), Number(item.productLength ?? 0)],
+          dimensionsCm: getCartItemDimensionsCm(item),
         })),
       });
       const eligibleQuotes = rawQuotes.filter((quote: any) => {

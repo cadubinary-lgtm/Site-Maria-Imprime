@@ -28,3 +28,10 @@
 - [x] Persistir snapshot completo do endereço ao adicionar o primeiro produto.
 - [x] Priorizar snapshot do carrinho e fallback no perfil dentro do modal.
 - [x] Sincronizar edições do modal com carrinho e Checkout.
+
+## Correção do carrinho após login e dimensões consolidadas
+- [x] Mesclar carrinho visitante com o carrinho do cliente no login e invalidar consultas imediatamente.
+- [x] Consolidar peso por soma, quantidade total e maior dimensão individual no carrinho/modal/checkout.
+- [x] Adicionar regressões direcionadas.
+- [x] Validar TypeScript, build e diff.
+- [ ] Salvar checkpoint publicável.

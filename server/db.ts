@@ -1675,6 +1675,19 @@ export async function getCartByUser(userId: number | null, sessionId?: string | 
   return (rows[0] ?? []) as any[];
 }
 
+/** Move itens do carrinho anônimo para a sessão persistente do cliente após o login. */
+export async function mergeGuestCartIntoCustomer(guestSessionId: string | null | undefined, customerId: number) {
+  if (!guestSessionId) return;
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const customerSessionId = `cust_${customerId}`;
+  await db.execute(sql`
+    UPDATE cartItems
+    SET sessionId = ${customerSessionId}, userId = NULL, updatedAt = NOW()
+    WHERE sessionId = ${guestSessionId}
+  `);
+}
+
 export async function addToCart(data: {
   userId?: number | null;
   sessionId?: string | null;
