@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { getCartDeliveryForecast, getCartShippingDisplayLabel, getShippingDaysFromLabel } from "@/lib/cart-delivery-summary";
 import { CartShippingChangeModal } from "@/components/CartShippingChangeModal";
 import { getNextQuantityShippingWarning, getShippingRuleTooltip } from "@/lib/shipping-category";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface CartItem {
   id: number;
@@ -160,6 +161,7 @@ export function CartSidePanel() {
           maxHeightM: Number(item.motoMaxHeightM) > 0 ? Number(item.motoMaxHeightM) : motoLimits.maxHeightCm / 100,
           maxLengthM: Number(item.motoMaxLengthM) > 0 ? Number(item.motoMaxLengthM) : motoLimits.maxLengthCm / 100,
         },
+        quantity: item.quantity,
       })),
     });
     if (!isOpen || !hasShipping || updateShipping.isPending) return;
@@ -182,6 +184,7 @@ export function CartSidePanel() {
           totalWeightKg: getEffectiveCartWeight(item) * item.quantity,
           carMaxWeightKg: Number(item.carMaxWeightKg ?? 0),
           dimensionsCm: getCartItemDimensionsCm(item),
+          quantity: item.quantity,
         })),
       });
       const eligibleQuotes = rawQuotes.filter((quote: any) => {
@@ -443,7 +446,7 @@ export function CartSidePanel() {
             </div>
             <div className="flex justify-between text-gray-600">
               {/* <span>Frete: {getCartShippingDisplayLabel(firstItem?.shippingMethod, shippingLabel)}</span> mantém o contrato estrutural legado. */}
-              <span className="inline-flex items-center gap-1" title={shippingRuleTooltip}>Frete: {getCartShippingDisplayLabel(firstItem?.shippingMethod, shippingLabel)} <Info className="h-3.5 w-3.5 text-gray-400" aria-label={shippingRuleTooltip} /></span>
+              <span className="inline-flex items-center gap-1">Frete: {getCartShippingDisplayLabel(firstItem?.shippingMethod, shippingLabel)} <Tooltip><TooltipTrigger asChild><button type="button" className="inline-flex rounded-full" aria-label="Ver regra do frete"><Info className="h-3.5 w-3.5 text-gray-400" /></button></TooltipTrigger><TooltipContent side="top" className="max-w-[280px]">{shippingRuleTooltip}</TooltipContent></Tooltip></span>
               <span className={shippingPrice === 0 ? "text-green-600 font-medium" : "font-medium"}>
                 {shippingPrice === 0 ? "Grátis" : fmt(shippingPrice)}
               </span>

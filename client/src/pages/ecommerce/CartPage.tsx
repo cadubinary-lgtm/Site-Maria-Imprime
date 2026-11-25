@@ -37,6 +37,7 @@ import { DEFAULT_DELIVERY_MAP_LOCATION } from "@/lib/delivery-map-defaults";
 import { formatDeliveryAddressLabel } from "@/lib/delivery-address";
 import { getCartDeliveryForecast, getCartShippingDisplayLabel, getShippingDaysFromLabel } from "@/lib/cart-delivery-summary";
 import { getNextQuantityShippingWarning, getShippingRuleTooltip } from "@/lib/shipping-category";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -394,6 +395,7 @@ export default function CartPage() {
           maxHeightM: Number(item.motoMaxHeightM) > 0 ? Number(item.motoMaxHeightM) : motoLimits.maxHeightCm / 100,
           maxLengthM: Number(item.motoMaxLengthM) > 0 ? Number(item.motoMaxLengthM) : motoLimits.maxLengthCm / 100,
         },
+        quantity: item.quantity,
       })),
     });
     if (!first || updateShipping.isPending) {
@@ -423,6 +425,7 @@ export default function CartPage() {
           totalWeightKg: getEffectiveCartWeight(item) * item.quantity,
           carMaxWeightKg: Number(item.carMaxWeightKg ?? 0),
           dimensionsCm: getCartItemDimensionsCm(item),
+          quantity: item.quantity,
         })),
       });
       const eligibleQuotes = rawQuotes.filter((quote: any) =>
@@ -762,7 +765,7 @@ export default function CartPage() {
                     <span>{formatCurrency(subtotalItems)}</span>
                   </div>
                   <div className="flex justify-between text-sm text-gray-500">
-                    <span className="inline-flex items-center gap-1" title={shippingRuleTooltip}>Frete: {getCartShippingDisplayLabel(firstItem?.shippingMethod, shippingLabel)} <Info className="h-3.5 w-3.5 text-gray-400" aria-label={shippingRuleTooltip} /></span>
+                    <span className="inline-flex items-center gap-1">Frete: {getCartShippingDisplayLabel(firstItem?.shippingMethod, shippingLabel)} <Tooltip><TooltipTrigger asChild><button type="button" className="inline-flex rounded-full" aria-label="Ver regra do frete"><Info className="h-3.5 w-3.5 text-gray-400" /></button></TooltipTrigger><TooltipContent side="top" className="max-w-[280px]">{shippingRuleTooltip}</TooltipContent></Tooltip></span>
                     {shippingPrice === 0 ? (
                       <span className="text-green-600">Grátis</span>
                     ) : (

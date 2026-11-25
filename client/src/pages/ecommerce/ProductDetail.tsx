@@ -44,8 +44,9 @@ import { DeliveryQuickFields } from "@/components/checkout/DeliveryQuickFields";
 import { geocodeAddress, geocodeAddressCascade, type ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
 import { DEFAULT_DELIVERY_MAP_LOCATION } from "@/lib/delivery-map-defaults";
 import { formatDeliveryAddressLabel } from "@/lib/delivery-address";
-import { buildCartShippingRequest } from "@/lib/cart-shipping-request";
+import { buildCartShippingRequest, getCartItemDimensionsCm } from "@/lib/cart-shipping-request";
 import { getNextQuantityShippingWarning, getShippingRuleTooltip } from "@/lib/shipping-category";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 // ─── Tipos de frete dinâmico ─────────────────────────────────────────────────
 interface ShippingQuote {
@@ -1324,13 +1325,14 @@ export default function ProductDetail() {
             allowMotoExpress: item.allowMotoExpress,
             totalWeightKg: getEffectiveCartWeight(item) * Math.max(1, Number(item.quantity ?? 1)),
             carMaxWeightKg: Number(item.carMaxWeightKg ?? 0),
-            dimensionsCm: [Number(item.productWidth ?? 0), Number(item.productHeight ?? 0), Number(item.productLength ?? 0)],
+            dimensionsCm: getCartItemDimensionsCm(item),
+            quantity: item.quantity,
             limits: {
-              maxWeightKg: Number(item.motoMaxWeightKg ?? 0),
-              maxWidthCm: Number(item.motoMaxWidthM ?? 0) * 100,
-              maxHeightCm: Number(item.motoMaxHeightM ?? 0) * 100,
-              maxLengthCm: Number(item.motoMaxLengthM ?? 0) * 100,
-              maxCartItems: Number(item.motoMaxCartItems ?? 0),
+              maxWeightKg: Number(item.motoMaxWeightKg ?? motoLimits.maxWeightKg),
+              maxWidthCm: Number(item.motoMaxWidthM ?? (motoLimits.maxWidthCm / 100)) * 100,
+              maxHeightCm: Number(item.motoMaxHeightM ?? (motoLimits.maxHeightCm / 100)) * 100,
+              maxLengthCm: Number(item.motoMaxLengthM ?? (motoLimits.maxLengthCm / 100)) * 100,
+              maxCartItems: Number(item.motoMaxCartItems ?? motoLimits.maxCartItems),
             },
           })),
         });
@@ -1343,9 +1345,11 @@ export default function ProductDetail() {
         const visible = localAvailable && eligibility.hasLocalDelivery
           ? eligible.filter((quote: any) => quote.fixedType === "pickup" || /retirar na loja/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`) || isMotoLocalQuote(quote) || isCarLocalQuote(quote))
           : eligible;
-        const selected = visible.find((quote: any) => String(quote.id) === String(activeItem.shippingMethod))
-          ?? (eligibility.motoEligible ? visible.find(isMotoLocalQuote) : null)
+        // A entrega é substitutiva: a cotação do conjunto atual tem prioridade
+        // sobre o frete salvo no primeiro item, que pode estar desatualizado.
+        const selected = (eligibility.motoEligible ? visible.find(isMotoLocalQuote) : null)
           ?? (eligibility.carEligible ? visible.find(isCarLocalQuote) : null)
+          ?? visible.find((quote: any) => String(quote.id) === String(activeItem.shippingMethod))
           ?? visible.find((quote: any) => quote.fixedType === "pickup")
           ?? visible[0];
         if (!selected) return;
@@ -2755,7 +2759,7 @@ export default function ProductDetail() {
                 {/* Entrega */}
                 {!hasActiveCartShipping && selectedShipping && (
                   <div className="flex justify-between gap-2 pb-2 border-b border-gray-100">
-                    <span className="inline-flex items-center gap-1 text-xs text-gray-400 flex-shrink-0" title={productShippingTooltip}>Entrega <Info className="h-3.5 w-3.5" aria-label={productShippingTooltip} /></span>
+                    <span className="inline-flex items-center gap-1 text-xs text-gray-400 flex-shrink-0">Entrega <Tooltip><TooltipTrigger asChild><button type="button" className="inline-flex rounded-full" aria-label="Ver regra do frete"><Info className="h-3.5 w-3.5" /></button></TooltipTrigger><TooltipContent side="top" className="max-w-[280px]">{productShippingTooltip}</TooltipContent></Tooltip></span>
                     <div className="text-right">
                       <span className={`text-xs font-medium block truncate max-w-[130px] ${shippingSummary.isFree ? "text-green-600" : "text-gray-700"}`}>
                         {selectedShipping.name}

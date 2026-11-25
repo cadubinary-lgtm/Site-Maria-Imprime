@@ -42,6 +42,7 @@ function eligibilityFor(items: any[], limits: LocalMotoLimits) {
         maxHeightM: Number(item.motoMaxHeightM) > 0 ? Number(item.motoMaxHeightM) : limits.maxHeightCm / 100,
         maxLengthM: Number(item.motoMaxLengthM) > 0 ? Number(item.motoMaxLengthM) : limits.maxLengthCm / 100,
       },
+      quantity: item.quantity,
     })),
   });
 }

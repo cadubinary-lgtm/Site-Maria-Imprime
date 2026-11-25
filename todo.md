@@ -42,3 +42,11 @@
 - [x] Exibir alerta preventivo antes de aumentar quantidade quando a modalidade subir.
 - [x] Adicionar tooltip informativo com peso, maior dimensão e quantidade da modalidade.
 - [x] Criar regressões e validar TypeScript, testes, build e diff.
+
+
+## Tarefa atual — limites por produto e recálculo substitutivo
+- [x] Corrigir Máx. de Itens no Carrinho para validar quantidade por produto, sem usar o menor limite global.
+- [x] Corrigir a simulação do ProductDetail para exibir apenas o novo frete substitutivo.
+- [x] Garantir downgrade imediato para Moto após exclusão ou redução de itens.
+- [x] Recalcular previsão, alerta preventivo e tooltip após cada alteração do carrinho.
+- [x] Criar regressões e validar TypeScript, testes, build e diff.

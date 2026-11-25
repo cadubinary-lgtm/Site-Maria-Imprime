@@ -40,6 +40,8 @@ export interface LocalDeliveryEligibilityInput {
 }
 
 export interface LocalMotoItem {
+  /** Quantidade deste produto, não a quantidade total de linhas do carrinho. */
+  quantity?: number;
   allowMotoExpress?: boolean | null;
   totalWeightKg: number;
   carMaxWeightKg?: number | null;
@@ -96,7 +98,9 @@ function getSingleRestrictionReason(input: Omit<LocalDeliveryEligibilityInput, "
 
 export function getLocalMotoRestrictionReason(input: LocalDeliveryEligibilityInput): string | null {
   const limits = { ...DEFAULT_LOCAL_MOTO_LIMITS, ...input.limits };
-  if (input.itemCount !== undefined && input.itemCount > limits.maxCartItems) {
+  // Em carrinhos mistos, o limite de itens é por produto; o total global
+  // continua sendo usado apenas quando não há itens detalhados disponíveis.
+  if (!input.items?.length && input.itemCount !== undefined && input.itemCount > limits.maxCartItems) {
     return limits.maxCartItems === 1
       ? "A entrega por Moto é exclusiva para pedidos com apenas 1 item."
       : `A entrega por Moto é exclusiva para pedidos com até ${limits.maxCartItems} itens.`;
@@ -112,7 +116,8 @@ export function getLocalMotoRestrictionReason(input: LocalDeliveryEligibilityInp
       const itemLimits = mergeLocalMotoLimits(limits, item.limits);
       const itemReason = getSingleRestrictionReason(item, itemLimits);
       if (itemReason) return itemReason;
-      if (input.itemCount !== undefined && input.itemCount > itemLimits.maxCartItems) {
+      const itemQuantity = Math.max(0, Number(item.quantity ?? 1));
+      if (itemQuantity > itemLimits.maxCartItems) {
         return itemLimits.maxCartItems === 1
           ? "A entrega por Moto é exclusiva para pedidos com apenas 1 item."
           : `A entrega por Moto é exclusiva para pedidos com até ${itemLimits.maxCartItems} itens.`;

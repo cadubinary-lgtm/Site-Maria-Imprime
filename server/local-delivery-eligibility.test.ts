@@ -42,6 +42,19 @@ describe("local delivery moto eligibility", () => {
     })).toContain("3 kg");
   });
 
+  it("uses each product quantity for max cart items instead of the global cart count", () => {
+    expect(canUseLocalMoto({
+      totalWeightKg: 2,
+      dimensionsCm: [80, 80, 80],
+      itemCount: 2,
+      limits: { maxWeightKg: 5, maxWidthCm: 100, maxHeightCm: 100, maxLengthCm: 100, maxCartItems: 5 },
+      items: [
+        { quantity: 1, totalWeightKg: 1, dimensionsCm: [80, 80, 80], limits: { maxCartItems: 5 } },
+        { quantity: 1, totalWeightKg: 1, dimensionsCm: [80, 80, 80], limits: { maxCartItems: 1 } },
+      ],
+    })).toBe(true);
+  });
+
   it("parses product dimensions in meters into centimeters", () => {
     expect(parseCustomDimensionsCm("1,20 x 0,80 m")).toEqual([120, 80]);
     expect(parseCustomDimensionsCm("120 x 80 cm")).toBeNull();
