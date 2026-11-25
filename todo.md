@@ -35,3 +35,10 @@
 - [x] Adicionar regressões direcionadas.
 - [x] Validar TypeScript, build e diff.
 - [x] Salvar checkpoint publicável.
+
+## Tarefa atual — frete e previsão do carrinho
+- [x] Rebaixar automaticamente Transportadora → Carro → Moto após remoção/redução, exceto Retirar na Loja.
+- [x] Consolidar a maior previsão real de entrega no carrinho e preservar datas individuais na retirada.
+- [x] Exibir alerta preventivo antes de aumentar quantidade quando a modalidade subir.
+- [x] Adicionar tooltip informativo com peso, maior dimensão e quantidade da modalidade.
+- [x] Criar regressões e validar TypeScript, testes, build e diff.

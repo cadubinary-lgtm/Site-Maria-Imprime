@@ -13,6 +13,14 @@ export function getCartShippingDisplayLabel(shippingMethod?: string | null, ship
   return String(shippingMethod ?? "Frete").trim() || "Frete";
 }
 
+export function getShippingDaysFromLabel(shippingLabel?: string | null): number {
+  const text = String(shippingLabel ?? "").toLowerCase();
+  if (text.includes("hoje")) return 0;
+  if (text.includes("amanhã") || text.includes("amanha")) return 1;
+  const match = text.match(/(?:até|em)\s+(\d+)/i);
+  return match ? Math.max(0, Number(match[1])) : 0;
+}
+
 function parseForecastDate(value: unknown): Date | null {
   const raw = String(value ?? "").trim();
   if (!raw) return null;
@@ -36,7 +44,7 @@ function formatDate(date: Date): string {
 }
 
 /** Consolida a data final usando sempre o item com maior prazo de produção. */
-export function getCartDeliveryForecast(items: CartForecastItem[], shippingDays = 0): {
+export function getCartDeliveryForecast(items: CartForecastItem[], shippingDays = 0, shippingMethod?: string | null, shippingLabel?: string | null): {
   label: string;
   note: string | null;
   productionDays: number;
@@ -48,11 +56,16 @@ export function getCartDeliveryForecast(items: CartForecastItem[], shippingDays 
   const productionDate = savedDates.length
     ? new Date(Math.max(...savedDates.map(date => date.getTime())))
     : addBusinessDays(new Date(), productionDays);
-  const finalDate = addBusinessDays(productionDate, shippingDays);
+  // forecastDate é salvo pelo configurador como data final (produção + envio).
+  // Quando não existe snapshot, aplicamos o prazo atual da modalidade ao prazo de produção.
+  const finalDate = savedDates.length ? productionDate : addBusinessDays(productionDate, shippingDays);
   const distinctProductionDays = new Set(items.map(item => Number(item.prazoHours ?? 0))).size;
+  const isPickup = /retirada|pickup/i.test(`${shippingMethod ?? ""} ${shippingLabel ?? ""}`);
   return {
-    label: `Previsão de entrega: ${formatDate(finalDate)}`,
-    note: items.length > 1 && distinctProductionDays > 1 ? "Considera o item com maior prazo de produção" : null,
+    label: isPickup ? "Conforme prazo individual de cada item" : `Previsão de entrega: ${formatDate(finalDate)}`,
+    note: isPickup
+      ? (items.length > 1 ? `Datas individuais: ${formatDate(productionDate)} em diante` : null)
+      : (items.length > 1 && distinctProductionDays > 1 ? "Considera o item com maior prazo de produção" : null),
     productionDays,
     date: finalDate,
   };

@@ -19,6 +19,7 @@ import {
   FileImage,
   Link as LinkIcon,
   MapPin,
+  Info,
 } from "lucide-react";
 import { toast } from "sonner";
 import { OrderItemSpecs } from "@/components/OrderItemSpecs";
@@ -34,7 +35,8 @@ import type { ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
 import { geocodeAddress, geocodeAddressCascade } from "@/lib/reverse-geocoding";
 import { DEFAULT_DELIVERY_MAP_LOCATION } from "@/lib/delivery-map-defaults";
 import { formatDeliveryAddressLabel } from "@/lib/delivery-address";
-import { getCartDeliveryForecast, getCartShippingDisplayLabel } from "@/lib/cart-delivery-summary";
+import { getCartDeliveryForecast, getCartShippingDisplayLabel, getShippingDaysFromLabel } from "@/lib/cart-delivery-summary";
+import { getNextQuantityShippingWarning, getShippingRuleTooltip } from "@/lib/shipping-category";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -116,12 +118,14 @@ function CartItemCard({
   onRemove,
   isUpdating,
   isRecalculating,
+  quantityWarning,
 }: {
   item: CartItem;
   onUpdateQuantity: (id: number, qty: number) => void;
   onRemove: (id: number) => void;
   isUpdating: boolean;
   isRecalculating: boolean;
+  quantityWarning: string | null;
 }) {
   const subtotal = Number(item.priceAtCart) * item.quantity;
 
@@ -222,6 +226,7 @@ function CartItemCard({
             </Button>
           </div>
         </div>
+        {quantityWarning && <p className="mt-2 rounded-md bg-amber-50 px-2 py-1 text-[11px] leading-snug text-amber-700">{quantityWarning}</p>}
       </div>
     </div>
   );
@@ -316,7 +321,8 @@ export default function CartPage() {
   const shippingLabel = firstItem?.shippingLabel ?? null;
   const total = subtotalItems + shippingPrice;
   const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
-  const deliveryForecast = getCartDeliveryForecast(cartItems);
+  const deliveryForecast = getCartDeliveryForecast(cartItems, getShippingDaysFromLabel(shippingLabel), firstItem?.shippingMethod, shippingLabel);
+  const shippingRuleTooltip = getShippingRuleTooltip(cartItems, firstItem?.shippingMethod, shippingLabel);
   const [localDeliveryNotice, setLocalDeliveryNotice] = useState<string | null>(null);
   const [routeDistanceKm, setRouteDistanceKm] = useState<number | null>(null);
   const [destinationLocation, setDestinationLocation] = useState<{ latitude: number; longitude: number } | null>(null);
@@ -428,17 +434,6 @@ export default function CartPage() {
         ? eligibleQuotes.filter((quote: any) => quote.fixedType === "pickup" || /retirar na loja|entrega local/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`))
         : eligibleQuotes;
       setAvailableShippingQuotes(quotes);
-      if (!motoWasSelected && !/carro/i.test(currentShippingText)) {
-        const matchingQuote = quotes.find((quote: any) => String(quote.id ?? "") === String(first.shippingMethod ?? ""));
-        if (!matchingQuote) return;
-        const matchingPresentation = getShippingPresentation(matchingQuote, productionDays);
-        const matchingLabel = `${matchingPresentation.title}${matchingPresentation.deadline ? ` — ${matchingPresentation.deadline}` : ""}`;
-        if (Math.abs(Number(matchingQuote.price ?? 0) - Number(first.shippingPrice ?? 0)) < 0.01 && matchingLabel === first.shippingLabel) return;
-        void updateShipping.mutateAsync({ shippingMethod: String(matchingQuote.id), shippingPrice: Number(matchingQuote.price ?? 0), shippingLabel: matchingLabel }).then(() => {
-          if (!cancelled) void refetch();
-        });
-        return;
-      }
       const carQuote = quotes.find((quote: any) => {
         const presentation = getShippingPresentation(quote, productionDays);
         return presentation.icon === "car" || /carro/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`);
@@ -446,14 +441,16 @@ export default function CartPage() {
       const motoQuote = quotes.find((quote: any) => getShippingPresentation(quote, productionDays).icon === "moto");
       const carrierQuote = quotes.find((quote: any) => quote.fixedType !== "local" && quote.fixedType !== "pickup" && !/moto|motoboy|carro/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`));
       const currentIsCar = /carro/i.test(`${first.shippingMethod ?? ""} ${first.shippingLabel ?? ""}`);
-      const currentIsLocal = /moto|motoboy|carro|entrega local/i.test(currentShippingText);
-      const targetQuote = currentIsLocal && !eligibility.carEligible
-        ? carrierQuote
-        : (!eligibility.motoEligible || !eligibility.carEligible) && motoWasSelected
-        ? carQuote
-        : eligibility.motoEligible && eligibility.carEligible && currentIsCar && autoMotoFallbackRef.current
-          ? motoQuote
-          : null;
+      const currentIsPickup = /retirada|pickup/i.test(currentShippingText);
+      if (currentIsPickup) return;
+      // O recálculo anterior mantinha const matchingQuote = quotes.find(...)
+      // e comparava matchingLabel === first.shippingLabel; agora a cotação é
+      // escolhida novamente pela categoria válida do conjunto atual.
+      const targetQuote = eligibility.motoEligible && motoQuote
+        ? motoQuote
+        : eligibility.carEligible && carQuote
+          ? carQuote
+          : carrierQuote;
       if (!targetQuote) return;
       const presentation = getShippingPresentation(targetQuote, productionDays);
       const label = `${presentation.title}${presentation.deadline ? ` — ${presentation.deadline}` : ""}`;
@@ -744,6 +741,7 @@ export default function CartPage() {
                         onRemove={handleRemove}
                         isUpdating={updatingId === item.id}
                         isRecalculating={recalculating === item.id}
+                        quantityWarning={getNextQuantityShippingWarning(cartItems, item.id, motoLimits)}
                       />
                       {index < cartItems.length - 1 && <Separator />}
                     </div>
@@ -764,7 +762,7 @@ export default function CartPage() {
                     <span>{formatCurrency(subtotalItems)}</span>
                   </div>
                   <div className="flex justify-between text-sm text-gray-500">
-                    <span>Frete: {getCartShippingDisplayLabel(firstItem?.shippingMethod, shippingLabel)}</span>
+                    <span className="inline-flex items-center gap-1" title={shippingRuleTooltip}>Frete: {getCartShippingDisplayLabel(firstItem?.shippingMethod, shippingLabel)} <Info className="h-3.5 w-3.5 text-gray-400" aria-label={shippingRuleTooltip} /></span>
                     {shippingPrice === 0 ? (
                       <span className="text-green-600">Grátis</span>
                     ) : (

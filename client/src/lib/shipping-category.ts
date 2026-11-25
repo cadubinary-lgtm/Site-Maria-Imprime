@@ -1,0 +1,73 @@
+import { buildCartShippingRequest, getCartItemDimensionsCm } from "@/lib/cart-shipping-request";
+import { getEffectiveCartWeight } from "@/lib/print-run-weight";
+import { getLocalDeliveryEligibility, type LocalMotoLimits, getLocalMotoDimensionMode, parseCustomDimensionsM } from "@/lib/local-delivery-eligibility";
+
+export type ShippingCategory = "moto" | "carro" | "transportadora" | "retirada";
+
+export function getShippingCategory(method?: string | null, label?: string | null): ShippingCategory {
+  const text = `${method ?? ""} ${label ?? ""}`.toLowerCase();
+  if (/retirada|pickup/.test(text)) return "retirada";
+  if (/moto|motoboy/.test(text)) return "moto";
+  if (/carro/.test(text)) return "carro";
+  return "transportadora";
+}
+
+function eligibilityFor(items: any[], limits: LocalMotoLimits) {
+  const request = buildCartShippingRequest(items, "00000000");
+  return getLocalDeliveryEligibility({
+    totalWeightKg: request.weight,
+    dimensionsCm: [request.width, request.height, request.length],
+    itemCount: request.itemCount,
+    limits,
+    items: items.map((item) => ({
+      allowMotoExpress: item.allowMotoExpress,
+      totalWeightKg: getEffectiveCartWeight(item) * Math.max(1, Number(item.quantity ?? 1)),
+      carMaxWeightKg: Number(item.carMaxWeightKg ?? 0),
+      dimensionsCm: getCartItemDimensionsCm(item),
+      dimensionsM: [
+        parseCustomDimensionsM(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0) / 100,
+        parseCustomDimensionsM(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0) / 100,
+        Number(item.productLength ?? 0) / 100,
+      ],
+      dimensionMode: getLocalMotoDimensionMode(item.calculationType),
+      limits: {
+        maxWeightKg: Number(item.motoMaxWeightKg ?? limits.maxWeightKg),
+        maxWidthCm: Number(item.motoMaxWidthM ?? limits.maxWidthCm / 100) * 100,
+        maxHeightCm: Number(item.motoMaxHeightM ?? limits.maxHeightCm / 100) * 100,
+        maxLengthCm: Number(item.motoMaxLengthM ?? limits.maxLengthCm / 100) * 100,
+        maxCartItems: Number(item.motoMaxCartItems ?? limits.maxCartItems),
+      },
+      limitsM: {
+        maxWidthM: Number(item.motoMaxWidthM) > 0 ? Number(item.motoMaxWidthM) : limits.maxWidthCm / 100,
+        maxHeightM: Number(item.motoMaxHeightM) > 0 ? Number(item.motoMaxHeightM) : limits.maxHeightCm / 100,
+        maxLengthM: Number(item.motoMaxLengthM) > 0 ? Number(item.motoMaxLengthM) : limits.maxLengthCm / 100,
+      },
+    })),
+  });
+}
+
+export function getNextQuantityShippingWarning(items: any[], itemId: number, limits: LocalMotoLimits): string | null {
+  const current = items.find((item) => Number(item.id) === Number(itemId));
+  if (!current) return null;
+  const active = getShippingCategory(items[0]?.shippingMethod, items[0]?.shippingLabel);
+  if (active === "retirada") return null;
+  const currentEligibility = eligibilityFor(items, limits);
+  const nextItems = items.map((item) => item.id === current.id ? { ...item, quantity: Number(item.quantity ?? 1) + 1 } : item);
+  const nextEligibility = eligibilityFor(nextItems, limits);
+  const next: ShippingCategory = nextEligibility.motoEligible
+    ? "moto"
+    : nextEligibility.carEligible
+      ? "carro"
+      : "transportadora";
+  if (active === next || (active === "transportadora" && next === "transportadora")) return null;
+  const from = active === "moto" ? "Moto" : active === "carro" ? "Carro" : "Transportadora";
+  const to = next === "moto" ? "Moto" : next === "carro" ? "Carro" : "Transportadora";
+  return `Adicionar +1 unidade alterará o envio de ${from} para ${to} conforme o limite de peso/itens.`;
+}
+
+export function getShippingRuleTooltip(items: any[], method?: string | null, label?: string | null): string {
+  const request = buildCartShippingRequest(items, "00000000");
+  const category = getShippingCategory(method, label);
+  const mode = category === "moto" ? "Moto" : category === "carro" ? "Carro" : category === "retirada" ? "Retirada na Loja" : "Transportadora";
+  return `Modalidade ${mode} definida com base no peso total de ${request.weight.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kg, maior dimensão individual de ${request.width.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} × ${request.height.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} cm e ${request.itemCount} item(ns), conforme as regras de entrega.`;
+}

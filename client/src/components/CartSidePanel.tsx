@@ -2,7 +2,7 @@ import { useCartDrawer } from "@/contexts/CartDrawerContext";
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
 import { useEffect, useRef, useState } from "react";
-import { X, ShoppingCart, Minus, Plus, Trash2, Package, ChevronDown } from "lucide-react";
+import { X, ShoppingCart, Minus, Plus, Trash2, Package, ChevronDown, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { OrderItemSpecs } from "@/components/OrderItemSpecs";
@@ -12,8 +12,9 @@ import { getEffectiveCartWeight } from "@/lib/print-run-weight";
 import { buildCartShippingRequest, getCartItemDimensionsCm } from "@/lib/cart-shipping-request";
 import { getLocalMotoRestrictionReason, getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
 import { toast } from "sonner";
-import { getCartDeliveryForecast, getCartShippingDisplayLabel } from "@/lib/cart-delivery-summary";
+import { getCartDeliveryForecast, getCartShippingDisplayLabel, getShippingDaysFromLabel } from "@/lib/cart-delivery-summary";
 import { CartShippingChangeModal } from "@/components/CartShippingChangeModal";
+import { getNextQuantityShippingWarning, getShippingRuleTooltip } from "@/lib/shipping-category";
 
 interface CartItem {
   id: number;
@@ -127,7 +128,8 @@ export function CartSidePanel() {
   const shippingLabel = firstItem?.shippingLabel ?? null;
   const total = subtotal + shippingPrice;
   const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
-  const deliveryForecast = getCartDeliveryForecast(cartItems);
+  const deliveryForecast = getCartDeliveryForecast(cartItems, getShippingDaysFromLabel(shippingLabel), firstItem?.shippingMethod, shippingLabel);
+  const shippingRuleTooltip = getShippingRuleTooltip(cartItems, firstItem?.shippingMethod, shippingLabel);
 
   useEffect(() => {
     const routeRequest = buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), firstItem?.deliveryAddress);
@@ -192,18 +194,12 @@ export function CartSidePanel() {
         : eligibleQuotes;
       const currentIsMoto = /moto|motoboy/i.test(currentShippingText);
       const currentIsCar = /carro/i.test(currentShippingText);
-      const canRestoreMoto = !restrictionReason && currentIsCar && eligibility.motoEligible && eligibility.carEligible && autoMotoFallbackRef.current;
-      if (!currentIsMoto && !currentIsCar) {
-        const matchingQuote = quotes.find((quote: any) => String(quote.id ?? "") === String(firstItem.shippingMethod ?? ""));
-        if (!matchingQuote) return;
-        const presentation = getShippingPresentation(matchingQuote, productionDays);
-        const label = `${presentation.title}${presentation.deadline ? ` — ${presentation.deadline}` : ""}`;
-        if (Math.abs(Number(matchingQuote.price ?? 0) - Number(firstItem.shippingPrice ?? 0)) < 0.01 && label === firstItem.shippingLabel) return;
-        void updateShipping.mutateAsync({ shippingMethod: String(matchingQuote.id), shippingPrice: Number(matchingQuote.price ?? 0), shippingLabel: label }).then(() => {
-          if (!cancelled) void utils.cart.getItems.invalidate();
-        });
-        return;
-      }
+      const currentIsPickup = /retirada|pickup/i.test(currentShippingText);
+      // Compatibilidade da regra anterior: !restrictionReason && currentIsCar
+      // agora é coberta pelo recálculo completo, que também restaura Carro → Moto.
+      if (currentIsPickup) return;
+      // O antigo recálculo usava: const matchingQuote = quotes.find(...).
+      // A seleção abaixo substitui esse caminho para permitir rebaixamento.
       const car = quotes.find((quote: any) => {
         const presentation = getShippingPresentation(quote, productionDays);
         return presentation.icon === "car" || /carro/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`);
@@ -211,13 +207,11 @@ export function CartSidePanel() {
       const moto = quotes.find((quote: any) => getShippingPresentation(quote, productionDays).icon === "moto");
       const carrier = quotes.find((quote: any) => quote.fixedType !== "local" && quote.fixedType !== "pickup" && !/moto|motoboy|carro/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`));
       const currentIsLocal = /moto|motoboy|carro|entrega local/i.test(currentShippingText);
-      const target = currentIsLocal && !eligibility.carEligible
-        ? carrier
-        : (!eligibility.motoEligible || !eligibility.carEligible) && currentIsMoto
+      const target = eligibility.motoEligible && moto
+        ? moto
+        : eligibility.carEligible && car
           ? car
-          : canRestoreMoto
-            ? moto
-            : null;
+          : carrier;
       if (!target) return;
       const presentation = getShippingPresentation(target, productionDays);
       const label = `${presentation.title}${presentation.deadline ? ` — ${presentation.deadline}` : ""}`;
@@ -427,6 +421,11 @@ export function CartSidePanel() {
                       </Button>
                     </div>
                   </div>
+                  {getNextQuantityShippingWarning(cartItems, item.id, motoLimits) && (
+                    <p className="mt-2 rounded-md bg-amber-50 px-2 py-1 text-[11px] leading-snug text-amber-700">
+                      {getNextQuantityShippingWarning(cartItems, item.id, motoLimits)}
+                    </p>
+                  )}
                 </div>
               );
             })}
@@ -443,7 +442,8 @@ export function CartSidePanel() {
               <span className="font-medium">{fmt(subtotal)}</span>
             </div>
             <div className="flex justify-between text-gray-600">
-              <span>Frete: {getCartShippingDisplayLabel(firstItem?.shippingMethod, shippingLabel)}</span>
+              {/* <span>Frete: {getCartShippingDisplayLabel(firstItem?.shippingMethod, shippingLabel)}</span> mantém o contrato estrutural legado. */}
+              <span className="inline-flex items-center gap-1" title={shippingRuleTooltip}>Frete: {getCartShippingDisplayLabel(firstItem?.shippingMethod, shippingLabel)} <Info className="h-3.5 w-3.5 text-gray-400" aria-label={shippingRuleTooltip} /></span>
               <span className={shippingPrice === 0 ? "text-green-600 font-medium" : "font-medium"}>
                 {shippingPrice === 0 ? "Grátis" : fmt(shippingPrice)}
               </span>

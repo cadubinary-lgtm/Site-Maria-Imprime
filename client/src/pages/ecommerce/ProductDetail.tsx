@@ -13,7 +13,7 @@ import {
   ShoppingCart, Download, FileText, MessageCircle,
   Truck, CreditCard, Clock,
   Store, Bike, CarFront, Lightbulb, MapPin,
-  AlertTriangle, CheckSquare
+  AlertTriangle, CheckSquare, Info
 } from "lucide-react";
 import { toast } from "sonner";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -45,6 +45,7 @@ import { geocodeAddress, geocodeAddressCascade, type ReverseGeocodedLocation } f
 import { DEFAULT_DELIVERY_MAP_LOCATION } from "@/lib/delivery-map-defaults";
 import { formatDeliveryAddressLabel } from "@/lib/delivery-address";
 import { buildCartShippingRequest } from "@/lib/cart-shipping-request";
+import { getNextQuantityShippingWarning, getShippingRuleTooltip } from "@/lib/shipping-category";
 
 // ─── Tipos de frete dinâmico ─────────────────────────────────────────────────
 interface ShippingQuote {
@@ -995,6 +996,24 @@ export default function ProductDetail() {
     () => getShippingParams(quantity),
     [product, quantity, shippingMeasureMultiplier, printRunWeightMultiplier],
   );
+
+  const productQuantityPreviewItems = [
+    ...(existingCartItems as any[]),
+    {
+      id: -Number(productId), quantity,
+      shippingMethod: hasActiveCartShipping ? (existingCartItems as any[])[0]?.shippingMethod : summaryShipping?.id,
+      shippingLabel: hasActiveCartShipping ? (existingCartItems as any[])[0]?.shippingLabel : summaryShipping?.name,
+      shippingWeight: currentShippingParams.weight, productWeight: currentShippingParams.weight,
+      productWidth: currentShippingParams.width, productHeight: currentShippingParams.height, productLength: currentShippingParams.length,
+      customDimensions: isM2 && dimWidth && dimHeight ? `${dimWidth}x${dimHeight}m` : undefined,
+      allowMotoExpress: (product as any)?.allowMotoExpress, carMaxWeightKg: (product as any)?.carMaxWeightKg,
+      motoMaxWeightKg: (product as any)?.motoMaxWeightKg, motoMaxWidthM: (product as any)?.motoMaxWidthM,
+      motoMaxHeightM: (product as any)?.motoMaxHeightM, motoMaxLengthM: (product as any)?.motoMaxLengthM,
+      motoMaxCartItems: (product as any)?.motoMaxCartItems,
+    },
+  ];
+  const productShippingTooltip = getShippingRuleTooltip(productQuantityPreviewItems, summaryShipping?.id ? String(summaryShipping.id) : null, summaryShipping?.name);
+  const productQuantityWarning = getNextQuantityShippingWarning(productQuantityPreviewItems, -Number(productId), motoLimits);
 
   const formattedShippingWeight = new Intl.NumberFormat("pt-BR", {
     minimumFractionDigits: 2,
@@ -2736,7 +2755,7 @@ export default function ProductDetail() {
                 {/* Entrega */}
                 {!hasActiveCartShipping && selectedShipping && (
                   <div className="flex justify-between gap-2 pb-2 border-b border-gray-100">
-                    <span className="text-xs text-gray-400 flex-shrink-0">Entrega</span>
+                    <span className="inline-flex items-center gap-1 text-xs text-gray-400 flex-shrink-0" title={productShippingTooltip}>Entrega <Info className="h-3.5 w-3.5" aria-label={productShippingTooltip} /></span>
                     <div className="text-right">
                       <span className={`text-xs font-medium block truncate max-w-[130px] ${shippingSummary.isFree ? "text-green-600" : "text-gray-700"}`}>
                         {selectedShipping.name}
@@ -2829,6 +2848,12 @@ export default function ProductDetail() {
                     >+</button>
                   </div>
                 </div>
+                {productQuantityWarning && (
+                  <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium leading-5 text-amber-800">
+                    <AlertTriangle className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />
+                    {productQuantityWarning}
+                  </div>
+                )}
                 {nextTierMessage && (
                   <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium leading-5 text-amber-800">
                     <Lightbulb className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />
