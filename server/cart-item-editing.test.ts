@@ -46,4 +46,23 @@ describe("edição de itens do carrinho", () => {
     expect(product).toContain("split(/\\r?\\n/)");
     expect(product).toContain('localStorage.setItem("checkout_delivery_address"');
   });
+
+  it("exibe recompra discreta na linha de cada item e remove a ação grande do rodapé", () => {
+    expect(sidePanel).toContain("Recomprar produto");
+    expect(sidePanel).toContain("Item {index + 1} de {cartItems.length}");
+    expect(sidePanel).toContain("onClick={() => handleRebuy(item)}");
+    expect(cartPage).toContain("itemPosition={index + 1}");
+    expect(cartPage).toContain("onRebuy={handleRebuy}");
+    expect(sidePanel).not.toContain("aria-label={`Recomprar ${firstItem?.productName");
+  });
+
+  it("recompra sempre como novo configurador, sem editCartItem", () => {
+    expect(sidePanel).toContain("setLocation(`/produto/${item.productId}?rebuy=1`)");
+    expect(cartPage).toContain("setLocation(`/produto/${item.productId}?rebuy=1`)");
+    expect(product).toContain('get("rebuy") === "1"');
+    expect(product).toContain("setSelectedVariations({})");
+    expect(product).toContain("setArtFiles([])");
+    expect(product).toContain("setDimensionsConfirmed(false)");
+    expect(sidePanel).not.toContain("handleRebuy = ()");
+  });
 });

@@ -2,7 +2,7 @@ import { useCartDrawer } from "@/contexts/CartDrawerContext";
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
 import { useEffect, useRef, useState } from "react";
-import { X, ShoppingCart, Minus, Plus, Trash2, Package, ChevronDown, Info, Pencil } from "lucide-react";
+import { X, ShoppingCart, Minus, Plus, Trash2, Package, ChevronDown, Info, Pencil, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { OrderItemSpecs } from "@/components/OrderItemSpecs";
@@ -261,10 +261,9 @@ export function CartSidePanel() {
     setLocation("/catalogo");
   };
 
-  const handleRebuy = () => {
-    if (!firstItem) return;
+  const handleRebuy = (item: CartItem) => {
     closeCart();
-    setLocation(`/produto/${firstItem.productId}`);
+    setLocation(`/produto/${item.productId}?rebuy=1`);
   };
 
   return (
@@ -339,23 +338,33 @@ export function CartSidePanel() {
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <span className="mb-1 inline-flex rounded-full bg-pink-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-pink-600">
-                        Item {index + 1} de {cartItems.length}
-                      </span>
+                      <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="inline-flex rounded-full bg-pink-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-pink-600">
+                          Item {index + 1} de {cartItems.length}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => { closeCart(); setLocation(`/produto/${item.productId}?editCartItem=${item.id}`); }}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-pink-600 hover:text-pink-700"
+                          aria-label={`Editar ${item.productName}`}
+                        >
+                          <Pencil className="h-3 w-3" /> Editar item
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRebuy(item)}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-pink-600 hover:text-pink-700"
+                          aria-label={`Recomprar ${item.productName} sem configurações anteriores`}
+                        >
+                          <RefreshCw className="h-3 w-3" /> Recomprar produto
+                        </button>
+                      </div>
                       <button
                         onClick={toggleExpand}
                         className="flex items-center gap-1 w-full text-left"
                       >
                         <p className="font-semibold text-gray-900 text-sm leading-tight flex-1">{item.productName}</p>
                         <ChevronDown className={`w-4 h-4 text-gray-400 flex-shrink-0 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => { closeCart(); setLocation(`/produto/${item.productId}?editCartItem=${item.id}`); }}
-                        className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-pink-600 hover:text-pink-700"
-                        aria-label={`Editar ${item.productName}`}
-                      >
-                        <Pencil className="h-3 w-3" /> Editar item
                       </button>
                       <p className="text-xs text-gray-500 mt-0.5">{fmt(Number(item.priceAtCart))} / {item.unit}</p>
                     </div>
@@ -481,14 +490,6 @@ export function CartSidePanel() {
             className="w-full bg-pink-600 hover:bg-pink-700 active:bg-pink-800 disabled:cursor-not-allowed disabled:opacity-60 text-white font-bold py-3 px-4 rounded-xl transition-colors text-sm"
           >
             {cartItems.some(item => item.id < 0) ? "Adicionando item..." : "Finalizar Pedido →"}
-          </button>
-          <button
-            type="button"
-            onClick={handleRebuy}
-            className="min-h-10 w-full rounded-full border border-pink-200 bg-white px-3 text-xs font-bold text-pink-700 transition hover:border-pink-400 hover:bg-pink-50"
-            aria-label={`Recomprar ${firstItem?.productName ?? "produto"} sem configurações anteriores`}
-          >
-            Recomprar produto
           </button>
           <div className="grid grid-cols-2 gap-3">
             <button

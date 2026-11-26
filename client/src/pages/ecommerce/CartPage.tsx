@@ -21,6 +21,7 @@ import {
   MapPin,
   Info,
   Pencil,
+  RefreshCw,
 } from "lucide-react";
 import { toast } from "sonner";
 import { OrderItemSpecs } from "@/components/OrderItemSpecs";
@@ -124,6 +125,9 @@ function CartItemCard({
   isRecalculating,
   quantityWarning,
   onEdit,
+  itemPosition,
+  totalItems,
+  onRebuy,
 }: {
   item: CartItem;
   onUpdateQuantity: (id: number, qty: number) => void;
@@ -132,6 +136,9 @@ function CartItemCard({
   isRecalculating: boolean;
   quantityWarning: string | null;
   onEdit: (item: CartItem) => void;
+  itemPosition: number;
+  totalItems: number;
+  onRebuy: (item: CartItem) => void;
 }) {
   const subtotal = Number(item.priceAtCart) * item.quantity;
 
@@ -154,10 +161,18 @@ function CartItemCard({
 
       {/* Detalhes */}
       <div className="flex-1 min-w-0 text-center sm:text-left">
+        <div className="mb-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 sm:justify-start">
+          <span className="inline-flex rounded-full bg-pink-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-pink-600">
+            Item {itemPosition} de {totalItems}
+          </span>
+          <button type="button" onClick={() => onEdit(item)} className="inline-flex items-center gap-1 text-xs font-semibold text-pink-600 hover:text-pink-700" aria-label={`Editar ${item.productName}`}>
+            <Pencil className="h-3 w-3" /> Editar item
+          </button>
+          <button type="button" onClick={() => onRebuy(item)} className="inline-flex items-center gap-1 text-xs font-semibold text-pink-600 hover:text-pink-700" aria-label={`Recomprar ${item.productName} sem configurações anteriores`}>
+            <RefreshCw className="h-3 w-3" /> Recomprar produto
+          </button>
+        </div>
         <p className="font-medium text-gray-900 line-clamp-2">{item.productName}</p>
-        <button type="button" onClick={() => onEdit(item)} className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-pink-600 hover:text-pink-700" aria-label={`Editar ${item.productName}`}>
-          <Pencil className="h-3 w-3" /> Editar item
-        </button>
 
         {/* Especificações padronizadas em bloco vertical */}
         <div className="mt-2 mb-2">
@@ -315,6 +330,12 @@ export default function CartPage() {
     } finally {
       setUpdatingId(null);
     }
+  };
+
+  const handleRebuy = (item: CartItem) => {
+    // Sem editCartItem: ProductDetail inicia um novo configurador e o carrinho
+    // existente continua fornecendo apenas o frete global já definido.
+    setLocation(`/produto/${item.productId}?rebuy=1`);
   };
 
   // Carrinho agora é público - não bloqueia visitantes
@@ -741,6 +762,9 @@ export default function CartPage() {
                         isRecalculating={recalculating === item.id}
                         quantityWarning={getNextQuantityShippingWarning(cartItems, item.id, motoLimits)}
                         onEdit={(selectedItem) => setLocation(`/produto/${selectedItem.productId}?editCartItem=${selectedItem.id}`)}
+                        itemPosition={index + 1}
+                        totalItems={cartItems.length}
+                        onRebuy={handleRebuy}
                       />
                       {index < cartItems.length - 1 && <Separator />}
                     </div>

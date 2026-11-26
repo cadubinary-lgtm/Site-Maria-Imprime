@@ -156,6 +156,8 @@ export default function ProductDetail() {
   const editCartItemId = typeof window !== "undefined"
     ? Number(new URLSearchParams(window.location.search).get("editCartItem") || 0)
     : 0;
+  const isRebuy = typeof window !== "undefined"
+    && new URLSearchParams(window.location.search).get("rebuy") === "1";
 
   // Galeria
   const [galleryImages, setGalleryImages] = useState<string[]>([]);
@@ -195,6 +197,33 @@ export default function ProductDetail() {
   const [advanceRequest, setAdvanceRequest] = useState(0);
   const [isMobileProductInfoOpen, setIsMobileProductInfoOpen] = useState(false);
   const [lightboxArt, setLightboxArt] = useState<SelectedArtFile | null>(null);
+
+  useEffect(() => {
+    if (!isRebuy) return;
+    // Recompra nunca deve herdar a configuração do item original, mesmo se a
+    // rota permanecer montada ao trocar entre itens do mesmo produto.
+    setQuantity(1);
+    setQuantityInput("1");
+    setArtFiles([]);
+    setArtFilesConfirmed(false);
+    setUploadQueue(null);
+    setIsArtDropActive(false);
+    setArtUploadSuccess(null);
+    setArtLink("");
+    setFileMode("upload");
+    setAcceptedTerms(false);
+    setSelectedAttributes({});
+    setSelectedVariations({});
+    setNotes("");
+    setSelectedPaymentMethod("pix");
+    setSelectedDeliveryOption(null);
+    setValidationError(null);
+    setDimWidth("");
+    setDimHeight("");
+    setDimensionsConfirmed(false);
+    setOpenSteps({ 0: true });
+    setAdvanceRequest(0);
+  }, [isRebuy, productId]);
 
   const openOnlyStep = (idx: number, targetId?: string) => {
     setOpenSteps({ [idx]: true });

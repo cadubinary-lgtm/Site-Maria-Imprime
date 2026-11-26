@@ -70,3 +70,9 @@
 - [x] Reforçar a hierarquia Moto → Carro → transportadora mais barata.
 - [x] Corrigir o alerta preventivo para não sugerir Transportadora → Carro.
 - [x] Criar regressões e validar TypeScript, testes, build e diff.
+
+## Tarefa atual — recompra discreta por item
+- [x] Remover a recompra do rodapé do CartSidePanel.
+- [x] Exibir Editar item e Recomprar produto na linha ITEM X DE Y em CartSidePanel e CartPage.
+- [x] Abrir o configurador limpo, sem editCartItem nem configurações reaproveitadas.
+- [x] Criar regressões e validar TypeScript, testes, build e diff.
