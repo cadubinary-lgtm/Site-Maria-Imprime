@@ -50,3 +50,11 @@
 - [x] Garantir downgrade imediato para Moto após exclusão ou redução de itens.
 - [x] Recalcular previsão, alerta preventivo e tooltip após cada alteração do carrinho.
 - [x] Criar regressões e validar TypeScript, testes, build e diff.
+
+
+## Tarefa atual — edição completa dos itens do carrinho
+- [ ] Adicionar botão Editar em cada item do CartSidePanel e CartPage.
+- [ ] Abrir ProductDetail em modo edição e hidratar todas as configurações salvas.
+- [ ] Atualizar o item existente sem duplicar nem exigir exclusão.
+- [ ] Preservar arte, endereço, frete e regras de checkout durante a edição.
+- [ ] Criar regressões e validar TypeScript, testes, build e diff.

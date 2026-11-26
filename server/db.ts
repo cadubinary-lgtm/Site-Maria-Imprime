@@ -1789,6 +1789,52 @@ export async function updateCartItemQuantity(
   }
 }
 
+export async function updateCartItemDetails(
+  id: number,
+  userId: number | null,
+  sessionId: string | null | undefined,
+  data: {
+    quantity: number;
+    shippingWeight?: number;
+    selectedAttributes?: string | null;
+    customDimensions?: string | null;
+    priceAtCart: number;
+    pixPriceAtCart?: number;
+    cardPriceAtCart?: number;
+    selectedPaymentMethod?: "pix" | "cartao";
+    artFileUrl?: string | null;
+    artFileUrls?: string | null;
+    notes?: string | null;
+    variationSnapshot?: string | null;
+    prazoName?: string | null;
+    prazoHours?: number;
+    urgencyRate?: number;
+    urgencyMultiplier?: number;
+    urgencyUnit?: string;
+    urgencySurcharge?: number;
+    forecastDate?: string | null;
+    forecastLabel?: string | null;
+    cepDestino?: string | null;
+  },
+) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const owner = userId ? sql`userId = ${userId}` : sessionId ? sql`sessionId = ${sessionId}` : null;
+  if (!owner) return;
+  await db.execute(sql`
+    UPDATE cartItems SET
+      quantity = ${data.quantity}, shippingWeight = ${data.shippingWeight ?? null},
+      selectedAttributes = ${data.selectedAttributes ?? null}, customDimensions = ${data.customDimensions ?? null},
+      priceAtCart = ${data.priceAtCart}, pixPriceAtCart = ${data.pixPriceAtCart ?? data.priceAtCart},
+      cardPriceAtCart = ${data.cardPriceAtCart ?? data.priceAtCart}, selectedPaymentMethod = ${data.selectedPaymentMethod ?? "pix"},
+      artFileUrl = ${data.artFileUrl ?? null}, artFileUrls = ${data.artFileUrls ?? null}, notes = ${data.notes ?? null},
+      variationSnapshot = ${data.variationSnapshot ?? null}, prazoName = ${data.prazoName ?? null}, prazoHours = ${data.prazoHours ?? 0},
+      urgencyRate = ${data.urgencyRate ?? null}, urgencyMultiplier = ${data.urgencyMultiplier ?? null}, urgencyUnit = ${data.urgencyUnit ?? null}, urgencySurcharge = ${data.urgencySurcharge ?? null},
+      forecastDate = ${data.forecastDate ?? null}, forecastLabel = ${data.forecastLabel ?? null}, cepDestino = ${data.cepDestino ?? null}, updatedAt = NOW()
+    WHERE id = ${id} AND ${owner}
+  `);
+}
+
 export async function updateCartShipping(
   userId: number | null,
   sessionId: string | null | undefined,

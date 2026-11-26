@@ -53,6 +53,7 @@ import {
   deleteVariationOption,
   getCartByUser,
   addToCart,
+  updateCartItemDetails,
   updateCartItemQuantity,
   updateCartShipping,
   removeFromCart,
@@ -1813,6 +1814,39 @@ export const appRouter = router({
         }
         const id = await addToCart({ sessionId, ...input });
         return { id };
+      }),
+
+    updateItem: publicProcedure
+      .input(z.object({
+        id: z.number(), quantity: z.number().min(1), shippingWeight: z.number().nonnegative().optional(),
+        selectedAttributes: z.string().nullable().optional(), customDimensions: z.string().nullable().optional(),
+        priceAtCart: z.number(), pixPriceAtCart: z.number().nonnegative().optional(), cardPriceAtCart: z.number().nonnegative().optional(),
+        selectedPaymentMethod: z.enum(["pix", "cartao"]).optional(), artFileUrl: z.string().nullable().optional(), artFileUrls: z.string().nullable().optional(), notes: z.string().nullable().optional(),
+        variationSnapshot: z.string().nullable().optional(), prazoName: z.string().nullable().optional(), prazoHours: z.number().optional(), urgencyRate: z.number().nonnegative().optional(), urgencyMultiplier: z.number().nonnegative().optional(), urgencyUnit: z.string().optional(), urgencySurcharge: z.number().nonnegative().optional(), forecastDate: z.string().nullable().optional(), forecastLabel: z.string().nullable().optional(), cepDestino: z.string().nullable().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const req = ctx.req as ExpressRequest;
+        const userId = ctx.user?.id ?? null;
+        let sessionId: string | null = null;
+        const cartSeller = await getCheckoutSeller(req);
+        if (cartSeller) sessionId = `seller_${cartSeller.id}`;
+        if (!userId && !cartSeller) {
+          const customerSessionToken = getCookieFromReq(req, "customer_session");
+          if (customerSessionToken) {
+            try {
+              const db = await getDb();
+              if (db) {
+                const { customerSessions } = await import("../drizzle/schema");
+                const { eq, gt, and } = await import("drizzle-orm");
+                const [session] = await db.select({ customerId: customerSessions.customerId }).from(customerSessions).where(and(eq(customerSessions.token, customerSessionToken), gt(customerSessions.expiresAt, Date.now()))).limit(1);
+                if (session) sessionId = `cust_${session.customerId}`;
+              }
+            } catch (_) {}
+          }
+          if (!sessionId) sessionId = getCookieFromReq(req, "cart_session") ?? null;
+        }
+        await updateCartItemDetails(input.id, userId, sessionId, input);
+        return { success: true, id: input.id };
       }),
 
     updateQuantity: publicProcedure

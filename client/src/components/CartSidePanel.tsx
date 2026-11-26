@@ -2,7 +2,7 @@ import { useCartDrawer } from "@/contexts/CartDrawerContext";
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
 import { useEffect, useRef, useState } from "react";
-import { X, ShoppingCart, Minus, Plus, Trash2, Package, ChevronDown, Info } from "lucide-react";
+import { X, ShoppingCart, Minus, Plus, Trash2, Package, ChevronDown, Info, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { OrderItemSpecs } from "@/components/OrderItemSpecs";
@@ -353,6 +353,14 @@ export function CartSidePanel() {
                       >
                         <p className="font-semibold text-gray-900 text-sm leading-tight flex-1">{item.productName}</p>
                         <ChevronDown className={`w-4 h-4 text-gray-400 flex-shrink-0 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { closeCart(); setLocation(`/produto/${item.productId}?editCartItem=${item.id}`); }}
+                        className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-pink-600 hover:text-pink-700"
+                        aria-label={`Editar ${item.productName}`}
+                      >
+                        <Pencil className="h-3 w-3" /> Editar item
                       </button>
                       <p className="text-xs text-gray-500 mt-0.5">{fmt(Number(item.priceAtCart))} / {item.unit}</p>
                     </div>

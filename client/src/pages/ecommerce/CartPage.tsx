@@ -20,6 +20,7 @@ import {
   Link as LinkIcon,
   MapPin,
   Info,
+  Pencil,
 } from "lucide-react";
 import { toast } from "sonner";
 import { OrderItemSpecs } from "@/components/OrderItemSpecs";
@@ -120,6 +121,7 @@ function CartItemCard({
   isUpdating,
   isRecalculating,
   quantityWarning,
+  onEdit,
 }: {
   item: CartItem;
   onUpdateQuantity: (id: number, qty: number) => void;
@@ -127,6 +129,7 @@ function CartItemCard({
   isUpdating: boolean;
   isRecalculating: boolean;
   quantityWarning: string | null;
+  onEdit: (item: CartItem) => void;
 }) {
   const subtotal = Number(item.priceAtCart) * item.quantity;
 
@@ -150,6 +153,9 @@ function CartItemCard({
       {/* Detalhes */}
       <div className="flex-1 min-w-0 text-center sm:text-left">
         <p className="font-medium text-gray-900 line-clamp-2">{item.productName}</p>
+        <button type="button" onClick={() => onEdit(item)} className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-pink-600 hover:text-pink-700" aria-label={`Editar ${item.productName}`}>
+          <Pencil className="h-3 w-3" /> Editar item
+        </button>
 
         {/* Especificações padronizadas em bloco vertical */}
         <div className="mt-2 mb-2">
@@ -745,6 +751,7 @@ export default function CartPage() {
                         isUpdating={updatingId === item.id}
                         isRecalculating={recalculating === item.id}
                         quantityWarning={getNextQuantityShippingWarning(cartItems, item.id, motoLimits)}
+                        onEdit={(selectedItem) => setLocation(`/produto/${selectedItem.productId}?editCartItem=${selectedItem.id}`)}
                       />
                       {index < cartItems.length - 1 && <Separator />}
                     </div>

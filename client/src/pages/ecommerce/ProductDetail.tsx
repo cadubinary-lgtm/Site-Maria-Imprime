@@ -153,6 +153,9 @@ export default function ProductDetail() {
   const isOperator = user?.role === "admin";
   const [, params] = useRoute("/produto/:id");
   const productId = params?.id ? parseInt(params.id) : null;
+  const editCartItemId = typeof window !== "undefined"
+    ? Number(new URLSearchParams(window.location.search).get("editCartItem") || 0)
+    : 0;
 
   // Galeria
   const [galleryImages, setGalleryImages] = useState<string[]>([]);
@@ -349,6 +352,7 @@ export default function ProductDetail() {
     { productId: productId || 0 }, { enabled: !!productId }
   );
   const addToCartMutation = trpc.cart.addItem.useMutation();
+  const updateCartItemMutation = trpc.cart.updateItem.useMutation();
   const updateCartShipping = trpc.cart.updateShipping.useMutation();
   const { data: existingCartItems = [] } = trpc.cart.getItems.useQuery(undefined, {
     refetchOnWindowFocus: false,
@@ -358,6 +362,53 @@ export default function ProductDetail() {
     () => (existingCartItems as any[]).some((item) => Boolean(item?.shippingMethod)),
     [existingCartItems],
   );
+  const editingCartItem = useMemo(
+    () => editCartItemId > 0 ? (existingCartItems as any[]).find((item) => Number(item.id) === editCartItemId) : null,
+    [editCartItemId, existingCartItems],
+  );
+  const editHydratedRef = useRef(false);
+
+  useEffect(() => {
+    if (!editingCartItem || !product || productAttributes === undefined || editHydratedRef.current) return;
+    editHydratedRef.current = true;
+    setQuantity(Math.max(1, Number(editingCartItem.quantity ?? 1)));
+    setQuantityInput(String(Math.max(1, Number(editingCartItem.quantity ?? 1))));
+    setDimWidth(String(editingCartItem.customDimensions ?? "").split("x")[0] ?? "");
+    setDimHeight(String(editingCartItem.customDimensions ?? "").split("x")[1]?.replace(/m$/, "") ?? "");
+    setNotes(String(editingCartItem.notes ?? ""));
+    setAcceptedTerms(true);
+    if (editingCartItem.prazoName) {
+      const savedDeadline = (deliveryOptions as any[]).find((option: any) => String(option.name) === String(editingCartItem.prazoName));
+      if (savedDeadline) setSelectedDeliveryOption(savedDeadline);
+    }
+    if (editingCartItem.artFileUrl) {
+      setFileMode("link");
+      setArtLink(String(editingCartItem.artFileUrl));
+      setArtFilesConfirmed(true);
+    }
+    if (editingCartItem.cepDestino) setCep(String(editingCartItem.cepDestino));
+    if (editingCartItem.deliveryAddress) setDestinationAddressInput(String(editingCartItem.deliveryAddress));
+    try {
+      const snapshot = JSON.parse(editingCartItem.variationSnapshot || "[]");
+      const restored: Record<number, number> = {};
+      for (const variationType of (variationTypes as any[]) ?? []) {
+        const saved = snapshot.find((entry: any) => String(entry?.name) === String(variationType.name));
+        const option = saved ? variationType.options?.find((candidate: any) => String(candidate.name) === String(saved.value)) : null;
+        if (option) restored[variationType.id] = option.id;
+      }
+      if (Object.keys(restored).length) setSelectedVariations(restored);
+      const savedAttributes = JSON.parse(editingCartItem.selectedAttributes || "{}");
+      const restoredAttributes: Record<number, { valueIds: number[] }> = {};
+      for (const attribute of (productAttributes as any[]) ?? []) {
+        const savedValue = savedAttributes[attribute.attribute?.name];
+        const option = savedValue ? attribute.values?.find((candidate: any) => String(candidate.value) === String(savedValue)) : null;
+        if (option) restoredAttributes[attribute.attributeId] = { valueIds: [option.id] };
+      }
+      if (Object.keys(restoredAttributes).length) setSelectedAttributes(restoredAttributes);
+    } catch {
+      // Dados antigos incompletos continuam editáveis manualmente.
+    }
+  }, [editingCartItem, product, productAttributes, variationTypes, deliveryOptions]);
 
   // ─── Galeria ─────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -1399,14 +1450,14 @@ export default function ProductDetail() {
           ))
         : undefined;
 
-      const shippingId = selectedShipping ? String(selectedShipping.id) : "retirada";
-      const shippingPrice = selectedShipping?.price ?? 0;
+      const shippingId = selectedShipping ? String(selectedShipping.id) : String(editingCartItem?.shippingMethod ?? "retirada");
+      const shippingPrice = selectedShipping?.price ?? Number(editingCartItem?.shippingPrice ?? 0);
       // Evitar duplicação: se o name já começa com company (ex: 'Entrega Local - Carro'), usar apenas name
       const shippingLabel = selectedShipping
         ? (selectedShipping.company && !selectedShipping.name.startsWith(selectedShipping.company)
             ? `${selectedShipping.company} — ${selectedShipping.name}`
             : selectedShipping.name)
-        : "Retirar na Loja";
+        : String(editingCartItem?.shippingLabel ?? "Retirar na Loja");
       const combinedNotes = notes || undefined;
 
       // Snapshot de variações selecionadas
@@ -1470,7 +1521,12 @@ export default function ProductDetail() {
         // Um snapshot inválido não deve impedir a inclusão do produto.
       }
 
-      // Atualiza o drawer e o contador imediatamente; o envio e a confirmação seguem em segundo plano.
+      // Em edição, não criamos item otimista nem abrimos um novo pedido no carrinho.
+      // Para inclusão normal, o drawer/contador são atualizados imediatamente.
+      if (editingCartItem) {
+        optimisticItemAdded = false;
+      }
+      if (!editingCartItem) {
       await Promise.all([
         utils.cart.getItems.cancel(),
         utils.cart.getCount.cancel(),
@@ -1513,6 +1569,7 @@ export default function ProductDetail() {
       utils.cart.getCount.setData(undefined, current => Number(current ?? 0) + quantity);
       optimisticItemAdded = true;
       openCart();
+      }
 
       let artUrls: string[] = fileMode === "link" && artLink ? [artLink] : [];
       setArtUploadSuccess(null);
@@ -1537,8 +1594,8 @@ export default function ProductDetail() {
           setUploadQueue(null);
         }
       }
-      const artUrl = artUrls[0];
-      const addedItem = await addToCartMutation.mutateAsync({
+      const artUrl = artUrls[0] ?? (editingCartItem?.artFileUrl ?? undefined);
+      const itemPayload = {
         productId, quantity,
         shippingWeight,
         selectedAttributes: attrsJson,
@@ -1563,7 +1620,23 @@ export default function ProductDetail() {
         forecastDate,
         forecastLabel,
         cepDestino: cepDestinoVal,
-      });
+      };
+      if (editingCartItem) {
+        await updateCartItemMutation.mutateAsync({
+          id: Number(editingCartItem.id),
+          ...itemPayload,
+          artFileUrl: artUrl ?? null,
+          artFileUrls: artUrls.length ? JSON.stringify(artUrls) : (editingCartItem.artFileUrls ?? null),
+        });
+        void utils.cart.getItems.invalidate();
+        void utils.cart.getCount.invalidate();
+        toast.success("Item atualizado no carrinho.", {
+          action: { label: "Ver carrinho", onClick: () => setLocation("/carrinho") },
+        });
+        setLocation("/carrinho");
+        return;
+      }
+      const addedItem = await addToCartMutation.mutateAsync(itemPayload);
       utils.cart.getItems.setData(undefined, current =>
         ((current ?? []).map((item: any) => item.id === optimisticItemId ? { ...item, id: addedItem.id } : item) as any)
       );
@@ -2949,7 +3022,7 @@ export default function ProductDetail() {
                 >
                   {isProcessing
                     ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{uploadState.isUploading ? `Enviando arquivo... ${uploadState.progress}%` : "Processando..."}</>
-                    : <><ShoppingCart className="w-4 h-4 mr-2" />Adicionar ao carrinho</>
+                    : <><ShoppingCart className="w-4 h-4 mr-2" />{editingCartItem ? "Salvar alterações" : "Adicionar ao carrinho"}</>
                   }
                 </Button>
                 {isProcessing && uploadState.isUploading && (
