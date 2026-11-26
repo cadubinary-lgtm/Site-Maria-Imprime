@@ -39,6 +39,7 @@ import { formatDeliveryAddressLabel } from "@/lib/delivery-address";
 import { getCartDeliveryForecast, getCartShippingDisplayLabel, getShippingDaysFromLabel } from "@/lib/cart-delivery-summary";
 import { getNextQuantityShippingWarning, getShippingRuleTooltip } from "@/lib/shipping-category";
 import { resolveCartShippingOptions } from "@/lib/cart-shipping-selection";
+import { getSavedCartDeliveryCoordinates, getSavedCartDeliverySnapshot, resolveCartDeliveryCoordinates } from "@/lib/cart-delivery-location";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   AlertDialog,
@@ -361,7 +362,7 @@ export default function CartPage() {
   };
 
   useEffect(() => {
-    const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
+    const saved = getSavedCartDeliverySnapshot();
     const initialCep = String(saved.zipCode || firstItem?.cepDestino || "").replace(/\D/g, "").slice(0, 8);
     if (initialCep && !cartCep) setCartCep(initialCep);
     if (saved.number && !deliveryNumber) setDeliveryNumber(String(saved.number));
@@ -369,7 +370,8 @@ export default function CartPage() {
     if (saved.reference && !deliveryReference) setDeliveryReference(String(saved.reference));
     if (saved.street || saved.city) {
       setDestinationAddressInput([saved.street, saved.number, saved.neighborhood, saved.city, saved.state].filter(Boolean).join(", "));
-      if (Number.isFinite(Number(saved.latitude)) && Number.isFinite(Number(saved.longitude))) setDestinationLocation({ latitude: Number(saved.latitude), longitude: Number(saved.longitude) });
+      const coordinates = getSavedCartDeliveryCoordinates();
+      if (coordinates) setDestinationLocation(coordinates);
     }
   }, [firstItem?.cepDestino]);
 
@@ -417,7 +419,15 @@ export default function CartPage() {
       return;
     }
     let cancelled = false;
-    void calculateShipping.mutateAsync({ ...routeRequest, itemCount }).then((result: any) => {
+    void (async () => {
+      const activeCoordinates = await resolveCartDeliveryCoordinates();
+      if (cancelled) return;
+      const result: any = await calculateShipping.mutateAsync({
+        ...routeRequest,
+        itemCount,
+        destinationLatitude: activeCoordinates?.latitude,
+        destinationLongitude: activeCoordinates?.longitude,
+      });
       if (cancelled) return;
       if (result.destinationLocation) setDestinationLocation(result.destinationLocation);
       setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null);
@@ -452,7 +462,7 @@ export default function CartPage() {
         autoMotoFallbackRef.current = Boolean(restrictionReason && motoWasSelected);
         void refetch();
       });
-    }).catch(() => {
+    })().catch(() => {
       if (!cancelled) setLocalDeliveryNotice(`${restrictionReason} Escolha Carro ou outra transportadora no checkout.`);
     });
     return () => { cancelled = true; };
@@ -482,7 +492,8 @@ export default function CartPage() {
     const cleanCep = cepOverride.replace(/\D/g, "").slice(0, 8);
     if (cleanCep.length !== 8 || !cartItems.length) return;
     const request = buildCartShippingRequest(cartItems, cleanCep, addressText || firstItem?.deliveryAddress);
-    const result: any = await calculateShipping.mutateAsync({ ...request, itemCount, destinationLatitude: coordinates?.latitude, destinationLongitude: coordinates?.longitude });
+    const activeCoordinates = coordinates ?? await resolveCartDeliveryCoordinates();
+    const result: any = await calculateShipping.mutateAsync({ ...request, itemCount, destinationLatitude: activeCoordinates?.latitude, destinationLongitude: activeCoordinates?.longitude });
     if (result.destinationLocation) setDestinationLocation(result.destinationLocation);
     setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null);
     const rawQuotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);

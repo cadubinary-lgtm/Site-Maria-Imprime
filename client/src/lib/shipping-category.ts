@@ -51,7 +51,9 @@ export function getNextQuantityShippingWarning(items: any[], itemId: number, lim
   const current = items.find((item) => Number(item.id) === Number(itemId));
   if (!current) return null;
   const active = getShippingCategory(items[0]?.shippingMethod, items[0]?.shippingLabel);
-  if (active === "retirada") return null;
+  // Aumentar a quantidade nunca transforma uma transportadora em uma
+  // modalidade local; a ordem válida é sempre Moto → Carro → Transportadora.
+  if (active === "retirada" || active === "transportadora") return null;
   const currentEligibility = eligibilityFor(items, limits);
   const nextItems = items.map((item) => item.id === current.id ? { ...item, quantity: Number(item.quantity ?? 1) + 1 } : item);
   const nextEligibility = eligibilityFor(nextItems, limits);
@@ -60,7 +62,7 @@ export function getNextQuantityShippingWarning(items: any[], itemId: number, lim
     : nextEligibility.carEligible
       ? "carro"
       : "transportadora";
-  if (active === next || (active === "transportadora" && next === "transportadora")) return null;
+  if (active === next) return null;
   const from = active === "moto" ? "Moto" : active === "carro" ? "Carro" : "Transportadora";
   const to = next === "moto" ? "Moto" : next === "carro" ? "Carro" : "Transportadora";
   return `Adicionar +1 unidade alterará o envio de ${from} para ${to} conforme o limite de peso/itens.`;

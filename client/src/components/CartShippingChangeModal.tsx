@@ -17,6 +17,7 @@ import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { formatDeliveryAddressLabel } from "@/lib/delivery-address";
 import { resolveCartShippingOptions } from "@/lib/cart-shipping-selection";
+import { getSavedCartDeliveryCoordinates, resolveCartDeliveryCoordinates } from "@/lib/cart-delivery-location";
 
 type CartShippingItem = {
   quantity: number;
@@ -104,11 +105,13 @@ export function CartShippingChangeModal({
     setLoadingQuotes(true);
     try {
       const nextRequest = buildCartShippingRequest(items, cleanCep, nextAddress);
+      const activeCoordinates = nextCoordinates ?? await resolveCartDeliveryCoordinates();
+      if (activeCoordinates && !nextCoordinates) setCoordinates(activeCoordinates);
       const result: any = await calculateShipping.mutateAsync({
         ...nextRequest,
         itemCount,
-        destinationLatitude: nextCoordinates?.latitude,
-        destinationLongitude: nextCoordinates?.longitude,
+        destinationLatitude: activeCoordinates?.latitude,
+        destinationLongitude: activeCoordinates?.longitude,
       });
       const rawQuotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]) as ShippingQuote[];
       const productionDays = Math.max(...items.map((item) => Number(item.prazoHours ?? 0) / 24), 0);
@@ -168,7 +171,7 @@ export function CartShippingChangeModal({
     if (source.street || source.city || source.zipCode) persistDeliverySnapshot(source);
     setSelectedId(firstItem?.shippingMethod ?? null);
     setQuotes([]);
-    if (initialCep.length === 8) void calculateQuotes(initialCep, String(firstItem?.deliveryAddress ?? ""));
+    if (initialCep.length === 8) void calculateQuotes(initialCep, String(firstItem?.deliveryAddress ?? ""), getSavedCartDeliveryCoordinates());
   }, [open, firstItem?.cepDestino, firstItem?.deliveryAddress, firstItem?.shippingMethod, customerProfile]);
 
   const handleCepChange = (value: string) => {

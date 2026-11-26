@@ -64,3 +64,9 @@
 - [x] Reavaliar a modalidade após adição, exclusão e alteração de quantidade sem manter frete anterior.
 - [x] Manter resumo, cards de opções e modal com a mesma modalidade, valor e previsão.
 - [x] Criar regressões e validar TypeScript, testes, build e diff.
+
+## Tarefa atual — coordenadas e hierarquia do frete no carrinho
+- [x] Enviar latitude/longitude do endereço salvo em todas as consultas do carrinho.
+- [x] Reforçar a hierarquia Moto → Carro → transportadora mais barata.
+- [x] Corrigir o alerta preventivo para não sugerir Transportadora → Carro.
+- [x] Criar regressões e validar TypeScript, testes, build e diff.

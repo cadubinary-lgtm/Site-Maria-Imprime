@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { getEffectiveCartWeight } from "../client/src/lib/print-run-weight";
 import { buildCartShippingRequest } from "../client/src/lib/cart-shipping-request";
-import { getLocalMotoRestrictionReason } from "../client/src/lib/local-delivery-eligibility";
+import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS } from "../client/src/lib/local-delivery-eligibility";
+import { resolveCartShippingOptions } from "../client/src/lib/cart-shipping-selection";
+import { getNextQuantityShippingWarning } from "../client/src/lib/shipping-category";
 
 const root = resolve(process.cwd());
 const sidePanel = readFileSync(resolve(root, "client/src/components/CartSidePanel.tsx"), "utf8");
@@ -69,6 +71,34 @@ describe("regras do carrinho lateral e frete único", () => {
     expect(sidePanel).toContain("const matchingQuote = quotes.find");
     expect(cartPage).toContain("const matchingQuote = quotes.find");
     expect(cartPage).toContain("matchingLabel === first.shippingLabel");
+  });
+
+  it("envia coordenadas salvas no CartPage, painel e modal antes da cotação", () => {
+    expect(cartPage).toContain("resolveCartDeliveryCoordinates");
+    expect(cartPage).toContain("destinationLatitude: activeCoordinates?.latitude");
+    expect(sidePanel).toContain("resolveCartDeliveryCoordinates");
+    expect(sidePanel).toContain("destinationLongitude: activeCoordinates?.longitude");
+    expect(shippingModal).toContain("nextCoordinates ?? await resolveCartDeliveryCoordinates()");
+    expect(cartPage).toContain("const activeCoordinates = coordinates ?? await resolveCartDeliveryCoordinates();");
+  });
+
+  it("seleciona Moto, depois Carro e só então a transportadora mais barata", () => {
+    const quotes = [
+      { id: "moto", name: "Entrega Local - Moto", fixedType: "local", price: 15 },
+      { id: "carro", name: "Entrega Local - Carro", fixedType: "local", price: 35 },
+      { id: "pac", name: "PAC", company: "Correios", price: 20.36 },
+      { id: "buslog", name: "Rodoviário", company: "Buslog", price: 26.14 },
+    ];
+    const base = { hasLocalDelivery: true, motoReason: null, carReason: null };
+    expect(resolveCartShippingOptions(quotes, { ...base, motoEligible: true, carEligible: true }, 0).selected?.id).toBe("moto");
+    expect(resolveCartShippingOptions(quotes, { ...base, motoEligible: false, carEligible: true }, 0).selected?.id).toBe("carro");
+    expect(resolveCartShippingOptions(quotes, { ...base, motoEligible: false, carEligible: false, hasLocalDelivery: false }, 0).selected?.id).toBe("pac");
+  });
+
+  it("não alerta uma transição invertida de Transportadora para Carro", () => {
+    expect(getNextQuantityShippingWarning([
+      { id: 1, quantity: 1, shippingMethod: "buslog", shippingLabel: "BUSLOG", shippingWeight: 1 },
+    ], 1, DEFAULT_LOCAL_MOTO_LIMITS)).toBeNull();
   });
 
   it("sincroniza no Checkout o frete atualizado pelo carrinho", () => {

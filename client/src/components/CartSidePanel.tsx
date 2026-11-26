@@ -16,6 +16,7 @@ import { getCartDeliveryForecast, getCartShippingDisplayLabel, getShippingDaysFr
 import { CartShippingChangeModal } from "@/components/CartShippingChangeModal";
 import { getNextQuantityShippingWarning, getShippingRuleTooltip } from "@/lib/shipping-category";
 import { resolveCartShippingOptions } from "@/lib/cart-shipping-selection";
+import { resolveCartDeliveryCoordinates } from "@/lib/cart-delivery-location";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface CartItem {
@@ -172,7 +173,16 @@ export function CartSidePanel() {
       return;
     }
     let cancelled = false;
-    void calculateShipping.mutateAsync({ ...routeRequest, destinationCep: cep, itemCount }).then((result: any) => {
+    void (async () => {
+      const activeCoordinates = await resolveCartDeliveryCoordinates();
+      if (cancelled) return;
+      const result: any = await calculateShipping.mutateAsync({
+        ...routeRequest,
+        destinationCep: cep,
+        itemCount,
+        destinationLatitude: activeCoordinates?.latitude,
+        destinationLongitude: activeCoordinates?.longitude,
+      });
       if (cancelled) return;
       const rawQuotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
       const productionDays = Math.max(...cartItems.map((item) => Number(item.prazoHours ?? 0) / 24), 0);
@@ -208,7 +218,7 @@ export function CartSidePanel() {
         autoMotoFallbackRef.current = Boolean(restrictionReason && currentIsMoto);
         void utils.cart.getItems.invalidate();
       });
-    }).catch(() => undefined);
+    })().catch(() => undefined);
     return () => { cancelled = true; };
   }, [cartItems, firstItem, firstItem?.deliveryAddress, isOpen, itemCount, motoLimits, updateShipping.isPending]);
 
