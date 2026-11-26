@@ -58,3 +58,9 @@
 - [x] Atualizar o item existente sem duplicar nem exigir exclusão.
 - [x] Preservar arte, endereço, frete e regras de checkout durante a edição.
 - [x] Criar regressões e validar TypeScript, testes, build e diff.
+
+## Tarefa atual — sincronização única do frete no carrinho
+- [x] Centralizar a seleção consolidada de Moto, Carro e transportadora em uma regra compartilhada.
+- [x] Reavaliar a modalidade após adição, exclusão e alteração de quantidade sem manter frete anterior.
+- [x] Manter resumo, cards de opções e modal com a mesma modalidade, valor e previsão.
+- [x] Criar regressões e validar TypeScript, testes, build e diff.

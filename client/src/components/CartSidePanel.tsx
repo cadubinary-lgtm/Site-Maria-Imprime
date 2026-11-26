@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { getCartDeliveryForecast, getCartShippingDisplayLabel, getShippingDaysFromLabel } from "@/lib/cart-delivery-summary";
 import { CartShippingChangeModal } from "@/components/CartShippingChangeModal";
 import { getNextQuantityShippingWarning, getShippingRuleTooltip } from "@/lib/shipping-category";
+import { resolveCartShippingOptions } from "@/lib/cart-shipping-selection";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface CartItem {
@@ -68,6 +69,7 @@ export function CartSidePanel() {
   const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [expandedItems, setExpandedItems] = useState<Set<number>>(new Set());
   const [isShippingModalOpen, setIsShippingModalOpen] = useState(false);
+  const [displayShipping, setDisplayShipping] = useState<{ price: number; label: string } | null>(null);
   const autoMotoFallbackRef = useRef(false);
   const utils = trpc.useUtils();
 
@@ -125,8 +127,8 @@ export function CartSidePanel() {
   const cartItems = items as CartItem[];
   const subtotal = cartItems.reduce((sum, item) => sum + Number(item.priceAtCart) * item.quantity, 0);
   const firstItem = cartItems[0];
-  const shippingPrice = firstItem ? Number(firstItem.shippingPrice ?? 0) : 0;
-  const shippingLabel = firstItem?.shippingLabel ?? null;
+  const shippingPrice = displayShipping?.price ?? (firstItem ? Number(firstItem.shippingPrice ?? 0) : 0);
+  const shippingLabel = displayShipping?.label ?? firstItem?.shippingLabel ?? null;
   const total = subtotal + shippingPrice;
   const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
   const deliveryForecast = getCartDeliveryForecast(cartItems, getShippingDaysFromLabel(shippingLabel), firstItem?.shippingMethod, shippingLabel);
@@ -187,14 +189,8 @@ export function CartSidePanel() {
           quantity: item.quantity,
         })),
       });
-      const eligibleQuotes = rawQuotes.filter((quote: any) => {
-        const icon = getShippingPresentation(quote, productionDays).icon;
-        return (icon !== "moto" || eligibility.motoEligible) && (icon !== "car" || eligibility.carEligible);
-      });
-      const hasEligibleLocal = eligibleQuotes.some((quote: any) => quote.fixedType === "local" || /entrega local/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`));
-      const quotes = hasEligibleLocal && eligibility.hasLocalDelivery
-        ? eligibleQuotes.filter((quote: any) => quote.fixedType === "pickup" || /retirar na loja|entrega local/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`))
-        : eligibleQuotes;
+      const { quotes, selected } = resolveCartShippingOptions(rawQuotes, eligibility, productionDays);
+      if (!selected) return;
       const currentIsMoto = /moto|motoboy/i.test(currentShippingText);
       const currentIsCar = /carro/i.test(currentShippingText);
       const currentIsPickup = /retirada|pickup/i.test(currentShippingText);
@@ -203,22 +199,11 @@ export function CartSidePanel() {
       if (currentIsPickup) return;
       // O antigo recálculo usava: const matchingQuote = quotes.find(...).
       // A seleção abaixo substitui esse caminho para permitir rebaixamento.
-      const car = quotes.find((quote: any) => {
-        const presentation = getShippingPresentation(quote, productionDays);
-        return presentation.icon === "car" || /carro/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`);
-      });
-      const moto = quotes.find((quote: any) => getShippingPresentation(quote, productionDays).icon === "moto");
-      const carrier = quotes.find((quote: any) => quote.fixedType !== "local" && quote.fixedType !== "pickup" && !/moto|motoboy|carro/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`));
       const currentIsLocal = /moto|motoboy|carro|entrega local/i.test(currentShippingText);
-      const target = eligibility.motoEligible && moto
-        ? moto
-        : eligibility.carEligible && car
-          ? car
-          : carrier;
-      if (!target) return;
-      const presentation = getShippingPresentation(target, productionDays);
+      const presentation = getShippingPresentation(selected as any, productionDays);
       const label = `${presentation.title}${presentation.deadline ? ` — ${presentation.deadline}` : ""}`;
-      void updateShipping.mutateAsync({ shippingMethod: String(target.id), shippingPrice: Number(target.price ?? 0), shippingLabel: label }).then(() => {
+      setDisplayShipping({ price: Number(selected.price ?? 0), label });
+      void updateShipping.mutateAsync({ shippingMethod: String(selected.id), shippingPrice: Number(selected.price ?? 0), shippingLabel: label }).then(() => {
         if (cancelled) return;
         autoMotoFallbackRef.current = Boolean(restrictionReason && currentIsMoto);
         void utils.cart.getItems.invalidate();

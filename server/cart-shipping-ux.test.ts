@@ -37,6 +37,12 @@ describe("regras do carrinho lateral e frete único", () => {
     expect(cartPage).not.toContain("Distância estimada:");
   });
 
+  it("persiste no modal a mesma modalidade e previsão exibidas nos cards", () => {
+    expect(shippingModal).toContain("const productionDays = Math.max(...items.map");
+    expect(shippingModal).toContain("const presentation = getShippingPresentation(selectedQuote, productionDays);");
+    expect(shippingModal).toContain('shippingLabel: `${presentation.title}${presentation.deadline ? ` — ${presentation.deadline}` : ""}`');
+  });
+
   it("prioriza o snapshot do carrinho e mantém o Checkout sincronizado", () => {
     const product = readFileSync(resolve(root, "client/src/pages/ecommerce/ProductDetail.tsx"), "utf8");
     expect(product).toContain('localStorage.setItem("cart_delivery_address"');

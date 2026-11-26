@@ -38,6 +38,7 @@ import { DEFAULT_DELIVERY_MAP_LOCATION } from "@/lib/delivery-map-defaults";
 import { formatDeliveryAddressLabel } from "@/lib/delivery-address";
 import { getCartDeliveryForecast, getCartShippingDisplayLabel, getShippingDaysFromLabel } from "@/lib/cart-delivery-summary";
 import { getNextQuantityShippingWarning, getShippingRuleTooltip } from "@/lib/shipping-category";
+import { resolveCartShippingOptions } from "@/lib/cart-shipping-selection";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   AlertDialog,
@@ -318,14 +319,15 @@ export default function CartPage() {
   // Carrinho agora é público - não bloqueia visitantes
 
   const cartItems = (items ?? []) as CartItem[];
+  const [displayShipping, setDisplayShipping] = useState<{ method: string; price: number; label: string } | null>(null);
   const subtotalItems = cartItems.reduce(
     (sum, item) => sum + Number(item.priceAtCart) * item.quantity,
     0
   );
   // Usar shippingPrice do primeiro item (todos os itens do mesmo pedido têm o mesmo frete)
   const firstItem = cartItems[0];
-  const shippingPrice = firstItem ? Number(firstItem.shippingPrice ?? 0) : 0;
-  const shippingLabel = firstItem?.shippingLabel ?? null;
+  const shippingPrice = displayShipping?.price ?? (firstItem ? Number(firstItem.shippingPrice ?? 0) : 0);
+  const shippingLabel = displayShipping?.label ?? firstItem?.shippingLabel ?? null;
   const total = subtotalItems + shippingPrice;
   const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
   const deliveryForecast = getCartDeliveryForecast(cartItems, getShippingDaysFromLabel(shippingLabel), firstItem?.shippingMethod, shippingLabel);
@@ -434,32 +436,14 @@ export default function CartPage() {
           quantity: item.quantity,
         })),
       });
-      const eligibleQuotes = rawQuotes.filter((quote: any) =>
-        (!/moto|motoboy/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`) || eligibility.motoEligible)
-        && (!/carro/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`) || eligibility.carEligible),
-      );
-      const hasEligibleLocal = eligibleQuotes.some((quote: any) => quote.fixedType === "local" || /entrega local/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`));
-      const quotes = hasEligibleLocal && eligibility.hasLocalDelivery
-        ? eligibleQuotes.filter((quote: any) => quote.fixedType === "pickup" || /retirar na loja|entrega local/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`))
-        : eligibleQuotes;
+      const { quotes, selected: targetQuote } = resolveCartShippingOptions(rawQuotes, eligibility, productionDays);
       setAvailableShippingQuotes(quotes);
-      const carQuote = quotes.find((quote: any) => {
-        const presentation = getShippingPresentation(quote, productionDays);
-        return presentation.icon === "car" || /carro/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`);
-      });
-      const motoQuote = quotes.find((quote: any) => getShippingPresentation(quote, productionDays).icon === "moto");
-      const carrierQuote = quotes.find((quote: any) => quote.fixedType !== "local" && quote.fixedType !== "pickup" && !/moto|motoboy|carro/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`));
       const currentIsCar = /carro/i.test(`${first.shippingMethod ?? ""} ${first.shippingLabel ?? ""}`);
       const currentIsPickup = /retirada|pickup/i.test(currentShippingText);
       if (currentIsPickup) return;
       // O recálculo anterior mantinha const matchingQuote = quotes.find(...)
       // e comparava matchingLabel === first.shippingLabel; agora a cotação é
       // escolhida novamente pela categoria válida do conjunto atual.
-      const targetQuote = eligibility.motoEligible && motoQuote
-        ? motoQuote
-        : eligibility.carEligible && carQuote
-          ? carQuote
-          : carrierQuote;
       if (!targetQuote) return;
       const presentation = getShippingPresentation(targetQuote, productionDays);
       const label = `${presentation.title}${presentation.deadline ? ` — ${presentation.deadline}` : ""}`;
@@ -514,26 +498,17 @@ export default function CartPage() {
         dimensionsCm: getCartItemDimensionsCm(item),
       })),
     });
-    const eligibleQuotes = rawQuotes.filter((quote: any) => {
-      const text = `${quote.name ?? ""} ${quote.company ?? ""}`;
-      return (!/moto|motoboy/i.test(text) || eligibility.motoEligible)
-        && (!/carro/i.test(text) || eligibility.carEligible);
-    });
-    const hasEligibleLocal = eligibleQuotes.some((quote: any) => quote.fixedType === "local" || /entrega local/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`));
-    const quotes = hasEligibleLocal && eligibility.hasLocalDelivery
-      ? eligibleQuotes.filter((quote: any) => quote.fixedType === "pickup" || /retirar na loja|entrega local/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`))
-      : eligibleQuotes;
+    const productionDays = Math.max(...cartItems.map((item) => Number(item.prazoHours ?? 0) / 24), 0);
+    const { quotes, selected } = resolveCartShippingOptions(rawQuotes, eligibility, productionDays);
     setAvailableShippingQuotes(quotes);
-    const selected = quotes.find((quote: any) => String(quote.id) === String(firstItem?.shippingMethod))
-      ?? (eligibility.motoEligible ? quotes.find((quote: any) => /moto|motoboy/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`)) : null)
-      ?? (eligibility.carEligible ? quotes.find((quote: any) => /carro/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`)) : null);
     if (selected && firstItem) {
-      const productionDays = Math.max(...cartItems.map((item) => Number(item.prazoHours ?? 0) / 24), 0);
       const presentation = getShippingPresentation(selected, productionDays);
+      const label = `${presentation.title}${presentation.deadline ? ` — ${presentation.deadline}` : ""}`;
+      setDisplayShipping({ method: String(selected.id), price: Number(selected.price ?? 0), label });
       await updateShipping.mutateAsync({
         shippingMethod: String(selected.id),
         shippingPrice: Number(selected.price ?? 0),
-        shippingLabel: `${presentation.title}${presentation.deadline ? ` — ${presentation.deadline}` : ""}`,
+        shippingLabel: label,
         destinationCep: cleanCep,
       });
       await refetch();
@@ -544,11 +519,14 @@ export default function CartPage() {
     if (!firstItem) return;
     const productionDays = Math.max(...cartItems.map((item) => Number(item.prazoHours ?? 0) / 24), 0);
     const presentation = getShippingPresentation(quote, productionDays);
+    const method = String(quote.fixedType === "pickup" ? "retirada" : quote.id);
+    const label = quote.fixedType === "pickup" ? "Retirar na Loja" : `${presentation.title}${presentation.deadline ? ` — ${presentation.deadline}` : ""}`;
+    setDisplayShipping({ method, price: Number(quote.price ?? 0), label });
     try {
       await updateShipping.mutateAsync({
-        shippingMethod: String(quote.fixedType === "pickup" ? "retirada" : quote.id),
+        shippingMethod: method,
         shippingPrice: Number(quote.price ?? 0),
-        shippingLabel: quote.fixedType === "pickup" ? "Retirar na Loja" : `${presentation.title}${presentation.deadline ? ` — ${presentation.deadline}` : ""}`,
+        shippingLabel: label,
         destinationCep: cartCep.replace(/\D/g, "").length === 8 ? cartCep.replace(/\D/g, "") : undefined,
       });
       await refetch();

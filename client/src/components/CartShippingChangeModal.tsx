@@ -16,6 +16,7 @@ import { getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS } from "@/lib/lo
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { formatDeliveryAddressLabel } from "@/lib/delivery-address";
+import { resolveCartShippingOptions } from "@/lib/cart-shipping-selection";
 
 type CartShippingItem = {
   quantity: number;
@@ -123,22 +124,13 @@ export function CartShippingChangeModal({
           dimensionsCm: getCartItemDimensionsCm(item),
         })),
       });
-      const eligible = rawQuotes.filter((quote) => {
-        const text = quoteText(quote);
-        const icon = getShippingPresentation(quote, productionDays).icon;
-        return (icon !== "moto" && !/moto|motoboy/i.test(text) || eligibility.motoEligible)
-          && (icon !== "car" && !/carro/i.test(text) || eligibility.carEligible);
-      });
-      const hasLocal = eligible.some((quote) => quote.fixedType === "local" || /entrega local/i.test(quoteText(quote)));
-      const visibleTransportOptions = hasLocal && eligibility.hasLocalDelivery
-        ? eligible.filter((quote) => quote.fixedType === "pickup" || /retirar na loja|entrega local/i.test(quoteText(quote)))
-        : eligible;
+      const { quotes: visibleTransportOptions, selected } = resolveCartShippingOptions(rawQuotes, eligibility, productionDays);
       const pickupQuote: ShippingQuote = { id: "retirada", fixedType: "pickup", name: "Retirar na Loja", price: 0, deliveryDays: 0 };
       const visible = [pickupQuote, ...visibleTransportOptions.filter((quote) => quote.fixedType !== "pickup")];
-      setQuotes(visible);
+      setQuotes(visible as ShippingQuote[]);
       setDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null);
-      const current = visible.find((quote) => String(quote.id) === String(firstItem?.shippingMethod));
-      setSelectedId(current?.id ?? visible[0]?.id ?? null);
+      const selectedVisible = visible.find((quote) => String(quote.id) === String(selected?.id));
+      setSelectedId(selectedVisible?.id ?? visible[0]?.id ?? null);
     } catch {
       toast.error("Não foi possível atualizar as opções de entrega.");
     } finally {
@@ -216,10 +208,12 @@ export function CartShippingChangeModal({
   const handleConfirm = async () => {
     if (!selectedQuote) return;
     try {
+      const productionDays = Math.max(...items.map((item) => Number(item.prazoHours ?? 0) / 24), 0);
+      const presentation = getShippingPresentation(selectedQuote, productionDays);
       await updateShipping.mutateAsync({
         shippingMethod: String(selectedQuote.id),
         shippingPrice: Number(selectedQuote.price ?? 0),
-        shippingLabel: selectedQuote.fixedType === "pickup" ? "Retirar na Loja" : `${selectedQuote.company ? `${selectedQuote.company} — ` : ""}${selectedQuote.name ?? "Frete"}`,
+        shippingLabel: `${presentation.title}${presentation.deadline ? ` — ${presentation.deadline}` : ""}`,
         destinationCep: cep.length === 8 ? cep : undefined,
       });
       await utils.cart.getItems.invalidate();
