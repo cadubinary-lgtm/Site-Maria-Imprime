@@ -366,28 +366,89 @@ export default function ProductDetail() {
     () => editCartItemId > 0 ? (existingCartItems as any[]).find((item) => Number(item.id) === editCartItemId) : null,
     [editCartItemId, existingCartItems],
   );
-  const editHydratedRef = useRef(false);
+  const editHydratedRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!editingCartItem || !product || productAttributes === undefined || editHydratedRef.current) return;
-    editHydratedRef.current = true;
+    if (!editingCartItem || !product || productAttributes === undefined || editHydratedRef.current === editCartItemId) return;
+    editHydratedRef.current = editCartItemId;
     setQuantity(Math.max(1, Number(editingCartItem.quantity ?? 1)));
     setQuantityInput(String(Math.max(1, Number(editingCartItem.quantity ?? 1))));
     setDimWidth(String(editingCartItem.customDimensions ?? "").split("x")[0] ?? "");
     setDimHeight(String(editingCartItem.customDimensions ?? "").split("x")[1]?.replace(/m$/, "") ?? "");
     setNotes(String(editingCartItem.notes ?? ""));
     setAcceptedTerms(true);
+    try {
+      const savedAddress = JSON.parse(
+        localStorage.getItem("cart_delivery_address")
+          || localStorage.getItem("checkout_delivery_address")
+          || "{}",
+      );
+      const savedCep = String(savedAddress.zipCode || editingCartItem.cepDestino || "").replace(/\D/g, "");
+      const savedStreet = String(savedAddress.street || "").trim();
+      const savedNeighborhood = String(savedAddress.neighborhood || "").trim();
+      const savedCity = String(savedAddress.city || "").trim();
+      const savedState = String(savedAddress.state || "").trim();
+      if (savedCep.length === 8) setCep(`${savedCep.slice(0, 5)}-${savedCep.slice(5)}`);
+      if (savedStreet || savedCity) {
+        setDestinationAddressInput([savedStreet, savedNeighborhood, savedCity, savedState].filter(Boolean).join(", "));
+        setCepAddress(formatDeliveryAddressLabel(savedStreet || savedCity, savedNeighborhood, savedAddress.number, savedAddress.reference));
+      }
+      setDeliveryNumber(String(savedAddress.number || ""));
+      setDeliveryNeighborhood(savedNeighborhood);
+      setDeliveryReference(String(savedAddress.reference || ""));
+      if (Number.isFinite(Number(savedAddress.latitude)) && Number.isFinite(Number(savedAddress.longitude))) {
+        setDestinationLocation({ latitude: Number(savedAddress.latitude), longitude: Number(savedAddress.longitude) });
+      }
+      if (savedStreet || savedCity || savedCep) {
+        const normalizedAddress = {
+          ...savedAddress,
+          zipCode: savedCep || savedAddress.zipCode || "",
+          street: savedStreet,
+          neighborhood: savedNeighborhood,
+          number: String(savedAddress.number || ""),
+          reference: String(savedAddress.reference || ""),
+          city: savedCity,
+          state: savedState,
+        };
+        localStorage.setItem("cart_delivery_address", JSON.stringify(normalizedAddress));
+        localStorage.setItem("checkout_delivery_address", JSON.stringify(normalizedAddress));
+      }
+    } catch {
+      // Um snapshot de endereço inválido não impede a edição do produto.
+    }
+    if (editingCartItem.shippingMethod) {
+      setSelectedShipping({
+        id: editingCartItem.shippingMethod,
+        name: editingCartItem.shippingLabel || editingCartItem.shippingMethod,
+        company: "",
+        price: Number(editingCartItem.shippingPrice ?? 0),
+        deliveryDays: 0,
+        fixedType: /retirada|pickup/i.test(`${editingCartItem.shippingMethod} ${editingCartItem.shippingLabel ?? ""}`) ? "pickup" : undefined,
+      });
+    }
     if (editingCartItem.prazoName) {
-      const savedDeadline = (deliveryOptions as any[]).find((option: any) => String(option.name) === String(editingCartItem.prazoName));
+      const savedDeadline = (deliveryOptions as any[]).find((option: any) => String(option.name) === String(editingCartItem.prazoName)) ?? {
+        id: `saved-${editingCartItem.prazoName}`,
+        name: editingCartItem.prazoName,
+        daysToDeliver: Number(editingCartItem.prazoHours ?? 0) / 24,
+        pricePerM2: Number(editingCartItem.urgencyRate ?? 0),
+      };
       if (savedDeadline) setSelectedDeliveryOption(savedDeadline);
     }
-    if (editingCartItem.artFileUrl) {
+    if (editingCartItem.artFileUrl || editingCartItem.artFileUrls) {
       setFileMode("link");
-      setArtLink(String(editingCartItem.artFileUrl));
+      const savedArtUrls = (() => {
+        try {
+          const parsed = JSON.parse(editingCartItem.artFileUrls || "[]");
+          return Array.isArray(parsed) ? parsed.filter(Boolean).join("\n") : "";
+        } catch {
+          return "";
+        }
+      })();
+      setArtLink(savedArtUrls || String(editingCartItem.artFileUrl || ""));
       setArtFilesConfirmed(true);
     }
     if (editingCartItem.cepDestino) setCep(String(editingCartItem.cepDestino));
-    if (editingCartItem.deliveryAddress) setDestinationAddressInput(String(editingCartItem.deliveryAddress));
     try {
       const snapshot = JSON.parse(editingCartItem.variationSnapshot || "[]");
       const restored: Record<number, number> = {};
@@ -408,7 +469,7 @@ export default function ProductDetail() {
     } catch {
       // Dados antigos incompletos continuam editáveis manualmente.
     }
-  }, [editingCartItem, product, productAttributes, variationTypes, deliveryOptions]);
+  }, [editCartItemId, editingCartItem, product, productAttributes, variationTypes, deliveryOptions]);
 
   // ─── Galeria ─────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -1571,7 +1632,9 @@ export default function ProductDetail() {
       openCart();
       }
 
-      let artUrls: string[] = fileMode === "link" && artLink ? [artLink] : [];
+      let artUrls: string[] = fileMode === "link" && artLink
+        ? artLink.split(/\r?\n/).map((url) => url.trim()).filter(Boolean)
+        : [];
       setArtUploadSuccess(null);
       if (artFiles.length && fileMode === "upload") {
         try {
