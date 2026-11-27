@@ -25,6 +25,7 @@ export type ProductEditSnapshot = {
   tags: string[];
   tagPosition: string;
   cardDescription: string;
+  showArtworkUpload: boolean;
   templateId: number | null;
   priceTiers: Array<{ minQuantity: string; maxQuantity: string; unitPrice: string }>;
 };

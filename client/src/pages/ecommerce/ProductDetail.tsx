@@ -692,6 +692,8 @@ export default function ProductDetail() {
 
   const isM2 = product?.calculationType === "m2";
   const isMetroLinear = product?.calculationType === "metro_linear";
+  // Produtos antigos ou sem o campo continuam exigindo arte para preservar o comportamento atual.
+  const requiresArtwork = product?.showArtworkUpload !== false;
   // Área mínima cobrada: sempre 1 m² (mesmo que o cliente informe menos)
   const billedArea = useMemo(() => Math.max(area, area > 0 ? 1 : 0), [area]);
   const effectivePrice = useMemo(() => {
@@ -848,9 +850,9 @@ export default function ProductDetail() {
     if (isM2 && area === 0) missing.push({ id: "dimensions", message: "Informe as medidas (Largura e Altura)" });
     
     // 4. Arquivo
-    if (fileMode === "upload" && artFiles.length === 0) missing.push({ id: "file-upload", message: "Envie ao menos um arquivo de arte" });
-    if (fileMode === "upload" && artFiles.length > 0 && !artFilesConfirmed) missing.push({ id: "file-upload", message: "Confirme os arquivos selecionados para continuar" });
-    if (fileMode === "link" && !artLink) missing.push({ id: "file-link", message: "Informe o link do arquivo" });
+    if (requiresArtwork && fileMode === "upload" && artFiles.length === 0) missing.push({ id: "file-upload", message: "Envie ao menos um arquivo de arte" });
+    if (requiresArtwork && fileMode === "upload" && artFiles.length > 0 && !artFilesConfirmed) missing.push({ id: "file-upload", message: "Confirme os arquivos selecionados para continuar" });
+    if (requiresArtwork && fileMode === "link" && !artLink) missing.push({ id: "file-link", message: "Informe o link do arquivo" });
     
     // 5. Prazo de produção
     if (!selectedDeliveryOption) missing.push({ id: "prazo", message: "Selecione o prazo de produção" });
@@ -862,7 +864,7 @@ export default function ProductDetail() {
     if (!acceptedTerms) missing.push({ id: "terms", message: "Aceite os termos e condições" });
     
     return missing;
-  }, [variationTypes, selectedVariations, visibleAttributes, selectedAttributes, isM2, area, fileMode, artFiles, artFilesConfirmed, artLink, selectedDeliveryOption, selectedShipping, hasActiveCartShipping, acceptedTerms]);
+  }, [variationTypes, selectedVariations, visibleAttributes, selectedAttributes, isM2, area, requiresArtwork, fileMode, artFiles, artFilesConfirmed, artLink, selectedDeliveryOption, selectedShipping, hasActiveCartShipping, acceptedTerms]);
 
   const canAddToCart = missingFields.length === 0;
 
@@ -874,8 +876,8 @@ export default function ProductDetail() {
     const varCount = variationTypes?.length ?? 0;
     const attrCount = (visibleAttributes?.length ?? 0) + varCount;
     const dimStepIdx = attrCount;
-    const fileStepIdx = attrCount + (isM2 ? 1 : 0);
-    const prazoStepIdx = fileStepIdx + 1;
+    const artworkStepIdx = attrCount + (isM2 ? 1 : 0);
+    const prazoStepIdx = artworkStepIdx + (requiresArtwork ? 1 : 0);
     const deliveryStepIdx = prazoStepIdx + 1;
     const pendingSteps: Array<{ index: number; id: string }> = [];
 
@@ -886,17 +888,17 @@ export default function ProductDetail() {
       if (!selectedAttributes[attr.attributeId]) pendingSteps.push({ index: varCount + idx, id: `attr-${attr.attributeId}` });
     });
     if (isM2 && !dimensionsConfirmed) pendingSteps.push({ index: dimStepIdx, id: "dimensions" });
-    const artComplete = fileMode === "upload"
+    const artComplete = !requiresArtwork || (fileMode === "upload"
       ? artFiles.length > 0 && artFilesConfirmed
-      : Boolean(artLink.trim());
-    if (!artComplete) pendingSteps.push({ index: fileStepIdx, id: "file-upload" });
+      : Boolean(artLink.trim()));
+    if (requiresArtwork && !artComplete) pendingSteps.push({ index: artworkStepIdx, id: "file-upload" });
     if (!selectedDeliveryOption) pendingSteps.push({ index: prazoStepIdx, id: "prazo" });
     if (!selectedShipping && !hasActiveCartShipping) pendingSteps.push({ index: deliveryStepIdx, id: "delivery-options" });
 
     const next = pendingSteps[0];
     if (next) openOnlyStep(next.index, next.id);
     else setOpenSteps({});
-  }, [advanceRequest, variationTypes, visibleAttributes, selectedVariations, selectedAttributes, isM2, fileMode, artFiles, artFilesConfirmed, artLink, selectedDeliveryOption, selectedShipping, hasActiveCartShipping]);
+  }, [advanceRequest, variationTypes, visibleAttributes, selectedVariations, selectedAttributes, isM2, requiresArtwork, fileMode, artFiles, artFilesConfirmed, artLink, selectedDeliveryOption, selectedShipping, hasActiveCartShipping]);
 
   // ─── Função para rolar até o campo correspondente ──────────────────────────
   const scrollToField = (fieldId: string) => {
@@ -1804,8 +1806,8 @@ export default function ProductDetail() {
   const varCount = variationTypes?.length ?? 0;
   const attrCount = (visibleAttributes?.length ?? 0) + varCount;
   const dimStepIdx = attrCount;
-  const fileStepIdx = attrCount + (isM2 ? 1 : 0);
-  const prazoStepIdx = fileStepIdx + 1;
+  const artworkStepIdx = attrCount + (isM2 ? 1 : 0);
+  const prazoStepIdx = artworkStepIdx + (requiresArtwork ? 1 : 0);
   const deliveryStepIdx = prazoStepIdx + 1;
   const deliveryAutoCalculationRef = useRef<string | null>(null);
   useEffect(() => {
@@ -2210,12 +2212,12 @@ export default function ProductDetail() {
             )}
 
             {/* ── Enviar Minha Arte ── */}
-            <AccordionStep
+            {requiresArtwork && <AccordionStep
               id="file-upload"
-              number={fileStepIdx + 1}
+              number={artworkStepIdx + 1}
               title="Enviar Minha Arte"
-              isOpen={!!openSteps[fileStepIdx]}
-              onToggle={() => toggleStep(fileStepIdx)}
+              isOpen={!!openSteps[artworkStepIdx]}
+              onToggle={() => toggleStep(artworkStepIdx)}
               summary={artFiles.length ? (artFiles.length === 1 ? artFiles[0].file.name : `${artFiles.length} arquivos selecionados`) : (artLink ? 'Link enviado' : undefined)}
             >
               <div className="mt-3 space-y-3">
@@ -2383,7 +2385,7 @@ export default function ProductDetail() {
 
 
               </div>
-            </AccordionStep>
+            </AccordionStep>}
 
             {/* ── Prazo de Produção ── */}
             {deliveryOptions && deliveryOptions.length > 0 && (

@@ -330,6 +330,13 @@
       "when": 1786808363059,
       "tag": "0046_add_manual_total_to_quotations",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "5",
+      "when": 1795802963835,
+      "tag": "0047_add_show_artwork_upload",
+      "breakpoints": true
     }
   ]
 }

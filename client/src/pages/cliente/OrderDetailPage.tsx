@@ -1036,6 +1036,7 @@ export default function OrderDetailPage() {
                             customDimensions={item.customDimensions}
                             variationSnapshot={item.variationSnapshot}
                             selectedAttributes={item.selectedAttributes}
+                            showArtworkUpload={item.showArtworkUpload}
                             notes={item.notes}
                             prazoName={item.prazoName}
                             prazoHours={item.prazoHours}

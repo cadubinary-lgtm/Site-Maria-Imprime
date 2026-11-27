@@ -392,6 +392,7 @@ export const appRouter = router({
         imageUrl: z.string().optional(),
         imageKey: z.string().optional(),
         galleryUrls: z.string().optional(), // JSON array de URLs
+        showArtworkUpload: z.boolean().optional(),
         calculationType: z.enum(["m2", "metro_linear", "pacote", "unidade"]).optional(),
         pricePerM2: z.string().optional(),
         pixPricePerM2: z.string().optional(),
@@ -445,6 +446,7 @@ export const appRouter = router({
             imageUrl: input.imageUrl,
             imageKey: input.imageKey,
             galleryUrls: input.galleryUrls || null,
+            showArtworkUpload: input.showArtworkUpload ?? true,
             calculationType: (input.calculationType || "unidade") as any,
             pricePerM2: input.pricePerM2 ? input.pricePerM2 as any : null,
             pixPricePerM2: input.pixPricePerM2 ? input.pixPricePerM2 as any : (input.pricePerM2 ? input.pricePerM2 as any : null),
@@ -752,7 +754,7 @@ export const appRouter = router({
         const order = orderRows[0] ?? null;
         if (!order) throw new TRPCError({ code: "NOT_FOUND", message: "Pedido não encontrado" });
         const itemRows = await db.execute(
-          sqlOp`SELECT oi.*, p.imageUrl as productImage, e.status as expeditionStatus, e.delivery_protocol as deliveryProtocol FROM orderItems oi LEFT JOIN products p ON oi.productId = p.id LEFT JOIN orderItemExpeditions e ON e.orderItemId = oi.id WHERE oi.orderId = ${input.orderId}`
+          sqlOp`SELECT oi.*, p.imageUrl as productImage, p.showArtworkUpload, e.status as expeditionStatus, e.delivery_protocol as deliveryProtocol FROM orderItems oi LEFT JOIN products p ON oi.productId = p.id LEFT JOIN orderItemExpeditions e ON e.orderItemId = oi.id WHERE oi.orderId = ${input.orderId}`
         ) as any;
         const items = (itemRows[0] ?? []) as any[];
         // Buscar dados completos do cliente (customerAccount + endereço padrão)
@@ -1242,6 +1244,7 @@ export const appRouter = router({
         imageUrl: z.string().optional(),
         imageKey: z.string().optional(),
         galleryUrls: z.string().optional(), // JSON array de URLs
+        showArtworkUpload: z.boolean().optional(),
         calculationType: z.enum(["m2", "metro_linear", "pacote", "unidade"]).optional(),
         pricePerM2: z.string().optional(),
         pixPricePerM2: z.string().optional(),
@@ -1303,6 +1306,7 @@ export const appRouter = router({
         if (input.tagPosition !== undefined) updateData.tagPosition = input.tagPosition || "top-right";
         if (input.cardDescription !== undefined) updateData.cardDescription = input.cardDescription.trim() || null;
         if (input.templateId !== undefined) updateData.templateId = input.templateId;
+        if (input.showArtworkUpload !== undefined) updateData.showArtworkUpload = input.showArtworkUpload;
         // Campos de logística
         if (input.weight !== undefined) updateData.weight = input.weight;
         if (input.logisticsWidth !== undefined) updateData.width = input.logisticsWidth;
@@ -2448,7 +2452,7 @@ export const appRouter = router({
         if (!order) return null;
         // Fetch items with product image, individual expedition status and protocol
         const itemRows = await dbInstance.execute(
-          drizzleSql`SELECT oi.*, p.imageUrl as productImage, e.status as expeditionStatus, e.delivery_protocol as deliveryProtocol FROM orderItems oi LEFT JOIN products p ON oi.productId = p.id LEFT JOIN orderItemExpeditions e ON e.orderItemId = oi.id WHERE oi.orderId = ${order.id}`
+          drizzleSql`SELECT oi.*, p.imageUrl as productImage, p.showArtworkUpload, e.status as expeditionStatus, e.delivery_protocol as deliveryProtocol FROM orderItems oi LEFT JOIN products p ON oi.productId = p.id LEFT JOIN orderItemExpeditions e ON e.orderItemId = oi.id WHERE oi.orderId = ${order.id}`
         ) as any;
         const items = (itemRows[0] ?? []) as any[];
         return { order: { ...order, status: deriveCustomerOrderStatus(order.status, items) }, items };
@@ -2465,7 +2469,7 @@ export const appRouter = router({
         const order = orderRows[0] ?? null;
         if (!order) return null;
         const itemRows = await dbInstance.execute(
-          drizzleSql`SELECT oi.*, p.imageUrl as productImage, e.status as expeditionStatus, e.delivery_protocol as deliveryProtocol FROM orderItems oi LEFT JOIN products p ON oi.productId = p.id LEFT JOIN orderItemExpeditions e ON e.orderItemId = oi.id WHERE oi.orderId = ${order.id}`
+          drizzleSql`SELECT oi.*, p.imageUrl as productImage, p.showArtworkUpload, e.status as expeditionStatus, e.delivery_protocol as deliveryProtocol FROM orderItems oi LEFT JOIN products p ON oi.productId = p.id LEFT JOIN orderItemExpeditions e ON e.orderItemId = oi.id WHERE oi.orderId = ${order.id}`
         ) as any;
         const items = (itemRows[0] ?? []) as any[];
         const history = await dbInstance.select().from(orderStatusHistory).where(eq(orderStatusHistory.orderId, order.id));

@@ -1641,7 +1641,7 @@ export async function getCartByUser(userId: number | null, sessionId?: string | 
           ci.forecastDate, ci.forecastLabel, ci.cepDestino,
           p.name as productName, p.imageUrl as productImage,
           p.calculationType, p.unit, p.weight as productWeight, p.width as productWidth,
-          p.height as productHeight, p.length as productLength, p.allowMotoExpress,
+          p.height as productHeight, p.length as productLength, p.allowMotoExpress, p.showArtworkUpload,
           p.motoMaxWeightKg, p.motoMaxWidthM, p.motoMaxHeightM, p.motoMaxLengthM, p.motoMaxCartItems, p.carMaxWeightKg
         FROM cartItems ci
         JOIN products p ON ci.productId = p.id
@@ -1661,7 +1661,7 @@ export async function getCartByUser(userId: number | null, sessionId?: string | 
           ci.forecastDate, ci.forecastLabel, ci.cepDestino,
           p.name as productName, p.imageUrl as productImage,
           p.calculationType, p.unit, p.weight as productWeight, p.width as productWidth,
-          p.height as productHeight, p.length as productLength, p.allowMotoExpress,
+          p.height as productHeight, p.length as productLength, p.allowMotoExpress, p.showArtworkUpload,
           p.motoMaxWeightKg, p.motoMaxWidthM, p.motoMaxHeightM, p.motoMaxLengthM, p.motoMaxCartItems, p.carMaxWeightKg
         FROM cartItems ci
         JOIN products p ON ci.productId = p.id

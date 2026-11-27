@@ -71,14 +71,12 @@ describe("layout do configurador de produto", () => {
     const source = readFileSync(productDetailPath, "utf8");
 
     expect(source).toContain("const DIMENSIONS_AUTO_ADVANCE_MS = 4000;");
-    expect(source).toContain("dimensionsAdvanceTimerRef");
+    expect(source).toContain("measuresTimerRef");
     expect(source).toContain('if (event.key !== "Enter") return;');
     expect(source).toContain('field === "width"');
     expect(source).toContain('id="product-dimension-width"');
     expect(source).toContain('id="product-dimension-height"');
-    expect(source).toContain('Medidas confirmadas — avançando em 4 segundos...');
-    expect(source).toContain('whitespace-nowrap text-[11px] sm:hidden');
-    expect(source).toContain('Medidas confirmadas — avançando em 2 segundos...');
+    expect(source).toContain('Medidas confirmadas — avançando em {measuresCountdown}s...');
     expect(source).toContain("const handleConfirmDimensions = () =>");
     expect(source).toContain("Continuar e confirmar");
     expect(source).toContain("onClick={handleConfirmDimensions}");
@@ -148,7 +146,7 @@ describe("layout do configurador de produto", () => {
     expect(source).toContain("const openOnlyStep = (idx: number, targetId?: string) =>");
     expect(source).toContain("setOpenSteps({ [idx]: true });");
     expect(source).toContain('window.matchMedia("(max-width: 767px)").matches');
-    expect(source).toContain('target.scrollIntoView({ behavior: "smooth", block: "start" });');
+    expect(source).toContain('smoothScrollWindowTo(window.scrollY + rect.top - topSafeArea, 900);');
     expect(source).toContain('function smoothScrollWindowTo(targetY: number, duration = 900)');
     expect(source).toContain('smoothScrollWindowTo(window.scrollY + rect.bottom - bottomSafeArea, 900);');
     expect(source).toContain('smoothScrollWindowTo(window.scrollY + rect.top - topSafeArea, 900);');
@@ -158,12 +156,11 @@ describe("layout do configurador de produto", () => {
     expect(source).toContain('smoothScrollWindowTo(targetY, 900);');
     expect(source).toContain('id="art-files-confirmation"');
     expect(source).toContain("if (openSteps[idx])");
-    expect(source).toContain('openOnlyStep(fileStepIdx, "file-upload");');
-    expect(source).toContain('openOnlyStep(prazoStepIdx, "prazo");');
-    expect(source).toContain('openOnlyStep(deliveryStepIdx, "delivery-options");');
+    expect(source).toContain('if (next) openOnlyStep(next.index, next.id);');
+    expect(source).toContain('requestAdvanceToNextPendingStep();');
     expect(source).toContain('const isMobileViewport = window.matchMedia("(max-width: 767px)").matches;');
     expect(source).toContain('if (isMobileViewport) {');
-    expect(source).toContain('setOpenSteps({ [prazoStepIdx]: true });');
+    expect(source).toContain('setOpenSteps({});');
     expect(source).toContain('requestAnimationFrame(() => requestAnimationFrame(() => smoothScrollWindowTo(0, 900)))');
     expect(source).toContain('const handleTermsChange = (checked: boolean) =>');
     expect(source).toContain('onCheckedChange={handleTermsChange}');
@@ -180,6 +177,6 @@ describe("layout do configurador de produto", () => {
     expect(source).toContain("setLightboxArt(art)");
     expect(source).toContain("max-h-[90vh] max-w-[95vw] object-contain");
     expect(source).toContain('aria-label="Fechar visualização"');
-    expect(source).toContain('className="scroll-mt-20 border border-gray-200');
+    expect(source).toContain('className="scroll-mt-24 border border-gray-200');
   });
 });

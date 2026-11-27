@@ -33,6 +33,8 @@ export interface OrderItemSpecsProps {
   selectedAttributes?: unknown;
   /** URL ou nome do arquivo de arte */
   artFileUrl?: unknown;
+  /** Snapshot/atributo atual do produto; ausente mantém o comportamento legado (arte exigida). */
+  showArtworkUpload?: boolean | null;
   /** Observações do cliente */
   notes?: unknown;
   /** Nome do prazo (ex: "Mesmo Dia") */
@@ -201,6 +203,7 @@ export function OrderItemSpecs({
   variationSnapshot,
   selectedAttributes,
   artFileUrl,
+  showArtworkUpload,
   notes,
   prazoName,
   prazoHours,
@@ -249,6 +252,7 @@ export function OrderItemSpecs({
   }
 
   const resolvedArtFileUrl = displayValue(artFileUrl);
+  const artworkLabel = showArtworkUpload === false ? "Arte pronta / Padrão do produto" : "";
   const resolvedNotes = displayValue(notes);
   const resolvedPrazoName = postPurchaseDisplay
     ? formatProductionForecast(displayValue(prazoName), prazoHours, purchaseDate)
@@ -259,7 +263,7 @@ export function OrderItemSpecs({
   const resolvedShippingLabel = displayValue(shippingLabel);
   const resolvedDeliveryAddress = formatDeliveryAddress(deliveryAddress);
   const shippingValue = resolvedShippingLabel ? `${formatShipping(resolvedShippingLabel, shippingPrice)}${resolvedDeliveryAddress ? ` · ${resolvedDeliveryAddress}` : ""}` : "";
-  const hasContent = largura || altura || allSpecs.length > 0 || resolvedArtFileUrl || resolvedNotes || resolvedPrazoName || resolvedForecastLabel || shippingValue || urgencyBreakdown;
+  const hasContent = largura || altura || allSpecs.length > 0 || resolvedArtFileUrl || artworkLabel || resolvedNotes || resolvedPrazoName || resolvedForecastLabel || shippingValue || urgencyBreakdown;
   if (!hasContent) return null;
 
   // ── Bloco de especificação em layout vertical (rótulo acima do valor) ──────
@@ -288,7 +292,9 @@ export function OrderItemSpecs({
         {allSpecs.map((s, i) => (
           <SpecLine key={s.label} label={s.label} value={s.value} />
         ))}
-        {resolvedArtFileUrl && (
+        {artworkLabel ? (
+          <SpecLine label="Arte" value={artworkLabel} />
+        ) : resolvedArtFileUrl && (
           resolvedArtFileUrl.startsWith('http') && !resolvedArtFileUrl.includes('manus-storage') ? (
             <p className="text-xs text-gray-700" role="listitem">
               <span className="text-gray-400">Arte:</span>{" "}
@@ -325,7 +331,9 @@ export function OrderItemSpecs({
       ))}
 
       {/* Arte */}
-      {resolvedArtFileUrl && (
+      {artworkLabel ? (
+        <SpecBlock label="Arte" value={artworkLabel} />
+      ) : resolvedArtFileUrl && (
         resolvedArtFileUrl.startsWith('http') && !resolvedArtFileUrl.includes('manus-storage') ? (
           <div className="flex flex-col gap-0.5">
             <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Arte</span>

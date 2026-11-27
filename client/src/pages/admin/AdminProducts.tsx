@@ -92,6 +92,7 @@ export default function AdminProducts() {
     tags: [] as string[],
     tagPosition: "top-right" as string,
     cardDescription: "",
+    showArtworkUpload: true,
     templateId: null as number | null,
     priceTiers: [] as ProductPriceTierDraft[],
   });
@@ -355,6 +356,7 @@ export default function AdminProducts() {
       })(),
       tagPosition: product.tagPosition || "top-right",
       cardDescription: product.cardDescription || "",
+      showArtworkUpload: product.showArtworkUpload !== false,
       templateId: product.templateId ?? null,
     }));
   };
@@ -504,6 +506,7 @@ export default function AdminProducts() {
         tags: (editForm as any).tags !== undefined ? JSON.stringify((editForm as any).tags || []) : undefined,
         tagPosition: (editForm as any).tagPosition || "top-right",
         cardDescription: (editForm as any).cardDescription?.trim() || "",
+        showArtworkUpload: editForm.showArtworkUpload !== false,
         templateId: (editForm as any).templateId ?? null,
         priceTiers: editForm.calculationType === "unidade" ? draftTiersToPayload(editForm.priceTiers) : [],
       });
@@ -1135,6 +1138,22 @@ export default function AdminProducts() {
                                     maxLength={PRODUCT_CARD_DESCRIPTION_LINE_MAX_LENGTH}
                                   />
                                 </div>
+                              </div>
+                            </CardContent>
+                          </Card>
+                          <Card className={PRODUCT_FORM_PANEL.card}>
+                            <CardContent className={PRODUCT_FORM_PANEL.content}>
+                              <div className="flex items-start gap-3">
+                                <Switch
+                                  id="edit-show-artwork-upload"
+                                  checked={editForm.showArtworkUpload}
+                                  onCheckedChange={(checked) => setEditForm((prev) => ({ ...prev, showArtworkUpload: checked }))}
+                                  className="mt-0.5"
+                                />
+                                <Label htmlFor="edit-show-artwork-upload" className="cursor-pointer">
+                                  <span className="block text-sm font-medium text-gray-800">Exibir 'Enviar Minha Arte' no configurador</span>
+                                  <span className="mt-1 block text-xs font-normal text-gray-500">Desative para produtos com arte pronta que não exigem upload de arquivo pelo cliente</span>
+                                </Label>
                               </div>
                             </CardContent>
                           </Card>

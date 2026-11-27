@@ -77,6 +77,7 @@ const getInitialCreateForm = () => ({
   tags: [] as string[],
   tagPosition: "top-right" as string,
   cardDescription: "",
+  showArtworkUpload: true,
   templateId: null as number | null,
   priceTiers: [] as ProductPriceTierDraft[],
 });
@@ -219,6 +220,7 @@ export default function AdminNewProduct() {
       tags: parseJsonArray<string>(source.tags, []),
       tagPosition: source.tagPosition || "top-right",
       cardDescription: source.cardDescription || "",
+      showArtworkUpload: source.showArtworkUpload !== false,
       templateId: source.templateId ?? null,
       priceTiers: apiTiersToDraft(duplicateSourcePriceTiers as any),
     };
@@ -331,6 +333,7 @@ export default function AdminNewProduct() {
       tags: createForm.tags.length > 0 ? JSON.stringify(createForm.tags) : undefined,
       tagPosition: createForm.tagPosition || "top-right",
       cardDescription: createForm.cardDescription.trim(),
+      showArtworkUpload: createForm.showArtworkUpload,
       templateId: createForm.templateId,
       priceTiers: createForm.calculationType === "unidade" ? draftTiersToPayload(createForm.priceTiers) : [],
       skipDefaultDeliveryOptions: isDuplicatingDraft,
@@ -851,6 +854,22 @@ export default function AdminNewProduct() {
                           />
                         </div>
                       </div>
+                    </CardContent>
+                  </Card>
+                  <Card className={PRODUCT_FORM_PANEL.card}>
+                    <CardContent className={PRODUCT_FORM_PANEL.content}>
+                      <label htmlFor="create-show-artwork-upload" className="flex cursor-pointer items-start gap-3">
+                        <Checkbox
+                          id="create-show-artwork-upload"
+                          checked={createForm.showArtworkUpload}
+                          onCheckedChange={(checked) => setCreateForm((prev) => ({ ...prev, showArtworkUpload: checked === true }))}
+                          className="mt-0.5"
+                        />
+                        <span>
+                          <span className="block text-sm font-medium text-gray-800">Exibir 'Enviar Minha Arte' no configurador</span>
+                          <span className="mt-1 block text-xs text-gray-500">Desative para produtos com arte pronta que não exigem upload de arquivo pelo cliente</span>
+                        </span>
+                      </label>
                     </CardContent>
                   </Card>
                   </div>

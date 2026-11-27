@@ -10,9 +10,9 @@ describe("autoavanço do configurador de produto", () => {
 
     expect(source).toContain("const requestAdvanceToNextPendingStep = () => setAdvanceRequest");
     expect(source).toContain("if (advanceRequest === 0) return;");
-    expect(source).toContain("if (!artComplete) pendingSteps.push({ index: fileStepIdx, id: \"file-upload\" });");
+    expect(source).toContain("if (requiresArtwork && !artComplete) pendingSteps.push({ index: artworkStepIdx, id: \"file-upload\" });");
     expect(source).toContain("if (!selectedDeliveryOption) pendingSteps.push({ index: prazoStepIdx, id: \"prazo\" });");
-    expect(source).toContain("if (!selectedShipping) pendingSteps.push({ index: deliveryStepIdx, id: \"delivery-options\" });");
+    expect(source).toContain("if (!selectedShipping && !hasActiveCartShipping) pendingSteps.push({ index: deliveryStepIdx, id: \"delivery-options\" });");
     expect(source).toContain("const next = pendingSteps[0];");
     expect(source).toContain("if (next) openOnlyStep(next.index, next.id);");
     expect(source).toContain("setOpenSteps({});");

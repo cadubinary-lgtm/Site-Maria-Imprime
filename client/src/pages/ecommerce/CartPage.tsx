@@ -63,6 +63,7 @@ interface CartItem {
   customDimensions: string | null;
   priceAtCart: string;
   artFileUrl: string | null;
+  showArtworkUpload?: boolean | null;
   notes: string | null;
   productName: string;
   productImage: string | null;
@@ -181,6 +182,7 @@ function CartItemCard({
             variationSnapshot={item.variationSnapshot}
             selectedAttributes={item.selectedAttributes}
             artFileUrl={item.artFileUrl}
+            showArtworkUpload={item.showArtworkUpload}
             notes={item.notes}
             prazoName={item.prazoName}
             prazoHours={item.prazoHours}

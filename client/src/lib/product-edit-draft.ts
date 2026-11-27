@@ -37,6 +37,7 @@ export function parseProductEditDraft(value: string | null): ProductEditDraft | 
       ...draft,
       form: {
         ...draft.form,
+        showArtworkUpload: draft.form.showArtworkUpload !== false,
         priceTiers: Array.isArray((draft.form as Partial<ProductEditSnapshot>).priceTiers)
           ? (draft.form as ProductEditSnapshot).priceTiers
           : [],

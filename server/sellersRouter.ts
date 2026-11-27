@@ -504,7 +504,7 @@ export const sellersRouter = router({
       if (!order) throw new TRPCError({ code: "NOT_FOUND", message: "Pedido não encontrado na sua carteira." });
 
       const itemRows = await db.execute(
-        sql`SELECT oi.*, p.imageUrl as productImage FROM orderItems oi LEFT JOIN products p ON oi.productId = p.id WHERE oi.orderId = ${order.id}`
+        sql`SELECT oi.*, p.imageUrl as productImage, p.showArtworkUpload FROM orderItems oi LEFT JOIN products p ON oi.productId = p.id WHERE oi.orderId = ${order.id}`
       ) as any;
       const items = (itemRows[0] ?? []) as any[];
       const paymentInstallments = await db.select().from(orderPaymentInstallments)
