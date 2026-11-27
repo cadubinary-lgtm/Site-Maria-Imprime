@@ -21,7 +21,6 @@ import {
   MapPin,
   Info,
   Pencil,
-  RefreshCw,
 } from "lucide-react";
 import { toast } from "sonner";
 import { OrderItemSpecs } from "@/components/OrderItemSpecs";
@@ -144,6 +143,7 @@ function CartItemCard({
 }) {
   const subtotal = Number(item.priceAtCart) * item.quantity;
   const isPickupShipping = /retirar|retirada|pickup/i.test(`${item.shippingMethod ?? ""} ${item.shippingLabel ?? ""}`);
+  const [isNewProductInfoOpen, setIsNewProductInfoOpen] = useState(false);
 
   return (
     <div className="flex gap-3 lg:gap-4 py-3 lg:py-4 flex-col sm:flex-row">
@@ -171,9 +171,24 @@ function CartItemCard({
           <button type="button" onClick={() => onEdit(item)} className="inline-flex items-center gap-1 text-xs font-semibold text-pink-600 hover:text-pink-700" aria-label={`Editar ${item.productName}`}>
             <Pencil className="h-3 w-3" /> Editar item
           </button>
-          <button type="button" onClick={() => onRebuy(item)} className="inline-flex items-center gap-1 text-xs font-semibold text-pink-600 hover:text-pink-700" aria-label={`Recomprar ${item.productName} sem configurações anteriores`}>
-            <RefreshCw className="h-3 w-3" /> Recomprar produto
+          <button type="button" onClick={() => onRebuy(item)} className="inline-flex items-center gap-1 text-xs font-semibold text-pink-600 hover:text-pink-700" aria-label={`Adicionar novo produto baseado em ${item.productName}`}>
+            + Novo produto
           </button>
+          <Tooltip open={isNewProductInfoOpen} onOpenChange={setIsNewProductInfoOpen}>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                onClick={() => setIsNewProductInfoOpen((open) => !open)}
+                className="inline-flex rounded-full text-gray-400 transition-colors hover:text-pink-600 focus-visible:text-pink-600"
+                aria-label="Sobre adicionar um novo produto"
+              >
+                <Info className="h-3 w-3" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="top" className="max-w-[280px] text-center">
+              Clique aqui para adicionar outra unidade deste mesmo produto com novas configurações.
+            </TooltipContent>
+          </Tooltip>
         </div>
         <p className="font-medium text-gray-900 line-clamp-2">{item.productName}</p>
 

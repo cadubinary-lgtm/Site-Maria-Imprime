@@ -2,7 +2,7 @@ import { useCartDrawer } from "@/contexts/CartDrawerContext";
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
 import { useEffect, useRef, useState } from "react";
-import { X, ShoppingCart, Minus, Plus, Trash2, Package, ChevronDown, Info, Pencil, RefreshCw } from "lucide-react";
+import { X, ShoppingCart, Minus, Plus, Trash2, Package, ChevronDown, Info, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { OrderItemSpecs } from "@/components/OrderItemSpecs";
@@ -71,6 +71,7 @@ export function CartSidePanel() {
   const [location, setLocation] = useLocation();
   const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [expandedItems, setExpandedItems] = useState<Set<number>>(new Set());
+  const [newProductInfoItemId, setNewProductInfoItemId] = useState<number | null>(null);
   const [isShippingModalOpen, setIsShippingModalOpen] = useState(false);
   const [displayShipping, setDisplayShipping] = useState<{ price: number; label: string } | null>(null);
   const autoMotoFallbackRef = useRef(false);
@@ -357,10 +358,28 @@ export function CartSidePanel() {
                           type="button"
                           onClick={() => handleRebuy(item)}
                           className="inline-flex items-center gap-1 text-[10px] font-semibold text-pink-600 hover:text-pink-700"
-                          aria-label={`Recomprar ${item.productName} sem configurações anteriores`}
+                          aria-label={`Adicionar novo produto baseado em ${item.productName}`}
                         >
-                          <RefreshCw className="h-3 w-3" /> Recomprar produto
+                          + Novo produto
                         </button>
+                        <Tooltip
+                          open={newProductInfoItemId === item.id}
+                          onOpenChange={(open) => setNewProductInfoItemId(open ? item.id : null)}
+                        >
+                          <TooltipTrigger asChild>
+                            <button
+                              type="button"
+                              onClick={() => setNewProductInfoItemId((current) => current === item.id ? null : item.id)}
+                              className="inline-flex rounded-full text-gray-400 transition-colors hover:text-pink-600 focus-visible:text-pink-600"
+                              aria-label="Sobre adicionar um novo produto"
+                            >
+                              <Info className="h-3 w-3" />
+                            </button>
+                          </TooltipTrigger>
+                          <TooltipContent side="top" className="max-w-[280px] text-center">
+                            Clique aqui para adicionar outra unidade deste mesmo produto com novas configurações.
+                          </TooltipContent>
+                        </Tooltip>
                       </div>
                       <button
                         onClick={toggleExpand}

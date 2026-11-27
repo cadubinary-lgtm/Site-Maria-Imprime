@@ -13,9 +13,10 @@ describe("Experiência do carrinho lateral", () => {
     expect(drawer).toContain("Continuar comprando");
     expect(drawer).toContain('setLocation("/carrinho")');
     expect(drawer).toContain('setLocation("/catalogo")');
-    expect(drawer).toContain('setLocation(`/produto/${firstItem.productId}`)');
-    expect(drawer).toContain("Recomprar produto");
-    expect(drawer).toContain("sem configurações anteriores");
+    expect(drawer).toContain('setLocation(`/produto/${item.productId}?recomprar=1&t=${Date.now()}`)');
+    expect(drawer).toContain("+ Novo produto");
+    expect(drawer).toContain("Clique aqui para adicionar outra unidade deste mesmo produto com novas configurações.");
+    expect(drawer).not.toContain("Recomprar produto");
     expect(drawer).toContain("grid grid-cols-2 gap-3");
   });
 

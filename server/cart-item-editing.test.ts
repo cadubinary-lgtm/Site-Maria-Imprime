@@ -48,13 +48,23 @@ describe("edição de itens do carrinho", () => {
     expect(product).toContain('localStorage.setItem("checkout_delivery_address"');
   });
 
-  it("exibe recompra discreta na linha de cada item e remove a ação grande do rodapé", () => {
-    expect(sidePanel).toContain("Recomprar produto");
+  it("exibe a ação + Novo produto e seu tooltip discreto na linha de cada item", () => {
+    expect(sidePanel).toContain("+ Novo produto");
+    expect(sidePanel).not.toContain("Recomprar produto");
     expect(sidePanel).toContain("Item {index + 1} de {cartItems.length}");
     expect(sidePanel).toContain("onClick={() => handleRebuy(item)}");
+    expect(sidePanel).toContain("Clique aqui para adicionar outra unidade deste mesmo produto com novas configurações.");
+    expect(sidePanel).toContain("newProductInfoItemId === item.id");
+    expect(sidePanel).toContain("setNewProductInfoItemId((current) => current === item.id ? null : item.id)");
     expect(cartPage).toContain("itemPosition={index + 1}");
     expect(cartPage).toContain("onRebuy={handleRebuy}");
-    expect(sidePanel).not.toContain("aria-label={`Recomprar ${firstItem?.productName");
+    expect(cartPage).toContain("+ Novo produto");
+    expect(cartPage).not.toContain("Recomprar produto");
+    expect(cartPage).toContain("Clique aqui para adicionar outra unidade deste mesmo produto com novas configurações.");
+    expect(cartPage).toContain("isNewProductInfoOpen");
+    expect(cartPage).toContain("setIsNewProductInfoOpen((open) => !open)");
+    expect(sidePanel).not.toContain("RefreshCw");
+    expect(cartPage).not.toContain("RefreshCw");
   });
 
   it("recompra sempre como novo configurador, sem editCartItemId", () => {

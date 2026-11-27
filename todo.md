@@ -45,3 +45,9 @@
 - [x] Garantir que o alerta de quantidade só indique progressões Moto → Carro → Transportadora.
 - [x] Adicionar regressões e validar TypeScript, testes direcionados, build e diff.
 - [x] Salvar checkpoint publicável.
+
+## Ajuste atual — ação “+ Novo produto” no cabeçalho dos itens
+- [x] Substituir o link Recomprar produto por “+ Novo produto”, removendo o ícone de recompra.
+- [x] Adicionar tooltip informativo com suporte a mouse e toque no CartSidePanel e CartPage.
+- [x] Atualizar regressões visuais e validar TypeScript, testes, build e diff.
+- [x] Salvar checkpoint publicável.
