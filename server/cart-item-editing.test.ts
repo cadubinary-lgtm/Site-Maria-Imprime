@@ -49,24 +49,26 @@ describe("edição de itens do carrinho", () => {
   });
 
   it("exibe a ação + Novo produto e seu tooltip discreto na linha de cada item", () => {
-    expect(sidePanel).toContain("+ Novo produto");
+    expect(sidePanel).toContain('<span className="text-sm leading-none">+</span> Novo produto');
     expect(sidePanel).not.toContain("Recomprar produto");
     expect(sidePanel).toContain("Item {index + 1} de {cartItems.length}");
     expect(sidePanel).toContain("onClick={() => handleRebuy(item)}");
     expect(sidePanel).toContain("Clique aqui para adicionar outra unidade deste mesmo produto com novas configurações.");
     expect(sidePanel).toContain("newProductInfoItemId === item.id");
     expect(sidePanel).toContain("setNewProductInfoItemId((current) => current === item.id ? null : item.id)");
-    expect(sidePanel).toContain("gap-x-2.5 gap-y-1");
+    expect(sidePanel).toContain("justify-between gap-2");
+    expect(sidePanel).toContain("flex shrink-0 items-center gap-x-2.5");
     expect(sidePanel).toContain("text-xs font-medium text-pink-600");
     expect(sidePanel).toContain("<Info className=\"h-3.5 w-3.5\" />");
     expect(cartPage).toContain("itemPosition={index + 1}");
     expect(cartPage).toContain("onRebuy={handleRebuy}");
-    expect(cartPage).toContain("+ Novo produto");
+    expect(cartPage).toContain('<span className="text-sm leading-none">+</span> Novo produto');
     expect(cartPage).not.toContain("Recomprar produto");
     expect(cartPage).toContain("Clique aqui para adicionar outra unidade deste mesmo produto com novas configurações.");
     expect(cartPage).toContain("isNewProductInfoOpen");
     expect(cartPage).toContain("setIsNewProductInfoOpen((open) => !open)");
-    expect(cartPage).toContain("gap-x-2.5 gap-y-1");
+    expect(cartPage).toContain("justify-between gap-2");
+    expect(cartPage).toContain("flex shrink-0 items-center gap-x-2.5");
     expect(cartPage).toContain("text-xs font-medium text-pink-600");
     expect(cartPage).toContain("<Info className=\"h-3.5 w-3.5\" />");
     expect(sidePanel).not.toContain("RefreshCw");

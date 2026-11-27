@@ -342,44 +342,46 @@ export function CartSidePanel() {
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="mb-1.5 pr-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                      <div className="mb-1.5 pr-1 flex items-center justify-between gap-2">
                         <span className="inline-flex rounded-full bg-pink-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-pink-600">
                           Item {index + 1} de {cartItems.length}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => { closeCart(); setLocation(`/produto/${item.productId}?editCartItemId=${item.id}&t=${Date.now()}`); }}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-pink-600 hover:text-pink-700"
-                          aria-label={`Editar ${item.productName}`}
-                        >
-                          <Pencil className="h-3.5 w-3.5" /> Editar item
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleRebuy(item)}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-pink-600 hover:text-pink-700"
-                          aria-label={`Adicionar novo produto baseado em ${item.productName}`}
-                        >
-                          + Novo produto
-                        </button>
-                        <Tooltip
-                          open={newProductInfoItemId === item.id}
-                          onOpenChange={(open) => setNewProductInfoItemId(open ? item.id : null)}
-                        >
-                          <TooltipTrigger asChild>
-                            <button
-                              type="button"
-                              onClick={() => setNewProductInfoItemId((current) => current === item.id ? null : item.id)}
-                              className="inline-flex rounded-full text-gray-400 transition-colors hover:text-pink-600 focus-visible:text-pink-600"
-                              aria-label="Sobre adicionar um novo produto"
-                            >
-                              <Info className="h-3.5 w-3.5" />
-                            </button>
-                          </TooltipTrigger>
-                          <TooltipContent side="top" className="max-w-[280px] text-center">
-                            Clique aqui para adicionar outra unidade deste mesmo produto com novas configurações.
-                          </TooltipContent>
-                        </Tooltip>
+                        <div className="flex shrink-0 items-center gap-x-2.5">
+                          <button
+                            type="button"
+                            onClick={() => { closeCart(); setLocation(`/produto/${item.productId}?editCartItemId=${item.id}&t=${Date.now()}`); }}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-pink-600 hover:text-pink-700"
+                            aria-label={`Editar ${item.productName}`}
+                          >
+                            <Pencil className="h-3.5 w-3.5" /> Editar item
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRebuy(item)}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-pink-600 hover:text-pink-700"
+                            aria-label={`Adicionar novo produto baseado em ${item.productName}`}
+                          >
+                            <span className="text-sm leading-none">+</span> Novo produto
+                          </button>
+                          <Tooltip
+                            open={newProductInfoItemId === item.id}
+                            onOpenChange={(open) => setNewProductInfoItemId(open ? item.id : null)}
+                          >
+                            <TooltipTrigger asChild>
+                              <button
+                                type="button"
+                                onClick={() => setNewProductInfoItemId((current) => current === item.id ? null : item.id)}
+                                className="inline-flex rounded-full text-gray-400 transition-colors hover:text-pink-600 focus-visible:text-pink-600"
+                                aria-label="Sobre adicionar um novo produto"
+                              >
+                                <Info className="h-3.5 w-3.5" />
+                              </button>
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="max-w-[280px] text-center">
+                              Clique aqui para adicionar outra unidade deste mesmo produto com novas configurações.
+                            </TooltipContent>
+                          </Tooltip>
+                        </div>
                       </div>
                       <button
                         onClick={toggleExpand}

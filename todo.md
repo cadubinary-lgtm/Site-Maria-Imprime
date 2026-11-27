@@ -56,3 +56,10 @@
 - [x] Aumentar levemente a fonte e os ícones informativos nos cabeçalhos dos itens.
 - [x] Aplicar espaçamento horizontal uniforme entre Editar item e + Novo produto no CartSidePanel e CartPage.
 - [x] Validar TypeScript, testes, build e diff e salvar checkpoint.
+
+## Ajuste atual — tamanho isolado do símbolo “+”
+- [ ] Aumentar somente o símbolo “+” de “+ Novo produto” para acompanhar o ícone de Editar item.
+- [ ] Validar testes, TypeScript, build e diff e salvar checkpoint.
+
+## Ajuste complementar — alinhamento dos controles do item
+- [x] Alinhar verticalmente Editar item e + Novo produto ⓘ à direita no cabeçalho dos itens.
