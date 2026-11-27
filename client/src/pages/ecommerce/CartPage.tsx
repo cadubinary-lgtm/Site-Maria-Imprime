@@ -143,6 +143,7 @@ function CartItemCard({
   onRebuy: (item: CartItem) => void;
 }) {
   const subtotal = Number(item.priceAtCart) * item.quantity;
+  const isPickupShipping = /retirar|retirada|pickup/i.test(`${item.shippingMethod ?? ""} ${item.shippingLabel ?? ""}`);
 
   return (
     <div className="flex gap-3 lg:gap-4 py-3 lg:py-4 flex-col sm:flex-row">
@@ -193,9 +194,7 @@ function CartItemCard({
             urgencyUnit={item.urgencyUnit}
             urgencySurcharge={item.urgencySurcharge}
             quantity={item.quantity}
-            forecastLabel={item.forecastLabel}
-            shippingLabel={item.shippingLabel}
-            shippingPrice={item.shippingPrice}
+            forecastLabel={isPickupShipping ? item.forecastLabel : undefined}
           />
         </div>
 
@@ -661,15 +660,6 @@ export default function CartPage() {
               <Badge className="bg-pink-600 text-white">{itemCount}</Badge>
             )}
           </h1>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setLocation("/catalogo")}
-            className="text-gray-600 text-sm"
-          >
-            <ArrowLeft className="h-4 w-4 mr-1" />
-            Continuar comprando
-          </Button>
         </div>
 
         {/* Loading */}
@@ -1000,6 +990,16 @@ export default function CartPage() {
                     onClick={() => setLocation("/checkout")}
                   >
                     Finalizar Pedido
+                  </Button>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full rounded-full border-pink-200 text-pink-700 hover:border-pink-400 hover:bg-pink-50"
+                    onClick={() => setLocation("/catalogo")}
+                  >
+                    <ArrowLeft className="mr-1 h-4 w-4" />
+                    Continuar comprando
                   </Button>
 
                   <p className="text-xs text-gray-400 text-center">

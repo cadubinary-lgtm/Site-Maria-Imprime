@@ -23,3 +23,11 @@
 - [x] Adicionar regressões para o caso 5 dias de produção + 0 dias de transporte.
 - [x] Validar TypeScript, testes direcionados, build e diff.
 - [x] Salvar checkpoint publicável.
+
+## Ajustes atuais — resumo unificado do carrinho
+- [x] Remover a linha de entrega duplicada dos cards de item da CartPage, mantendo a previsão consolidada no resumo.
+- [x] Reposicionar “Continuar comprando” para o resumo, abaixo de “Finalizar Pedido”, com botão arredondado em largura total.
+- [x] Ajustar espaçamento e tipografia do cabeçalho de item no CartSidePanel.
+- [x] Adicionar regressões estruturais para os três ajustes.
+- [x] Validar TypeScript, testes, build e diff.
+- [x] Salvar checkpoint publicável.

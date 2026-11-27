@@ -26,6 +26,20 @@ describe("regras do carrinho lateral e frete único", () => {
     expect(sidePanel).toContain("<span>Total</span>");
   });
 
+  it("mantém entrega consolidada no resumo da CartPage e só mostra previsão individual na retirada", () => {
+    expect(cartPage).toContain("const isPickupShipping = /retirar|retirada|pickup/i.test");
+    expect(cartPage).toContain("forecastLabel={isPickupShipping ? item.forecastLabel : undefined}");
+    expect(cartPage).not.toContain("shippingLabel={item.shippingLabel}");
+    expect(cartPage).not.toContain("shippingPrice={item.shippingPrice}");
+  });
+
+  it("posiciona Continuar comprando no resumo e dá respiro ao cabeçalho do painel", () => {
+    expect(cartPage).not.toContain('onClick={() => setLocation("/catalogo")}\n            className="text-gray-600 text-sm"');
+    expect(cartPage).toContain("rounded-full border-pink-200 text-pink-700");
+    expect(sidePanel).toContain("mb-1.5 pr-1 flex flex-wrap items-center gap-x-1.5");
+    expect(sidePanel).toContain("text-[10px] font-semibold text-pink-600");
+  });
+
   it("padroniza endereço, edição e peso nos contextos de troca de frete", () => {
     expect(shippingModal).toContain("firstItem?.deliveryAddress || address");
     expect(shippingModal).toContain("formatDeliveryAddressLabel");
