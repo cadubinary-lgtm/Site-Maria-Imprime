@@ -342,22 +342,22 @@ export function CartSidePanel() {
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="mb-1.5 pr-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                      <div className="mb-1.5 pr-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
                         <span className="inline-flex rounded-full bg-pink-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-pink-600">
                           Item {index + 1} de {cartItems.length}
                         </span>
                         <button
                           type="button"
                           onClick={() => { closeCart(); setLocation(`/produto/${item.productId}?editCartItemId=${item.id}&t=${Date.now()}`); }}
-                          className="inline-flex items-center gap-1 text-[10px] font-semibold text-pink-600 hover:text-pink-700"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-pink-600 hover:text-pink-700"
                           aria-label={`Editar ${item.productName}`}
                         >
-                          <Pencil className="h-3 w-3" /> Editar item
+                          <Pencil className="h-3.5 w-3.5" /> Editar item
                         </button>
                         <button
                           type="button"
                           onClick={() => handleRebuy(item)}
-                          className="inline-flex items-center gap-1 text-[10px] font-semibold text-pink-600 hover:text-pink-700"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-pink-600 hover:text-pink-700"
                           aria-label={`Adicionar novo produto baseado em ${item.productName}`}
                         >
                           + Novo produto
@@ -373,7 +373,7 @@ export function CartSidePanel() {
                               className="inline-flex rounded-full text-gray-400 transition-colors hover:text-pink-600 focus-visible:text-pink-600"
                               aria-label="Sobre adicionar um novo produto"
                             >
-                              <Info className="h-3 w-3" />
+                              <Info className="h-3.5 w-3.5" />
                             </button>
                           </TooltipTrigger>
                           <TooltipContent side="top" className="max-w-[280px] text-center">

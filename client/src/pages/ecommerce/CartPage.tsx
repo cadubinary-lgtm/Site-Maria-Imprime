@@ -164,14 +164,14 @@ function CartItemCard({
 
       {/* Detalhes */}
       <div className="flex-1 min-w-0 text-center sm:text-left">
-        <div className="mb-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 sm:justify-start">
+        <div className="mb-1 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 sm:justify-start">
           <span className="inline-flex rounded-full bg-pink-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-pink-600">
             Item {itemPosition} de {totalItems}
           </span>
-          <button type="button" onClick={() => onEdit(item)} className="inline-flex items-center gap-1 text-xs font-semibold text-pink-600 hover:text-pink-700" aria-label={`Editar ${item.productName}`}>
-            <Pencil className="h-3 w-3" /> Editar item
+          <button type="button" onClick={() => onEdit(item)} className="inline-flex items-center gap-1 text-xs font-medium text-pink-600 hover:text-pink-700" aria-label={`Editar ${item.productName}`}>
+            <Pencil className="h-3.5 w-3.5" /> Editar item
           </button>
-          <button type="button" onClick={() => onRebuy(item)} className="inline-flex items-center gap-1 text-xs font-semibold text-pink-600 hover:text-pink-700" aria-label={`Adicionar novo produto baseado em ${item.productName}`}>
+          <button type="button" onClick={() => onRebuy(item)} className="inline-flex items-center gap-1 text-xs font-medium text-pink-600 hover:text-pink-700" aria-label={`Adicionar novo produto baseado em ${item.productName}`}>
             + Novo produto
           </button>
           <Tooltip open={isNewProductInfoOpen} onOpenChange={setIsNewProductInfoOpen}>
@@ -182,7 +182,7 @@ function CartItemCard({
                 className="inline-flex rounded-full text-gray-400 transition-colors hover:text-pink-600 focus-visible:text-pink-600"
                 aria-label="Sobre adicionar um novo produto"
               >
-                <Info className="h-3 w-3" />
+                <Info className="h-3.5 w-3.5" />
               </button>
             </TooltipTrigger>
             <TooltipContent side="top" className="max-w-[280px] text-center">

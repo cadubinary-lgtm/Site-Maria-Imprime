@@ -51,3 +51,8 @@
 - [x] Adicionar tooltip informativo com suporte a mouse e toque no CartSidePanel e CartPage.
 - [x] Atualizar regressões visuais e validar TypeScript, testes, build e diff.
 - [x] Salvar checkpoint publicável.
+
+## Ajuste atual — tamanho dos controles Editar e + Novo produto
+- [x] Aumentar levemente a fonte e os ícones informativos nos cabeçalhos dos itens.
+- [x] Aplicar espaçamento horizontal uniforme entre Editar item e + Novo produto no CartSidePanel e CartPage.
+- [x] Validar TypeScript, testes, build e diff e salvar checkpoint.

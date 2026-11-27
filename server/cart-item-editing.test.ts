@@ -56,6 +56,9 @@ describe("edição de itens do carrinho", () => {
     expect(sidePanel).toContain("Clique aqui para adicionar outra unidade deste mesmo produto com novas configurações.");
     expect(sidePanel).toContain("newProductInfoItemId === item.id");
     expect(sidePanel).toContain("setNewProductInfoItemId((current) => current === item.id ? null : item.id)");
+    expect(sidePanel).toContain("gap-x-2.5 gap-y-1");
+    expect(sidePanel).toContain("text-xs font-medium text-pink-600");
+    expect(sidePanel).toContain("<Info className=\"h-3.5 w-3.5\" />");
     expect(cartPage).toContain("itemPosition={index + 1}");
     expect(cartPage).toContain("onRebuy={handleRebuy}");
     expect(cartPage).toContain("+ Novo produto");
@@ -63,6 +66,9 @@ describe("edição de itens do carrinho", () => {
     expect(cartPage).toContain("Clique aqui para adicionar outra unidade deste mesmo produto com novas configurações.");
     expect(cartPage).toContain("isNewProductInfoOpen");
     expect(cartPage).toContain("setIsNewProductInfoOpen((open) => !open)");
+    expect(cartPage).toContain("gap-x-2.5 gap-y-1");
+    expect(cartPage).toContain("text-xs font-medium text-pink-600");
+    expect(cartPage).toContain("<Info className=\"h-3.5 w-3.5\" />");
     expect(sidePanel).not.toContain("RefreshCw");
     expect(cartPage).not.toContain("RefreshCw");
   });
