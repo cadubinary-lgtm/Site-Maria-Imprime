@@ -31,3 +31,10 @@
 - [x] Adicionar regressões estruturais para os três ajustes.
 - [x] Validar TypeScript, testes, build e diff.
 - [x] Salvar checkpoint publicável.
+
+## Correção atual — painel lateral limpo e transporte local zero
+- [x] Remover previsão e entrega duplicadas dos detalhes dos itens no CartSidePanel.
+- [x] Preservar `deliveryDays = 0` nas faixas locais mesmo após o cut-off.
+- [x] Adicionar regressões para o painel e para Moto/Carro com prazo zero.
+- [x] Validar testes, TypeScript, build e diff.
+- [x] Salvar checkpoint publicável.

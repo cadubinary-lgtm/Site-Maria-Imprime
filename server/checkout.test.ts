@@ -29,7 +29,7 @@ function isPastCutoff(nowHour: number, nowMin: number, cutoffTime: string): bool
 }
 
 function calcDeliveryDays(baseDays: number, productionDays: number, pastCutoff: boolean): number {
-  const localDays = pastCutoff ? baseDays + 1 : baseDays;
+  const localDays = baseDays === 0 ? 0 : (pastCutoff ? baseDays + 1 : baseDays);
   return localDays + productionDays;
 }
 
@@ -71,7 +71,7 @@ function injectLocalOptions(
     const ruleStart = parseInt(rule.cepStart, 10);
     const ruleEnd = parseInt(rule.cepEnd, 10);
     if (cepNum >= ruleStart && cepNum <= ruleEnd) {
-      const adjustedDays = isPastCutoffFlag ? rule.deliveryDays + 1 : rule.deliveryDays;
+      const adjustedDays = rule.deliveryDays === 0 ? 0 : (isPastCutoffFlag ? rule.deliveryDays + 1 : rule.deliveryDays);
       results.push({
         id: `local_${rule.id}`,
         name: rule.description || `Entrega Local - ${rule.deliveryType === "moto" ? "Moto" : "Carro"}`,
@@ -180,10 +180,10 @@ describe("Cut-off: lógica de horário limite", () => {
     expect(isPastCutoff(9, 0, "09:00")).toBe(true);
   });
 
-  it("cut-off aplica +1 dia ao frete local quando passado", () => {
+  it("cut-off preserva zero dias nas faixas locais configuradas como mesmo dia", () => {
     const options = injectLocalOptions("28905500", caboFrioRules, true);
-    expect(options.find(o => o.name.includes("Moto"))?.deliveryDays).toBe(1); // 0 + 1
-    expect(options.find(o => o.name.includes("Carro"))?.deliveryDays).toBe(1); // 0 + 1
+    expect(options.find(o => o.name.includes("Moto"))?.deliveryDays).toBe(0);
+    expect(options.find(o => o.name.includes("Carro"))?.deliveryDays).toBe(0);
   });
 
   it("antes do cut-off mantém prazo original", () => {
@@ -199,10 +199,10 @@ describe("Soma de prazos: produção + frete local", () => {
     expect(getDeadlineText(total, true)).toBe("🚀 Receba HOJE! (Entrega Local)");
   });
 
-  it("Mesmo dia + frete 0 + após cut-off = amanhã (+1 dia)", () => {
+  it("Mesmo dia + frete 0 + após cut-off continua sendo HOJE", () => {
     const total = calcDeliveryDays(0, 0, true);
-    expect(total).toBe(1);
-    expect(getDeadlineText(total, true)).toBe("⚡ Receba amanhã! (Entrega Local)");
+    expect(total).toBe(0);
+    expect(getDeadlineText(total, true)).toBe("🚀 Receba HOJE! (Entrega Local)");
   });
 
   it("24h produção + frete 0 + antes cut-off = amanhã", () => {

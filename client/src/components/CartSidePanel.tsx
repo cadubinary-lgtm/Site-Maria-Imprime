@@ -392,9 +392,6 @@ export function CartSidePanel() {
                           urgencyUnit={item.urgencyUnit}
                           urgencySurcharge={item.urgencySurcharge}
                           quantity={item.quantity}
-                          forecastLabel={item.forecastLabel}
-                          shippingLabel={item.shippingLabel}
-                          shippingPrice={item.shippingPrice}
                           deliveryAddress={item.deliveryAddress}
                         />
                       </div>

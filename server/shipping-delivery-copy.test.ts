@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { getShippingPresentation } from "../client/src/lib/shipping-option-presentation";
 
 const productDetailPath = resolve(process.cwd(), "client/src/pages/ecommerce/ProductDetail.tsx");
+const logisticsPath = resolve(process.cwd(), "server/routers-logistics.ts");
 
 describe("redação dos prazos de entrega", () => {
   it("mantém hoje e amanhã somente para a entrega local", () => {
@@ -28,5 +29,13 @@ describe("redação dos prazos de entrega", () => {
     expect(source).toContain("const presentation = getShippingPresentation(opt, productionDays);");
     expect(source).toContain("{shippingServiceLabel}{deadlineText ? ` — ${deadlineText}` : ''}");
     expect(source).toContain("text-sm font-bold flex-shrink-0");
+  });
+
+  it("preserva zero explícito nas duas rotas de entrega local", () => {
+    const source = readFileSync(logisticsPath, "utf8");
+
+    expect(source).toContain("const adjustedDays = baseDays === 0 ? 0 : (isPastCutoff ? baseDays + 1 : baseDays);");
+    expect(source).toContain("const adjustedDays = distance.band.deliveryDays === 0");
+    expect(source).not.toContain("Math.max(1, rule.deliveryDays)");
   });
 });
