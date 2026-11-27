@@ -261,6 +261,9 @@ export default function CheckoutPage() {
     // Ignorar callback automático do ShippingMethodSelector durante reset de frete
     if (isResettingFreteRef.current) return;
     const isPickup = method.id === "retirada" || method.id === "pickup";
+    const isLocal = /moto|carro|entrega local/i.test(`${method.id} ${method.name ?? ""}`);
+    const productionDays = Math.max(...(cartItems ?? []).map((item: any) => Number(item.prazoHours ?? 0) / 24), 0);
+    const transportDays = Number(method.estimatedDays ?? 0);
     const freteOption: FreteOption = {
       id: method.id,
       name: method.name,
@@ -270,6 +273,8 @@ export default function CheckoutPage() {
         ? `${method.estimatedDays} dia${method.estimatedDays > 1 ? 's' : ''} uteis`
         : method.estimatedHours > 0
         ? `ate ${method.estimatedHours}h`
+        : isLocal && productionDays > 0
+        ? `${productionDays === 1 ? "1d" : `${productionDays}d`} produção + ${transportDays === 0 ? "entrega no mesmo dia" : `${transportDays}d transporte`}`
         : "Após produção",
       logo: isPickup ? "🏪" : method.id === "moto_express" ? "🛵" : "📦",
     };
@@ -470,7 +475,7 @@ export default function CheckoutPage() {
           name: isPickup ? "Retirar na Loja" : (quote.name ?? quote.company ?? "Entrega"),
           description: quote.description ?? "",
           price: Number(quote.price ?? 0),
-          days: quote.deliveryDays ? `${quote.deliveryDays} dias úteis` : "Conforme produção",
+          days: (quote.deliveryDays ?? 0) > 0 ? `${quote.deliveryDays} dias úteis` : "Após produção + entrega no mesmo dia",
           logo: isPickup ? "🏪" : /moto/i.test(String(quote.name ?? "")) ? "🛵" : "📦",
         });
       } else if (selectedFrete && !/retirada|pickup/i.test(`${selectedFrete.id} ${selectedFrete.name}`)) {

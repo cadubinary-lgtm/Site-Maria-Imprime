@@ -22,4 +22,18 @@ describe("apresentação das opções de entrega", () => {
     expect(getShippingPresentation({ name: "RODOVIÁRIO", company: "Buslog", deliveryDays: 2 }).title).toBe("BUSLOG");
     expect(getShippingPresentation({ name: "EXPRESS", company: "Loggi", deliveryDays: 4 }).title).toBe("LOGGI");
   });
+
+  it("soma apenas a produção quando a entrega local tem zero dias", () => {
+    expect(getShippingPresentation({ name: "Entrega Local - Moto", fixedType: "local", deliveryDays: 0 }, 5)).toMatchObject({
+      deadline: expect.stringMatching(/^Previsão: \d{2}\/\d{2}$/),
+      transportNote: "5d produção + entrega no mesmo dia",
+    });
+  });
+
+  it("preserva zero explícito em vez de aplicar fallback de um dia", () => {
+    expect(getShippingPresentation({ name: "Entrega Local - Carro", fixedType: "local", deliveryDays: 0 }, 0)).toMatchObject({
+      deadline: "Receba Hoje",
+      transportNote: "Entrega no mesmo dia",
+    });
+  });
 });

@@ -1,6 +1,7 @@
 export type CartForecastItem = {
   prazoHours?: number | string | null;
   forecastDate?: string | null;
+  forecastLabel?: string | null;
 };
 
 export function getCartShippingDisplayLabel(shippingMethod?: string | null, shippingLabel?: string | null): string {
@@ -13,10 +14,12 @@ export function getCartShippingDisplayLabel(shippingMethod?: string | null, ship
   return String(shippingMethod ?? "Frete").trim() || "Frete";
 }
 
-export function getShippingDaysFromLabel(shippingLabel?: string | null): number {
-  const text = String(shippingLabel ?? "").toLowerCase();
+export function getShippingDaysFromLabel(shippingLabel?: string | null, forecastLabel?: string | null): number {
+  const text = `${String(shippingLabel ?? "")} ${String(forecastLabel ?? "")}`.toLowerCase();
   if (text.includes("hoje")) return 0;
   if (text.includes("amanhã") || text.includes("amanha")) return 1;
+  const transportMatch = text.match(/(\d+)d\s+transporte/i);
+  if (transportMatch) return Math.max(0, Number(transportMatch[1]));
   const match = text.match(/(?:até|em)\s+(\d+)/i);
   return match ? Math.max(0, Number(match[1])) : 0;
 }
@@ -60,12 +63,17 @@ export function getCartDeliveryForecast(items: CartForecastItem[], shippingDays 
   // Quando não existe snapshot, aplicamos o prazo atual da modalidade ao prazo de produção.
   const finalDate = savedDates.length ? productionDate : addBusinessDays(productionDate, shippingDays);
   const distinctProductionDays = new Set(items.map(item => Number(item.prazoHours ?? 0))).size;
-  const isPickup = /retirada|pickup/i.test(`${shippingMethod ?? ""} ${shippingLabel ?? ""}`);
+  const shippingText = `${shippingMethod ?? ""} ${shippingLabel ?? ""}`;
+  const isPickup = /retirada|pickup/i.test(shippingText);
+  const isLocal = /moto|motoboy|carro|entrega local/i.test(shippingText);
+  const transportNote = isLocal && productionDays > 0
+    ? `${productionDays === 1 ? "1d" : `${productionDays}d`} produção + ${shippingDays === 0 ? "entrega no mesmo dia" : `${shippingDays}d transporte`}`
+    : null;
   return {
     label: isPickup ? "Conforme prazo individual de cada item" : `Previsão de entrega: ${formatDate(finalDate)}`,
-    note: isPickup
+    note: transportNote ?? (isPickup
       ? (items.length > 1 ? `Datas individuais: ${formatDate(productionDate)} em diante` : null)
-      : (items.length > 1 && distinctProductionDays > 1 ? "Considera o item com maior prazo de produção" : null),
+      : (items.length > 1 && distinctProductionDays > 1 ? "Considera o item com maior prazo de produção" : null)),
     productionDays,
     date: finalDate,
   };

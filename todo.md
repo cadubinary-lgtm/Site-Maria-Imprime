@@ -16,3 +16,10 @@
 - [x] Atualizar configurador, carrinho, Checkout e Ordem de Serviço com títulos e rótulos específicos.
 - [x] Criar e aplicar a migration incremental 0048_add_artwork_upload_mode.
 - [x] Validar: 8 testes direcionados, pnpm check, pnpm build e git diff --check.
+
+## Correção atual — previsão de entrega local com transporte de 0 dias
+- [x] Respeitar `deliveryDays` igual a 0 nas opções locais (Moto, Carro e Retirada).
+- [x] Exibir data final e legenda distinguindo produção de transporte no ProductDetail, carrinho e Checkout.
+- [x] Adicionar regressões para o caso 5 dias de produção + 0 dias de transporte.
+- [x] Validar TypeScript, testes direcionados, build e diff.
+- [x] Salvar checkpoint publicável.

@@ -451,7 +451,7 @@ const shippingRouter = router({
                 company: q.company.name,
                 logoUrl: q.company.picture ?? null,
                 price: parseFloat(q.custom_price || q.price),
-                deliveryDays: q.custom_delivery_time || q.delivery_time,
+                deliveryDays: q.custom_delivery_time ?? q.delivery_time ?? 0,
                 isFixed: false,
               });
             } else if (q.error && activeCarrierMap.has(q.company.id) && isCarrierLimitRestriction(q.error)) {

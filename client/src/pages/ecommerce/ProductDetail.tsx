@@ -781,6 +781,9 @@ export default function ProductDetail() {
     if (!selectedDeliveryOption) return null;
     const productionDays = Number(selectedDeliveryOption.daysToDeliver ?? 0);
     const isPickup = selectedShipping?.fixedType === 'pickup' || selectedShipping?.id === 'retirada';
+    const isLocal = selectedShipping?.fixedType === 'local' || selectedShipping?.fixedType === 'local-distance'
+      || /entrega local/i.test(`${selectedShipping?.name ?? ''} ${selectedShipping?.company ?? ''}`);
+    const shippingDays = Math.max(0, Math.round(Number(selectedShipping?.deliveryDays ?? 0)));
 
     const today = new Date();
     // Considera prazo de produção em horas ou dias
@@ -802,9 +805,8 @@ export default function ProductDetail() {
       };
     }
 
-    if (selectedShipping && selectedShipping.deliveryDays > 0) {
+    if (selectedShipping && !isPickup) {
       // Entrega via transportadora: produção + transporte
-      const shippingDays = Number(selectedShipping.deliveryDays ?? 0);
       const finalDate = addBusinessDays(productionDate, shippingDays);
       const totalDays = productionDays + shippingDays;
       return {
@@ -813,6 +815,7 @@ export default function ProductDetail() {
         label: `Previsão de entrega: ${formatDeliveryDate(finalDate)}`,
         productionDays,
         shippingDays,
+        isLocal,
         totalDays,
       };
     }
@@ -825,6 +828,7 @@ export default function ProductDetail() {
         label: `Disponível após produção: ${formatDeliveryDate(productionDate)}`,
         productionDays,
         shippingDays: 0,
+        isLocal: false,
         totalDays: productionDays,
       };
     }
@@ -1584,7 +1588,11 @@ export default function ProductDetail() {
 
       // Previsão de entrega
       const forecastDate = deliveryForecast ? deliveryForecast.date.toLocaleDateString('pt-BR') : undefined;
-      const forecastLabel = deliveryForecast ? deliveryForecast.label : undefined;
+      const forecastLabel = deliveryForecast
+        ? `${deliveryForecast.label}${deliveryForecast.type === 'shipping' && (deliveryForecast as any).isLocal
+          ? ` — ${(deliveryForecast as any).productionDays}d produção + ${(deliveryForecast as any).shippingDays === 0 ? 'entrega no mesmo dia' : `${(deliveryForecast as any).shippingDays}d transporte`}`
+          : ''}`
+        : undefined;
 
       // CEP de destino
       const cepDestinoVal = cep.replace(/\D/g, '').length === 8 ? cep : undefined;
@@ -2977,11 +2985,11 @@ export default function ProductDetail() {
                             ? "Receba em 1 dia útil"
                             : `Receba em ${deliveryForecast.totalDays} dias úteis`}
                         </p>
-                        {(deliveryForecast as any).shippingDays > 0 && (
+                        {(deliveryForecast as any).shippingDays >= 0 && (
                           <p className="text-xs text-orange-400">
                             {(deliveryForecast as any).productionDays === 1 ? "24h" : `${(deliveryForecast as any).productionDays}d`} produção
                             {" + "}
-                            {(deliveryForecast as any).shippingDays}d transporte
+                            {(deliveryForecast as any).shippingDays === 0 ? "entrega no mesmo dia" : `${(deliveryForecast as any).shippingDays}d transporte`}
                           </p>
                         )}
                       </div>

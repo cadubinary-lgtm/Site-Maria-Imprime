@@ -3,6 +3,7 @@ export type ShippingIconKind = "pickup" | "moto" | "car" | "carrier";
 export interface ShippingPresentationOption {
   title: string;
   deadline: string;
+  transportNote?: string;
   icon: ShippingIconKind;
   isLocal: boolean;
 }
@@ -63,16 +64,21 @@ export function getShippingPresentation(
   if (isLocal) {
     const isCar = text.includes("carro");
     const title = isCar ? "CARRO" : "MOTO";
-    const totalDays = Math.max(0, Math.round(Number(productionDays || 0) + Number(option.deliveryDays || 0)));
+    const normalizedProductionDays = Math.max(0, Math.round(Number(productionDays ?? 0)));
+    const normalizedDeliveryDays = Math.max(0, Math.round(Number(option.deliveryDays ?? 0)));
+    const totalDays = normalizedProductionDays + normalizedDeliveryDays;
     const deadline = totalDays === 0
       ? "Receba Hoje"
       : totalDays === 1
         ? "Receba Amanhã"
         : `Previsão: ${formatDayMonth(addBusinessDays(new Date(), totalDays))}`;
-    return { title, deadline, icon: isCar ? "car" : "moto", isLocal: true };
+    const transportNote = normalizedProductionDays > 0
+      ? `${normalizedProductionDays}d produção + ${normalizedDeliveryDays === 0 ? "entrega no mesmo dia" : `${normalizedDeliveryDays}d transporte`}`
+      : normalizedDeliveryDays === 0 ? "Entrega no mesmo dia" : `${normalizedDeliveryDays}d transporte`;
+    return { title, deadline, transportNote, icon: isCar ? "car" : "moto", isLocal: true };
   }
 
-  const days = Math.max(0, Math.round(Number(option.deliveryDays || 0)));
+  const days = Math.max(0, Math.round(Number(option.deliveryDays ?? 0)));
   return {
     title: carrierName(option),
     deadline: `Previsão: até ${days} ${days === 1 ? "dia útil" : "dias úteis"}`,
