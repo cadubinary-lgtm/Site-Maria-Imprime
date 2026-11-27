@@ -21,6 +21,7 @@
 import { FileText } from "lucide-react";
 import { formatProductionDeadlineSurcharge } from "@/lib/production-deadline-pricing";
 import { formatProductionDeadlineDisplay, formatProductionForecast } from "@/lib/productionDeadlineDisplay";
+import { normalizeArtworkUploadMode, artworkModeLabel, type ArtworkUploadMode } from "@/lib/artwork-upload-mode";
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
@@ -35,6 +36,7 @@ export interface OrderItemSpecsProps {
   artFileUrl?: unknown;
   /** Snapshot/atributo atual do produto; ausente mantém o comportamento legado (arte exigida). */
   showArtworkUpload?: boolean | null;
+  artworkUploadMode?: ArtworkUploadMode | string | null;
   /** Observações do cliente */
   notes?: unknown;
   /** Nome do prazo (ex: "Mesmo Dia") */
@@ -204,6 +206,7 @@ export function OrderItemSpecs({
   selectedAttributes,
   artFileUrl,
   showArtworkUpload,
+  artworkUploadMode,
   notes,
   prazoName,
   prazoHours,
@@ -252,7 +255,8 @@ export function OrderItemSpecs({
   }
 
   const resolvedArtFileUrl = displayValue(artFileUrl);
-  const artworkLabel = showArtworkUpload === false ? "Arte pronta / Padrão do produto" : "";
+  const artworkMode = normalizeArtworkUploadMode(artworkUploadMode, showArtworkUpload);
+  const artworkLabel = artworkMode === "hidden" ? artworkModeLabel(artworkMode) : (resolvedArtFileUrl ? artworkModeLabel(artworkMode) : "");
   const resolvedNotes = displayValue(notes);
   const resolvedPrazoName = postPurchaseDisplay
     ? formatProductionForecast(displayValue(prazoName), prazoHours, purchaseDate)

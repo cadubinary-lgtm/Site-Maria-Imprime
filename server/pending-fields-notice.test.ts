@@ -18,8 +18,8 @@ describe("animação do aviso de campos pendentes", () => {
   });
 
   it("usa a linguagem de primeira pessoa na etapa compartilhada de envio de arte", () => {
-    expect(productDetailSource).toContain('title="Enviar Minha Arte"');
-    expect(productDetailSource).toContain("Upload da minha arte");
+    expect(productDetailSource).toContain('title={artworkUploadMode === "logo" ? "Enviar Minha Logo" : "Enviar Minha Arte"}');
+    expect(productDetailSource).toContain("Upload de arquivos");
     expect(productDetailSource).toContain("Clique para selecionar ou arraste seu arquivo");
     expect(productDetailSource).toContain("Clique para selecionar ou arraste seus arquivos");
     expect(productDetailSource).toContain("Link da minha arte");
@@ -30,7 +30,6 @@ describe("animação do aviso de campos pendentes", () => {
     expect(productDetailSource).not.toContain("Upload minha arte");
     expect(productDetailSource).not.toContain("PDF, PNG, JPG, TIFF, AI, CDR — máx 100MB");
     expect(productDetailSource).not.toContain(">\n                          Selecionar\n");
-    expect(productDetailSource).not.toContain("Upload de arquivos");
     expect(productDetailSource).not.toContain("Link da arte");
   });
 });

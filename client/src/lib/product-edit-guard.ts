@@ -25,7 +25,9 @@ export type ProductEditSnapshot = {
   tags: string[];
   tagPosition: string;
   cardDescription: string;
-  showArtworkUpload: boolean;
+  artworkUploadMode: "full" | "logo" | "hidden";
+  /** Compatibilidade com drafts criados antes do seletor de três modos. */
+  showArtworkUpload?: boolean;
   templateId: number | null;
   priceTiers: Array<{ minQuantity: string; maxQuantity: string; unitPrice: string }>;
 };

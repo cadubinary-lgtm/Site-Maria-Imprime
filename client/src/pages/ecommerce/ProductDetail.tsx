@@ -32,6 +32,7 @@ import { PENDING_FIELDS_NOTICE_MOTION } from "@/lib/pending-fields-notice";
 import { formatProductionDeadlineSurcharge, getProductionDeadlineSurcharge } from "@/lib/production-deadline-pricing";
 import { getNextTierMessage, resolveTierPrice } from "@/lib/product-price-tiers";
 import { getProductSeoMetadata, getProductSeoScript } from "@shared/productSeo";
+import { normalizeArtworkUploadMode, artworkModeRequiresUpload } from "@/lib/artwork-upload-mode";
 import { formatProductSpecificationItems } from "@/lib/product-specifications";
 import { analyzeImageQuality, professionalFileNotice, type ImageQualityResult } from "@/lib/fileValidation";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
@@ -693,7 +694,8 @@ export default function ProductDetail() {
   const isM2 = product?.calculationType === "m2";
   const isMetroLinear = product?.calculationType === "metro_linear";
   // Produtos antigos ou sem o campo continuam exigindo arte para preservar o comportamento atual.
-  const requiresArtwork = product?.showArtworkUpload !== false;
+  const artworkUploadMode = normalizeArtworkUploadMode(product?.artworkUploadMode, product?.showArtworkUpload);
+  const requiresArtwork = artworkModeRequiresUpload(artworkUploadMode);
   // Área mínima cobrada: sempre 1 m² (mesmo que o cliente informe menos)
   const billedArea = useMemo(() => Math.max(area, area > 0 ? 1 : 0), [area]);
   const effectivePrice = useMemo(() => {
@@ -2211,16 +2213,21 @@ export default function ProductDetail() {
               </AccordionStep>
             )}
 
-            {/* ── Enviar Minha Arte ── */}
+            {/* ── Envio de arte/logo ── */}
             {requiresArtwork && <AccordionStep
               id="file-upload"
               number={artworkStepIdx + 1}
-              title="Enviar Minha Arte"
+              title={artworkUploadMode === "logo" ? "Enviar Minha Logo" : "Enviar Minha Arte"}
               isOpen={!!openSteps[artworkStepIdx]}
               onToggle={() => toggleStep(artworkStepIdx)}
               summary={artFiles.length ? (artFiles.length === 1 ? artFiles[0].file.name : `${artFiles.length} arquivos selecionados`) : (artLink ? 'Link enviado' : undefined)}
             >
               <div className="mt-3 space-y-3">
+                {artworkUploadMode === "logo" && (
+                  <div className="rounded-xl border border-pink-100 bg-pink-50 px-3 py-2 text-xs text-pink-700">
+                    Envie apenas o arquivo da sua logo para aplicarmos no modelo padrão deste produto.
+                  </div>
+                )}
                 {/* Tabs */}
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <button

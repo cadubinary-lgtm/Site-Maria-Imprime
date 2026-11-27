@@ -28,6 +28,7 @@ import { createProductEditSignature, hasUnsavedProductChanges, shouldInitializeP
 import { getProductEditDraftKey, parseProductEditDraft, serializeProductEditDraft } from "@/lib/product-edit-draft";
 import { formatProductPriceInput, normalizeProductPriceInput, parseProductPriceInput } from "@/lib/product-price-input";
 import { scheduleProductPriceAutoAdvance } from "@/lib/product-price-auto-advance";
+import { normalizeArtworkUploadMode, type ArtworkUploadMode } from "@/lib/artwork-upload-mode";
 import { calculateCardPriceFromBase } from "@/lib/cardPricing";
 import { ProductPriceTiersEditor, apiTiersToDraft, draftTiersToPayload, type ProductPriceTierDraft } from "@/components/products/ProductPriceTiersEditor";
 
@@ -92,7 +93,7 @@ export default function AdminProducts() {
     tags: [] as string[],
     tagPosition: "top-right" as string,
     cardDescription: "",
-    showArtworkUpload: true,
+    artworkUploadMode: "full" as ArtworkUploadMode,
     templateId: null as number | null,
     priceTiers: [] as ProductPriceTierDraft[],
   });
@@ -356,7 +357,7 @@ export default function AdminProducts() {
       })(),
       tagPosition: product.tagPosition || "top-right",
       cardDescription: product.cardDescription || "",
-      showArtworkUpload: product.showArtworkUpload !== false,
+      artworkUploadMode: normalizeArtworkUploadMode(product.artworkUploadMode, product.showArtworkUpload),
       templateId: product.templateId ?? null,
     }));
   };
@@ -506,7 +507,8 @@ export default function AdminProducts() {
         tags: (editForm as any).tags !== undefined ? JSON.stringify((editForm as any).tags || []) : undefined,
         tagPosition: (editForm as any).tagPosition || "top-right",
         cardDescription: (editForm as any).cardDescription?.trim() || "",
-        showArtworkUpload: editForm.showArtworkUpload !== false,
+        artworkUploadMode: editForm.artworkUploadMode,
+        showArtworkUpload: editForm.artworkUploadMode !== "hidden",
         templateId: (editForm as any).templateId ?? null,
         priceTiers: editForm.calculationType === "unidade" ? draftTiersToPayload(editForm.priceTiers) : [],
       });
@@ -1143,17 +1145,30 @@ export default function AdminProducts() {
                           </Card>
                           <Card className={PRODUCT_FORM_PANEL.card}>
                             <CardContent className={PRODUCT_FORM_PANEL.content}>
-                              <div className="flex items-start gap-3">
-                                <Switch
-                                  id="edit-show-artwork-upload"
-                                  checked={editForm.showArtworkUpload}
-                                  onCheckedChange={(checked) => setEditForm((prev) => ({ ...prev, showArtworkUpload: checked }))}
-                                  className="mt-0.5"
-                                />
-                                <Label htmlFor="edit-show-artwork-upload" className="cursor-pointer">
-                                  <span className="block text-sm font-medium text-gray-800">Exibir 'Enviar Minha Arte' no configurador</span>
-                                  <span className="mt-1 block text-xs font-normal text-gray-500">Desative para produtos com arte pronta que não exigem upload de arquivo pelo cliente</span>
-                                </Label>
+                              <div className="space-y-3">
+                                <div>
+                                  <p className="text-sm font-semibold text-gray-800">Envio de Arquivo no Configurador</p>
+                                  <p className="mt-1 text-xs text-gray-500">Defina se o cliente enviará a arte completa, apenas a logo ou nenhum arquivo.</p>
+                                </div>
+                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Envio de Arquivo no Configurador">
+                                  {([
+                                    ["full", "Arte Completa", "Obrigatório"],
+                                    ["logo", "Apenas Logo", "Obrigatório"],
+                                    ["hidden", "Oculto", "Arte pronta / Sem envio"],
+                                  ] as const).map(([value, title, subtitle]) => (
+                                    <button
+                                      key={value}
+                                      type="button"
+                                      role="radio"
+                                      aria-checked={editForm.artworkUploadMode === value}
+                                      onClick={() => setEditForm((prev) => ({ ...prev, artworkUploadMode: value }) as typeof prev)}
+                                      className={`rounded-xl border px-3 py-3 text-left transition-all ${editForm.artworkUploadMode === value ? "border-pink-500 bg-pink-50 text-pink-700 shadow-sm ring-1 ring-pink-200" : "border-gray-200 bg-white text-gray-700 hover:border-pink-300 hover:bg-pink-50/40"}`}
+                                    >
+                                      <span className="block text-xs font-bold">{title}</span>
+                                      <span className="mt-1 block text-[11px] leading-4 text-gray-500">{subtitle}</span>
+                                    </button>
+                                  ))}
+                                </div>
                               </div>
                             </CardContent>
                           </Card>

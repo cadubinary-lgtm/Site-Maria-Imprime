@@ -57,7 +57,8 @@ export const products = mysqlTable("products", {
   width: decimal("width", { precision: 8, scale: 3 }).default("0").notNull(), // Largura em cm
   length: decimal("length", { precision: 8, scale: 3 }).default("0").notNull(), // Comprimento em cm
   allowPickup: boolean("allowPickup").default(true).notNull(), // Permite retirada na loja
-  showArtworkUpload: boolean("showArtworkUpload").default(true).notNull(), // Exibe a etapa de envio de arte no configurador
+  showArtworkUpload: boolean("showArtworkUpload").default(true).notNull(), // Compatibilidade legada: exibe a etapa de envio de arte
+  artworkUploadMode: varchar("artworkUploadMode", { length: 16 }).default("full").notNull(), // full, logo ou hidden
   allowMotoExpress: boolean("allowMotoExpress").default(true).notNull(), // Permite moto express
   motoMaxWeightKg: decimal("motoMaxWeightKg", { precision: 10, scale: 3 }).default("10").notNull(),
   motoMaxWidthM: decimal("motoMaxWidthM", { precision: 10, scale: 2 }).default("1").notNull(),

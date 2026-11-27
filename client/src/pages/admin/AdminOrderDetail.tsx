@@ -23,6 +23,7 @@ import {
   ChevronUp,
 } from "lucide-react";
 import { toast } from "sonner";
+import { normalizeArtworkUploadMode, artworkModeLabel } from "@/lib/artwork-upload-mode";
 import { ORDER_STATUS } from "./AdminOrders";
 import { OrderItemSpecs } from "@/components/OrderItemSpecs";
 import { ThermalLabelButton } from "@/components/expedition/ThermalLabelButton";
@@ -233,10 +234,11 @@ const EXT_COLORS: Record<string, string> = {
 
 // ─── Coluna 2: Arquivo do item ───────────────────────────────────────────────
 function ItemFileColumn({
-  artFileUrl, showArtworkUpload, onLightbox, preProductionStatus, orderItemId, orderId,
+  artFileUrl, showArtworkUpload, artworkUploadMode, onLightbox, preProductionStatus, orderItemId, orderId,
 }: {
   artFileUrl?: string | null;
   showArtworkUpload?: boolean | null;
+  artworkUploadMode?: string | null;
   onLightbox: (url: string) => void;
   preProductionStatus?: string;
   orderItemId?: number;
@@ -266,11 +268,12 @@ function ItemFileColumn({
   // Usamos os logs do item para detectar reenvios — por simplicidade, o artFileUrl atual é sempre a versão mais recente
   const isNewArt = preProductionStatus === "nova_arte_reenviada";
 
-  if (showArtworkUpload === false) {
+  const normalizedArtworkMode = normalizeArtworkUploadMode(artworkUploadMode, showArtworkUpload);
+  if (normalizedArtworkMode === "hidden") {
     return (
       <div className="flex min-h-[100px] flex-col items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 px-4 text-center">
         <FileImage className="mb-1.5 h-8 w-8 text-emerald-500" />
-        <p className="text-xs font-semibold text-emerald-700">Arte pronta / Padrão do produto</p>
+        <p className="text-xs font-semibold text-emerald-700">{artworkModeLabel(normalizedArtworkMode)}</p>
         <p className="mt-1 text-[11px] text-emerald-600">Este produto não exige upload do cliente.</p>
       </div>
     );
@@ -1477,11 +1480,11 @@ function ProductionOrderFocusedView({
                     <div className="space-y-3">
                       <div className="min-h-[190px] rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                         <p className="mb-3 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400"><Ruler className="h-3 w-3" /> Especificações</p>
-                        <OrderItemSpecs customDimensions={item.customDimensions} variationSnapshot={item.variationSnapshot} selectedAttributes={item.selectedAttributes} showArtworkUpload={item.showArtworkUpload} notes={item.notes} prazoName={item.prazoName} prazoHours={item.prazoHours} postPurchaseDisplay purchaseDate={order.createdAt} showUrgency={false} urgencyRate={item.urgencyRate} urgencyMultiplier={item.urgencyMultiplier} urgencyUnit={item.urgencyUnit} urgencySurcharge={item.urgencySurcharge} quantity={item.quantity} />
+                        <OrderItemSpecs customDimensions={item.customDimensions} variationSnapshot={item.variationSnapshot} selectedAttributes={item.selectedAttributes} showArtworkUpload={item.showArtworkUpload} artworkUploadMode={item.artworkUploadMode} notes={item.notes} prazoName={item.prazoName} prazoHours={item.prazoHours} postPurchaseDisplay purchaseDate={order.createdAt} showUrgency={false} urgencyRate={item.urgencyRate} urgencyMultiplier={item.urgencyMultiplier} urgencyUnit={item.urgencyUnit} urgencySurcharge={item.urgencySurcharge} quantity={item.quantity} />
                       </div>
                       <div className="min-h-[235px] rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                         <p className="mb-3 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400"><FileImage className="h-3 w-3 text-blue-500" /> Arquivo do Cliente</p>
-                        <ItemFileColumn artFileUrl={item.artFileUrl} showArtworkUpload={item.showArtworkUpload} onLightbox={setLightboxUrl} preProductionStatus={itemStatus} orderItemId={item.id} orderId={orderId} />
+                            <ItemFileColumn artFileUrl={item.artFileUrl} showArtworkUpload={item.showArtworkUpload} artworkUploadMode={item.artworkUploadMode} onLightbox={setLightboxUrl} preProductionStatus={itemStatus} orderItemId={item.id} orderId={orderId} />
                       </div>
                     </div>
                     <div className="min-h-full overflow-hidden rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
@@ -2145,7 +2148,7 @@ export function OrderDetailContent({
                             variationSnapshot={item.variationSnapshot}
                             selectedAttributes={item.selectedAttributes}
                             artFileUrl={item.artFileUrl}
-                            showArtworkUpload={item.showArtworkUpload}
+                            showArtworkUpload={item.showArtworkUpload} artworkUploadMode={item.artworkUploadMode}
                             shippingLabel={item.shippingLabel || item.delivery?.label || item.delivery?.name || item.shippingMethod}
                             shippingPrice={item.shippingPrice}
                             notes={item.notes}
@@ -2172,7 +2175,7 @@ export function OrderDetailContent({
                           </p>
                           <ItemFileColumn
                             artFileUrl={item.artFileUrl}
-                            showArtworkUpload={item.showArtworkUpload}
+                            showArtworkUpload={item.showArtworkUpload} artworkUploadMode={item.artworkUploadMode}
                             onLightbox={setLightboxUrl}
                             preProductionStatus={item.preProductionStatus || "liberado_analise"}
                             orderItemId={sellerMode ? undefined : item.id}

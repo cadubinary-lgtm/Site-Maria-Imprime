@@ -28,6 +28,7 @@ interface CartItem {
   priceAtCart: string;
   artFileUrl: string | null;
   showArtworkUpload?: boolean | null;
+  artworkUploadMode?: string | null;
   notes: string | null;
   productName: string;
   productImage: string | null;
@@ -381,7 +382,7 @@ export function CartSidePanel() {
                           variationSnapshot={item.variationSnapshot}
                           selectedAttributes={item.selectedAttributes}
                           artFileUrl={item.artFileUrl}
-                          showArtworkUpload={item.showArtworkUpload}
+                          showArtworkUpload={item.showArtworkUpload} artworkUploadMode={item.artworkUploadMode}
                           notes={item.notes}
                           prazoName={item.prazoName}
                           prazoHours={item.prazoHours}

@@ -1,4 +1,5 @@
 import type { ProductEditSnapshot } from "@/lib/product-edit-guard";
+import { normalizeArtworkUploadMode } from "@/lib/artwork-upload-mode";
 
 const DRAFT_VERSION = 1;
 
@@ -37,6 +38,7 @@ export function parseProductEditDraft(value: string | null): ProductEditDraft | 
       ...draft,
       form: {
         ...draft.form,
+        artworkUploadMode: normalizeArtworkUploadMode(draft.form.artworkUploadMode, draft.form.showArtworkUpload),
         showArtworkUpload: draft.form.showArtworkUpload !== false,
         priceTiers: Array.isArray((draft.form as Partial<ProductEditSnapshot>).priceTiers)
           ? (draft.form as ProductEditSnapshot).priceTiers

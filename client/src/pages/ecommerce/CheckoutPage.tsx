@@ -1759,7 +1759,7 @@ export default function CheckoutPage() {
                                     variationSnapshot={item.variationSnapshot}
                                     selectedAttributes={item.selectedAttributes}
                                     artFileUrl={item.artFileUrl}
-                                    showArtworkUpload={item.showArtworkUpload}
+                                    showArtworkUpload={item.showArtworkUpload} artworkUploadMode={item.artworkUploadMode}
                                     notes={item.notes}
                                     prazoName={item.prazoName}
                                     urgencyRate={item.urgencyRate}

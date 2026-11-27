@@ -337,6 +337,13 @@
       "when": 1795802963835,
       "tag": "0047_add_show_artwork_upload",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "5",
+      "when": 1795804831011,
+      "tag": "0048_add_artwork_upload_mode",
+      "breakpoints": true
     }
   ]
 }

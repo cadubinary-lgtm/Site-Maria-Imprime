@@ -22,6 +22,7 @@ import { ProductPriceTiersEditor, apiTiersToDraft, draftTiersToPayload, type Pro
 import { getCardDescriptionLines, PRODUCT_CARD_DESCRIPTION_LINE_MAX_LENGTH, updateCardDescriptionLine } from "@/lib/product-card-description";
 import { formatProductPriceInput, normalizeProductPriceInput, parseProductPriceInput } from "@/lib/product-price-input";
 import { scheduleProductPriceAutoAdvance } from "@/lib/product-price-auto-advance";
+import { normalizeArtworkUploadMode, type ArtworkUploadMode } from "@/lib/artwork-upload-mode";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -77,7 +78,7 @@ const getInitialCreateForm = () => ({
   tags: [] as string[],
   tagPosition: "top-right" as string,
   cardDescription: "",
-  showArtworkUpload: true,
+  artworkUploadMode: "full" as ArtworkUploadMode,
   templateId: null as number | null,
   priceTiers: [] as ProductPriceTierDraft[],
 });
@@ -220,7 +221,7 @@ export default function AdminNewProduct() {
       tags: parseJsonArray<string>(source.tags, []),
       tagPosition: source.tagPosition || "top-right",
       cardDescription: source.cardDescription || "",
-      showArtworkUpload: source.showArtworkUpload !== false,
+      artworkUploadMode: normalizeArtworkUploadMode(source.artworkUploadMode, source.showArtworkUpload),
       templateId: source.templateId ?? null,
       priceTiers: apiTiersToDraft(duplicateSourcePriceTiers as any),
     };
@@ -333,7 +334,8 @@ export default function AdminNewProduct() {
       tags: createForm.tags.length > 0 ? JSON.stringify(createForm.tags) : undefined,
       tagPosition: createForm.tagPosition || "top-right",
       cardDescription: createForm.cardDescription.trim(),
-      showArtworkUpload: createForm.showArtworkUpload,
+      artworkUploadMode: createForm.artworkUploadMode,
+      showArtworkUpload: createForm.artworkUploadMode !== "hidden",
       templateId: createForm.templateId,
       priceTiers: createForm.calculationType === "unidade" ? draftTiersToPayload(createForm.priceTiers) : [],
       skipDefaultDeliveryOptions: isDuplicatingDraft,
@@ -858,18 +860,31 @@ export default function AdminNewProduct() {
                   </Card>
                   <Card className={PRODUCT_FORM_PANEL.card}>
                     <CardContent className={PRODUCT_FORM_PANEL.content}>
-                      <label htmlFor="create-show-artwork-upload" className="flex cursor-pointer items-start gap-3">
-                        <Checkbox
-                          id="create-show-artwork-upload"
-                          checked={createForm.showArtworkUpload}
-                          onCheckedChange={(checked) => setCreateForm((prev) => ({ ...prev, showArtworkUpload: checked === true }))}
-                          className="mt-0.5"
-                        />
-                        <span>
-                          <span className="block text-sm font-medium text-gray-800">Exibir 'Enviar Minha Arte' no configurador</span>
-                          <span className="mt-1 block text-xs text-gray-500">Desative para produtos com arte pronta que não exigem upload de arquivo pelo cliente</span>
-                        </span>
-                      </label>
+                      <div className="space-y-3">
+                        <div>
+                          <p className="text-sm font-semibold text-gray-800">Envio de Arquivo no Configurador</p>
+                          <p className="mt-1 text-xs text-gray-500">Defina se o cliente enviará a arte completa, apenas a logo ou nenhum arquivo.</p>
+                        </div>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Envio de Arquivo no Configurador">
+                          {([
+                            ["full", "Arte Completa", "Obrigatório"],
+                            ["logo", "Apenas Logo", "Obrigatório"],
+                            ["hidden", "Oculto", "Arte pronta / Sem envio"],
+                          ] as const).map(([value, title, subtitle]) => (
+                            <button
+                              key={value}
+                              type="button"
+                              role="radio"
+                              aria-checked={createForm.artworkUploadMode === value}
+                              onClick={() => setCreateForm((prev) => ({ ...prev, artworkUploadMode: value }))}
+                              className={`rounded-xl border px-3 py-3 text-left transition-all ${createForm.artworkUploadMode === value ? "border-pink-500 bg-pink-50 text-pink-700 shadow-sm ring-1 ring-pink-200" : "border-gray-200 bg-white text-gray-700 hover:border-pink-300 hover:bg-pink-50/40"}`}
+                            >
+                              <span className="block text-xs font-bold">{title}</span>
+                              <span className="mt-1 block text-[11px] leading-4 text-gray-500">{subtitle}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                     </CardContent>
                   </Card>
                   </div>
