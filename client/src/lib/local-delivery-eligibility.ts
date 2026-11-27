@@ -52,6 +52,39 @@ export interface LocalMotoItem {
   limitsM?: LocalMotoMeterLimits;
 }
 
+/**
+ * Converte os limites salvos em um item para a estrutura compartilhada de
+ * elegibilidade. O limite de itens permanece próprio desta linha/produto;
+ * ele nunca deve ser reduzido pelo limite de outro produto do carrinho.
+ */
+export function getLocalMotoItemLimits(item: {
+  motoMaxWeightKg?: number | string | null;
+  motoMaxWidthM?: number | string | null;
+  motoMaxHeightM?: number | string | null;
+  motoMaxLengthM?: number | string | null;
+  motoMaxCartItems?: number | string | null;
+}, base: LocalMotoLimits): { limits: LocalMotoLimits; limitsM: LocalMotoMeterLimits } {
+  const widthM = Number(item.motoMaxWidthM);
+  const heightM = Number(item.motoMaxHeightM);
+  const lengthM = Number(item.motoMaxLengthM);
+  return {
+    limits: {
+      maxWeightKg: Number(item.motoMaxWeightKg ?? base.maxWeightKg) || base.maxWeightKg,
+      maxWidthCm: (widthM > 0 ? widthM : base.maxWidthCm / 100) * 100,
+      maxHeightCm: (heightM > 0 ? heightM : base.maxHeightCm / 100) * 100,
+      maxLengthCm: (lengthM > 0 ? lengthM : base.maxLengthCm / 100) * 100,
+      maxCartItems: Number(item.motoMaxCartItems ?? base.maxCartItems) > 0
+        ? Number(item.motoMaxCartItems ?? base.maxCartItems)
+        : base.maxCartItems,
+    },
+    limitsM: {
+      maxWidthM: widthM > 0 ? widthM : base.maxWidthCm / 100,
+      maxHeightM: heightM > 0 ? heightM : base.maxHeightCm / 100,
+      maxLengthM: lengthM > 0 ? lengthM : base.maxLengthCm / 100,
+    },
+  };
+}
+
 export function mergeLocalMotoLimits(base: LocalMotoLimits, specific?: Partial<LocalMotoLimits>): LocalMotoLimits {
   if (!specific) return base;
   const positiveOrBase = (value: number | undefined, fallback: number) =>
@@ -61,7 +94,9 @@ export function mergeLocalMotoLimits(base: LocalMotoLimits, specific?: Partial<L
     maxWidthCm: Math.min(base.maxWidthCm, positiveOrBase(specific.maxWidthCm, base.maxWidthCm)),
     maxHeightCm: Math.min(base.maxHeightCm, positiveOrBase(specific.maxHeightCm, base.maxHeightCm)),
     maxLengthCm: Math.min(base.maxLengthCm, positiveOrBase(specific.maxLengthCm, base.maxLengthCm)),
-    maxCartItems: Math.min(base.maxCartItems, positiveOrBase(specific.maxCartItems, base.maxCartItems)),
+    // Diferentemente de peso e dimensões, o limite de itens pertence ao
+    // produto da linha. Nunca aplicar o menor limite de outro produto.
+    maxCartItems: positiveOrBase(specific.maxCartItems, base.maxCartItems),
   };
 }
 

@@ -10,7 +10,7 @@ import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
 import { getEffectiveCartWeight } from "@/lib/print-run-weight";
 import { buildCartShippingRequest, getCartItemDimensionsCm } from "@/lib/cart-shipping-request";
-import { getLocalMotoRestrictionReason, getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
+import { getLocalMotoRestrictionReason, getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode, getLocalMotoItemLimits } from "@/lib/local-delivery-eligibility";
 import { toast } from "sonner";
 import { getCartDeliveryForecast, getCartShippingDisplayLabel, getShippingDaysFromLabel } from "@/lib/cart-delivery-summary";
 import { CartShippingChangeModal } from "@/components/CartShippingChangeModal";
@@ -197,6 +197,7 @@ export function CartSidePanel() {
           carMaxWeightKg: Number(item.carMaxWeightKg ?? 0),
           dimensionsCm: getCartItemDimensionsCm(item),
           quantity: item.quantity,
+          ...getLocalMotoItemLimits(item, motoLimits),
         })),
       });
       const { quotes, selected } = resolveCartShippingOptions(rawQuotes, eligibility, productionDays);

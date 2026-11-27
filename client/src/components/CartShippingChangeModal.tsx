@@ -12,7 +12,7 @@ import { buildCartShippingRequest, getCartItemDimensionsCm } from "@/lib/cart-sh
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
 import { getEffectiveCartWeight } from "@/lib/print-run-weight";
-import { getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS } from "@/lib/local-delivery-eligibility";
+import { getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS, getLocalMotoItemLimits } from "@/lib/local-delivery-eligibility";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { formatDeliveryAddressLabel } from "@/lib/delivery-address";
@@ -125,6 +125,7 @@ export function CartShippingChangeModal({
           totalWeightKg: getEffectiveCartWeight(item) * item.quantity,
           carMaxWeightKg: Number(item.carMaxWeightKg ?? 0),
           dimensionsCm: getCartItemDimensionsCm(item),
+          ...getLocalMotoItemLimits(item, motoLimits),
         })),
       });
       const { quotes: visibleTransportOptions, selected } = resolveCartShippingOptions(rawQuotes, eligibility, productionDays);

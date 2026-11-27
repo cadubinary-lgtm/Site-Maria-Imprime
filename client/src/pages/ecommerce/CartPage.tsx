@@ -29,7 +29,7 @@ import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
 import { getEffectiveCartWeight } from "@/lib/print-run-weight";
 import { buildCartShippingRequest, getCartItemDimensionsCm } from "@/lib/cart-shipping-request";
-import { getLocalMotoRestrictionReason, getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
+import { getLocalMotoRestrictionReason, getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode, getLocalMotoItemLimits } from "@/lib/local-delivery-eligibility";
 import { DeliveryLocationModal } from "@/components/checkout/DeliveryLocationModal";
 import { DeliveryAddressModal } from "@/components/checkout/DeliveryAddressModal";
 import { DeliveryQuickFields } from "@/components/checkout/DeliveryQuickFields";
@@ -465,6 +465,7 @@ export default function CartPage() {
           carMaxWeightKg: Number(item.carMaxWeightKg ?? 0),
           dimensionsCm: getCartItemDimensionsCm(item),
           quantity: item.quantity,
+          ...getLocalMotoItemLimits(item, motoLimits),
         })),
       });
       const { quotes, selected: targetQuote } = resolveCartShippingOptions(rawQuotes, eligibility, productionDays);
@@ -527,7 +528,8 @@ export default function CartPage() {
         allowMotoExpress: item.allowMotoExpress,
         totalWeightKg: getEffectiveCartWeight(item) * item.quantity,
         carMaxWeightKg: Number(item.carMaxWeightKg ?? 0),
-        dimensionsCm: getCartItemDimensionsCm(item),
+          dimensionsCm: getCartItemDimensionsCm(item),
+          ...getLocalMotoItemLimits(item, motoLimits),
       })),
     });
     const productionDays = Math.max(...cartItems.map((item) => Number(item.prazoHours ?? 0) / 24), 0);

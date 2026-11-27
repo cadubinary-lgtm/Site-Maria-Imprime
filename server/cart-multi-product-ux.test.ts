@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { getCartDeliveryForecast, getCartShippingDisplayLabel } from "../client/src/lib/cart-delivery-summary";
 import { buildCartShippingRequest } from "../client/src/lib/cart-shipping-request";
 import { getNextQuantityShippingWarning, getShippingRuleTooltip } from "../client/src/lib/shipping-category";
+import { getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS } from "../client/src/lib/local-delivery-eligibility";
 
 const root = resolve(process.cwd());
 
@@ -63,7 +64,7 @@ describe("fluxo de múltiplos produtos no carrinho", () => {
     expect(cart).toContain("Retirar na Loja");
     expect(cart).toContain("availableShippingQuotes.filter");
     expect(cart).toContain("setAvailableShippingQuotes(quotes)");
-    expect(cart).toContain("const quotes = hasEligibleLocal");
+    expect(cart).toContain("const eligibility = getLocalDeliveryEligibility");
     expect(cart).toContain("getCartDeliveryForecast");
   });
 
@@ -78,5 +79,51 @@ describe("fluxo de múltiplos produtos no carrinho", () => {
     const product = readFileSync(resolve(root, "client/src/pages/ecommerce/ProductDetail.tsx"), "utf8");
     expect(product).toContain("const request = buildCartShippingRequest(cart, destinationCep");
     expect(product).toContain("const consolidated = quotes.find");
+  });
+
+  it("não usa o limite de itens do Cartão para bloquear uma Lona diferente", () => {
+    const eligibility = getLocalDeliveryEligibility({
+      totalWeightKg: 2.5,
+      dimensionsCm: [100, 300, 40],
+      itemCount: 2,
+      limits: { ...DEFAULT_LOCAL_MOTO_LIMITS, maxWidthCm: 150, maxHeightCm: 500 },
+      items: [
+        {
+          quantity: 1,
+          totalWeightKg: 1.5,
+          dimensionsCm: [100, 300, 40],
+          limits: { maxWeightKg: 5, maxWidthCm: 150, maxHeightCm: 500, maxLengthCm: 100, maxCartItems: 5 },
+        },
+        {
+          quantity: 1,
+          totalWeightKg: 1,
+          dimensionsCm: [10, 10, 10],
+          limits: { maxWeightKg: 5, maxWidthCm: 150, maxHeightCm: 500, maxLengthCm: 100, maxCartItems: 1 },
+        },
+      ],
+    });
+    expect(eligibility.motoEligible).toBe(true);
+    expect(eligibility.carEligible).toBe(true);
+
+    const overCardLimit = getLocalDeliveryEligibility({
+      totalWeightKg: 3.5,
+      dimensionsCm: [100, 300, 40],
+      limits: DEFAULT_LOCAL_MOTO_LIMITS,
+      items: [
+        {
+          quantity: 1,
+          totalWeightKg: 1.5,
+          dimensionsCm: [100, 300, 40],
+          limits: { maxCartItems: 5 },
+        },
+        {
+          quantity: 2,
+          totalWeightKg: 2,
+          dimensionsCm: [10, 10, 10],
+          limits: { maxCartItems: 1 },
+        },
+      ],
+    });
+    expect(overCardLimit.motoEligible).toBe(false);
   });
 });

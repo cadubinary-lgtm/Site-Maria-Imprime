@@ -11,7 +11,7 @@ import { HOME_PRIMARY_ACTION_CLASS } from "@/lib/homeActionStyles";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation, type ShippingIconKind } from "@/lib/shipping-option-presentation";
 import { getEffectiveCartWeight } from "@/lib/print-run-weight";
-import { getLocalMotoRestrictionReason, getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode } from "@/lib/local-delivery-eligibility";
+import { getLocalMotoRestrictionReason, getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode, getLocalMotoItemLimits } from "@/lib/local-delivery-eligibility";
 import { DeliveryLocationModal } from "@/components/checkout/DeliveryLocationModal";
 import type { ReverseGeocodedLocation } from "@/lib/reverse-geocoding";
 
@@ -148,6 +148,7 @@ export function ShippingMethodSelector({
       totalWeightKg: getEffectiveCartWeight(item) * Math.max(1, Number(item.quantity ?? 1)),
       carMaxWeightKg: Number(item.carMaxWeightKg ?? 0),
       dimensionsCm: [Number(item.productWidth ?? 0), Number(item.productHeight ?? 0), Number(item.productLength ?? 0)],
+      ...getLocalMotoItemLimits(item, motoLimits),
     })),
   });
   const isMotoMethod = (method: ShippingMethod) => method.shippingIcon === "moto" || /\bmoto\b|motocicleta/i.test(method.name);
