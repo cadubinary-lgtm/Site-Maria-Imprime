@@ -369,6 +369,8 @@ export default function CartPage() {
   const firstItem = cartItems[0];
   const shippingPrice = displayShipping?.price ?? (firstItem ? Number(firstItem.shippingPrice ?? 0) : 0);
   const shippingLabel = displayShipping?.label ?? firstItem?.shippingLabel ?? null;
+  const activeShippingMethod = displayShipping?.method ?? firstItem?.shippingMethod ?? "";
+  const isPickupShipping = /retirar|retirada|pickup/i.test(`${activeShippingMethod} ${shippingLabel ?? ""}`);
   const total = subtotalItems + shippingPrice;
   const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
   const deliveryForecast = getCartDeliveryForecast(cartItems, getShippingDaysFromLabel(shippingLabel, firstItem?.forecastLabel), firstItem?.shippingMethod, shippingLabel);
@@ -820,7 +822,7 @@ export default function CartPage() {
                     </div>
                   )}
                   <div id="cart-delivery-options-anchor" className="scroll-mt-24">
-                  <DeliveryQuickFields
+                  {!isPickupShipping && <DeliveryQuickFields
                     idPrefix="cart-delivery"
                     cep={cartCep || String(firstItem?.cepDestino ?? "")}
                     onCepChange={(value) => {
@@ -849,8 +851,8 @@ export default function CartPage() {
                       await recalculateCartShipping(clean, address.formatted, coordinates);
                       if (clean.length === 8) setShowAddressModal(true);
                     }}
-                  />
-                  {destinationLocation && (destinationAddressInput || routeDistanceKm !== null || showDestinationMap) && (<>
+                  />}
+                  {!isPickupShipping && destinationLocation && (destinationAddressInput || routeDistanceKm !== null || showDestinationMap) && (<>
                     <div className="mt-3.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-700">
                       <div className="flex items-start gap-2">
                         <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-green-600" />
@@ -868,10 +870,6 @@ export default function CartPage() {
                           Editar
                         </Button>
                       </div>
-                    </div>
-                    <div className="mt-3 flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
-                      <span>Peso total considerado no frete</span>
-                      <strong className="text-slate-800">{buildCartShippingRequest(cartItems, cartCep || String(firstItem?.cepDestino ?? ""), firstItem?.deliveryAddress).weight.toFixed(2)} kg</strong>
                     </div>
                     {showDestinationMap && <DeliveryLocationModal
                         open={showDestinationMap}
@@ -981,6 +979,10 @@ export default function CartPage() {
                       onFillLater={() => { setShowAddressModal(false); scrollToDeliveryOptions(); }}
                     />
                   </>)}
+                  {!isPickupShipping && <div className="mt-3 flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                    <span>Peso total considerado no frete</span>
+                    <strong className="text-slate-800">{buildCartShippingRequest(cartItems, cartCep || String(firstItem?.cepDestino ?? ""), firstItem?.deliveryAddress).weight.toFixed(2)} kg</strong>
+                  </div>}
                   <div className="space-y-2 border-t border-slate-100 pt-3" aria-label="Opções de frete disponíveis">
                     <p className="text-xs font-semibold text-slate-700">Opções de entrega</p>
                     <button type="button" onClick={() => void handleSelectShippingOption({ id: "retirada", fixedType: "pickup", name: "Retirar na Loja", price: 0, deliveryDays: 0 })} className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-sm transition ${firstItem?.shippingMethod === "retirada" ? "border-pink-300 bg-pink-50" : "border-slate-200 hover:border-pink-200"}`}>

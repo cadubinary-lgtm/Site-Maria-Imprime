@@ -31,4 +31,14 @@ describe("Experiência do carrinho completo", () => {
     expect(page).toContain("formatDeadlineForDisplay");
     expect(page).toContain("prazoName={item.prazoName}");
   });
+
+  it("oculta endereço e peso apenas durante a retirada na loja e mantém as opções visíveis", () => {
+    const page = readFileSync(resolve(root, "client/src/pages/ecommerce/CartPage.tsx"), "utf8");
+
+    expect(page).toContain('const isPickupShipping = /retirar|retirada|pickup/i.test(`${activeShippingMethod} ${shippingLabel ?? ""}`);');
+    expect(page).toContain("{!isPickupShipping && <DeliveryQuickFields");
+    expect(page).toContain("{!isPickupShipping && destinationLocation");
+    expect(page).toContain("{!isPickupShipping && <div className=\"mt-3 flex items-center justify-between");
+    expect(page).toContain('aria-label="Opções de frete disponíveis"');
+  });
 });

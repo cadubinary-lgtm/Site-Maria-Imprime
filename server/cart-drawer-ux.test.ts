@@ -69,6 +69,19 @@ describe("Experiência do carrinho lateral", () => {
     expect(drawer).not.toContain('<span>Frete</span>');
   });
 
+  it("oculta os campos de endereço no modal apenas quando Retirar na Loja estiver selecionado", () => {
+    const modal = readFileSync(resolve(root, "client/src/components/CartShippingChangeModal.tsx"), "utf8");
+
+    expect(modal).toContain("const isPickupShipping = /retirada|pickup/i.test");
+    expect(modal).toContain("{!isPickupShipping && <DeliveryQuickFields");
+    expect(modal).toContain("{!isPickupShipping && (firstItem?.deliveryAddress || address)");
+    expect(modal).toContain("{!isPickupShipping && <div className=\"flex items-center justify-between");
+    expect(modal).toContain("setSelectedId(quote.id)");
+    expect(modal).toContain('name: "Retirar na Loja"');
+    expect(modal).toContain("const currentVisible = visible.find((quote) => String(quote.id) === String(firstItem?.shippingMethod));");
+    expect(modal).toContain("setSelectedId(currentVisible?.id ?? selectedVisible?.id ?? visible[0]?.id ?? null);");
+  });
+
   it("mantém a ordem de inclusão dos itens no carrinho", () => {
     const db = readFileSync(resolve(root, "server/db.ts"), "utf8");
     const cartSource = db.slice(db.indexOf("export async function getCartByUser"), db.indexOf("export async function addToCart"));

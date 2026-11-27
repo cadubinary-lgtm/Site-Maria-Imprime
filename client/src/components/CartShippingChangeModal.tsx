@@ -98,6 +98,7 @@ export function CartShippingChangeModal({
   const request = useMemo(() => buildCartShippingRequest(items, cep, address), [items, cep, address]);
   const itemCount = items.reduce((sum, item) => sum + Math.max(0, Number(item.quantity) || 0), 0);
   const selectedQuote = quotes.find((quote) => String(quote.id) === String(selectedId)) ?? null;
+  const isPickupShipping = /retirada|pickup/i.test(`${selectedId ?? firstItem?.shippingMethod ?? ""} ${selectedQuote?.name ?? ""} ${selectedQuote?.fixedType ?? ""}`);
 
   const calculateQuotes = async (nextCep: string, nextAddress = address, nextCoordinates = coordinates) => {
     const cleanCep = nextCep.replace(/\D/g, "").slice(0, 8);
@@ -133,8 +134,9 @@ export function CartShippingChangeModal({
       const visible = [pickupQuote, ...visibleTransportOptions.filter((quote) => quote.fixedType !== "pickup")];
       setQuotes(visible as ShippingQuote[]);
       setDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null);
+      const currentVisible = visible.find((quote) => String(quote.id) === String(firstItem?.shippingMethod));
       const selectedVisible = visible.find((quote) => String(quote.id) === String(selected?.id));
-      setSelectedId(selectedVisible?.id ?? visible[0]?.id ?? null);
+      setSelectedId(currentVisible?.id ?? selectedVisible?.id ?? visible[0]?.id ?? null);
     } catch {
       toast.error("Não foi possível atualizar as opções de entrega.");
     } finally {
@@ -237,7 +239,7 @@ export function CartShippingChangeModal({
           <button type="button" onClick={() => onOpenChange(false)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Fechar alteração de envio"><X className="h-5 w-5" /></button>
         </div>
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
-          <DeliveryQuickFields
+          {!isPickupShipping && <DeliveryQuickFields
             idPrefix="cart-shipping-modal"
             cep={cep}
             onCepChange={handleCepChange}
@@ -245,12 +247,12 @@ export function CartShippingChangeModal({
             onOpenMap={() => { setMapAddress(address || ""); setCoordinates(coordinates ?? DEFAULT_DELIVERY_MAP_LOCATION); setMapOpen(true); }}
             onUseLocation={handleUseLocation}
             loading={loadingQuotes || updateShipping.isPending}
-          />
-          {(firstItem?.deliveryAddress || address) && <div className="mt-3.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
+          />}
+          {!isPickupShipping && (firstItem?.deliveryAddress || address) && <div className="mt-3.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
             <div className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /><span className="min-w-0 flex-1 whitespace-normal leading-5">{formatDeliveryAddressLabel(firstItem?.deliveryAddress || address, addressDetails.neighborhood, addressDetails.number, addressDetails.reference)}</span></div>
             <div className="mt-2 flex justify-end border-t border-green-200 pt-2"><Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs font-semibold text-pink-700 hover:bg-white/70 hover:text-pink-800" onClick={() => setDetailsOpen(true)} aria-label="Editar endereço de entrega">Editar</Button></div>
           </div>}
-          <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600"><span className="flex items-center gap-2"><Package className="h-4 w-4" />Peso total considerado no frete</span><strong className="text-slate-800">{request.weight.toFixed(2)} kg</strong></div>
+          {!isPickupShipping && <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600"><span className="flex items-center gap-2"><Package className="h-4 w-4" />Peso total considerado no frete</span><strong className="text-slate-800">{request.weight.toFixed(2)} kg</strong></div>}
           <div className="space-y-2">
             {loadingQuotes && <div className="flex items-center justify-center gap-2 py-6 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" />Calculando opções...</div>}
             {!loadingQuotes && quotes.map((quote) => {
