@@ -40,6 +40,7 @@ import { getCartDeliveryForecast, getCartShippingDisplayLabel, getShippingDaysFr
 import { getNextQuantityShippingWarning, getShippingRuleTooltip } from "@/lib/shipping-category";
 import { resolveCartShippingOptions } from "@/lib/cart-shipping-selection";
 import { getSavedCartDeliveryCoordinates, getSavedCartDeliverySnapshot, resolveCartDeliveryCoordinates } from "@/lib/cart-delivery-location";
+import { CartShippingChangeModal } from "@/components/CartShippingChangeModal";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   AlertDialog,
@@ -286,6 +287,7 @@ export default function CartPage() {
   const { data: motoLimits = DEFAULT_LOCAL_MOTO_LIMITS } = trpc.logistics.settings.getMotoLimits.useQuery();
 
   const [recalculating, setRecalculating] = useState<number | null>(null);
+  const [isShippingModalOpen, setIsShippingModalOpen] = useState(false);
   const autoMotoFallbackRef = useRef(false);
 
   const updateQty = trpc.cart.updateQuantity.useMutation({
@@ -375,7 +377,6 @@ export default function CartPage() {
   const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
   const deliveryForecast = getCartDeliveryForecast(cartItems, getShippingDaysFromLabel(shippingLabel, firstItem?.forecastLabel), firstItem?.shippingMethod, shippingLabel);
   const shippingRuleTooltip = getShippingRuleTooltip(cartItems, firstItem?.shippingMethod, shippingLabel);
-  const [localDeliveryNotice, setLocalDeliveryNotice] = useState<string | null>(null);
   const [routeDistanceKm, setRouteDistanceKm] = useState<number | null>(null);
   const [destinationLocation, setDestinationLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [showDestinationMap, setShowDestinationMap] = useState(false);
@@ -451,13 +452,11 @@ export default function CartPage() {
       })),
     });
     if (!first || updateShipping.isPending) {
-      if (!restrictionReason || !motoWasSelected) setLocalDeliveryNotice(null);
       return;
     }
     if (mapNeedsConfirmation) return;
     const destinationCep = routeRequest.destinationCep;
     if (destinationCep.length !== 8) {
-      setLocalDeliveryNotice(`${restrictionReason} Escolha Carro ou outra transportadora no checkout.`);
       return;
     }
     let cancelled = false;
@@ -506,7 +505,7 @@ export default function CartPage() {
         void refetch();
       });
     })().catch(() => {
-      if (!cancelled) setLocalDeliveryNotice(`${restrictionReason} Escolha Carro ou outra transportadora no checkout.`);
+      // A troca de envio continua disponível pelo modal dedicado.
     });
     return () => { cancelled = true; };
   }, [cartItems, itemCount, firstItem?.deliveryAddress, motoLimits, mapNeedsConfirmation, updateShipping.isPending]);
@@ -806,12 +805,6 @@ export default function CartPage() {
                       <span>{formatCurrency(shippingPrice)}</span>
                     )}
                   </div>
-                  {localDeliveryNotice && (
-                    <div className="flex items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800" role="status">
-                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                      <span>{localDeliveryNotice}</span>
-                    </div>
-                  )}
                   {deliveryForecast && (
                     <div className="border-t border-gray-100 pt-2 text-sm text-gray-700">
                       <div className="flex justify-between gap-3">
@@ -821,187 +814,20 @@ export default function CartPage() {
                       {deliveryForecast.note && <p className="mt-1 text-right text-xs text-gray-400">{deliveryForecast.note}</p>}
                     </div>
                   )}
-                  <div id="cart-delivery-options-anchor" className="scroll-mt-24">
-                  {!isPickupShipping && <DeliveryQuickFields
-                    idPrefix="cart-delivery"
-                    cep={cartCep || String(firstItem?.cepDestino ?? "")}
-                    onCepChange={(value) => {
-                      setCartCep(value);
-                      clearDeliverySnapshot();
-                      if (value.length === 8) setTimeout(() => { void handleCartCepSearch(value); }, 100);
-                    }}
-                    onCepSubmit={() => { void handleCartCepSearch(cartCep || String(firstItem?.cepDestino ?? "")); }}
-                    onOpenMap={() => {
-                      if (!destinationLocation) setDestinationLocation(DEFAULT_DELIVERY_MAP_LOCATION);
-                      setDestinationAddressInput(destinationAddressInput || "Cabo Frio, RJ");
-                      setShowDestinationMap(true);
-                    }}
-                    onLocationStart={clearDeliverySnapshot}
-                    loading={calculateShipping.isPending || updateShipping.isPending}
-                    onUseLocation={async (address: ReverseGeocodedLocation, coordinates) => {
-                      clearDeliverySnapshot();
-                      const clean = address.postcode.replace(/\D/g, "").slice(0, 8);
-                      setCartCep(clean);
-                      setDestinationLocation(coordinates);
-                      setDestinationAddressInput(address.formatted);
-                      setDeliveryNumber(address.number || "");
-                      setShowDestinationMap(clean.length !== 8);
-                      setMapNeedsConfirmation(clean.length !== 8);
-                      persistCartDelivery(clean, address, address.number || "", "", coordinates);
-                      await recalculateCartShipping(clean, address.formatted, coordinates);
-                      if (clean.length === 8) setShowAddressModal(true);
-                    }}
-                  />}
-                  {!isPickupShipping && destinationLocation && (destinationAddressInput || routeDistanceKm !== null || showDestinationMap) && (<>
-                    <div className="mt-3.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-700">
-                      <div className="flex items-start gap-2">
-                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-green-600" />
-                        <p className="min-w-0 flex-1 leading-5">{formatDeliveryAddressLabel(destinationAddressInput || firstItem?.deliveryAddress || "Endereço localizado", deliveryNeighborhood, deliveryNumber, deliveryReference)}</p>
-                      </div>
-                      <div className="mt-2 flex justify-end border-t border-green-200 pt-2">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 px-2 text-xs font-semibold text-pink-700 hover:bg-white/70 hover:text-pink-800"
-                          onClick={() => setShowAddressModal(true)}
-                          aria-label="Editar endereço de entrega"
-                        >
-                          Editar
-                        </Button>
-                      </div>
-                    </div>
-                    {showDestinationMap && <DeliveryLocationModal
-                        open={showDestinationMap}
-                        onOpenChange={setShowDestinationMap}
-                        addressInput={destinationAddressInput}
-                        onAddressInputChange={setDestinationAddressInput}
-                        onSearch={async () => {
-                          const cleanCep = (cartCep || String(firstItem?.cepDestino ?? "")).replace(/\D/g, "");
-                          if ((mapNeedsConfirmation || !cleanCep) && destinationAddressInput.trim()) {
-                            try { setDestinationLocation(await geocodeAddress(destinationAddressInput.trim())); } catch { toast.error("Não foi possível localizar esse endereço. Tente outro termo."); }
-                            return;
-                          }
-                          if (mapNeedsConfirmation) return;
-                          const request = buildCartShippingRequest(cartItems, cleanCep, destinationAddressInput || firstItem?.deliveryAddress);
-                          void calculateShipping.mutateAsync({ ...request, itemCount }).then((result: any) => { if (result.destinationLocation) setDestinationLocation(result.destinationLocation); setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null); }).catch(() => {});
-                        }}
-                        latitude={destinationLocation.latitude}
-                        longitude={destinationLocation.longitude}
-                        distanceKm={routeDistanceKm}
-                        onPositionChange={(latitude, longitude, address) => {
-                          const next = { latitude, longitude };
-                          setDestinationLocation(next);
-                          const normalizedPostcode = address?.postcode?.replace(/\D/g, "").slice(0, 8) ?? "";
-                          const previousCep = String(firstItem?.cepDestino ?? "").replace(/\D/g, "");
-                          const sameCityAsPreviousCep = !address?.city || !firstItem?.deliveryAddress || firstItem.deliveryAddress.toLocaleLowerCase().includes(address.city.toLocaleLowerCase());
-                          const nextCep = normalizedPostcode.length === 8 ? normalizedPostcode : sameCityAsPreviousCep ? previousCep : "";
-                          if (normalizedPostcode.length === 8) localStorage.setItem("checkout_cep", normalizedPostcode);
-                          if (address) {
-                            const typedNumber = destinationAddressInput.match(/(?:,|\s|n[ºo]?\.?\s*)?(\d{1,6})(?:\s|$)/i)?.[1] ?? "";
-                            setDeliveryNumber(address.number || typedNumber || deliveryNumber);
-                            setDeliveryNeighborhood("");
-                            setDestinationAddressInput([address.street && `${address.street}${address.number ? `, ${address.number}` : typedNumber ? `, ${typedNumber}` : ""}`, address.city, address.state].filter(Boolean).join(", "));
-                            localStorage.setItem("checkout_delivery_address", JSON.stringify({
-                              customerId: customerProfile?.id,
-                              zipCode: nextCep,
-                              street: address.street,
-                              number: address.number || typedNumber || deliveryNumber,
-                              reference: deliveryReference,
-                              neighborhood: "",
-                              city: address.city,
-                              state: address.state,
-                              latitude,
-                              longitude,
-                            }));
-                          }
-                          if (!nextCep || mapNeedsConfirmation) return;
-                          const request = buildCartShippingRequest(cartItems, nextCep, firstItem?.deliveryAddress);
-                          void calculateShipping.mutateAsync({ ...request, destinationLatitude: latitude, destinationLongitude: longitude, itemCount }).then((result: any) => {
-                            if (result.destinationLocation) setDestinationLocation(result.destinationLocation);
-                            setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null);
-                            if (normalizedPostcode.length === 8) {
-                              void updateShipping.mutateAsync({
-                                shippingMethod: String(firstItem?.shippingMethod ?? "retirada"),
-                                shippingPrice: Number(firstItem?.shippingPrice ?? 0),
-                                shippingLabel: String(firstItem?.shippingLabel ?? "Retirar na Loja"),
-                                destinationCep: normalizedPostcode,
-                              });
-                            }
-                          }).catch(() => {});
-                        }}
-                        onConfirm={() => {
-                          const confirmedCep = (cartCep || String(firstItem?.cepDestino ?? "")).replace(/\D/g, "");
-                          setMapNeedsConfirmation(false);
-                          if (confirmedCep.length === 8 && destinationLocation) {
-                            void recalculateCartShipping(confirmedCep, destinationAddressInput, destinationLocation)
-                              .then(() => setShowAddressModal(true))
-                              .catch(() => toast.error("Não foi possível calcular o frete para esta localização."));
-                          } else {
-                            setShowAddressModal(true);
-                          }
-                        }}
-                    />}
-                    <DeliveryAddressModal
-                      open={showAddressModal}
-                      onOpenChange={setShowAddressModal}
-                      addressLabel={formatDeliveryAddressLabel(destinationAddressInput || firstItem?.deliveryAddress || "Endereço localizado", deliveryNeighborhood, deliveryNumber, deliveryReference)}
-                      neighborhood={deliveryNeighborhood}
-                      number={deliveryNumber}
-                      reference={deliveryReference}
-                      onNeighborhoodChange={(value) => {
-                        setDeliveryNeighborhood(value);
-                        persistCartDelivery((cartCep || String(firstItem?.cepDestino ?? "")).replace(/\D/g, ""), null, deliveryNumber, deliveryReference, destinationLocation ?? undefined, value);
-                      }}
-                      onNumberChange={(value) => {
-                        setDeliveryNumber(value);
-                        persistCartDelivery((cartCep || String(firstItem?.cepDestino ?? "")).replace(/\D/g, ""), null, value, deliveryReference, destinationLocation ?? undefined);
-                      }}
-                      onReferenceChange={(value) => {
-                        setDeliveryReference(value);
-                        persistCartDelivery((cartCep || String(firstItem?.cepDestino ?? "")).replace(/\D/g, ""), null, deliveryNumber, value, destinationLocation ?? undefined);
-                      }}
-                      onSave={() => {
-                        persistCartDelivery(
-                          (cartCep || String(firstItem?.cepDestino ?? "")).replace(/\D/g, ""),
-                          null,
-                          deliveryNumber,
-                          deliveryReference,
-                          destinationLocation ?? undefined,
-                          deliveryNeighborhood.trim(),
-                        );
-                        setShowAddressModal(false);
-                        if (customerProfile) {
-                          void updateCustomerProfile.mutateAsync({ addressReference: deliveryReference, addressNumber: deliveryNumber, addressNeighborhood: deliveryNeighborhood });
-                        }
-                        scrollToDeliveryOptions();
-                      }}
-                      onFillLater={() => { setShowAddressModal(false); scrollToDeliveryOptions(); }}
-                    />
-                  </>)}
-                  {!isPickupShipping && <div className="mt-3 flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
-                    <span>Peso total considerado no frete</span>
-                    <strong className="text-slate-800">{buildCartShippingRequest(cartItems, cartCep || String(firstItem?.cepDestino ?? ""), firstItem?.deliveryAddress).weight.toFixed(2)} kg</strong>
-                  </div>}
-                  <div className="space-y-2 border-t border-slate-100 pt-3" aria-label="Opções de frete disponíveis">
-                    <p className="text-xs font-semibold text-slate-700">Opções de entrega</p>
-                    <button type="button" onClick={() => void handleSelectShippingOption({ id: "retirada", fixedType: "pickup", name: "Retirar na Loja", price: 0, deliveryDays: 0 })} className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-sm transition ${firstItem?.shippingMethod === "retirada" ? "border-pink-300 bg-pink-50" : "border-slate-200 hover:border-pink-200"}`}>
-                      <span>Retirar na Loja</span><strong className="text-green-600">Grátis</strong>
-                    </button>
-                    {availableShippingQuotes.filter((quote) => quote.fixedType !== "pickup").map((quote) => {
-                      const productionDays = Math.max(...cartItems.map((item) => Number(item.prazoHours ?? 0) / 24), 0);
-                      const presentation = getShippingPresentation(quote, productionDays);
-                      const selected = String(firstItem?.shippingMethod ?? "") === String(quote.id);
-                      return <button key={String(quote.id)} type="button" onClick={() => void handleSelectShippingOption(quote)} className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-xs transition ${selected ? "border-pink-300 bg-pink-50" : "border-slate-200 hover:border-pink-200"}`}><span className="min-w-0 truncate"><strong className="mr-1">{presentation.title}</strong>{presentation.deadline && <span className="text-slate-500">— {presentation.deadline}</span>}</span><strong className="ml-2 whitespace-nowrap text-pink-700">{Number(quote.price ?? 0) > 0 ? formatCurrency(Number(quote.price)) : "Grátis"}</strong></button>;
-                    })}
-                    {availableShippingQuotes.length === 0 && <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">Informe um CEP para carregar as opções disponíveis.</p>}
-                  </div>
-                  </div>
                   <Separator />
                   <div className="flex justify-between font-bold text-lg">
                     <span>Total</span>
                     <span className="text-pink-600">{formatCurrency(total)}</span>
                   </div>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="mt-2 w-full rounded-full border-[#e6007e] text-[#e6007e] hover:bg-[#e6007e]/5"
+                    onClick={() => setIsShippingModalOpen(true)}
+                  >
+                    Alterar forma de envio
+                  </Button>
 
                   <Button
                     className="w-full bg-pink-600 hover:bg-pink-700 mt-2"
@@ -1026,6 +852,13 @@ export default function CartPage() {
                   </p>
                 </CardContent>
               </Card>
+
+              <CartShippingChangeModal
+                open={isShippingModalOpen}
+                onOpenChange={setIsShippingModalOpen}
+                items={cartItems}
+                motoLimits={motoLimits}
+              />
 
             </div>
           </div>

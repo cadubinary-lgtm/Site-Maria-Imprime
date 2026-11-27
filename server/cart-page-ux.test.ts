@@ -32,13 +32,17 @@ describe("Experiência do carrinho completo", () => {
     expect(page).toContain("prazoName={item.prazoName}");
   });
 
-  it("oculta endereço e peso apenas durante a retirada na loja e mantém as opções visíveis", () => {
+  it("usa o modal compartilhado para alterar a forma de envio", () => {
     const page = readFileSync(resolve(root, "client/src/pages/ecommerce/CartPage.tsx"), "utf8");
 
-    expect(page).toContain('const isPickupShipping = /retirar|retirada|pickup/i.test(`${activeShippingMethod} ${shippingLabel ?? ""}`);');
-    expect(page).toContain("{!isPickupShipping && <DeliveryQuickFields");
-    expect(page).toContain("{!isPickupShipping && destinationLocation");
-    expect(page).toContain("{!isPickupShipping && <div className=\"mt-3 flex items-center justify-between");
-    expect(page).toContain('aria-label="Opções de frete disponíveis"');
+    expect(page).toContain('import { CartShippingChangeModal } from "@/components/CartShippingChangeModal";');
+    expect(page).toContain('onClick={() => setIsShippingModalOpen(true)}');
+    expect(page).toContain("Alterar forma de envio");
+    expect(page).toContain("<CartShippingChangeModal");
+    expect(page).toContain("items={cartItems}");
+    expect(page).toContain("motoLimits={motoLimits}");
+    expect(page).not.toContain('aria-label="Opções de frete disponíveis"');
+    expect(page).not.toContain("Informe um CEP para carregar as opções disponíveis.");
+    expect(page).not.toContain("localDeliveryNotice");
   });
 });
