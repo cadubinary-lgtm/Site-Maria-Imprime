@@ -12,13 +12,14 @@ describe("edição de itens do carrinho", () => {
 
   it("exibe Editar item e encaminha o ID do item salvo", () => {
     expect(sidePanel).toContain("Editar item");
-    expect(sidePanel).toContain("?editCartItem=${item.id}");
+    expect(sidePanel).toContain("?editCartItemId=${item.id}&t=${Date.now()}");
     expect(cartPage).toContain("Editar item");
-    expect(cartPage).toContain("?editCartItem=${selectedItem.id}");
+    expect(cartPage).toContain("?editCartItemId=${selectedItem.id}&t=${Date.now()}");
   });
 
   it("hidrata o configurador pela query editCartItem", () => {
-    expect(product).toContain('new URLSearchParams(window.location.search).get("editCartItem")');
+    expect(product).toContain('routeQuery?.get("editCartItemId")');
+    expect(product).toContain('routeQuery?.get("t")');
     expect(product).toContain("editHydratedRef");
     expect(product).toContain("setQuantity");
     expect(product).toContain("setSelectedVariations");
@@ -56,13 +57,19 @@ describe("edição de itens do carrinho", () => {
     expect(sidePanel).not.toContain("aria-label={`Recomprar ${firstItem?.productName");
   });
 
-  it("recompra sempre como novo configurador, sem editCartItem", () => {
-    expect(sidePanel).toContain("setLocation(`/produto/${item.productId}?rebuy=1`)");
-    expect(cartPage).toContain("setLocation(`/produto/${item.productId}?rebuy=1`)");
-    expect(product).toContain('get("rebuy") === "1"');
+  it("recompra sempre como novo configurador, sem editCartItemId", () => {
+    expect(sidePanel).toContain("setLocation(`/produto/${item.productId}?recomprar=1&t=${Date.now()}`)");
+    expect(cartPage).toContain("setLocation(`/produto/${item.productId}?recomprar=1&t=${Date.now()}`)");
+    expect(product).toContain('routeQuery?.get("recomprar") === "1"');
     expect(product).toContain("setSelectedVariations({})");
     expect(product).toContain("setArtFiles([])");
     expect(product).toContain("setDimensionsConfirmed(false)");
     expect(sidePanel).not.toContain("handleRebuy = ()");
+  });
+
+  it("usa a chave do timestamp para reidratar novamente o mesmo item após a recompra", () => {
+    expect(product).toContain('const hydrationKey = `${editCartItemId}:${routeTimestamp}`');
+    expect(product).toContain("editHydratedRef.current = null");
+    expect(product).toContain("[isRebuy, productId, routeTimestamp]");
   });
 });

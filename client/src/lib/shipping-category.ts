@@ -62,7 +62,16 @@ export function getNextQuantityShippingWarning(items: any[], itemId: number, lim
     : nextEligibility.carEligible
       ? "carro"
       : "transportadora";
-  if (active === next) return null;
+  const categoryRank: Record<ShippingCategory, number> = {
+    retirada: -1,
+    moto: 0,
+    carro: 1,
+    transportadora: 2,
+  };
+  // Aumentar quantidade só pode subir na hierarquia Moto → Carro →
+  // Transportadora. Nunca mostre alertas invertidos, mesmo que um estado
+  // antigo do carrinho ainda esteja temporariamente dessincronizado.
+  if (active === next || categoryRank[next] <= categoryRank[active]) return null;
   const from = active === "moto" ? "Moto" : active === "carro" ? "Carro" : "Transportadora";
   const to = next === "moto" ? "Moto" : next === "carro" ? "Carro" : "Transportadora";
   return `Adicionar +1 unidade alterará o envio de ${from} para ${to} conforme o limite de peso/itens.`;

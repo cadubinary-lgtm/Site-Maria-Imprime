@@ -337,7 +337,7 @@ export default function CartPage() {
   const handleRebuy = (item: CartItem) => {
     // Sem editCartItem: ProductDetail inicia um novo configurador e o carrinho
     // existente continua fornecendo apenas o frete global já definido.
-    setLocation(`/produto/${item.productId}?rebuy=1`);
+    setLocation(`/produto/${item.productId}?recomprar=1&t=${Date.now()}`);
   };
 
   // Carrinho agora é público - não bloqueia visitantes
@@ -756,7 +756,7 @@ export default function CartPage() {
                         isUpdating={updatingId === item.id}
                         isRecalculating={recalculating === item.id}
                         quantityWarning={getNextQuantityShippingWarning(cartItems, item.id, motoLimits)}
-                        onEdit={(selectedItem) => setLocation(`/produto/${selectedItem.productId}?editCartItem=${selectedItem.id}`)}
+                        onEdit={(selectedItem) => setLocation(`/produto/${selectedItem.productId}?editCartItemId=${selectedItem.id}&t=${Date.now()}`)}
                         itemPosition={index + 1}
                         totalItems={cartItems.length}
                         onRebuy={handleRebuy}

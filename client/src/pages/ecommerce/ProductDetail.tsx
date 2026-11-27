@@ -154,11 +154,12 @@ export default function ProductDetail() {
   const isOperator = user?.role === "admin";
   const [, params] = useRoute("/produto/:id");
   const productId = params?.id ? parseInt(params.id) : null;
-  const editCartItemId = typeof window !== "undefined"
-    ? Number(new URLSearchParams(window.location.search).get("editCartItem") || 0)
-    : 0;
-  const isRebuy = typeof window !== "undefined"
-    && new URLSearchParams(window.location.search).get("rebuy") === "1";
+  const routeQuery = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+  // O timestamp força uma nova hidratação mesmo quando o produto e o item são
+  // os mesmos e apenas alternamos entre Recomprar e Editar item.
+  const routeTimestamp = routeQuery?.get("t") ?? "";
+  const editCartItemId = Number(routeQuery?.get("editCartItemId") || routeQuery?.get("editCartItem") || 0);
+  const isRebuy = routeQuery?.get("recomprar") === "1" || routeQuery?.get("rebuy") === "1";
 
   // Galeria
   const [galleryImages, setGalleryImages] = useState<string[]>([]);
@@ -198,6 +199,7 @@ export default function ProductDetail() {
   const [advanceRequest, setAdvanceRequest] = useState(0);
   const [isMobileProductInfoOpen, setIsMobileProductInfoOpen] = useState(false);
   const [lightboxArt, setLightboxArt] = useState<SelectedArtFile | null>(null);
+  const editHydratedRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!isRebuy) return;
@@ -224,7 +226,8 @@ export default function ProductDetail() {
     setDimensionsConfirmed(false);
     setOpenSteps({ 0: true });
     setAdvanceRequest(0);
-  }, [isRebuy, productId]);
+    editHydratedRef.current = null;
+  }, [isRebuy, productId, routeTimestamp]);
 
   const openOnlyStep = (idx: number, targetId?: string) => {
     setOpenSteps({ [idx]: true });
@@ -396,11 +399,10 @@ export default function ProductDetail() {
     () => editCartItemId > 0 ? (existingCartItems as any[]).find((item) => Number(item.id) === editCartItemId) : null,
     [editCartItemId, existingCartItems],
   );
-  const editHydratedRef = useRef<number | null>(null);
-
   useEffect(() => {
-    if (!editingCartItem || !product || productAttributes === undefined || editHydratedRef.current === editCartItemId) return;
-    editHydratedRef.current = editCartItemId;
+    const hydrationKey = `${editCartItemId}:${routeTimestamp}`;
+    if (!editingCartItem || !product || productAttributes === undefined || editHydratedRef.current === hydrationKey) return;
+    editHydratedRef.current = hydrationKey;
     setQuantity(Math.max(1, Number(editingCartItem.quantity ?? 1)));
     setQuantityInput(String(Math.max(1, Number(editingCartItem.quantity ?? 1))));
     setDimWidth(String(editingCartItem.customDimensions ?? "").split("x")[0] ?? "");
@@ -499,7 +501,7 @@ export default function ProductDetail() {
     } catch {
       // Dados antigos incompletos continuam editáveis manualmente.
     }
-  }, [editCartItemId, editingCartItem, product, productAttributes, variationTypes, deliveryOptions]);
+  }, [editCartItemId, routeTimestamp, editingCartItem, product, productAttributes, variationTypes, deliveryOptions]);
 
   // ─── Galeria ─────────────────────────────────────────────────────────────
   useEffect(() => {

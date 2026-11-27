@@ -266,7 +266,7 @@ export function CartSidePanel() {
 
   const handleRebuy = (item: CartItem) => {
     closeCart();
-    setLocation(`/produto/${item.productId}?rebuy=1`);
+    setLocation(`/produto/${item.productId}?recomprar=1&t=${Date.now()}`);
   };
 
   return (
@@ -347,7 +347,7 @@ export function CartSidePanel() {
                         </span>
                         <button
                           type="button"
-                          onClick={() => { closeCart(); setLocation(`/produto/${item.productId}?editCartItem=${item.id}`); }}
+                          onClick={() => { closeCart(); setLocation(`/produto/${item.productId}?editCartItemId=${item.id}&t=${Date.now()}`); }}
                           className="inline-flex items-center gap-1 text-[10px] font-semibold text-pink-600 hover:text-pink-700"
                           aria-label={`Editar ${item.productName}`}
                         >

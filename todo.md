@@ -38,3 +38,10 @@
 - [x] Adicionar regressões para o painel e para Moto/Carro com prazo zero.
 - [x] Validar testes, TypeScript, build e diff.
 - [x] Salvar checkpoint publicável.
+
+## Correção atual — transição Recomprar produto → Editar item
+- [x] Tornar as URLs de edição e recompra distintas e reativas com timestamp.
+- [x] Reidratar todos os dados salvos ao entrar novamente em `editCartItemId`, inclusive após recompra do mesmo produto.
+- [x] Garantir que o alerta de quantidade só indique progressões Moto → Carro → Transportadora.
+- [x] Adicionar regressões e validar TypeScript, testes direcionados, build e diff.
+- [x] Salvar checkpoint publicável.
