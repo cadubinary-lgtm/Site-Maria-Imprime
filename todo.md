@@ -58,8 +58,8 @@
 - [x] Validar TypeScript, testes, build e diff e salvar checkpoint.
 
 ## Ajuste atual — tamanho isolado do símbolo “+”
-- [ ] Aumentar somente o símbolo “+” de “+ Novo produto” para acompanhar o ícone de Editar item.
-- [ ] Validar testes, TypeScript, build e diff e salvar checkpoint.
+- [x] Aumentar somente o símbolo “+” de “+ Novo produto” para acompanhar o ícone de Editar item.
+- [x] Validar testes, TypeScript, build e diff e salvar checkpoint.
 
 ## Ajuste complementar — alinhamento dos controles do item
 - [x] Alinhar verticalmente Editar item e + Novo produto ⓘ à direita no cabeçalho dos itens.
