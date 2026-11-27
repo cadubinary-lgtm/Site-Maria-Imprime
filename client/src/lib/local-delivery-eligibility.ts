@@ -57,30 +57,45 @@ export interface LocalMotoItem {
  * elegibilidade. O limite de itens permanece próprio desta linha/produto;
  * ele nunca deve ser reduzido pelo limite de outro produto do carrinho.
  */
-export function getLocalMotoItemLimits(item: {
+export function getLocalMotoItemLimits(item?: {
   motoMaxWeightKg?: number | string | null;
   motoMaxWidthM?: number | string | null;
   motoMaxHeightM?: number | string | null;
   motoMaxLengthM?: number | string | null;
   motoMaxCartItems?: number | string | null;
-}, base: LocalMotoLimits): { limits: LocalMotoLimits; limitsM: LocalMotoMeterLimits } {
-  const widthM = Number(item.motoMaxWidthM);
-  const heightM = Number(item.motoMaxHeightM);
-  const lengthM = Number(item.motoMaxLengthM);
+  limits?: Partial<LocalMotoLimits> & {
+    motoMaxWeightKg?: number | string | null;
+    motoMaxWidthM?: number | string | null;
+    motoMaxHeightM?: number | string | null;
+    motoMaxLengthM?: number | string | null;
+    motoMaxCartItems?: number | string | null;
+    maxWeightKg?: number | string | null;
+    maxWidthM?: number | string | null;
+    maxHeightM?: number | string | null;
+    maxLengthM?: number | string | null;
+    maxCartItems?: number | string | null;
+  };
+}, base: LocalMotoLimits = DEFAULT_LOCAL_MOTO_LIMITS): { limits: LocalMotoLimits; limitsM: LocalMotoMeterLimits } {
+  const safeItem = item ?? {};
+  const nestedLimits = safeItem.limits ?? {};
+  const widthM = Number(nestedLimits.motoMaxWidthM ?? nestedLimits.maxWidthM ?? safeItem.motoMaxWidthM ?? 0);
+  const heightM = Number(nestedLimits.motoMaxHeightM ?? nestedLimits.maxHeightM ?? safeItem.motoMaxHeightM ?? 0);
+  const lengthM = Number(nestedLimits.motoMaxLengthM ?? nestedLimits.maxLengthM ?? safeItem.motoMaxLengthM ?? 0);
+  const weightKg = Number(nestedLimits.motoMaxWeightKg ?? nestedLimits.maxWeightKg ?? safeItem.motoMaxWeightKg ?? 0);
+  const maxCartItems = Number(nestedLimits.motoMaxCartItems ?? nestedLimits.maxCartItems ?? safeItem.motoMaxCartItems ?? 0);
+  const safeBase = base ?? DEFAULT_LOCAL_MOTO_LIMITS;
   return {
     limits: {
-      maxWeightKg: Number(item.motoMaxWeightKg ?? base.maxWeightKg) || base.maxWeightKg,
-      maxWidthCm: (widthM > 0 ? widthM : base.maxWidthCm / 100) * 100,
-      maxHeightCm: (heightM > 0 ? heightM : base.maxHeightCm / 100) * 100,
-      maxLengthCm: (lengthM > 0 ? lengthM : base.maxLengthCm / 100) * 100,
-      maxCartItems: Number(item.motoMaxCartItems ?? base.maxCartItems) > 0
-        ? Number(item.motoMaxCartItems ?? base.maxCartItems)
-        : base.maxCartItems,
+      maxWeightKg: weightKg > 0 ? weightKg : safeBase.maxWeightKg,
+      maxWidthCm: (widthM > 0 ? widthM : safeBase.maxWidthCm / 100) * 100,
+      maxHeightCm: (heightM > 0 ? heightM : safeBase.maxHeightCm / 100) * 100,
+      maxLengthCm: (lengthM > 0 ? lengthM : safeBase.maxLengthCm / 100) * 100,
+      maxCartItems: maxCartItems > 0 ? maxCartItems : safeBase.maxCartItems,
     },
     limitsM: {
-      maxWidthM: widthM > 0 ? widthM : base.maxWidthCm / 100,
-      maxHeightM: heightM > 0 ? heightM : base.maxHeightCm / 100,
-      maxLengthM: lengthM > 0 ? lengthM : base.maxLengthCm / 100,
+      maxWidthM: widthM > 0 ? widthM : safeBase.maxWidthCm / 100,
+      maxHeightM: heightM > 0 ? heightM : safeBase.maxHeightCm / 100,
+      maxLengthM: lengthM > 0 ? lengthM : safeBase.maxLengthCm / 100,
     },
   };
 }

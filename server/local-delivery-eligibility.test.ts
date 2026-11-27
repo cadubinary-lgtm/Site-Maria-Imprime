@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canUseLocalMoto, getLocalDeliveryEligibility, getLocalMotoRestrictionReason, getLocalMotoDimensionMode, parseCustomDimensionsCm } from "../client/src/lib/local-delivery-eligibility";
+import { canUseLocalMoto, getLocalDeliveryEligibility, getLocalMotoRestrictionReason, getLocalMotoDimensionMode, parseCustomDimensionsCm, getLocalMotoItemLimits, DEFAULT_LOCAL_MOTO_LIMITS } from "../client/src/lib/local-delivery-eligibility";
 
 describe("local delivery moto eligibility", () => {
   it("allows moto for a single small product", () => {
@@ -53,6 +53,13 @@ describe("local delivery moto eligibility", () => {
         { quantity: 1, totalWeightKg: 1, dimensionsCm: [80, 80, 80], limits: { maxCartItems: 1 } },
       ],
     })).toBe(true);
+  });
+
+  it("does not crash with an undefined legacy item or nested limits", () => {
+    expect(() => getLocalMotoItemLimits(undefined, DEFAULT_LOCAL_MOTO_LIMITS)).not.toThrow();
+    expect(getLocalMotoItemLimits({ limits: { motoMaxWidthM: 1.5, motoMaxHeightM: 5, motoMaxCartItems: 2 } }, DEFAULT_LOCAL_MOTO_LIMITS)).toMatchObject({
+      limits: { maxWidthCm: 150, maxHeightCm: 500, maxCartItems: 2 },
+    });
   });
 
   it("parses product dimensions in meters into centimeters", () => {
