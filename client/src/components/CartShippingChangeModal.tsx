@@ -90,15 +90,23 @@ export function CartShippingChangeModal({
   const [detailsOpen, setDetailsOpen] = useState(false);
 
   const persistDeliverySnapshot = (snapshot: Record<string, unknown>) => {
-    const normalized = { ...snapshot, updatedAt: Date.now() };
+    const normalized = {
+      ...snapshot,
+      confirmed: snapshot.confirmed ?? Boolean(snapshot.street || snapshot.city || snapshot.latitude || snapshot.longitude),
+      updatedAt: Date.now(),
+    };
     localStorage.setItem("cart_delivery_address", JSON.stringify(normalized));
     localStorage.setItem("checkout_delivery_address", JSON.stringify(normalized));
   };
+
+  const pickupQuote: ShippingQuote = { id: "retirada", fixedType: "pickup", name: "Retirar na Loja", price: 0, deliveryDays: 0 };
 
   const request = useMemo(() => buildCartShippingRequest(items, cep, address), [items, cep, address]);
   const itemCount = items.reduce((sum, item) => sum + Math.max(0, Number(item.quantity) || 0), 0);
   const selectedQuote = quotes.find((quote) => String(quote.id) === String(selectedId)) ?? null;
   const isPickupShipping = /retirada|pickup/i.test(`${selectedId ?? firstItem?.shippingMethod ?? ""} ${selectedQuote?.name ?? ""} ${selectedQuote?.fixedType ?? ""}`);
+  const hasAddressData = Boolean(cep || address || coordinates);
+  const showAddressFields = !isPickupShipping || !hasAddressData;
 
   const calculateQuotes = async (nextCep: string, nextAddress = address, nextCoordinates = coordinates) => {
     const cleanCep = nextCep.replace(/\D/g, "").slice(0, 8);
@@ -130,7 +138,6 @@ export function CartShippingChangeModal({
         })),
       });
       const { quotes: visibleTransportOptions, selected } = resolveCartShippingOptions(rawQuotes, eligibility, productionDays);
-      const pickupQuote: ShippingQuote = { id: "retirada", fixedType: "pickup", name: "Retirar na Loja", price: 0, deliveryDays: 0 };
       const visible = [pickupQuote, ...visibleTransportOptions.filter((quote) => quote.fixedType !== "pickup")];
       setQuotes(visible as ShippingQuote[]);
       setDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null);
@@ -153,7 +160,11 @@ export function CartShippingChangeModal({
       saved = {};
     }
     const profile = customerProfile as any;
-    const source = (saved.street || saved.city || saved.zipCode) ? saved : profile?.addressStreet ? {
+    const hasSavedSnapshot = Boolean(
+      saved.confirmed === true ||
+      (saved.street && saved.zipCode && getSavedCartDeliveryCoordinates()),
+    );
+    const source = hasSavedSnapshot ? saved : profile?.addressStreet ? {
       zipCode: profile.addressZipCode,
       street: profile.addressStreet,
       number: profile.addressNumber,
@@ -165,23 +176,30 @@ export function CartShippingChangeModal({
       latitude: undefined,
       longitude: undefined,
     } : saved;
-    const initialCep = String(source.zipCode || firstItem?.cepDestino || "").replace(/\D/g, "");
-    const sourceBase = [source.street, source.city, source.state].filter(Boolean).join(", ") || String(firstItem?.deliveryAddress ?? "");
+    // Nunca use cepDestino/deliveryAddress do item como fallback: itens criados
+    // para Retirar na Loja podem carregar valores legados ou placeholders.
+    const initialCep = String(source.zipCode || "").replace(/\D/g, "");
+    const sourceBase = [source.street, source.city, source.state].filter(Boolean).join(", ");
     setCep(initialCep);
     setAddress(sourceBase);
     setCoordinates(Number.isFinite(Number(source.latitude)) && Number.isFinite(Number(source.longitude)) ? { latitude: Number(source.latitude), longitude: Number(source.longitude) } : null);
     setAddressDetails({ number: String(source.number ?? ""), neighborhood: String(source.neighborhood ?? ""), reference: String(source.reference ?? "") });
     if (source.street || source.city || source.zipCode) persistDeliverySnapshot(source);
-    setSelectedId(firstItem?.shippingMethod ?? null);
-    setQuotes([]);
-    if (initialCep.length === 8) void calculateQuotes(initialCep, String(firstItem?.deliveryAddress ?? ""), getSavedCartDeliveryCoordinates());
+    const hasRealAddress = Boolean(initialCep.length === 8 && (source.street || source.city) || source.latitude || source.longitude);
+    setSelectedId(hasRealAddress ? (firstItem?.shippingMethod ?? null) : "retirada");
+    setQuotes([pickupQuote]);
+    if (initialCep.length === 8) void calculateQuotes(initialCep, sourceBase, getSavedCartDeliveryCoordinates());
   }, [open, firstItem?.cepDestino, firstItem?.deliveryAddress, firstItem?.shippingMethod, customerProfile]);
 
   const handleCepChange = (value: string) => {
     const clean = value.replace(/\D/g, "").slice(0, 8);
     if (clean !== cep) {
+      setAddress("");
+      setCoordinates(null);
+      setQuotes([pickupQuote]);
+      setSelectedId("retirada");
       setAddressDetails({ number: "", neighborhood: "", reference: "" });
-      persistDeliverySnapshot({ zipCode: clean, street: "", number: "", neighborhood: "", city: "", state: "", reference: "", latitude: undefined, longitude: undefined });
+      persistDeliverySnapshot({ zipCode: clean, street: "", number: "", neighborhood: "", city: "", state: "", reference: "", latitude: null, longitude: null });
     }
     setCep(clean);
     if (clean.length === 8) {
@@ -239,20 +257,20 @@ export function CartShippingChangeModal({
           <button type="button" onClick={() => onOpenChange(false)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Fechar alteração de envio"><X className="h-5 w-5" /></button>
         </div>
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
-          {!isPickupShipping && <DeliveryQuickFields
+          {showAddressFields && <DeliveryQuickFields
             idPrefix="cart-shipping-modal"
             cep={cep}
             onCepChange={handleCepChange}
             onCepSubmit={() => void calculateQuotes(cep)}
-            onOpenMap={() => { setMapAddress(address || ""); setCoordinates(coordinates ?? DEFAULT_DELIVERY_MAP_LOCATION); setMapOpen(true); }}
+            onOpenMap={() => { setMapAddress(address || ""); setMapOpen(true); }}
             onUseLocation={handleUseLocation}
             loading={loadingQuotes || updateShipping.isPending}
           />}
-          {!isPickupShipping && (firstItem?.deliveryAddress || address) && <div className="mt-3.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
+          {!isPickupShipping && address && <div className="mt-3.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
             <div className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /><span className="min-w-0 flex-1 whitespace-normal leading-5">{formatDeliveryAddressLabel(firstItem?.deliveryAddress || address, addressDetails.neighborhood, addressDetails.number, addressDetails.reference)}</span></div>
             <div className="mt-2 flex justify-end border-t border-green-200 pt-2"><Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs font-semibold text-pink-700 hover:bg-white/70 hover:text-pink-800" onClick={() => setDetailsOpen(true)} aria-label="Editar endereço de entrega">Editar</Button></div>
           </div>}
-          {!isPickupShipping && <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600"><span className="flex items-center gap-2"><Package className="h-4 w-4" />Peso total considerado no frete</span><strong className="text-slate-800">{request.weight.toFixed(2)} kg</strong></div>}
+          {showAddressFields && <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600"><span className="flex items-center gap-2"><Package className="h-4 w-4" />Peso total considerado no frete</span><strong className="text-slate-800">{request.weight.toFixed(2)} kg</strong></div>}
           <div className="space-y-2">
             {loadingQuotes && <div className="flex items-center justify-center gap-2 py-6 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" />Calculando opções...</div>}
             {!loadingQuotes && quotes.map((quote) => {
@@ -260,7 +278,7 @@ export function CartShippingChangeModal({
               const selected = String(selectedId) === String(quote.id);
               return <button key={String(quote.id)} type="button" onClick={() => setSelectedId(quote.id)} className={`flex w-full items-center justify-between rounded-xl border p-3 text-left transition ${selected ? "border-pink-400 bg-pink-50 ring-1 ring-pink-200" : "border-slate-200 hover:border-pink-200"}`}><span className="flex min-w-0 items-center gap-2"><span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-slate-300">{selected && <Check className="h-3.5 w-3.5 text-pink-600" />}</span><span className="min-w-0"><strong className="block truncate text-sm text-slate-800">{presentation.title}</strong><small className="text-xs text-slate-500">{presentation.deadline || "Disponível para o seu carrinho"}</small></span></span><strong className="ml-3 whitespace-nowrap text-sm text-pink-700">{Number(quote.price ?? 0) > 0 ? formatCurrency(Number(quote.price)) : "Grátis"}</strong></button>;
             })}
-            {!loadingQuotes && quotes.length === 0 && <p className="rounded-lg bg-slate-50 px-3 py-4 text-center text-sm text-slate-500">Digite um CEP válido para visualizar as opções de entrega.</p>}
+            {!loadingQuotes && quotes.length === 0 && <p className="rounded-lg bg-slate-50 px-3 py-4 text-center text-sm text-slate-500">Digite seu CEP ou use sua localização para calcular o frete.</p>}
           </div>
         </div>
         <div className="flex shrink-0 justify-end gap-2 border-t border-slate-100 p-4"><Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button><Button type="button" className="bg-pink-600 text-white hover:bg-pink-700" disabled={!selectedQuote || updateShipping.isPending} onClick={() => void handleConfirm()}>{updateShipping.isPending ? "Salvando..." : "Confirmar envio"}</Button></div>
@@ -279,6 +297,7 @@ export function CartShippingChangeModal({
             onSave={() => {
               persistDeliverySnapshot({ zipCode: cep, street: address, number: addressDetails.number, neighborhood: addressDetails.neighborhood, city: "", state: "", reference: addressDetails.reference, latitude: coordinates?.latitude, longitude: coordinates?.longitude });
               setDetailsOpen(false);
+              if (cep.length === 8) void calculateQuotes(cep, address, coordinates ?? undefined);
             }}
             onFillLater={() => setDetailsOpen(false)}
           />

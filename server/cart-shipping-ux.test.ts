@@ -43,8 +43,8 @@ describe("regras do carrinho lateral e frete único", () => {
   it("posiciona Continuar comprando no resumo e dá respiro ao cabeçalho do painel", () => {
     expect(cartPage).not.toContain('onClick={() => setLocation("/catalogo")}\n            className="text-gray-600 text-sm"');
     expect(cartPage).toContain("rounded-full border-pink-200 text-pink-700");
-    expect(sidePanel).toContain("mb-1.5 pr-1 flex flex-wrap items-center gap-x-1.5");
-    expect(sidePanel).toContain("text-[10px] font-semibold text-pink-600");
+    expect(sidePanel).toContain("mb-1.5 pr-1 flex items-center justify-between");
+    expect(sidePanel).toContain("text-xs font-medium text-pink-600");
   });
 
   it("padroniza endereço, edição e peso nos contextos de troca de frete", () => {
@@ -55,8 +55,7 @@ describe("regras do carrinho lateral e frete único", () => {
     expect(quickFields).toContain("grid-cols-[1.45fr_1fr]");
     expect(quickFields).toContain("whitespace-normal text-center text-xs");
     expect(quickFields).not.toContain("truncate text-xs");
-    expect(cartPage).toContain("mt-3.5 rounded-lg border border-green-200");
-    expect(cartPage).toContain("Peso total considerado no frete");
+    expect(cartPage).toContain("CartShippingChangeModal");
     expect(cartPage).not.toContain("Distância estimada:");
   });
 
@@ -126,6 +125,24 @@ describe("regras do carrinho lateral e frete único", () => {
     expect(checkout).toContain("lastSyncedCartShippingRef");
     expect(checkout).toContain("shippingSignature");
     expect(checkout).toContain("setSelectedFrete({");
+  });
+
+  it("não usa CEP ou endereço do item como fallback fantasma no modal", () => {
+    expect(shippingModal).toContain('const initialCep = String(source.zipCode || "").replace(/\\D/g, "");');
+    expect(shippingModal).toContain('const sourceBase = [source.street, source.city, source.state].filter(Boolean).join(", ");');
+    expect(shippingModal).not.toContain('String(source.zipCode || firstItem?.cepDestino || "").replace');
+    expect(shippingModal).not.toContain('|| String(firstItem?.deliveryAddress ?? "")');
+    expect(shippingModal).toContain('setSelectedId(hasRealAddress ? (firstItem?.shippingMethod ?? null) : "retirada")');
+    expect(shippingModal).toContain('Digite seu CEP ou use sua localização para calcular o frete.');
+  });
+
+  it("eleva os submodais para evitar conflito de foco e clique", () => {
+    const locationModal = readFileSync(resolve(root, "client/src/components/checkout/DeliveryLocationModal.tsx"), "utf8");
+    const addressModal = readFileSync(resolve(root, "client/src/components/checkout/DeliveryAddressModal.tsx"), "utf8");
+    expect(locationModal).toContain('className="z-[100]');
+    expect(addressModal).toContain('className="z-[100]');
+    expect(shippingModal).toContain("onSave={() => {");
+    expect(shippingModal).toContain("void calculateQuotes(cep, address, coordinates ?? undefined);");
   });
 
   it("permite a restauração automática da Moto quando a restrição deixa de existir", () => {

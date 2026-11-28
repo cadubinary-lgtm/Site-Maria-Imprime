@@ -73,9 +73,9 @@ describe("Experiência do carrinho lateral", () => {
     const modal = readFileSync(resolve(root, "client/src/components/CartShippingChangeModal.tsx"), "utf8");
 
     expect(modal).toContain("const isPickupShipping = /retirada|pickup/i.test");
-    expect(modal).toContain("{!isPickupShipping && <DeliveryQuickFields");
-    expect(modal).toContain("{!isPickupShipping && (firstItem?.deliveryAddress || address)");
-    expect(modal).toContain("{!isPickupShipping && <div className=\"flex items-center justify-between");
+    expect(modal).toContain("{showAddressFields && <DeliveryQuickFields");
+    expect(modal).toContain("{!isPickupShipping && address && <div className=\"mt-3.5 rounded-lg");
+    expect(modal).toContain("{showAddressFields && <div className=\"flex items-center justify-between");
     expect(modal).toContain("setSelectedId(quote.id)");
     expect(modal).toContain('name: "Retirar na Loja"');
     expect(modal).toContain("const currentVisible = visible.find((quote) => String(quote.id) === String(firstItem?.shippingMethod));");

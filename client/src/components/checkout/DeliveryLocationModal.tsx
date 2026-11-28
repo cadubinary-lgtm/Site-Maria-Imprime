@@ -36,7 +36,7 @@ export function DeliveryLocationModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex h-[88dvh] max-h-[88dvh] w-[95vw] max-w-[95vw] flex-col gap-3 overflow-hidden p-4 sm:h-[680px] sm:w-[90vw] sm:max-w-3xl sm:p-6 lg:h-[700px] lg:max-w-4xl">
+      <DialogContent className="z-[100] flex h-[88dvh] max-h-[88dvh] w-[95vw] max-w-[95vw] flex-col gap-3 overflow-hidden p-4 sm:h-[680px] sm:w-[90vw] sm:max-w-3xl sm:p-6 lg:h-[700px] lg:max-w-4xl">
         <DialogHeader className="shrink-0 pr-8 text-left">
           <DialogTitle className="flex items-center gap-2 text-slate-900">
             <MapPinned className="h-5 w-5 text-pink-600" />

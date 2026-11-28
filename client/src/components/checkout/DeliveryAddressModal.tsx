@@ -33,7 +33,7 @@ export function DeliveryAddressModal({
 }: DeliveryAddressModalProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100vw-2rem)] max-w-md rounded-2xl p-5 sm:p-6">
+      <DialogContent className="z-[100] w-[calc(100vw-2rem)] max-w-md rounded-2xl p-5 sm:p-6">
         <DialogHeader className="text-left">
           <DialogTitle className="flex items-center gap-2 text-slate-900">
             <MapPin className="h-5 w-5 text-pink-600" />
