@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useLocation, Link } from "wouter";
 import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
 import { trpc } from "@/lib/trpc";
-import { clearBrowserSessionState } from "@/lib/sessionCleanup";
+import { clearBrowserSessionState, clearCustomerDeliverySnapshots } from "@/lib/sessionCleanup";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -81,6 +81,7 @@ export default function MyAccountPage() {
 
   const logout = trpc.customerAuth.logout.useMutation({
     onSuccess: () => {
+      clearCustomerDeliverySnapshots(customer?.id);
       clearBrowserSessionState();
       refetch();
       navigate("/");

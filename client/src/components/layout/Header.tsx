@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { formatProductPrice } from "@/lib/productPrice";
 import { HOME_PRIMARY_ACTION_CLASS, HOME_SECONDARY_ACTION_CLASS } from "@/lib/homeActionStyles";
 import { SELLER_STORE_MODE_KEY } from "@/components/seller/SellerStoreBar";
-import { clearBrowserSessionState } from "@/lib/sessionCleanup";
+import { clearBrowserSessionState, clearCustomerDeliverySnapshots } from "@/lib/sessionCleanup";
 
 function CartIcon() {
   const { data: count } = trpc.cart.getCount.useQuery(undefined, {
@@ -68,6 +68,7 @@ export default function Header() {
 
   const customerLogout = trpc.customerAuth.logout.useMutation({
     onSuccess: () => {
+      clearCustomerDeliverySnapshots(customer?.id);
       refetchCustomer();
       clearBrowserSessionState();
       toast.success("Desconectado com sucesso");

@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { formatDeliveryAddressLabel } from "@/lib/delivery-address";
 import { resolveCartShippingOptions } from "@/lib/cart-shipping-selection";
 import { getSavedCartDeliveryCoordinates, resolveCartDeliveryCoordinates } from "@/lib/cart-delivery-location";
+import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
 
 type CartShippingItem = {
   quantity: number;
@@ -76,6 +77,7 @@ export function CartShippingChangeModal({
   const calculateShipping = trpc.logistics.shipping.calculate.useMutation();
   const updateShipping = trpc.cart.updateShipping.useMutation();
   const { data: customerProfile } = trpc.customerAuth.getProfile.useQuery(undefined, { staleTime: 5 * 60 * 1000 });
+  const { customer, isLoading: isCustomerLoading } = useCustomerAuth();
   const firstItem = items[0];
   const [cep, setCep] = useState("");
   const [address, setAddress] = useState("");
@@ -92,6 +94,7 @@ export function CartShippingChangeModal({
   const persistDeliverySnapshot = (snapshot: Record<string, unknown>) => {
     const normalized = {
       ...snapshot,
+      ...(customer?.id != null ? { customerId: customer.id } : {}),
       confirmed: snapshot.confirmed ?? Boolean(snapshot.street || snapshot.city || snapshot.latitude || snapshot.longitude),
       updatedAt: Date.now(),
     };
@@ -160,6 +163,15 @@ export function CartShippingChangeModal({
       saved = {};
     }
     const profile = customerProfile as any;
+    const savedCustomerId = Number(saved.customerId);
+    const belongsToAnotherCustomer = !isCustomerLoading && Number.isFinite(savedCustomerId) && savedCustomerId > 0 && savedCustomerId !== customer?.id;
+    const anonymousSnapshotWhileLogged = !isCustomerLoading && customer?.id != null && !Number.isFinite(savedCustomerId);
+    if (belongsToAnotherCustomer || anonymousSnapshotWhileLogged) {
+      localStorage.removeItem("cart_delivery_address");
+      localStorage.removeItem("checkout_delivery_address");
+      localStorage.removeItem("checkout_cep");
+      saved = {};
+    }
     const hasSavedSnapshot = Boolean(
       saved.confirmed === true ||
       (saved.street && saved.zipCode && getSavedCartDeliveryCoordinates()),

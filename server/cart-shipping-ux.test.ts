@@ -17,6 +17,7 @@ const cartRequest = readFileSync(resolve(root, "client/src/lib/cart-shipping-req
 const db = readFileSync(resolve(root, "server/db.ts"), "utf8");
 const customerAuth = readFileSync(resolve(root, "server/routers/customerAuth.ts"), "utf8");
 const customerAuthContext = readFileSync(resolve(root, "client/src/contexts/CustomerAuthContext.tsx"), "utf8");
+const sessionCleanup = readFileSync(resolve(root, "client/src/lib/sessionCleanup.ts"), "utf8");
 
 describe("regras do carrinho lateral e frete único", () => {
   it("mantém o resumo do painel sem distância ou link de mapa", () => {
@@ -186,5 +187,19 @@ describe("regras do carrinho lateral e frete único", () => {
     expect(customerAuth).toContain('res.clearCookie("cart_session", { path: "/" })');
     expect(customerAuthContext).toContain("utils.cart.getItems.invalidate()");
     expect(customerAuthContext).toContain("utils.cart.getCount.invalidate()");
+  });
+
+  it("isola snapshots de endereço entre logout e visitante", () => {
+    expect(sessionCleanup).toContain('"cart_delivery_address"');
+    expect(sessionCleanup).toContain('"checkout_delivery_address"');
+    expect(sessionCleanup).toContain('"checkout_cep"');
+    expect(sessionCleanup).toContain("clearCustomerDeliverySnapshots");
+    expect(sessionCleanup).toContain("const baseSnapshots = [");
+    expect(sessionCleanup).toContain('if (belongsToCustomer) window.localStorage.removeItem("checkout_cep")');
+    expect(customerAuthContext).toContain("clearCustomerDeliverySnapshots(previousCustomerId)");
+    expect(cartPage).toContain("clearDeliverySnapshots();");
+    expect(cartPage).toContain('localStorage.removeItem("cart_delivery_address")');
+    expect(shippingModal).toContain("saved.customerId");
+    expect(shippingModal).toContain("anonymousSnapshotWhileLogged");
   });
 });

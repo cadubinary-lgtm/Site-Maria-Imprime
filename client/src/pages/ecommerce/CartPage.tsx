@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
+import { clearDeliverySnapshots } from "@/lib/sessionCleanup";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -320,6 +321,7 @@ export default function CartPage() {
 
   const clearCart = trpc.cart.clear.useMutation({
     onSuccess: () => {
+      clearDeliverySnapshots();
       refetch();
       toast.success("Carrinho limpo");
     },
@@ -398,6 +400,7 @@ export default function CartPage() {
     setShowDestinationMap(false);
     setShowAddressModal(false);
     localStorage.removeItem("checkout_delivery_address");
+    localStorage.removeItem("cart_delivery_address");
     localStorage.removeItem("checkout_cep");
   };
   const scrollToDeliveryOptions = () => {

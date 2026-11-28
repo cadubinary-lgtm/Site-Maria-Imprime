@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useRef, ReactNode } from "react";
 import { trpc } from "@/lib/trpc";
+import { clearCustomerDeliverySnapshots } from "@/lib/sessionCleanup";
 
 interface Customer {
   id: number;
@@ -45,6 +46,9 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     const previousCustomerId = previousCustomerIdRef.current;
     previousCustomerIdRef.current = customerId;
     if (previousCustomerId === undefined || previousCustomerId === customerId) return;
+    if (previousCustomerId !== null && customerId === null) {
+      clearCustomerDeliverySnapshots(previousCustomerId);
+    }
     void utils.cart.getItems.invalidate();
     void utils.cart.getCount.invalidate();
   }, [data?.id, utils]);
