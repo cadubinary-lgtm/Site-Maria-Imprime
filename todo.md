@@ -1,11 +1,9 @@
 
-## Correção atual — MOTO bloqueada com carrinho misto de 1,50 kg
-- [x] Remover a filtragem global por quantidade do endpoint de cotação local; manter peso e elegibilidade específica por produto no frontend.
-- [x] Adicionar teste de regressão para impedir a trava global por quantidade em carrinhos mistos abaixo do limite de peso da MOTO.
-- [x] Executar testes direcionados, pnpm check, pnpm build, revisar diff e salvar checkpoint publicável.
+## Ajuste atual — aviso MOTO para CARRO e indicador de peso
+- [x] Adicionar mensagem amigável no Checkout quando o frete mudar de MOTO para CARRO por excesso de peso.
+- [x] Exibir no carrinho o peso total atual, o limite da MOTO e quanto falta para atingir o limite.
+- [x] Criar regressões estruturais e validar testes, pnpm check, build e diff.
+- [ ] Salvar checkpoint publicável.
 
 ### Validação
-- 24 testes direcionados aprovados.
-- `pnpm check` aprovado.
-- `pnpm build` aprovado; permanecem somente avisos preexistentes de chunks grandes e jspdf.
-- `git diff --check` aprovado.
+Foram aprovados 24 testes direcionados, `pnpm check`, `pnpm build` e `git diff --check`. Os avisos do build são preexistentes e relacionados a chunks grandes e jspdf.

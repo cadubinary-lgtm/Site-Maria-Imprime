@@ -16,6 +16,7 @@ import { formatCpfCnpj, formatCep, formatPhone, isValidCpfCnpj } from "@/lib/inp
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { getEffectiveCartWeight } from "@/lib/print-run-weight";
 import { getCartItemDimensionsCm } from "@/lib/cart-shipping-request";
+import { DEFAULT_LOCAL_MOTO_LIMITS } from "@/lib/local-delivery-eligibility";
 import { SELLER_ASSOCIATED_CLIENT_KEY, SELLER_STORE_MODE_KEY, type AssociatedSellerClient } from "@/components/seller/SellerStoreBar";
 import {
   ChevronRight, ChevronLeft, ChevronDown, ShoppingBag, MapPin,
@@ -171,6 +172,7 @@ export default function CheckoutPage() {
   // Frete
   const [selectedFrete, setSelectedFrete] = useState<FreteOption | null>(null);
   const [isChangingShipping, setIsChangingShipping] = useState(false);
+  const [motoToCarNotice, setMotoToCarNotice] = useState(false);
   const entregaCardRef = useRef<HTMLDivElement>(null);
   const isResettingFreteRef = useRef(false); // bloqueia auto-select ao resetar frete
 
@@ -199,6 +201,7 @@ export default function CheckoutPage() {
   const { data: sellerProfile } = trpc.sellers.seller.me.useQuery(undefined, { enabled: isSellerCheckout, retry: false });
 
   const { data: cartItems, isLoading: cartLoading } = trpc.cart.getItems.useQuery();
+  const { data: motoLimits = DEFAULT_LOCAL_MOTO_LIMITS } = trpc.logistics.settings.getMotoLimits.useQuery();
   const { data: customerProfile } = trpc.customerAuth.getProfile.useQuery();
   const updateCustomerProfile = trpc.customerAuth.updateProfile.useMutation();
   const canUsePickupPayment = isSellerCheckout ? sellerProfile?.allowStorePickupPayment === true : customerProfile?.allowStorePickup === true;
@@ -226,6 +229,12 @@ export default function CheckoutPage() {
     },
     onError: (error) => toast.error(error.message || "E-mail ou senha incorretos."),
   });
+
+  const checkoutCartWeightKg = (cartItems ?? []).reduce(
+    (total, item: any) => total + getEffectiveCartWeight(item) * Math.max(1, Number(item.quantity ?? 1)),
+    0,
+  );
+  const checkoutMotoLimitKg = Math.max(0, Number(motoLimits.maxWeightKg ?? 0));
 
   useEffect(() => {
     if (!isSellerCheckout) return;
@@ -262,6 +271,12 @@ export default function CheckoutPage() {
     if (isResettingFreteRef.current) return;
     const isPickup = method.id === "retirada" || method.id === "pickup";
     const isLocal = /moto|carro|entrega local/i.test(`${method.id} ${method.name ?? ""}`);
+    const wasMoto = Boolean(selectedFrete && /moto/i.test(`${selectedFrete.id} ${selectedFrete.name}`));
+    const changedToCarBecauseOfWeight = wasMoto
+      && /carro/i.test(`${method.id} ${method.name ?? ""}`)
+      && checkoutMotoLimitKg > 0
+      && checkoutCartWeightKg > checkoutMotoLimitKg + 0.001;
+    setMotoToCarNotice(changedToCarBecauseOfWeight);
     const productionDays = Math.max(...(cartItems ?? []).map((item: any) => Number(item.prazoHours ?? 0) / 24), 0);
     const transportDays = Number(method.estimatedDays ?? 0);
     const freteOption: FreteOption = {
@@ -470,6 +485,11 @@ export default function CheckoutPage() {
       const quote = replacement ?? current;
       if (quote) {
         const isPickup = quote.id === "retirada" || quote.fixedType === "pickup";
+        const changedToCarBecauseOfWeight = isMoto
+          && /carro/i.test(`${quote.id ?? ""} ${quote.name ?? ""} ${quote.company ?? ""}`)
+          && checkoutMotoLimitKg > 0
+          && weight > checkoutMotoLimitKg + 0.001;
+        setMotoToCarNotice(changedToCarBecauseOfWeight);
         setSelectedFrete({
           id: isPickup ? "retirada" : String(quote.id),
           name: isPickup ? "Retirar na Loja" : (quote.name ?? quote.company ?? "Entrega"),
@@ -1417,7 +1437,17 @@ export default function CheckoutPage() {
 
                 {/* ETAPA 3: Entrega / Frete */}
                 {step === "entrega" && selectedFrete && !shouldShowShippingOptions && (
-                  <div className="rounded-xl border border-green-200 bg-green-50 p-4">
+                  <div className="space-y-3">
+                    {motoToCarNotice && (
+                      <div role="status" className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900">
+                        <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+                        <div>
+                          <p className="font-semibold">Atualizamos sua forma de entrega</p>
+                          <p className="mt-1 text-sm leading-5">O peso total do seu pedido ultrapassou o limite da MOTO. Por segurança, a entrega foi alterada para CARRO, que comporta melhor este volume.</p>
+                        </div>
+                      </div>
+                    )}
+                    <div className="rounded-xl border border-green-200 bg-green-50 p-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-xs font-semibold uppercase tracking-wide text-green-700">Entrega selecionada</p>
@@ -1428,6 +1458,7 @@ export default function CheckoutPage() {
                         {selectedFrete.price === 0 ? "Grátis" : formatCurrency(selectedFrete.price)}
                       </span>
                     </div>
+                  </div>
                   </div>
                 )}
                 {step === "entrega" && shouldShowShippingOptions && (

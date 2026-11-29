@@ -32,6 +32,10 @@ describe("local delivery restriction flow", () => {
     expect(cartPage).toContain("DeliveryLocationModal");
     expect(cartPage).toContain("routeDistanceKm");
     expect(cartPanel).toContain("CartShippingChangeModal");
+    expect(checkout).toContain("O peso total do seu pedido ultrapassou o limite da MOTO");
+    expect(checkout).toContain("setMotoToCarNotice");
+    expect(cartPage).toContain("Peso total no carrinho");
+    expect(cartPanel).toContain("Peso total no carrinho");
   });
 
   it("does not block Moto by global item count in mixed carts", () => {

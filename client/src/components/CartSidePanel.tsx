@@ -136,6 +136,10 @@ export function CartSidePanel() {
   const shippingMethod = displayShipping?.method ?? firstItem?.shippingMethod ?? null;
   const total = subtotal + shippingPrice;
   const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  const totalShippingWeightKg = buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), firstItem?.deliveryAddress).weight;
+  const motoWeightLimitKg = Math.max(0, Number(motoLimits.maxWeightKg ?? 0));
+  const motoWeightRemainingKg = Math.max(0, motoWeightLimitKg - totalShippingWeightKg);
+  const motoWeightProgress = motoWeightLimitKg > 0 ? Math.min(100, (totalShippingWeightKg / motoWeightLimitKg) * 100) : 0;
   const deliveryForecast = getCartDeliveryForecast(cartItems, getShippingDaysFromLabel(shippingLabel, firstItem?.forecastLabel), firstItem?.shippingMethod, shippingLabel);
   const shippingRuleTooltip = getShippingRuleTooltip(cartItems, firstItem?.shippingMethod, shippingLabel);
 
@@ -476,6 +480,20 @@ export function CartSidePanel() {
       {/* Footer com totais e checkout */}
       {cartItems.length > 0 && (
         <div className="flex-shrink-0 space-y-3 border-t border-gray-100 bg-white px-5 py-4">
+          <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5" aria-label="Peso total e limite da entrega via MOTO">
+            <div className="flex items-center justify-between gap-3 text-xs text-slate-600">
+              <span className="font-medium">Peso total no carrinho</span>
+              <span className="font-semibold text-slate-800">{totalShippingWeightKg.toFixed(2).replace(".", ",")} kg</span>
+            </div>
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200" aria-hidden="true">
+              <div className={`h-full rounded-full transition-all ${totalShippingWeightKg > motoWeightLimitKg ? "bg-amber-500" : "bg-pink-500"}`} style={{ width: `${motoWeightProgress}%` }} />
+            </div>
+            <p className="mt-1.5 text-[11px] leading-snug text-slate-500">
+              {totalShippingWeightKg > motoWeightLimitKg
+                ? `A MOTO foi ultrapassada em ${(totalShippingWeightKg - motoWeightLimitKg).toFixed(2).replace(".", ",")} kg.`
+                : `Faltam ${motoWeightRemainingKg.toFixed(2).replace(".", ",")} kg para o limite de ${motoWeightLimitKg.toFixed(2).replace(".", ",")} kg da MOTO.`}
+            </p>
+          </div>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between text-gray-600">
               <span>Subtotal ({itemCount} {itemCount === 1 ? "item" : "itens"})</span>
