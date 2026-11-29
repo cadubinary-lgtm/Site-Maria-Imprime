@@ -140,8 +140,8 @@ export function CartSidePanel() {
   const motoWeightLimitKg = Math.max(0, Number(motoLimits.maxWeightKg ?? 0));
   const motoWeightRemainingKg = Math.max(0, motoWeightLimitKg - totalShippingWeightKg);
   const motoWeightProgress = motoWeightLimitKg > 0 ? Math.min(100, (totalShippingWeightKg / motoWeightLimitKg) * 100) : 0;
-  const deliveryForecast = getCartDeliveryForecast(cartItems, getShippingDaysFromLabel(shippingLabel, firstItem?.forecastLabel), firstItem?.shippingMethod, shippingLabel);
-  const shippingRuleTooltip = getShippingRuleTooltip(cartItems, firstItem?.shippingMethod, shippingLabel);
+  const deliveryForecast = getCartDeliveryForecast(cartItems, getShippingDaysFromLabel(shippingLabel, firstItem?.forecastLabel), shippingMethod, shippingLabel);
+  const shippingRuleTooltip = getShippingRuleTooltip(cartItems, shippingMethod, shippingLabel);
 
   useEffect(() => {
     const routeRequest = buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), firstItem?.deliveryAddress);

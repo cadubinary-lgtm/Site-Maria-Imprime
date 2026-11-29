@@ -81,5 +81,12 @@ export function getShippingRuleTooltip(items: any[], method?: string | null, lab
   const request = buildCartShippingRequest(items, "00000000");
   const category = getShippingCategory(method, label);
   const mode = category === "moto" ? "Moto" : category === "carro" ? "Carro" : category === "retirada" ? "Retirada na Loja" : "Transportadora";
-  return `Modalidade ${mode} definida com base no peso total de ${request.weight.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kg, maior dimensão individual de ${request.width.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} × ${request.height.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} cm e ${request.itemCount} item(ns), conforme as regras de entrega.`;
+  const variableDimensions = items
+    .filter((item) => item?.calculationType === "m2" || item?.calculationType === "metro_linear")
+    .map(getCartItemDimensionsCm)
+    .filter(([width, height]) => width > 0 || height > 0);
+  const dimensionText = variableDimensions.length
+    ? `, maior dimensão individual de ${Math.max(...variableDimensions.map(([width]) => width)).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} × ${Math.max(...variableDimensions.map(([, height]) => height)).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} cm`
+    : "";
+  return `Modalidade ${mode} definida com base no peso total de ${request.weight.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kg${dimensionText} e ${request.itemCount} item(ns), conforme as regras de entrega.`;
 }

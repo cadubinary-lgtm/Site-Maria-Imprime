@@ -147,7 +147,10 @@ export function ShippingMethodSelector({
       allowMotoExpress: item.allowMotoExpress,
       totalWeightKg: getEffectiveCartWeight(item) * Math.max(1, Number(item.quantity ?? 1)),
       carMaxWeightKg: Number(item.carMaxWeightKg ?? 0),
-      dimensionsCm: [Number(item.productWidth ?? 0), Number(item.productHeight ?? 0), Number(item.productLength ?? 0)],
+      dimensionsCm: [parseCustomDimensionsCm(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0), parseCustomDimensionsCm(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0), Number(item.productLength ?? 0)],
+      dimensionsM: [parseCustomDimensionsM(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0) / 100, parseCustomDimensionsM(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0) / 100, Number(item.productLength ?? 0) / 100],
+      dimensionMode: getLocalMotoDimensionMode(item.calculationType),
+      quantity: item.quantity,
       ...getLocalMotoItemLimits(item, motoLimits),
     })),
   });

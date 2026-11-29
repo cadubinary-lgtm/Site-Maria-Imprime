@@ -126,12 +126,14 @@ function getSingleRestrictionReason(input: Omit<LocalDeliveryEligibilityInput, "
   const dimensionMode = input.dimensionMode ?? "all";
   if (dimensionMode === "width-height" && input.dimensionsM) {
     const widthLimitM = input.limitsM?.maxWidthM ?? limits.maxWidthCm / 100;
-    const heightLimitM = input.limitsM?.maxHeightM ?? limits.maxHeightCm / 100;
     const firstDimensionM = Number(input.dimensionsM[0] ?? 0);
     const secondDimensionM = Number(input.dimensionsM[1] ?? 0);
     const rolledWidthM = Math.min(firstDimensionM, secondDimensionM);
-    const rolledHeightM = Math.max(firstDimensionM, secondDimensionM);
-    if (rolledWidthM > widthLimitM + MOTO_LIMIT_TOLERANCE || rolledHeightM > heightLimitM + MOTO_LIMIT_TOLERANCE) {
+    // Lonas e materiais em rolo são enrolados pelo menor lado e podem ser
+    // empilhados no carrinho. Neste modo, somente a largura do rolo e o peso
+    // participam da elegibilidade; altura máxima vale para produtos rígidos,
+    // tratados pelo modo "all".
+    if (rolledWidthM > widthLimitM + MOTO_LIMIT_TOLERANCE) {
       return "A entrega por Moto não está disponível para as dimensões máximas configuradas.";
     }
     return null;

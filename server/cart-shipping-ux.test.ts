@@ -5,7 +5,7 @@ import { getEffectiveCartWeight } from "../client/src/lib/print-run-weight";
 import { buildCartShippingRequest } from "../client/src/lib/cart-shipping-request";
 import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS } from "../client/src/lib/local-delivery-eligibility";
 import { resolveCartShippingOptions } from "../client/src/lib/cart-shipping-selection";
-import { getNextQuantityShippingWarning } from "../client/src/lib/shipping-category";
+import { getNextQuantityShippingWarning, getShippingRuleTooltip } from "../client/src/lib/shipping-category";
 import { getCartShippingDisplayLabel } from "../client/src/lib/cart-delivery-summary";
 
 const root = resolve(process.cwd());
@@ -13,6 +13,7 @@ const sidePanel = readFileSync(resolve(root, "client/src/components/CartSidePane
 const shippingModal = readFileSync(resolve(root, "client/src/components/CartShippingChangeModal.tsx"), "utf8");
 const quickFields = readFileSync(resolve(root, "client/src/components/checkout/DeliveryQuickFields.tsx"), "utf8");
 const cartPage = readFileSync(resolve(root, "client/src/pages/ecommerce/CartPage.tsx"), "utf8");
+const shippingSelector = readFileSync(resolve(root, "client/src/components/checkout/ShippingMethodSelector.tsx"), "utf8");
 const checkout = readFileSync(resolve(root, "client/src/pages/ecommerce/CheckoutPage.tsx"), "utf8");
 const cartRequest = readFileSync(resolve(root, "client/src/lib/cart-shipping-request.ts"), "utf8");
 const db = readFileSync(resolve(root, "server/db.ts"), "utf8");
@@ -213,6 +214,58 @@ describe("regras do carrinho lateral e frete único", () => {
     expect(request.itemCount).toBe(3);
     expect(request.width).toBe(100);
     expect(request.height).toBe(100);
+  });
+
+  it("mantém Moto para duas lonas enroláveis sem somar dimensões nem validar altura", () => {
+    const items = [
+      {
+        quantity: 1,
+        calculationType: "m2",
+        customDimensions: "1x5m",
+        shippingWeight: 2.5,
+        dimensionsCm: [100, 500, 0],
+        dimensionsM: [1, 5],
+        dimensionMode: "width-height",
+        totalWeightKg: 2.5,
+        limitsM: { maxWidthM: 1.5, maxHeightM: 1.5 },
+        limits: { maxWeightKg: 5, maxWidthCm: 150, maxHeightCm: 150, maxCartItems: 5 },
+      },
+      {
+        quantity: 1,
+        calculationType: "m2",
+        customDimensions: "1x4m",
+        shippingWeight: 2,
+        dimensionsCm: [100, 400, 0],
+        dimensionsM: [1, 4],
+        dimensionMode: "width-height",
+        totalWeightKg: 2,
+        limitsM: { maxWidthM: 1.5, maxHeightM: 1.5 },
+        limits: { maxWeightKg: 5, maxWidthCm: 150, maxHeightCm: 150, maxCartItems: 5 },
+      },
+    ];
+    expect(getLocalMotoRestrictionReason({
+      totalWeightKg: 4.5,
+      dimensionsCm: [100, 500, 0],
+      limits: { maxWeightKg: 5, maxWidthCm: 150, maxHeightCm: 150, maxCartItems: 5 },
+      items,
+    })).toBeNull();
+    const tooltip = getShippingRuleTooltip(items, "local_moto", "MOTO");
+    expect(tooltip).toContain("Modalidade Moto");
+    expect(tooltip).toContain("4,50 kg");
+    expect(tooltip).not.toContain("30 × 10 cm");
+  });
+
+  it("não exibe dimensão padrão quando o carrinho não tem medida variável", () => {
+    const tooltip = getShippingRuleTooltip([
+      { quantity: 1, calculationType: "unidade", shippingWeight: 1, productWidth: 30, productHeight: 10 },
+    ], "local_moto", "MOTO");
+    expect(tooltip).not.toContain("30 × 10 cm");
+  });
+
+  it("mantém a mesma regra de rolo no seletor de frete do Checkout", () => {
+    expect(shippingSelector).toContain("parseCustomDimensionsM(item.customDimensions)");
+    expect(shippingSelector).toContain("dimensionMode: getLocalMotoDimensionMode(item.calculationType)");
+    expect(shippingSelector).toContain("...getLocalMotoItemLimits(item, motoLimits)");
   });
 
   it("mescla carrinho visitante no login e invalida contador e itens no cliente", () => {
