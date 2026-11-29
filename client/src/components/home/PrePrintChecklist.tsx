@@ -7,12 +7,12 @@ const FUNDO   = "/manus-storage/fundorosa2_7ec48199.webp";
 const CHECK   = "/manus-storage/certo_54c281fc.png";
 
 const checks = [
-  "Resolução mínima de 300 DPI",
-  "Fontes convertidas em curvas",
-  "Arquivo em CMYK ou RGB",
-  "Cores e contrastes adequados",
-  "Sangria e margens corretas",
-  "Formato e tamanho conferidos",
+  "Fechamento técnico em 300 DPI",
+  "Conversão de cores (RGB para CMYK)",
+  "Ajuste de sangria e margens de corte",
+  "Conferência de fontes em curvas",
+  "Criação e ajuste de máscara de corte",
+  "Adequação ao formato e tamanho do pedido",
 ];
 
 const FONT = "'Bahnschrift', 'Segoe UI', sans-serif";
@@ -51,10 +51,10 @@ export function PrePrintChecklist() {
               }}>
                 <h2 className="mb-2 text-2xl font-black leading-tight text-gray-900 lg:text-3xl" style={{ fontFamily: FONT }}>
                   Antes de imprimir,{" "}
-                  <span style={{ color: "#E6005C" }}>nós verificamos!</span>
+                  <span style={{ color: "#E6005C" }}>nós preparamos seu arquivo!</span>
                 </h2>
                 <p className="text-gray-600 text-sm lg:text-base mb-6" style={{ fontFamily: FONT }}>
-                  Nossa equipe confere cada detalhe do seu arquivo antes de enviar para produção.
+                  Nossa equipe realiza os ajustes técnicos necessários para a produção, mantendo a qualidade original da arte enviada por você.
                 </p>
                 <ul className="grid grid-cols-2 gap-3 md:gap-4" aria-label="Itens conferidos no arquivo">
                   {checks.map((item, i) => (
@@ -101,11 +101,11 @@ export function PrePrintChecklist() {
               {/* Título */}
               <h2 className="mb-2 text-[25px] font-black leading-[1.12] text-gray-900" style={{ fontFamily: FONT }}>
                 Antes de imprimir,{" "}
-                <span style={{ color: "#E6005C" }}>nós verificamos!</span>
+                <span style={{ color: "#E6005C" }}>nós preparamos seu arquivo!</span>
               </h2>
               {/* Subtítulo */}
               <p className="mb-5 text-[15px] leading-[1.35] text-gray-600" style={{ fontFamily: FONT }}>
-                Nossa equipe confere cada detalhe do seu arquivo antes de enviar para produção.
+                Nossa equipe realiza os ajustes técnicos necessários para a produção, mantendo a qualidade original da arte enviada por você.
               </p>
 
               {/* Mascote + checks lado a lado */}
