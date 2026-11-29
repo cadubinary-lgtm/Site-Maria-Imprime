@@ -16,11 +16,11 @@ export function FAQSupport() {
     },
     { 
       icon: "/manus-storage/icone-3_1_badf8b59.webp",
-      label: "Arquivo conferido" 
+      label: "Suporte pós-venda" 
     },
     { 
       icon: "/manus-storage/icone-4_2_6cf991b0.webp",
-      label: "Aprovação antes da impressão" 
+      label: "Dedicação no atendimento" 
     },
   ];
 
