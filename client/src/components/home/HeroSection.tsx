@@ -14,10 +14,10 @@ const MASCOTE        = "/manus-storage/mascote-maria-v2_e85aa588.png";
 const FONT = "'Bahnschrift', 'Segoe UI', sans-serif";
 
 const pilares = [
-  { icon: ICON_RAPIDA,    label: "RÁPIDA",    desc: "Ágil como você precisa" },
-  { icon: ICON_ATENCIOSA, label: "ATENCIOSA", desc: "Cuida de cada detalhe" },
-  { icon: ICON_CONFIAVEL, label: "CONFIÁVEL", desc: "Pode contar sempre" },
-  { icon: ICON_SIMPLES,   label: "SIMPLES",   desc: "Fácil, do seu jeito" },
+  { icon: ICON_RAPIDA,    label: "AGILIDADE",    desc: "Atendimento pensado para facilitar seu dia a dia" },
+  { icon: ICON_ATENCIOSA, label: "ATENCIOSA",    desc: "Sempre disposta a ajudar" },
+  { icon: ICON_CONFIAVEL, label: "CONFIÁVEL",    desc: "Compromisso com cada pedido." },
+  { icon: ICON_SIMPLES,   label: "FLEXIBILIDADE", desc: "Retire em nossa loja ou receba em regiões atendidas." },
 ];
 
 export function HeroSection() {
@@ -135,7 +135,7 @@ export function HeroSection() {
             }}
             className="lg:text-left text-left"
           >
-            Materiais para sua empresa, eventos e negócios,<br />
+            Materiais gráficos para sua empresa, eventos e negócios,<br />
             com praticidade e qualidade.
           </p>
 
@@ -306,7 +306,7 @@ export function HeroSection() {
                       lineHeight: 1.2,
                       fontFamily: FONT,
                       margin: "0",
-                      whiteSpace: "nowrap",
+                      whiteSpace: "normal",
                     }}
                   >
                     {pilar.label}

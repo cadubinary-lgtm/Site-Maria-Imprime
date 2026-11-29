@@ -1,4 +1,4 @@
 
-## Ajuste atual — textos dos passos da seção Como funciona
-- [x] Alterar somente os textos dos passos 2, 3, 4 e 6, preservando visual, ícones, ilustrações e passos 1 e 5.
+## Ajuste atual — textos do banner principal
+- [x] Alterar somente o subtítulo principal e os quatro títulos/subtítulos dos benefícios, preservando layout, cores, ícones, busca e personagem.
 - [x] Validar TypeScript, build e diff; salvar checkpoint publicável.
