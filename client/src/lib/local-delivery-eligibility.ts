@@ -126,7 +126,11 @@ function getSingleRestrictionReason(input: Omit<LocalDeliveryEligibilityInput, "
   if (dimensionMode === "width-height" && input.dimensionsM) {
     const widthLimitM = input.limitsM?.maxWidthM ?? limits.maxWidthCm / 100;
     const heightLimitM = input.limitsM?.maxHeightM ?? limits.maxHeightCm / 100;
-    if (Number(input.dimensionsM[0] ?? 0) > widthLimitM || Number(input.dimensionsM[1] ?? 0) > heightLimitM) {
+    const firstDimensionM = Number(input.dimensionsM[0] ?? 0);
+    const secondDimensionM = Number(input.dimensionsM[1] ?? 0);
+    const rolledWidthM = Math.min(firstDimensionM, secondDimensionM);
+    const rolledHeightM = Math.max(firstDimensionM, secondDimensionM);
+    if (rolledWidthM > widthLimitM || rolledHeightM > heightLimitM) {
       return "A entrega por Moto não está disponível para as dimensões máximas configuradas.";
     }
     return null;
@@ -136,10 +140,13 @@ function getSingleRestrictionReason(input: Omit<LocalDeliveryEligibilityInput, "
     : dimensionMode === "width-height"
       ? [input.limitsM?.maxWidthM ?? limits.maxWidthCm / 100, input.limitsM?.maxHeightM ?? limits.maxHeightCm / 100]
       : [input.limitsM?.maxWidthM ?? limits.maxWidthCm / 100, input.limitsM?.maxHeightM ?? limits.maxHeightCm / 100, input.limitsM?.maxLengthM ?? limits.maxLengthCm / 100];
-  const dimensionsM = (input.dimensionsM?.length ? input.dimensionsM : input.dimensionsCm.map((dimension) => Number(dimension ?? 0) / 100))
-    .slice(0, dimensionLimitsM.length)
+  const rawDimensionsM = (input.dimensionsM?.length ? input.dimensionsM : input.dimensionsCm.map((dimension) => Number(dimension ?? 0) / 100))
     .map((dimension) => Number(dimension ?? 0));
-  if (dimensionsM.some((dimension, index) => dimension > Number(dimensionLimitsM[index] ?? 0))) {
+  const dimensionsM = rawDimensionsM.length >= 2
+    ? [Math.min(rawDimensionsM[0], rawDimensionsM[1]), Math.max(rawDimensionsM[0], rawDimensionsM[1]), ...rawDimensionsM.slice(2)]
+    : rawDimensionsM;
+  const dimensionsToCompareM = dimensionsM.slice(0, dimensionLimitsM.length);
+  if (dimensionsToCompareM.some((dimension, index) => dimension > Number(dimensionLimitsM[index] ?? 0))) {
     const defaultLimit = limits.maxWidthCm === 100 && limits.maxHeightCm === 100 && limits.maxLengthCm === 100;
     return defaultLimit
       ? "A entrega por Moto não está disponível para dimensões acima de 1 metro."

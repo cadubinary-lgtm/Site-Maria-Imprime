@@ -429,8 +429,8 @@ export function CartSidePanel() {
                         variant="outline"
                         size="icon"
                         className="h-7 w-7"
-                        onClick={() => handleUpdateQuantity(item.id, item.quantity - 1)}
-                        disabled={item.quantity <= 1 || isUpdating}
+                        onClick={() => handleUpdateQuantity(item.id, Math.max(1, Number(item.quantity) - 1))}
+                        disabled={Number(item.quantity) <= 1 || isUpdating}
                         aria-label={`Diminuir quantidade de ${item.productName}`}
                       >
                         <Minus className="h-3 w-3" />
@@ -440,7 +440,7 @@ export function CartSidePanel() {
                         variant="outline"
                         size="icon"
                         className="h-7 w-7"
-                        onClick={() => handleUpdateQuantity(item.id, item.quantity + 1)}
+                        onClick={() => handleUpdateQuantity(item.id, Number(item.quantity) + 1)}
                         disabled={isUpdating}
                         aria-label={`Aumentar quantidade de ${item.productName}`}
                       >

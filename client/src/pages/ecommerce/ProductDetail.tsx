@@ -1511,10 +1511,14 @@ export default function ProductDetail() {
         const visible = localAvailable && eligibility.hasLocalDelivery
           ? eligible.filter((quote: any) => quote.fixedType === "pickup" || /retirar na loja/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`) || isMotoLocalQuote(quote) || isCarLocalQuote(quote))
           : eligible;
+        const carrierQuotes = visible
+          .filter((quote: any) => quote.fixedType !== "pickup" && !/retirar na loja/i.test(`${quote.name ?? ""} ${quote.company ?? ""}`) && !isMotoLocalQuote(quote) && !isCarLocalQuote(quote))
+          .sort((left: any, right: any) => Number(left.price ?? Infinity) - Number(right.price ?? Infinity));
         // A entrega é substitutiva: a cotação do conjunto atual tem prioridade
         // sobre o frete salvo no primeiro item, que pode estar desatualizado.
         const selected = (eligibility.motoEligible ? visible.find(isMotoLocalQuote) : null)
           ?? (eligibility.carEligible ? visible.find(isCarLocalQuote) : null)
+          ?? carrierQuotes[0]
           ?? visible.find((quote: any) => String(quote.id) === String(activeItem.shippingMethod))
           ?? visible.find((quote: any) => quote.fixedType === "pickup")
           ?? visible[0];

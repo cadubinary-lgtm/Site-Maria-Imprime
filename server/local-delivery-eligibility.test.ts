@@ -88,6 +88,20 @@ describe("local delivery moto eligibility", () => {
     })).toBe(false);
   });
 
+  it("uses the smaller side as rolled width for a 1 x 2 m canvas", () => {
+    const input = {
+      allowMotoExpress: true,
+      totalWeightKg: 1,
+      dimensionMode: "width-height" as const,
+      limits: { maxWidthCm: 150, maxHeightCm: 500, maxLengthCm: 100, maxCartItems: 5 },
+      limitsM: { maxWidthM: 1.5, maxHeightM: 5 },
+      itemCount: 1,
+    };
+    expect(canUseLocalMoto({ ...input, dimensionsCm: [200, 100, 40], dimensionsM: [2, 1, 0.4] })).toBe(true);
+    expect(canUseLocalMoto({ ...input, dimensionsCm: [100, 200, 40], dimensionsM: [1, 2, 0.4] })).toBe(true);
+    expect(canUseLocalMoto({ ...input, dimensionsCm: [200, 160, 40], dimensionsM: [2, 1.6, 0.4] })).toBe(false);
+  });
+
   it("uses only width and height for square-meter and linear-meter products", () => {
     expect(getLocalMotoDimensionMode("m2")).toBe("width-height");
     expect(getLocalMotoDimensionMode("metro_linear")).toBe("width-height");

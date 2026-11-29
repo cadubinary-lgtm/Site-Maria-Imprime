@@ -128,6 +128,20 @@ describe("regras do carrinho lateral e frete único", () => {
     expect(sidePanel).toContain("setDisplayShipping({ method: selectedMethod, price: selectedPrice, label });");
   });
 
+  it("normaliza a quantidade numérica nos botões do painel e da CartPage", () => {
+    expect(sidePanel).toContain("Math.max(1, Number(item.quantity) - 1)");
+    expect(sidePanel).toContain("Number(item.quantity) + 1");
+    expect(cartPage).toContain("Math.max(1, Number(item.quantity) - 1)");
+    expect(cartPage).toContain("Number(item.quantity) + 1");
+  });
+
+  it("prioriza a transportadora mais econômica quando o conjunto excede o Carro", () => {
+    const product = readFileSync(resolve(root, "client/src/pages/ecommerce/ProductDetail.tsx"), "utf8");
+    expect(product).toContain("const carrierQuotes = visible");
+    expect(product).toContain(".sort((left: any, right: any) => Number(left.price ?? Infinity) - Number(right.price ?? Infinity))");
+    expect(product).toContain("?? carrierQuotes[0]");
+  });
+
   it("recalcula as medidas configuradas no ProductDetail antes do frete", () => {
     const product = readFileSync(resolve(root, "client/src/pages/ecommerce/ProductDetail.tsx"), "utf8");
     expect(product).toContain("const configuredWidthCm = isM2 && Number(dimWidth) > 0 ? Number(dimWidth) * 100 : baseW;");
