@@ -1187,16 +1187,12 @@ export default function ProductDetail() {
   }).format(currentShippingParams.weight);
 
   const localMotoRestrictionReason = useMemo(() => {
-    const customWidthCm = Number(dimWidth) > 0 ? Number(dimWidth) * 100 : currentShippingParams.width;
-    const stackFactor = Math.ceil(Math.sqrt(quantity * shippingMeasureMultiplier));
-    const productHeightCm = (Number((product as any)?.height ?? 0) || 5) * stackFactor;
-    const customHeightCm = Number(dimHeight) > 0 ? Number(dimHeight) * 100 : productHeightCm;
-    const productWidthCm = Number((product as any)?.width ?? 0) || currentShippingParams.width;
-    const productLengthCm = Number((product as any)?.length ?? 0) || currentShippingParams.length;
-    const dimensionMode = getLocalMotoDimensionMode((product as any)?.calculationType);
-    const productWidthM = Number((product as any)?.width ?? 0) || currentShippingParams.width / 100;
-    const productHeightM = Number((product as any)?.height ?? 0) || currentShippingParams.height / 100;
-    const productLengthM = Number((product as any)?.length ?? 0) || currentShippingParams.length / 100;
+    const hasVariableLocalDimensions = (isM2 || isMetroLinear) && Number(dimWidth) > 0 && Number(dimHeight) > 0;
+    const customWidthCm = hasVariableLocalDimensions ? Number(dimWidth) * 100 : 0;
+    const customHeightCm = hasVariableLocalDimensions ? Number(dimHeight) * 100 : 0;
+    const dimensionMode = hasVariableLocalDimensions ? "width-height" as const : "none" as const;
+    const localWidthM = hasVariableLocalDimensions ? Number(dimWidth) : 0;
+    const localHeightM = hasVariableLocalDimensions ? Number(dimHeight) : 0;
     const productLimits = mergeLocalMotoLimits(motoLimits, {
       maxWeightKg: Number((product as any)?.motoMaxWeightKg ?? motoLimits.maxWeightKg),
       maxWidthCm: Number((product as any)?.motoMaxWidthM ?? (motoLimits.maxWidthCm / 100)) * 100,
@@ -1207,8 +1203,8 @@ export default function ProductDetail() {
     return getLocalMotoRestrictionReason({
       allowMotoExpress: (product as any)?.allowMotoExpress,
       totalWeightKg: currentShippingParams.weight,
-      dimensionsCm: [Number(dimWidth) > 0 ? customWidthCm : productWidthCm, customHeightCm, productLengthCm],
-      dimensionsM: [Number(dimWidth) > 0 ? Number(dimWidth) : productWidthM, Number(dimHeight) > 0 ? Number(dimHeight) : productHeightM, productLengthM],
+      dimensionsCm: [customWidthCm, customHeightCm, 0],
+      dimensionsM: [localWidthM, localHeightM, 0],
       dimensionMode,
       limits: productLimits,
       limitsM: {
@@ -1217,21 +1213,29 @@ export default function ProductDetail() {
         maxLengthM: Number((product as any)?.motoMaxLengthM) > 0 ? Number((product as any)?.motoMaxLengthM) : motoLimits.maxLengthCm / 100,
       },
     });
-  }, [currentShippingParams, dimHeight, dimWidth, motoLimits, product, quantity, shippingMeasureMultiplier]);
+  }, [currentShippingParams, dimHeight, dimWidth, isM2, isMetroLinear, motoLimits, product]);
 
   const localDeliveryEligibility = useMemo(() => {
+    const hasVariableLocalDimensions = (isM2 || isMetroLinear) && Number(dimWidth) > 0 && Number(dimHeight) > 0;
+    const localDimensionsCm = hasVariableLocalDimensions ? [Number(dimWidth) * 100, Number(dimHeight) * 100, 0] : [0, 0, 0];
+    const localDimensionsM = hasVariableLocalDimensions ? [Number(dimWidth), Number(dimHeight), 0] : [0, 0, 0];
+    const localDimensionMode = hasVariableLocalDimensions ? "width-height" as const : "none" as const;
     const eligibility = getLocalDeliveryEligibility({
       allowMotoExpress: (product as any)?.allowMotoExpress,
       totalWeightKg: currentShippingParams.weight,
       carMaxWeightKg: Number((product as any)?.carMaxWeightKg ?? 0),
-      dimensionsCm: [currentShippingParams.width, currentShippingParams.height, currentShippingParams.length],
+      dimensionsCm: localDimensionsCm,
+      dimensionsM: localDimensionsM,
+      dimensionMode: localDimensionMode,
       itemCount: 1,
       limits: motoLimits,
       items: [{
         allowMotoExpress: (product as any)?.allowMotoExpress,
         totalWeightKg: currentShippingParams.weight,
         carMaxWeightKg: Number((product as any)?.carMaxWeightKg ?? 0),
-        dimensionsCm: [currentShippingParams.width, currentShippingParams.height, currentShippingParams.length],
+        dimensionsCm: localDimensionsCm,
+        dimensionsM: localDimensionsM,
+        dimensionMode: localDimensionMode,
         ...getLocalMotoItemLimits(product as any, motoLimits),
       }],
     });
@@ -1240,7 +1244,7 @@ export default function ProductDetail() {
       motoEligible: !localMotoRestrictionReason,
       hasLocalDelivery: !localMotoRestrictionReason || eligibility.carEligible,
     };
-  }, [currentShippingParams, localMotoRestrictionReason, motoLimits, product]);
+  }, [currentShippingParams, dimHeight, dimWidth, isM2, isMetroLinear, localMotoRestrictionReason, motoLimits, product]);
 
   const isMotoLocalQuote = (quote: ShippingQuote) => {
     const text = `${quote.company ?? ""} ${quote.name ?? ""}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -1467,7 +1471,7 @@ export default function ProductDetail() {
           productWidth: currentShippingParams.width,
           productHeight: currentShippingParams.height,
           productLength: currentShippingParams.length,
-          customDimensions: isM2 && dimWidth && dimHeight ? `${dimWidth}x${dimHeight}m` : undefined,
+          customDimensions: (isM2 || isMetroLinear) && dimWidth && dimHeight ? `${dimWidth}x${dimHeight}m` : undefined,
           allowMotoExpress: (product as any).allowMotoExpress,
           carMaxWeightKg: Number((product as any).carMaxWeightKg ?? 0),
           motoMaxWeightKg: Number((product as any).motoMaxWeightKg ?? 0),
@@ -1491,7 +1495,13 @@ export default function ProductDetail() {
             allowMotoExpress: item.allowMotoExpress,
             totalWeightKg: getEffectiveCartWeight(item) * Math.max(1, Number(item.quantity ?? 1)),
             carMaxWeightKg: Number(item.carMaxWeightKg ?? 0),
-            dimensionsCm: getCartItemDimensionsCm(item),
+            dimensionsCm: item.calculationType === "m2" || item.calculationType === "metro_linear"
+              ? getCartItemDimensionsCm(item)
+              : [0, 0, 0],
+            dimensionsM: item.calculationType === "m2" || item.calculationType === "metro_linear"
+              ? getCartItemDimensionsCm(item).map((dimension) => dimension / 100)
+              : [0, 0, 0],
+            dimensionMode: item.calculationType === "m2" || item.calculationType === "metro_linear" ? "width-height" : "none",
             quantity: item.quantity,
             limits: {
               maxWeightKg: Number(item.motoMaxWeightKg ?? motoLimits.maxWeightKg),
