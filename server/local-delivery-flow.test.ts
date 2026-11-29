@@ -14,6 +14,8 @@ describe("local delivery restriction flow", () => {
   it("filters Moto from the product quotes when the eligibility rule fails", () => {
     expect(productDetail).toContain("getLocalMotoRestrictionReason");
     expect(productDetail).toContain("eligibleLocalQuotes.filter((quote) =>");
+    expect(productDetail).toContain("motoDimensionGuidance");
+    expect(productDetail).toContain("Estas medidas excedem o limite da MOTO");
   });
 
   it("passes product logistics to checkout and removes Moto for multi-item carts", () => {

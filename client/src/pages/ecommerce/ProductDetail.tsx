@@ -1186,6 +1186,26 @@ export default function ProductDetail() {
     maximumFractionDigits: 3,
   }).format(currentShippingParams.weight);
 
+  const motoDimensionGuidance = useMemo(() => {
+    const maxWidthM = Number((product as any)?.motoMaxWidthM) > 0 ? Number((product as any).motoMaxWidthM) : 0;
+    const maxHeightM = Number((product as any)?.motoMaxHeightM) > 0 ? Number((product as any).motoMaxHeightM) : 0;
+    const width = Number(String(dimWidth).replace(",", ".")) || 0;
+    const height = Number(String(dimHeight).replace(",", ".")) || 0;
+    const hasDimensions = width > 0 && height > 0;
+    const rolledWidthM = hasDimensions ? Math.min(width, height) : 0;
+    const rolledHeightM = hasDimensions ? Math.max(width, height) : 0;
+    const widthExceeded = maxWidthM > 0 && rolledWidthM > maxWidthM + 0.001;
+    const heightExceeded = maxHeightM > 0 && rolledHeightM > maxHeightM + 0.001;
+    return {
+      maxWidthM,
+      maxHeightM,
+      hasLimits: maxWidthM > 0 || maxHeightM > 0,
+      widthExceeded,
+      heightExceeded,
+      exceedsMoto: widthExceeded || heightExceeded,
+    };
+  }, [dimHeight, dimWidth, product]);
+
   const localMotoRestrictionReason = useMemo(() => {
     const hasVariableLocalDimensions = (isM2 || isMetroLinear) && Number(dimWidth) > 0 && Number(dimHeight) > 0;
     const customWidthCm = hasVariableLocalDimensions ? Number(dimWidth) * 100 : 0;
@@ -2230,6 +2250,31 @@ export default function ProductDetail() {
                     <AlertCircle className="w-4 h-4 text-blue-500 flex-shrink-0" />
                     <p className="text-xs text-blue-700">A área mínima cobrada é de 1 m²</p>
                   </div>
+
+                  {motoDimensionGuidance.hasLimits && (
+                    <div className={`rounded-lg border px-3 py-2.5 ${motoDimensionGuidance.exceedsMoto ? "border-amber-200 bg-amber-50" : "border-pink-100 bg-pink-50/60"}`} role="status">
+                      <div className="flex items-start gap-2">
+                        {motoDimensionGuidance.exceedsMoto ? (
+                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                        ) : (
+                          <Bike className="mt-0.5 h-4 w-4 shrink-0 text-pink-600" />
+                        )}
+                        <div className="min-w-0 text-xs leading-5">
+                          <p className={motoDimensionGuidance.exceedsMoto ? "font-semibold text-amber-800" : "font-semibold text-pink-800"}>
+                            Limites para entrega por MOTO
+                          </p>
+                          <p className={motoDimensionGuidance.exceedsMoto ? "text-amber-700" : "text-pink-700"}>
+                            Largura máxima: {motoDimensionGuidance.maxWidthM.toFixed(2).replace(".", ",")} m · Altura máxima: {motoDimensionGuidance.maxHeightM.toFixed(2).replace(".", ",")} m
+                          </p>
+                          {motoDimensionGuidance.exceedsMoto && (
+                            <p className="mt-0.5 font-medium text-amber-800">
+                              Estas medidas excedem o limite da MOTO. Este produto não poderá ser entregue por MOTO; escolha CARRO ou outra opção disponível.
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   {measuresCountdown > 0 && (
                     <div className="flex items-center gap-2 bg-green-50 border border-green-100 rounded-lg px-3 py-2">

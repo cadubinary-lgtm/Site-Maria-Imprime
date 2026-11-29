@@ -1,8 +1,8 @@
 
-## Ajuste atual — aviso MOTO para CARRO e indicador de peso
-- [x] Adicionar mensagem amigável no Checkout quando o frete mudar de MOTO para CARRO por excesso de peso.
-- [x] Exibir no carrinho o peso total atual, o limite da MOTO e quanto falta para atingir o limite.
-- [x] Criar regressões estruturais e validar testes, pnpm check, build e diff.
+## Ajuste atual — indicador de limites dimensionais da MOTO em Medidas
+- [x] Exibir no configurador os limites máximos de largura e altura da MOTO quando cadastrados no produto.
+- [x] Avisar quando as medidas informadas ultrapassarem largura ou altura e indicar que a MOTO não estará disponível.
+- [x] Criar regressão estrutural, validar testes, pnpm check, build e diff.
 - [x] Salvar checkpoint publicável.
 
 ### Validação
