@@ -358,10 +358,7 @@ const shippingRouter = router({
             const exceedsMotoLimits =
               rule.deliveryType === "moto" && (
                 input.itemCount > motoLimits.maxCartItems ||
-                input.weight > motoLimits.maxWeightKg + motoLimitTolerance ||
-                input.width > motoLimits.maxWidthCm + motoLimitTolerance ||
-                input.height > motoLimits.maxHeightCm + motoLimitTolerance ||
-                input.length > motoLimits.maxLengthCm + motoLimitTolerance
+                input.weight > motoLimits.maxWeightKg + motoLimitTolerance
               );
             if (exceedsMotoLimits) continue;
             // Se passou do cut-off, soma +1 dia útil ao prazo de entrega local
@@ -403,7 +400,7 @@ const shippingRouter = router({
             const adjustedDays = distance.band.deliveryDays === 0
               ? 0
               : (isPastCutoff ? distance.band.deliveryDays + 1 : distance.band.deliveryDays);
-            const motoBlocked = input.itemCount > motoLimits.maxCartItems || input.weight > motoLimits.maxWeightKg + motoLimitTolerance || input.width > motoLimits.maxWidthCm + motoLimitTolerance || input.height > motoLimits.maxHeightCm + motoLimitTolerance || input.length > motoLimits.maxLengthCm + motoLimitTolerance;
+            const motoBlocked = input.itemCount > motoLimits.maxCartItems || input.weight > motoLimits.maxWeightKg + motoLimitTolerance;
             if (!motoBlocked) {
               results.push({ id: `distance_moto_${Math.round(distance.distanceKm * 100)}`, name: "Entrega Local - Moto", company: "Entrega Local", logoUrl: null, price: distance.band.motoPrice, deliveryDays: adjustedDays, isFixed: true, fixedType: "local-distance" });
             }
