@@ -13,19 +13,19 @@ const steps = [
     number: "/manus-storage/NUMERO2_14456832.webp",
     mascote: "/manus-storage/mascote2_efbd0ee7.webp",
     title: "Envie seu arquivo",
-    description: "Faça o upload da arte pronta para impressão.",
+    description: "Faça o upload da sua arte para nossa equipe de pré-impressão.",
   },
   {
     number: "/manus-storage/NUMERO3_31247e8f.webp",
     mascote: "/manus-storage/mascote3_2d5f3bfd.webp",
-    title: "Conferência técnica",
-    description: "Nossa equipe verifica medidas, resolução e possíveis inconsistências.",
+    title: "Preparação técnica",
+    description: "Ajustamos medidas, sangria, cores (CMYK) e fechamento em 300 DPI.",
   },
   {
     number: "/manus-storage/NUMERO4_588a745d.webp",
     mascote: "/manus-storage/mascote4_33e46e55.webp",
-    title: "Arquivo aprovado para produção",
-    description: "Se estiver tudo certo, iniciamos a impressão.",
+    title: "Liberado para produção",
+    description: "Com o arquivo preparado nos padrões gráficos, iniciamos a impressão.",
   },
   {
     number: "/manus-storage/NUMERO5_74d09d11.webp",
@@ -36,8 +36,8 @@ const steps = [
   {
     number: "/manus-storage/NUMERO6_b8a209c7.webp",
     mascote: "/manus-storage/mascote6_9f16a143.webp",
-    title: "Pedido enviado",
-    description: "Você acompanha a entrega pelo seu painel.",
+    title: "Pedido finalizado",
+    description: "Você acompanha o status do seu pedido online.",
   },
 ];
 
