@@ -47,6 +47,7 @@ import { DEFAULT_DELIVERY_MAP_LOCATION } from "@/lib/delivery-map-defaults";
 import { formatDeliveryAddressLabel } from "@/lib/delivery-address";
 import { buildCartShippingRequest, getCartItemDimensionsCm } from "@/lib/cart-shipping-request";
 import { getNextQuantityShippingWarning, getShippingRuleTooltip } from "@/lib/shipping-category";
+import { getCartShippingDisplayLabel } from "@/lib/cart-delivery-summary";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 // ─── Tipos de frete dinâmico ─────────────────────────────────────────────────
@@ -768,8 +769,19 @@ export default function ProductDetail() {
     return basePrice;
   }, [isM2, isMetroLinear, billedArea, commercialProductPrice, basePrice, selectedVariations, variationTypes, selectedAttributes, productAttributes, selectedDeliveryOption, deliveryTax, dimWidth, dimHeight]);
 
-  const summaryShipping = hasActiveCartShipping ? (combinedShippingPreview ?? selectedShipping) : selectedShipping;
+  const cartShippingFallback = hasActiveCartShipping && (existingCartItems as any[])[0]?.shippingMethod
+    ? {
+        id: (existingCartItems as any[])[0].shippingMethod,
+        name: (existingCartItems as any[])[0].shippingLabel || (existingCartItems as any[])[0].shippingMethod,
+        company: "",
+        price: Number((existingCartItems as any[])[0].shippingPrice ?? 0),
+        deliveryDays: 0,
+        fixedType: /retirada|pickup/i.test(`${(existingCartItems as any[])[0].shippingMethod} ${(existingCartItems as any[])[0].shippingLabel ?? ""}`) ? "pickup" : undefined,
+      } as ShippingQuote
+    : null;
+  const summaryShipping = hasActiveCartShipping ? (combinedShippingPreview ?? selectedShipping ?? cartShippingFallback) : selectedShipping;
   const shippingSummary = getShippingSummary({ selectedShipping: summaryShipping, shippingCalculated: shippingCalculated || Boolean(combinedShippingPreview) });
+  const shippingModeLabel = getCartShippingDisplayLabel(summaryShipping?.id ? String(summaryShipping.id) : null, summaryShipping?.name);
   const fretePrice = shippingSummary.amount;
   const cardEffectivePrice = calculateCardPriceFromBase(effectivePrice, Number(cardPricing?.cardFeePercentage ?? 0));
   const cardSubtotal = cardEffectivePrice * quantity;
@@ -1136,17 +1148,19 @@ export default function ProductDetail() {
     const totalWeight = Math.max(0.1, baseWeight * printRunWeightMultiplier * shippingUnits);
     // Dimensões: aumenta levemente (empilhamento), mas não linearmente
     const stackFactor = Math.ceil(Math.sqrt(shippingUnits));
+    const configuredWidthCm = isM2 && Number(dimWidth) > 0 ? Number(dimWidth) * 100 : baseW;
+    const configuredHeightCm = isM2 && Number(dimHeight) > 0 ? Number(dimHeight) * 100 : baseH * stackFactor;
     return {
       weight: Math.round(totalWeight * 1000) / 1000,
-      height: Math.min(baseH * stackFactor, 100),
-      width: baseW,
+      height: Math.min(configuredHeightCm, 1000),
+      width: configuredWidthCm,
       length: baseL,
     };
   };
 
   const currentShippingParams = useMemo(
     () => getShippingParams(quantity),
-    [product, quantity, shippingMeasureMultiplier, printRunWeightMultiplier],
+    [product, quantity, shippingMeasureMultiplier, printRunWeightMultiplier, isM2, dimWidth, dimHeight],
   );
 
   const productQuantityPreviewItems = [
@@ -2942,12 +2956,12 @@ export default function ProductDetail() {
                 )}
 
                 {/* Entrega */}
-                {!hasActiveCartShipping && selectedShipping && (
+                {!hasActiveCartShipping && summaryShipping && (
                   <div className="flex justify-between gap-2 pb-2 border-b border-gray-100">
                     <span className="inline-flex items-center gap-1 text-xs text-gray-400 flex-shrink-0">Entrega <Tooltip><TooltipTrigger asChild><button type="button" className="inline-flex rounded-full" aria-label="Ver regra do frete"><Info className="h-3.5 w-3.5" /></button></TooltipTrigger><TooltipContent side="top" className="max-w-[280px]">{productShippingTooltip}</TooltipContent></Tooltip></span>
                     <div className="text-right">
                       <span className={`text-xs font-medium block truncate max-w-[130px] ${shippingSummary.isFree ? "text-green-600" : "text-gray-700"}`}>
-                        {selectedShipping.name}
+                        {shippingModeLabel}
                       </span>
                       <span className={`text-xs ${shippingSummary.isFree ? "text-green-600" : "text-gray-400"}`}>
                         {shippingSummary.label}
@@ -3072,8 +3086,8 @@ export default function ProductDetail() {
                   )}
                   <div className="flex justify-between text-sm">
                     <span className="text-sm font-semibold text-gray-600">Entrega</span>
-                    <span className={`font-medium ${shippingSummary.isFree ? "text-green-600" : shippingSummary.isPending ? "text-gray-500" : ""}`}>
-                      {shippingSummary.label}
+                    <span className={`font-medium text-right ${shippingSummary.isFree ? "text-green-600" : shippingSummary.isPending ? "text-gray-500" : ""}`}>
+                      {shippingSummary.isPending ? shippingSummary.label : `${shippingModeLabel} — ${shippingSummary.label}`}
                     </span>
                   </div>
                   <div className="space-y-2 pt-3 border-t border-gray-200" role="radiogroup" aria-label="Forma de pagamento">

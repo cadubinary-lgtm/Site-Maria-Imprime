@@ -131,13 +131,15 @@ function getSingleRestrictionReason(input: Omit<LocalDeliveryEligibilityInput, "
     }
     return null;
   }
-  const dimensionLimits = dimensionMode === "none"
+  const dimensionLimitsM = dimensionMode === "none"
     ? []
     : dimensionMode === "width-height"
-      ? [limits.maxWidthCm, limits.maxHeightCm]
-      : [limits.maxWidthCm, limits.maxHeightCm, limits.maxLengthCm];
-  const dimensions = input.dimensionsCm.slice(0, dimensionLimits.length);
-  if (dimensions.some((dimension, index) => Number(dimension ?? 0) > dimensionLimits[index])) {
+      ? [input.limitsM?.maxWidthM ?? limits.maxWidthCm / 100, input.limitsM?.maxHeightM ?? limits.maxHeightCm / 100]
+      : [input.limitsM?.maxWidthM ?? limits.maxWidthCm / 100, input.limitsM?.maxHeightM ?? limits.maxHeightCm / 100, input.limitsM?.maxLengthM ?? limits.maxLengthCm / 100];
+  const dimensionsM = (input.dimensionsM?.length ? input.dimensionsM : input.dimensionsCm.map((dimension) => Number(dimension ?? 0) / 100))
+    .slice(0, dimensionLimitsM.length)
+    .map((dimension) => Number(dimension ?? 0));
+  if (dimensionsM.some((dimension, index) => dimension > Number(dimensionLimitsM[index] ?? 0))) {
     const defaultLimit = limits.maxWidthCm === 100 && limits.maxHeightCm === 100 && limits.maxLengthCm === 100;
     return defaultLimit
       ? "A entrega por Moto não está disponível para dimensões acima de 1 metro."

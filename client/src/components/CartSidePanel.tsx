@@ -73,7 +73,7 @@ export function CartSidePanel() {
   const [expandedItems, setExpandedItems] = useState<Set<number>>(new Set());
   const [newProductInfoItemId, setNewProductInfoItemId] = useState<number | null>(null);
   const [isShippingModalOpen, setIsShippingModalOpen] = useState(false);
-  const [displayShipping, setDisplayShipping] = useState<{ price: number; label: string } | null>(null);
+  const [displayShipping, setDisplayShipping] = useState<{ method: string; price: number; label: string } | null>(null);
   const autoMotoFallbackRef = useRef(false);
   const utils = trpc.useUtils();
 
@@ -133,6 +133,7 @@ export function CartSidePanel() {
   const firstItem = cartItems[0];
   const shippingPrice = displayShipping?.price ?? (firstItem ? Number(firstItem.shippingPrice ?? 0) : 0);
   const shippingLabel = displayShipping?.label ?? firstItem?.shippingLabel ?? null;
+  const shippingMethod = displayShipping?.method ?? firstItem?.shippingMethod ?? null;
   const total = subtotal + shippingPrice;
   const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
   const deliveryForecast = getCartDeliveryForecast(cartItems, getShippingDaysFromLabel(shippingLabel, firstItem?.forecastLabel), firstItem?.shippingMethod, shippingLabel);
@@ -216,8 +217,10 @@ export function CartSidePanel() {
       const currentIsLocal = /moto|motoboy|carro|entrega local/i.test(currentShippingText);
       const presentation = getShippingPresentation(selected as any, productionDays);
       const label = `${presentation.title}${presentation.deadline ? ` — ${presentation.deadline}` : ""}`;
-      setDisplayShipping({ price: Number(selected.price ?? 0), label });
-      void updateShipping.mutateAsync({ shippingMethod: String(selected.id), shippingPrice: Number(selected.price ?? 0), shippingLabel: label }).then(() => {
+      const selectedMethod = String(selected.id);
+      const selectedPrice = Number(selected.price ?? 0);
+      setDisplayShipping({ method: selectedMethod, price: selectedPrice, label });
+      void updateShipping.mutateAsync({ shippingMethod: selectedMethod, shippingPrice: selectedPrice, shippingLabel: label }).then(() => {
         if (cancelled) return;
         autoMotoFallbackRef.current = Boolean(restrictionReason && currentIsMoto);
         void utils.cart.getItems.invalidate();
@@ -480,7 +483,7 @@ export function CartSidePanel() {
             </div>
             <div className="flex justify-between text-gray-600">
               {/* <span>Frete: {getCartShippingDisplayLabel(firstItem?.shippingMethod, shippingLabel)}</span> mantém o contrato estrutural legado. */}
-              <span className="inline-flex items-center gap-1">Frete: {getCartShippingDisplayLabel(firstItem?.shippingMethod, shippingLabel)} <Tooltip><TooltipTrigger asChild><button type="button" className="inline-flex rounded-full" aria-label="Ver regra do frete"><Info className="h-3.5 w-3.5 text-gray-400" /></button></TooltipTrigger><TooltipContent side="top" className="max-w-[280px]">{shippingRuleTooltip}</TooltipContent></Tooltip></span>
+              <span className="inline-flex items-center gap-1">Frete: {getCartShippingDisplayLabel(shippingMethod, shippingLabel)} <Tooltip><TooltipTrigger asChild><button type="button" className="inline-flex rounded-full" aria-label="Ver regra do frete"><Info className="h-3.5 w-3.5 text-gray-400" /></button></TooltipTrigger><TooltipContent side="top" className="max-w-[280px]">{shippingRuleTooltip}</TooltipContent></Tooltip></span>
               <span className={shippingPrice === 0 ? "text-green-600 font-medium" : "font-medium"}>
                 {shippingPrice === 0 ? "Grátis" : fmt(shippingPrice)}
               </span>

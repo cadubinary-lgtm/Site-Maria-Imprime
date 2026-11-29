@@ -67,6 +67,27 @@ describe("local delivery moto eligibility", () => {
     expect(parseCustomDimensionsCm("120 x 80 cm")).toBeNull();
   });
 
+  it("converts centimeter dimensions before comparing meter limits", () => {
+    expect(canUseLocalMoto({
+      allowMotoExpress: true,
+      totalWeightKg: 2,
+      dimensionsCm: [100, 200, 40],
+      dimensionMode: "width-height",
+      limits: { maxWidthCm: 150, maxHeightCm: 500, maxLengthCm: 100, maxCartItems: 5 },
+      limitsM: { maxWidthM: 1.5, maxHeightM: 5 },
+      itemCount: 2,
+    })).toBe(true);
+    expect(canUseLocalMoto({
+      allowMotoExpress: true,
+      totalWeightKg: 2,
+      dimensionsCm: [151, 200, 40],
+      dimensionMode: "width-height",
+      limits: { maxWidthCm: 150, maxHeightCm: 500, maxLengthCm: 100, maxCartItems: 5 },
+      limitsM: { maxWidthM: 1.5, maxHeightM: 5 },
+      itemCount: 2,
+    })).toBe(false);
+  });
+
   it("uses only width and height for square-meter and linear-meter products", () => {
     expect(getLocalMotoDimensionMode("m2")).toBe("width-height");
     expect(getLocalMotoDimensionMode("metro_linear")).toBe("width-height");

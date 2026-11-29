@@ -6,6 +6,7 @@ import { buildCartShippingRequest } from "../client/src/lib/cart-shipping-reques
 import { getLocalMotoRestrictionReason, DEFAULT_LOCAL_MOTO_LIMITS } from "../client/src/lib/local-delivery-eligibility";
 import { resolveCartShippingOptions } from "../client/src/lib/cart-shipping-selection";
 import { getNextQuantityShippingWarning } from "../client/src/lib/shipping-category";
+import { getCartShippingDisplayLabel } from "../client/src/lib/cart-delivery-summary";
 
 const root = resolve(process.cwd());
 const sidePanel = readFileSync(resolve(root, "client/src/components/CartSidePanel.tsx"), "utf8");
@@ -111,9 +112,27 @@ describe("regras do carrinho lateral e frete único", () => {
       { id: "buslog", name: "Rodoviário", company: "Buslog", price: 26.14 },
     ];
     const base = { hasLocalDelivery: true, motoReason: null, carReason: null };
-    expect(resolveCartShippingOptions(quotes, { ...base, motoEligible: true, carEligible: true }, 0).selected?.id).toBe("moto");
-    expect(resolveCartShippingOptions(quotes, { ...base, motoEligible: false, carEligible: true }, 0).selected?.id).toBe("carro");
+    const motoSelection = resolveCartShippingOptions(quotes, { ...base, motoEligible: true, carEligible: true }, 0).selected;
+    const carSelection = resolveCartShippingOptions(quotes, { ...base, motoEligible: false, carEligible: true }, 0).selected;
+    expect(motoSelection?.id).toBe("moto");
+    expect(motoSelection?.price).toBe(15);
+    expect(carSelection?.id).toBe("carro");
+    expect(carSelection?.price).toBe(35);
     expect(resolveCartShippingOptions(quotes, { ...base, motoEligible: false, carEligible: false, hasLocalDelivery: false }, 0).selected?.id).toBe("pac");
+  });
+
+  it("mantém o rótulo da modalidade independente do valor da cotação", () => {
+    expect(getCartShippingDisplayLabel("local_moto", "Entrega Local - Moto — 0d transporte")).toBe("Moto");
+    expect(getCartShippingDisplayLabel("local_car", "Entrega Local - Carro — 0d transporte")).toBe("Carro");
+    expect(sidePanel).toContain("const selectedPrice = Number(selected.price ?? 0);");
+    expect(sidePanel).toContain("setDisplayShipping({ method: selectedMethod, price: selectedPrice, label });");
+  });
+
+  it("recalcula as medidas configuradas no ProductDetail antes do frete", () => {
+    const product = readFileSync(resolve(root, "client/src/pages/ecommerce/ProductDetail.tsx"), "utf8");
+    expect(product).toContain("const configuredWidthCm = isM2 && Number(dimWidth) > 0 ? Number(dimWidth) * 100 : baseW;");
+    expect(product).toContain("const configuredHeightCm = isM2 && Number(dimHeight) > 0 ? Number(dimHeight) * 100 : baseH * stackFactor;");
+    expect(product).toContain("shippingSummary.isPending ? shippingSummary.label : `${shippingModeLabel} — ${shippingSummary.label}`");
   });
 
   it("não alerta uma transição invertida de Transportadora para Carro", () => {

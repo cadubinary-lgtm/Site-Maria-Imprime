@@ -60,9 +60,8 @@ describe("fluxo de múltiplos produtos no carrinho", () => {
 
   it("mantém a edição de frete também no carrinho completo", () => {
     const cart = readFileSync(resolve(root, "client/src/pages/ecommerce/CartPage.tsx"), "utf8");
-    expect(cart).toContain("Opções de entrega");
-    expect(cart).toContain("Retirar na Loja");
-    expect(cart).toContain("availableShippingQuotes.filter");
+    expect(cart).toContain("CartShippingChangeModal");
+    expect(cart).toContain("Alterar forma de envio");
     expect(cart).toContain("setAvailableShippingQuotes(quotes)");
     expect(cart).toContain("const eligibility = getLocalDeliveryEligibility");
     expect(cart).toContain("getCartDeliveryForecast");
