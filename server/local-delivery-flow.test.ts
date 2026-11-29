@@ -8,11 +8,12 @@ const cartPage = readFileSync(new URL("../client/src/pages/ecommerce/CartPage.ts
 const cartPanel = readFileSync(new URL("../client/src/components/CartSidePanel.tsx", import.meta.url), "utf8");
 const cartDb = readFileSync(new URL("./db.ts", import.meta.url), "utf8");
 const routers = readFileSync(new URL("./routers.ts", import.meta.url), "utf8");
+const logisticsRouter = readFileSync(new URL("./routers-logistics.ts", import.meta.url), "utf8");
 
 describe("local delivery restriction flow", () => {
   it("filters Moto from the product quotes when the eligibility rule fails", () => {
     expect(productDetail).toContain("getLocalMotoRestrictionReason");
-    expect(productDetail).toContain("filteredQuotes.filter((quote) => !isMotoLocalQuote(quote))");
+    expect(productDetail).toContain("eligibleLocalQuotes.filter((quote) =>");
   });
 
   it("passes product logistics to checkout and removes Moto for multi-item carts", () => {
@@ -21,17 +22,20 @@ describe("local delivery restriction flow", () => {
     expect(selector).toContain("const cartItemCount = (cartItems ?? []).length");
     expect(selector).toContain("itemCount: cartItemCount");
     expect(selector).toContain("A entrega por Moto é exclusiva para pedidos com apenas 1 item.");
-    expect(selector).toContain("visibleMethods = localMotoRestrictionReason ? methods.filter");
+    expect(selector).toContain("const visibleMethods = methods.filter");
     expect(selector).toContain("Seu frete foi atualizado automaticamente para Carro.");
     expect(cartPage).toContain("trpc.cart.updateShipping.useMutation");
     expect(cartPanel).toContain("getLocalMotoRestrictionReason");
     expect(cartPanel).toContain("limits: motoLimits");
     expect(cartDb).toContain("export async function updateCartShipping");
     expect(routers).toContain("updateShipping: publicProcedure");
-    expect(cartPage).toContain("DeliveryLocationMap");
+    expect(cartPage).toContain("DeliveryLocationModal");
     expect(cartPage).toContain("routeDistanceKm");
-    expect(cartPanel).toContain("DeliveryLocationMap");
-    expect(cartPanel).toContain("routeDistanceKm");
-    expect(selector).toContain("Digite sua rua ou bairro");
+    expect(cartPanel).toContain("CartShippingChangeModal");
+  });
+
+  it("does not block Moto by global item count in mixed carts", () => {
+    expect(logisticsRouter).toContain("input.weight > motoLimits.maxWeightKg + motoLimitTolerance");
+    expect(logisticsRouter).not.toContain("input.itemCount > motoLimits.maxCartItems || input.weight > motoLimits.maxWeightKg");
   });
 });

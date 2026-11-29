@@ -355,11 +355,14 @@ const shippingRouter = router({
           // Verificar se o CEP do cliente está dentro da faixa
           if (cepNum >= ruleStart && cepNum <= ruleEnd) {
             matchedLocalCepRule = true;
+            // A quantidade de itens não pode ser comparada com o limite global
+            // da logística aqui: em carrinhos mistos, o limite de itens é
+            // individual de cada produto e é validado no frontend com os
+            // limites recebidos em cada item. O endpoint conhece apenas o
+            // peso consolidado do pacote.
             const exceedsMotoLimits =
-              rule.deliveryType === "moto" && (
-                input.itemCount > motoLimits.maxCartItems ||
-                input.weight > motoLimits.maxWeightKg + motoLimitTolerance
-              );
+              rule.deliveryType === "moto" &&
+              input.weight > motoLimits.maxWeightKg + motoLimitTolerance;
             if (exceedsMotoLimits) continue;
             // Se passou do cut-off, soma +1 dia útil ao prazo de entrega local
             const baseDays = Number(rule.deliveryDays ?? 0);
@@ -400,7 +403,7 @@ const shippingRouter = router({
             const adjustedDays = distance.band.deliveryDays === 0
               ? 0
               : (isPastCutoff ? distance.band.deliveryDays + 1 : distance.band.deliveryDays);
-            const motoBlocked = input.itemCount > motoLimits.maxCartItems || input.weight > motoLimits.maxWeightKg + motoLimitTolerance;
+            const motoBlocked = input.weight > motoLimits.maxWeightKg + motoLimitTolerance;
             if (!motoBlocked) {
               results.push({ id: `distance_moto_${Math.round(distance.distanceKm * 100)}`, name: "Entrega Local - Moto", company: "Entrega Local", logoUrl: null, price: distance.band.motoPrice, deliveryDays: adjustedDays, isFixed: true, fixedType: "local-distance" });
             }
