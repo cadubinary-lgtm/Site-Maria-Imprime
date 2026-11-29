@@ -306,6 +306,7 @@ const shippingRouter = router({
       const settings = await getSettings();
       const cutoffTime = settings?.cutoffTime ?? "13:00";
       const motoLimits = getMotoLimits(settings);
+      const motoLimitTolerance = 0.001;
 
       // Verificar se o horário atual já passou do cut-off (fuso de Brasília, UTC-3)
       const nowBrasilia = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
@@ -357,10 +358,10 @@ const shippingRouter = router({
             const exceedsMotoLimits =
               rule.deliveryType === "moto" && (
                 input.itemCount > motoLimits.maxCartItems ||
-                input.weight > motoLimits.maxWeightKg ||
-                input.width > motoLimits.maxWidthCm ||
-                input.height > motoLimits.maxHeightCm ||
-                input.length > motoLimits.maxLengthCm
+                input.weight > motoLimits.maxWeightKg + motoLimitTolerance ||
+                input.width > motoLimits.maxWidthCm + motoLimitTolerance ||
+                input.height > motoLimits.maxHeightCm + motoLimitTolerance ||
+                input.length > motoLimits.maxLengthCm + motoLimitTolerance
               );
             if (exceedsMotoLimits) continue;
             // Se passou do cut-off, soma +1 dia útil ao prazo de entrega local
@@ -402,7 +403,7 @@ const shippingRouter = router({
             const adjustedDays = distance.band.deliveryDays === 0
               ? 0
               : (isPastCutoff ? distance.band.deliveryDays + 1 : distance.band.deliveryDays);
-            const motoBlocked = input.itemCount > motoLimits.maxCartItems || input.weight > motoLimits.maxWeightKg || input.width > motoLimits.maxWidthCm || input.height > motoLimits.maxHeightCm || input.length > motoLimits.maxLengthCm;
+            const motoBlocked = input.itemCount > motoLimits.maxCartItems || input.weight > motoLimits.maxWeightKg + motoLimitTolerance || input.width > motoLimits.maxWidthCm + motoLimitTolerance || input.height > motoLimits.maxHeightCm + motoLimitTolerance || input.length > motoLimits.maxLengthCm + motoLimitTolerance;
             if (!motoBlocked) {
               results.push({ id: `distance_moto_${Math.round(distance.distanceKm * 100)}`, name: "Entrega Local - Moto", company: "Entrega Local", logoUrl: null, price: distance.band.motoPrice, deliveryDays: adjustedDays, isFixed: true, fixedType: "local-distance" });
             }

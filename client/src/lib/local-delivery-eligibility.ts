@@ -1,5 +1,6 @@
 export const LOCAL_MOTO_MAX_WEIGHT_KG = 10;
 export const LOCAL_MOTO_MAX_DIMENSION_CM = 100;
+const MOTO_LIMIT_TOLERANCE = 0.001;
 
 export interface LocalMotoLimits {
   maxWeightKg: number;
@@ -119,7 +120,7 @@ function getSingleRestrictionReason(input: Omit<LocalDeliveryEligibilityInput, "
   if (input.allowMotoExpress === false) {
     return "Este produto permite somente entrega por Carro.";
   }
-  if (input.totalWeightKg > limits.maxWeightKg) {
+  if (input.totalWeightKg > limits.maxWeightKg + MOTO_LIMIT_TOLERANCE) {
     return `A entrega por Moto não está disponível acima de ${limits.maxWeightKg} kg.`;
   }
   const dimensionMode = input.dimensionMode ?? "all";
@@ -130,7 +131,7 @@ function getSingleRestrictionReason(input: Omit<LocalDeliveryEligibilityInput, "
     const secondDimensionM = Number(input.dimensionsM[1] ?? 0);
     const rolledWidthM = Math.min(firstDimensionM, secondDimensionM);
     const rolledHeightM = Math.max(firstDimensionM, secondDimensionM);
-    if (rolledWidthM > widthLimitM || rolledHeightM > heightLimitM) {
+    if (rolledWidthM > widthLimitM + MOTO_LIMIT_TOLERANCE || rolledHeightM > heightLimitM + MOTO_LIMIT_TOLERANCE) {
       return "A entrega por Moto não está disponível para as dimensões máximas configuradas.";
     }
     return null;
@@ -146,7 +147,7 @@ function getSingleRestrictionReason(input: Omit<LocalDeliveryEligibilityInput, "
     ? [Math.min(rawDimensionsM[0], rawDimensionsM[1]), Math.max(rawDimensionsM[0], rawDimensionsM[1]), ...rawDimensionsM.slice(2)]
     : rawDimensionsM;
   const dimensionsToCompareM = dimensionsM.slice(0, dimensionLimitsM.length);
-  if (dimensionsToCompareM.some((dimension, index) => dimension > Number(dimensionLimitsM[index] ?? 0))) {
+  if (dimensionsToCompareM.some((dimension, index) => dimension > Number(dimensionLimitsM[index] ?? 0) + MOTO_LIMIT_TOLERANCE)) {
     const defaultLimit = limits.maxWidthCm === 100 && limits.maxHeightCm === 100 && limits.maxLengthCm === 100;
     return defaultLimit
       ? "A entrega por Moto não está disponível para dimensões acima de 1 metro."
