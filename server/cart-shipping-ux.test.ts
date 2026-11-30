@@ -145,8 +145,9 @@ describe("regras do carrinho lateral e frete único", () => {
 
   it("recalcula as medidas configuradas no ProductDetail antes do frete", () => {
     const product = readFileSync(resolve(root, "client/src/pages/ecommerce/ProductDetail.tsx"), "utf8");
-    expect(product).toContain("const configuredWidthCm = isM2 && Number(dimWidth) > 0 ? Number(dimWidth) * 100 : baseW;");
-    expect(product).toContain("const configuredHeightCm = isM2 && Number(dimHeight) > 0 ? Number(dimHeight) * 100 : baseH * stackFactor;");
+    expect(product).toContain("height: baseH,");
+    expect(product).toContain("width: baseW,");
+    expect(product).toContain("As medidas digitadas são usadas apenas na regra local da MOTO/CARRO.");
     expect(product).toContain("shippingSummary.isPending ? shippingSummary.label : `${shippingModeLabel} — ${shippingSummary.label}`");
   });
 
@@ -260,6 +261,33 @@ describe("regras do carrinho lateral e frete único", () => {
       { quantity: 1, calculationType: "unidade", shippingWeight: 1, productWidth: 30, productHeight: 10 },
     ], "local_moto", "MOTO");
     expect(tooltip).not.toContain("30 × 10 cm");
+  });
+
+  it("mantém dimensões administrativas no request das transportadoras", () => {
+    const request = buildCartShippingRequest([
+      { quantity: 3, customDimensions: "1x15m", shippingWeight: 7.5, productWidth: 30, productHeight: 5, productLength: 40 },
+    ], "28930000");
+    expect(request.weight).toBe(22.5);
+    expect(request.width).toBe(30);
+    expect(request.height).toBe(5);
+    expect(request.length).toBe(40);
+  });
+
+  it("mantém transportadora visível quando Moto e Carro deixam de ser elegíveis", () => {
+    const result = resolveCartShippingOptions([
+      { id: "retirada", name: "Retirar na Loja", fixedType: "pickup", price: 0 },
+      { id: "moto", name: "Entrega Local - Moto", fixedType: "local", price: 15 },
+      { id: "carro", name: "Entrega Local - Carro", fixedType: "local", price: 35 },
+      { id: "pac", name: "PAC", company: "Correios", price: 20 },
+    ], {
+      motoEligible: false,
+      carEligible: false,
+      hasLocalDelivery: false,
+      motoReason: "peso",
+      carReason: "peso",
+    }, 1);
+    expect(result.quotes.map((quote) => quote.id)).toContain("pac");
+    expect(result.selected?.id).toBe("pac");
   });
 
   it("mantém a mesma regra de rolo no seletor de frete do Checkout", () => {

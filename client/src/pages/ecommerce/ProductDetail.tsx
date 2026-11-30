@@ -1146,14 +1146,13 @@ export default function ProductDetail() {
     const shippingUnits = qty * shippingMeasureMultiplier;
     // Peso cresce linearmente com a quantidade e a área/metro configurados.
     const totalWeight = Math.max(0.1, baseWeight * printRunWeightMultiplier * shippingUnits);
-    // Dimensões: aumenta levemente (empilhamento), mas não linearmente
-    const stackFactor = Math.ceil(Math.sqrt(shippingUnits));
-    const configuredWidthCm = isM2 && Number(dimWidth) > 0 ? Number(dimWidth) * 100 : baseW;
-    const configuredHeightCm = isM2 && Number(dimHeight) > 0 ? Number(dimHeight) * 100 : baseH * stackFactor;
+    // As medidas digitadas são usadas apenas na regra local da MOTO/CARRO.
+    // Para transportadoras nacionais, enviar as dimensões administrativas do
+    // produto; uma lona de 1 × 15 m não é um pacote postal de 1.500 cm.
     return {
       weight: Math.round(totalWeight * 1000) / 1000,
-      height: Math.min(configuredHeightCm, 1000),
-      width: configuredWidthCm,
+      height: baseH,
+      width: baseW,
       length: baseL,
     };
   };

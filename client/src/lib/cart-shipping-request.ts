@@ -21,10 +21,21 @@ export function getCartItemDimensionsCm(item: CartShippingItem): [number, number
   ];
 }
 
+/** Dimensões administrativas usadas exclusivamente por transportadoras nacionais. */
+function getCarrierItemDimensionsCm(item: CartShippingItem): [number, number, number] {
+  return [
+    Number(item.productWidth ?? 0),
+    Number(item.productHeight ?? 0),
+    Number(item.productLength ?? 0),
+  ];
+}
+
 /** Monta o pacote usado pela rota OSRM/fallback quando o frete é recalculado no carrinho. */
 export function buildCartShippingRequest(items: CartShippingItem[], destinationCep: string, destinationAddress?: string | null) {
   const weight = items.reduce((sum, item) => sum + getEffectiveCartWeight(item) * item.quantity, 0);
-  const dimensions = items.map(getCartItemDimensionsCm);
+  // Medidas personalizadas em metros pertencem à elegibilidade local. Para
+  // Correios/Jadlog/Buslog, usar somente as dimensões administrativas do produto.
+  const dimensions = items.map(getCarrierItemDimensionsCm);
   // O carrinho é transportado como conjunto: soma-se o peso, mas não se empilham
   // largura/altura de lonas ou banners. Cada limite compara a maior peça individual.
   const width = Math.max(...dimensions.map(([itemWidth]) => itemWidth), 30);
