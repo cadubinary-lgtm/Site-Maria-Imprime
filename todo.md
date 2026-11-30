@@ -182,3 +182,8 @@ Teste focado do layout dos quadros de preço aprovado; `pnpm check`, `pnpm build
 
 ### Validação atual
 Teste focado aprovado (3 testes), `pnpm check`, `pnpm build` e `git diff --check` aprovados. A migration `0126_add_variation_option_info_image.sql` foi aplicada com sucesso; permanecem apenas avisos preexistentes do build sobre chunks grandes, `jspdf` e configuração legada do pnpm.
+
+## Refinamento atual — imagem informativa das variações
+- [x] Abrir o modal somente por clique/toque, removendo o gatilho hover.
+- [x] Exibir miniatura real no Admin quando houver imagem informativa.
+- [x] Usar gap-3 entre editar, imagem/miniatura e excluir; validar e salvar checkpoint.

@@ -2130,7 +2130,6 @@ export default function ProductDetail() {
                                   className="inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-gray-400 transition hover:bg-pink-100 hover:text-pink-600 focus:outline-none focus:ring-2 focus:ring-pink-300"
                                   title={`Ver imagem informativa de ${opt.name}`}
                                   aria-label={`Ver imagem informativa de ${opt.name}`}
-                                  onMouseEnter={() => setInfoImageOption({ name: opt.name, infoImageUrl: opt.infoImageUrl })}
                                   onClick={(event) => { event.stopPropagation(); setInfoImageOption({ name: opt.name, infoImageUrl: opt.infoImageUrl }); }}
                                   onKeyDown={(event) => {
                                     if (event.key === "Enter" || event.key === " ") {
@@ -2213,7 +2212,6 @@ export default function ProductDetail() {
                                   className="inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-gray-400 transition hover:bg-pink-100 hover:text-pink-600 focus:outline-none focus:ring-2 focus:ring-pink-300"
                                   title={`Ver imagem informativa de ${val.value}`}
                                   aria-label={`Ver imagem informativa de ${val.value}`}
-                                  onMouseEnter={() => setInfoImageOption({ name: val.value, infoImageUrl: (val as any).infoImageUrl })}
                                   onClick={(event) => { event.stopPropagation(); setInfoImageOption({ name: val.value, infoImageUrl: (val as any).infoImageUrl }); }}
                                   onKeyDown={(event) => {
                                     if (event.key === "Enter" || event.key === " ") {

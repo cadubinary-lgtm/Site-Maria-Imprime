@@ -1,4 +1,4 @@
-import { ImagePlus, Image as ImageIcon, Trash2, Loader2 } from "lucide-react";
+import { ImagePlus, Trash2, Loader2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
@@ -76,7 +76,7 @@ export function InfoImageControl({ optionId, optionName, infoImageUrl, scope, on
   };
 
   return (
-    <span className="inline-flex items-center gap-1" aria-label={`Imagem informativa de ${optionName}`}>
+    <span className="inline-flex items-center gap-3" aria-label={`Imagem informativa de ${optionName}`}>
       <input ref={fileInputRef} type="file" accept={ACCEPTED_TYPES.join(",")} className="hidden" onChange={(event) => void handleFile(event.target.files?.[0])} />
       <button
         type="button"
@@ -86,7 +86,7 @@ export function InfoImageControl({ optionId, optionName, infoImageUrl, scope, on
         title={infoImageUrl ? "Substituir imagem informativa" : "Adicionar imagem informativa"}
         aria-label={infoImageUrl ? `Substituir imagem informativa de ${optionName}` : `Adicionar imagem informativa para ${optionName}`}
       >
-        {isUploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : infoImageUrl ? <ImageIcon className="h-3.5 w-3.5" /> : <ImagePlus className="h-3.5 w-3.5" />}
+        {isUploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : infoImageUrl ? <img src={infoImageUrl} alt={`Miniatura da imagem informativa de ${optionName}`} className="h-7 w-7 rounded object-cover border border-pink-300" /> : <ImagePlus className="h-3.5 w-3.5" />}
       </button>
       {infoImageUrl && (
         <button type="button" onClick={() => void handleRemove()} disabled={isUploading} className="text-gray-300 transition hover:text-red-500" title="Remover imagem informativa" aria-label={`Remover imagem informativa de ${optionName}`}>

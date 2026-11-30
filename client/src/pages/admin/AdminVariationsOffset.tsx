@@ -341,7 +341,7 @@ export default function AdminVariationsOffset() {
                       <div key={opt.id} className="rounded-lg border border-gray-100 bg-gray-50 overflow-hidden">
                         {editingOptionId === opt.id ? (
                           /* Modo edição inline */
-                          <div className="flex gap-2 items-center px-3 py-2">
+                          <div className="flex gap-3 items-center px-3 py-2">
                             <input
                               className="flex-1 border border-pink-300 rounded px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400"
                               value={editingOptionName}

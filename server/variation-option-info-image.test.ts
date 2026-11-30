@@ -29,10 +29,15 @@ describe("imagem informativa das opções de variação", () => {
 
   it("oferece adicionar/substituir/remover no Admin e só renderiza o controle quando houver imagem", () => {
     for (const source of [adminOffset, adminCv]) expect(source).toContain("InfoImageControl");
+    expect(control).toContain("h-7 w-7 rounded object-cover border border-pink-300");
     expect(control).toContain("Substituir imagem informativa");
     expect(control).toContain("Remover imagem informativa");
     expect(productDetail).toContain("opt.infoImageUrl");
     expect(productDetail).toContain("stopPropagation");
     expect(productDetail).toContain("infoImageOption");
+    expect(productDetail).not.toContain("onMouseEnter={() => setInfoImageOption");
+    expect(control).toContain("gap-3");
+    expect(adminOffset).toContain('className="flex gap-3 items-center px-3 py-2"');
+    expect(adminCv).toContain('className="flex gap-3 items-center px-3 py-2"');
   });
 });
