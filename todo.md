@@ -83,3 +83,11 @@ Regressão estrutural aprovada (8 testes), `pnpm check`, `pnpm build` e `git dif
 
 ### Validação atual
 Configuração global persistida com `mercadopagoCardEnabled = 0` no banco. Regressão estrutural do modo de pagamento aprovada (3 testes), `pnpm check`, `pnpm build` e `git diff --check` aprovados. Os avisos do build são preexistentes e relacionados ao `jspdf`, chunks grandes e configuração legada do pnpm.
+
+## Ajuste visual atual — cards de produto no modo Somente PIX
+- [x] Manter o título do produto em uma única linha nos cards.
+- [x] Alinhar o preço PIX à esquerda e reforçar o botão “Ver opções” somente no modo Somente PIX.
+- [x] Validar `pnpm check`, `pnpm build`, `git diff --check` e salvar checkpoint.
+
+### Validação atual
+Regressão estrutural aprovada (4 testes), `pnpm check`, `pnpm build` e `git diff --check` aprovados. Os avisos do build são preexistentes e relacionados ao `jspdf`, chunks grandes e configuração legada do pnpm.

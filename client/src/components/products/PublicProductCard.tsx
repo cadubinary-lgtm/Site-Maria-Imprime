@@ -100,7 +100,7 @@ export function PublicProductCard({ product, priceAudience = "final" }: { produc
       </div>
 
       <CardContent className="product-card-content relative -mt-3 px-4 pb-4 pt-0">
-        <h3 className="product-card-title line-clamp-2 text-[17px] font-semibold leading-tight text-gray-900">{product.name}</h3>
+        <h3 className="product-card-title line-clamp-1 min-h-[1.25rem] text-base font-bold leading-snug text-gray-900 sm:text-[17px]">{product.name}</h3>
 
         {specifications.length > 0 && (
           <div className="mt-3 grid grid-cols-2 border-y border-gray-100 py-2 sm:grid-cols-4">
@@ -117,14 +117,16 @@ export function PublicProductCard({ product, priceAudience = "final" }: { produc
           </div>
         )}
 
-        <div className={`mt-1.5 ${acceptsCard && !isReseller ? "grid grid-cols-2 gap-2" : "flex flex-col items-center text-center"}`}>
+        <div className={`mt-1.5 ${acceptsCard && !isReseller ? "grid grid-cols-2 gap-2" : "flex flex-col items-start text-left"}`}>
           <div className={acceptsCard && !isReseller ? "min-w-0" : "w-full"}>
-            <p className="text-[7px] font-bold uppercase tracking-wide text-emerald-700">{isReseller ? "Preço revendedor" : "A partir de"}</p>
-            <p className="product-card-pix-price mt-0.5 whitespace-nowrap text-[clamp(0.9375rem,1.7vw,1.1875rem)] font-extrabold leading-none text-emerald-600">
-              <span aria-hidden="true"><span className="product-card-currency">R$</span>{formatPriceAmount(paymentPrices.pix.value)}</span>
-              <span className="sr-only">{formatCurrency(paymentPrices.pix.value)}</span>
-            </p>
-            {!isReseller && <p className="product-card-pix-caption mt-px text-[10px] font-semibold leading-none text-emerald-700">no Pix</p>}
+            <p className={`font-semibold uppercase tracking-wider ${acceptsCard ? "text-[7px] text-emerald-700" : "text-[11px] text-gray-400"}`}>{isReseller ? "Preço revendedor" : "A partir de"}</p>
+            <div className={!acceptsCard && !isReseller ? "flex items-baseline gap-1.5" : undefined}>
+              <p className={`product-card-pix-price mt-0.5 whitespace-nowrap font-extrabold leading-none ${!acceptsCard && !isReseller ? "text-3xl tracking-tight text-[#16a34a]" : "text-[clamp(0.9375rem,1.7vw,1.1875rem)] text-emerald-600"}`}>
+                <span aria-hidden="true"><span className="product-card-currency">R$</span>{formatPriceAmount(paymentPrices.pix.value)}</span>
+                <span className="sr-only">{formatCurrency(paymentPrices.pix.value)}</span>
+              </p>
+              {!isReseller && <p className={`product-card-pix-caption ${!acceptsCard ? "text-sm font-bold text-[#15803d]" : "mt-px text-[10px] font-semibold leading-none text-emerald-700"}`}>no Pix</p>}
+            </div>
           </div>
           {acceptsCard && !isReseller && (
             <div className="relative z-10 min-w-0 border-l border-gray-200 bg-white pl-2">
@@ -147,7 +149,7 @@ export function PublicProductCard({ product, priceAudience = "final" }: { produc
           </div>
         )}
 
-        <span className="product-card-action mx-auto mt-2 flex h-4 w-1/2 items-center justify-center rounded-full bg-pink-600 px-1 text-[9px] font-semibold text-white shadow-sm transition-all hover:bg-pink-700 hover:shadow-md">
+        <span className={`product-card-action mt-2 flex items-center justify-center rounded-full bg-pink-600 text-white shadow-sm transition-all hover:bg-pink-700 hover:shadow-md ${acceptsCard ? "mx-auto h-4 w-1/2 px-1 text-[9px]" : "w-full py-2.5 text-sm font-semibold"}`}>
           Ver opções
         </span>
       </CardContent>

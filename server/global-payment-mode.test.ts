@@ -32,4 +32,11 @@ describe("modo global de pagamento da loja", () => {
     expect(source).toContain('setPaymentMethod("pix")');
     expect(source).toContain("{acceptsCard && <button");
   });
+
+  it("mantém o card alinhado com título em uma linha e preço PIX reforçado", () => {
+    const source = readClientSource("components/products/PublicProductCard.tsx");
+    expect(source).toContain("line-clamp-1 min-h-[1.25rem]");
+    expect(source).toContain("text-3xl tracking-tight text-[#16a34a]");
+    expect(source).toContain("w-full py-2.5 text-sm font-semibold");
+  });
 });
