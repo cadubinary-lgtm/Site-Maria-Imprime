@@ -279,7 +279,7 @@ export function CartShippingChangeModal({
             loading={loadingQuotes || updateShipping.isPending}
           />}
           {!isPickupShipping && address && <div className="mt-3.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
-            <div className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /><span className="min-w-0 flex-1 whitespace-normal leading-5">{formatDeliveryAddressLabel(firstItem?.deliveryAddress || address, addressDetails.neighborhood, addressDetails.number, addressDetails.reference)}</span></div>
+            <div className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /><span className="min-w-0 flex-1 whitespace-normal leading-5">{formatDeliveryAddressLabel(firstItem?.deliveryAddress || address, addressDetails.neighborhood, addressDetails.number, addressDetails.reference, addressDetails.complement)}</span></div>
             <div className="mt-2 flex justify-end border-t border-green-200 pt-2"><Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs font-semibold text-pink-700 hover:bg-white/70 hover:text-pink-800" onClick={() => setDetailsOpen(true)} aria-label="Editar endereço de entrega">Editar</Button></div>
           </div>}
           {showAddressFields && <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600"><span className="flex items-center gap-2"><Package className="h-4 w-4" />Peso total considerado no frete</span><strong className="text-slate-800">{request.weight.toFixed(2)} kg</strong></div>}
@@ -299,7 +299,7 @@ export function CartShippingChangeModal({
           <DeliveryAddressModal
             open={detailsOpen}
             onOpenChange={setDetailsOpen}
-            addressLabel={formatDeliveryAddressLabel(firstItem?.deliveryAddress || address, addressDetails.neighborhood, addressDetails.number, addressDetails.reference)}
+            addressLabel={formatDeliveryAddressLabel(firstItem?.deliveryAddress || address, addressDetails.neighborhood, addressDetails.number, addressDetails.reference, addressDetails.complement)}
             neighborhood={addressDetails.neighborhood}
             number={addressDetails.number}
             complement={addressDetails.complement}

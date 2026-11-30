@@ -405,6 +405,7 @@ export default function CartPage() {
   const [cartCep, setCartCep] = useState("");
   const [deliveryNumber, setDeliveryNumber] = useState("");
   const [deliveryNeighborhood, setDeliveryNeighborhood] = useState("");
+  const [deliveryComplement, setDeliveryComplement] = useState("");
   const [deliveryReference, setDeliveryReference] = useState("");
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [availableShippingQuotes, setAvailableShippingQuotes] = useState<any[]>([]);
@@ -413,6 +414,7 @@ export default function CartPage() {
     setDestinationLocation(null);
     setDeliveryNumber("");
     setDeliveryNeighborhood("");
+    setDeliveryComplement("");
     setDeliveryReference("");
     setRouteDistanceKm(null);
     setShowDestinationMap(false);
@@ -431,6 +433,7 @@ export default function CartPage() {
     if (initialCep && !cartCep) setCartCep(initialCep);
     if (saved.number && !deliveryNumber) setDeliveryNumber(String(saved.number));
     if (saved.neighborhood && !deliveryNeighborhood) setDeliveryNeighborhood(String(saved.neighborhood));
+    if (saved.complement && !deliveryComplement) setDeliveryComplement(String(saved.complement));
     if (saved.reference && !deliveryReference) setDeliveryReference(String(saved.reference));
     if (saved.street || saved.city) {
       setDestinationAddressInput([saved.street, saved.number, saved.neighborhood, saved.city, saved.state].filter(Boolean).join(", "));
@@ -539,6 +542,7 @@ export default function CartPage() {
       zipCode: zipCode || previous.zipCode || "",
       street: address?.street ?? previous.street ?? "",
       number: address?.number || number || previous.number || "",
+      complement: previous.complement || "",
       reference,
       neighborhood: neighborhoodOverride ?? address?.neighborhood ?? previous.neighborhood ?? "",
       city: address?.city ?? previous.city ?? "",

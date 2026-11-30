@@ -8,6 +8,7 @@ const quickFieldsPath = resolve(process.cwd(), "client/src/components/checkout/D
 const locationModalPath = resolve(process.cwd(), "client/src/components/checkout/DeliveryLocationModal.tsx");
 const addressModalPath = resolve(process.cwd(), "client/src/components/checkout/DeliveryAddressModal.tsx");
 const cartShippingModalPath = resolve(process.cwd(), "client/src/components/CartShippingChangeModal.tsx");
+const addressFormatterPath = resolve(process.cwd(), "client/src/lib/delivery-address.ts");
 
 describe("fluxo de CEP genérico e localização", () => {
   it("limpa o snapshot anterior ao trocar CEP ou iniciar GPS no produto", () => {
@@ -113,5 +114,21 @@ describe("fluxo de CEP genérico e localização", () => {
     expect(product).toContain("addressComplement: deliveryComplement || undefined");
     expect(cartModal).toContain('complement: ""');
     expect(cartModal).toContain("complement={addressDetails.complement}");
+  });
+
+  it("exibe o complemento após o número e o repassa ao resumo", () => {
+    const formatter = readFileSync(addressFormatterPath, "utf8");
+    const product = readFileSync(productPath, "utf8");
+    const cartModal = readFileSync(cartShippingModalPath, "utf8");
+    const cartPage = readFileSync(cartPath, "utf8");
+    const checkout = readFileSync(resolve(process.cwd(), "client/src/pages/ecommerce/CheckoutPage.tsx"), "utf8");
+    expect(formatter).toContain("complement = \"\"");
+    expect(formatter).toContain("${numero}${complemento ? `, ${complemento}` : \"\"}");
+    expect(product).toContain("deliveryReference, deliveryComplement");
+    expect(cartModal).toContain("addressDetails.reference, addressDetails.complement");
+    expect(cartPage).toContain("const [deliveryComplement, setDeliveryComplement] = useState(\"\");");
+    expect(cartPage).toContain("complement: previous.complement || \"\"");
+    expect(checkout).toContain("saved.complement || profile?.addressComplement");
+    expect(checkout).toContain("{street}, {number}{complement ? `, ${complement}` : \"\"}");
   });
 });

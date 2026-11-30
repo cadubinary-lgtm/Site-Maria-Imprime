@@ -57,7 +57,7 @@ function formatCityAndState(parts: string[]) {
 }
 
 /**
- * Formata a faixa verde a partir da rua, número, bairro, cidade/UF e referência.
+ * Formata a faixa verde a partir da rua, número, complemento, bairro, cidade/UF e referência.
  * O texto-base só conserva a localização; número e bairro são reconstruídos
  * pelos campos estruturados para impedir duplicidades.
  */
@@ -66,15 +66,17 @@ export function formatDeliveryAddressLabel(
   neighborhood = "",
   number = "",
   reference = "",
+  complement = "",
 ) {
   const base = baseAddress?.trim() || "Endereço localizado";
   const bairro = neighborhood.trim();
   const numero = number.trim();
+  const complemento = complement.trim();
   const referencia = reference.trim();
   const parts = removeRepeatedAddressParts(base.split(","), bairro, numero);
   const street = parts.shift() || base;
   const location = formatCityAndState(parts);
-  const streetWithNumber = numero ? `${street}, ${numero}` : street;
+  const streetWithNumber = numero ? `${street}, ${numero}${complemento ? `, ${complemento}` : ""}` : street;
   const streetWithNeighborhood = bairro ? `${streetWithNumber} - ${bairro}` : streetWithNumber;
   const formatted = [streetWithNeighborhood, location].filter(Boolean).join(", ");
   return referencia ? `${formatted} — Ref: ${referencia}` : formatted;

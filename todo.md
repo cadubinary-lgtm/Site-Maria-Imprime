@@ -149,3 +149,11 @@ Valor bruto confirmado no banco como `"0"`, causa do falso estado ligado no Admi
 
 ### Validação atual
 Teste estrutural novo aprovado, `pnpm check`, `pnpm build` e `git diff --check` aprovados. O build mantém apenas avisos preexistentes sobre chunks grandes, `jspdf` e configuração legada do pnpm.
+
+## Correção atual — exibição do complemento no endereço
+- [x] Incluir o complemento após o número na caixa verde e nas superfícies de endereço.
+- [x] Garantir que o complemento salvo seja carregado automaticamente no Checkout.
+- [x] Validar com uma rodada de `pnpm check`, `pnpm build`, `git diff --check` e checkpoint publicável.
+
+### Validação atual
+Regressão estrutural do complemento aprovada, `pnpm check`, `pnpm build` e `git diff --check` aprovados. O build mantém apenas avisos preexistentes sobre chunks grandes, `jspdf` e configuração legada do pnpm.

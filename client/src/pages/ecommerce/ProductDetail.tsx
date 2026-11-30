@@ -428,7 +428,7 @@ export default function ProductDetail() {
       if (savedCep.length === 8) setCep(`${savedCep.slice(0, 5)}-${savedCep.slice(5)}`);
       if (savedStreet || savedCity) {
         setDestinationAddressInput([savedStreet, savedNeighborhood, savedCity, savedState].filter(Boolean).join(", "));
-        setCepAddress(formatDeliveryAddressLabel(savedStreet || savedCity, savedNeighborhood, savedAddress.number, savedAddress.reference));
+        setCepAddress(formatDeliveryAddressLabel(savedStreet || savedCity, savedNeighborhood, savedAddress.number, savedAddress.reference, savedAddress.complement));
       }
       setDeliveryNumber(String(savedAddress.number || ""));
       setDeliveryNeighborhood(savedNeighborhood);
@@ -2698,7 +2698,7 @@ export default function ProductDetail() {
                   <div className="mt-3.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-700">
                     <div className="flex items-start gap-2">
                       <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-green-600" />
-                      <p className="min-w-0 flex-1 leading-5">{formatDeliveryAddressLabel(cepAddress, deliveryNeighborhood, deliveryNumber, deliveryReference)}</p>
+                      <p className="min-w-0 flex-1 leading-5">{formatDeliveryAddressLabel(cepAddress, deliveryNeighborhood, deliveryNumber, deliveryReference, deliveryComplement)}</p>
                     </div>
                     <div className="mt-2 flex justify-end border-t border-green-200 pt-2">
                       <Button
@@ -2790,7 +2790,7 @@ export default function ProductDetail() {
                 <DeliveryAddressModal
                   open={showAddressModal}
                   onOpenChange={setShowAddressModal}
-                  addressLabel={formatDeliveryAddressLabel(cepAddress || destinationAddressInput, deliveryNeighborhood, deliveryNumber, deliveryReference)}
+                  addressLabel={formatDeliveryAddressLabel(cepAddress || destinationAddressInput, deliveryNeighborhood, deliveryNumber, deliveryReference, deliveryComplement)}
                   neighborhood={deliveryNeighborhood}
                   number={deliveryNumber}
                   complement={deliveryComplement}
