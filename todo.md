@@ -68,3 +68,10 @@ Regressão nova de pagamento uniforme aprovada, `pnpm check`, `pnpm build` e `gi
 - [x] Adicionar seletor de parcelas nos formulários Novo Produto e Editar Produto.
 - [x] Limitar e ocultar as parcelas do Cartão no Checkout pelo menor limite do carrinho.
 - [x] Validar com `pnpm check`, `pnpm build`, `git diff --check` e salvar checkpoint.
+
+## Correção atual — sincronização do limite no Checkout
+- [x] Fazer o Checkout usar o limite de parcelas atualmente cadastrado no produto, evitando que o snapshot antigo do item no carrinho mantenha 12x após o produto ser alterado para 1x.
+- [x] Criar regressão estrutural e validar com `pnpm check`, `pnpm build` e `git diff --check`.
+
+### Validação atual
+Regressão estrutural aprovada (8 testes), `pnpm check`, `pnpm build` e `git diff --check` aprovados. O build mantém apenas avisos preexistentes sobre chunks grandes, `jspdf` e configuração legada do pnpm.

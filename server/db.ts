@@ -1634,7 +1634,7 @@ export async function getCartByUser(userId: number | null, sessionId?: string | 
       sql`
         SELECT 
           ci.id, ci.userId, ci.sessionId, ci.productId, ci.quantity, ci.shippingWeight,
-          ci.selectedAttributes, ci.customDimensions, ci.priceAtCart, ci.pixPriceAtCart, ci.cardPriceAtCart, COALESCE(ci.maxInstallments, 12) as maxInstallments, ci.selectedPaymentMethod,
+          ci.selectedAttributes, ci.customDimensions, ci.priceAtCart, ci.pixPriceAtCart, ci.cardPriceAtCart, COALESCE(p.maxInstallments, ci.maxInstallments, 12) as maxInstallments, ci.selectedPaymentMethod,
           ci.artFileUrl, ci.artFileUrls, ci.notes, ci.createdAt, ci.updatedAt,
           ci.shippingMethod, ci.shippingPrice, ci.shippingLabel,
           ci.variationSnapshot, ci.prazoName, ci.prazoHours, ci.urgencyRate, ci.urgencyMultiplier, ci.urgencyUnit, ci.urgencySurcharge,
@@ -1654,7 +1654,7 @@ export async function getCartByUser(userId: number | null, sessionId?: string | 
       sql`
         SELECT 
           ci.id, ci.userId, ci.sessionId, ci.productId, ci.quantity, ci.shippingWeight,
-          ci.selectedAttributes, ci.customDimensions, ci.priceAtCart, ci.pixPriceAtCart, ci.cardPriceAtCart, COALESCE(ci.maxInstallments, 12) as maxInstallments, ci.selectedPaymentMethod,
+          ci.selectedAttributes, ci.customDimensions, ci.priceAtCart, ci.pixPriceAtCart, ci.cardPriceAtCart, COALESCE(p.maxInstallments, ci.maxInstallments, 12) as maxInstallments, ci.selectedPaymentMethod,
           ci.artFileUrl, ci.artFileUrls, ci.notes, ci.createdAt, ci.updatedAt,
           ci.shippingMethod, ci.shippingPrice, ci.shippingLabel,
           ci.variationSnapshot, ci.prazoName, ci.prazoHours, ci.urgencyRate, ci.urgencyMultiplier, ci.urgencyUnit, ci.urgencySurcharge,

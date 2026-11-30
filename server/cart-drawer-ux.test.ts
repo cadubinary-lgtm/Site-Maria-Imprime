@@ -91,4 +91,12 @@ describe("Experiência do carrinho lateral", () => {
     expect(cartSource).not.toContain("ORDER BY ci.updatedAt DESC, ci.id DESC");
     expect(cartSource).toContain("ORDER BY ci.createdAt ASC, ci.id ASC");
   });
+
+  it("prioriza o limite atual do produto sobre o snapshot antigo do item", () => {
+    const db = readFileSync(resolve(root, "server/db.ts"), "utf8");
+    const cartSource = db.slice(db.indexOf("export async function getCartByUser"), db.indexOf("export async function addToCart"));
+
+    expect(cartSource).toContain("COALESCE(p.maxInstallments, ci.maxInstallments, 12) as maxInstallments");
+    expect(cartSource).not.toContain("COALESCE(ci.maxInstallments, 12) as maxInstallments");
+  });
 });
