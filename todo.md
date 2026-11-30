@@ -157,3 +157,11 @@ Teste estrutural novo aprovado, `pnpm check`, `pnpm build` e `git diff --check` 
 
 ### Validação atual
 Regressão estrutural do complemento aprovada, `pnpm check`, `pnpm build` e `git diff --check` aprovados. O build mantém apenas avisos preexistentes sobre chunks grandes, `jspdf` e configuração legada do pnpm.
+
+## Ajuste atual — grid financeiro do cadastro de produtos
+- [x] Ampliar responsivamente as colunas financeiras em Novo Produto e Editar Produto.
+- [x] Abreviar a opção para `1x (Ocultar parcelas)` sem alterar valores ou regras.
+- [x] Validar com `pnpm check`, `pnpm build`, `git diff --check` e checkpoint publicável.
+
+### Validação atual
+Teste estrutural administrativo aprovado, incluindo `xl:col-span-3` para Parcelas no Cartão nos dois formulários, `pnpm check`, `pnpm build` e `git diff --check` aprovados. O build mantém apenas avisos preexistentes sobre chunks grandes, `jspdf` e configuração legada do pnpm.

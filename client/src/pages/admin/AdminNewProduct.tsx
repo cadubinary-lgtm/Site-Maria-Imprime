@@ -661,6 +661,7 @@ export default function AdminNewProduct() {
                     <Input
                       id="create-pixPrice"
                       type="text"
+                      className="w-full min-w-0"
                       inputMode="decimal"
                       value={createForm.pixPrice}
                       onChange={(e) => {
@@ -676,12 +677,12 @@ export default function AdminNewProduct() {
                   <GlobalCardSurchargeField id="create-card-surcharge" className={EDIT_PRODUCT_MODAL_LAYOUT.price} initialPercentage={18} />
                 )}
                 {(createForm.calculationType === "unidade" || createForm.calculationType === "pacote") && (
-                  <div className={EDIT_PRODUCT_MODAL_LAYOUT.price}>
+                  <div className={`${EDIT_PRODUCT_MODAL_LAYOUT.price} xl:col-span-3`}>
                     <Label htmlFor="create-max-installments">Parcelas no Cartão</Label>
                     <Select value={createForm.maxInstallments} onValueChange={(value) => setCreateForm((current) => ({ ...current, maxInstallments: value }))}>
-                      <SelectTrigger id="create-max-installments"><SelectValue /></SelectTrigger>
+                      <SelectTrigger id="create-max-installments" className="w-full min-w-0"><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="1">1x (Ocultar parcelas / Somente à vista)</SelectItem>
+                        <SelectItem value="1">1x (Ocultar parcelas)</SelectItem>
                         <SelectItem value="2">Até 2x</SelectItem>
                         <SelectItem value="3">Até 3x</SelectItem>
                         <SelectItem value="6">Até 6x</SelectItem>
@@ -693,7 +694,7 @@ export default function AdminNewProduct() {
                 {(createForm.calculationType === "unidade" || createForm.calculationType === "pacote") && (
                   <div className={EDIT_PRODUCT_MODAL_LAYOUT.price}>
                     <Label htmlFor="create-resellerPrice">Preço Revendedor (R$)</Label>
-                    <Input id="create-resellerPrice" type="text" inputMode="decimal" value={createForm.resellerPrice} onChange={(e) => { setCreateForm({ ...createForm, resellerPrice: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} onBlur={() => finalizeCreatePrice("resellerPrice")} />
+                    <Input id="create-resellerPrice" type="text" className="w-full min-w-0" inputMode="decimal" value={createForm.resellerPrice} onChange={(e) => { setCreateForm({ ...createForm, resellerPrice: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} onBlur={() => finalizeCreatePrice("resellerPrice")} />
                   </div>
                 )}
               </div>
@@ -713,12 +714,12 @@ export default function AdminNewProduct() {
                       <Input id="create-pixPricePerM2" type="text" inputMode="decimal" value={createForm.pixPricePerM2} onChange={(e) => { setCreateForm({ ...createForm, pixPricePerM2: e.target.value, pricePerM2: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} onBlur={() => finalizeCreatePrice("pixPricePerM2", true)} />
                     </div>
                     <GlobalCardSurchargeField id="create-card-surcharge-measure" className="sm:col-span-1 xl:col-span-2" initialPercentage={18} />
-                    <div className="sm:col-span-1 xl:col-span-2">
+                    <div className="sm:col-span-1 xl:col-span-3">
                       <Label htmlFor="create-max-installments-measure">Parcelas no Cartão</Label>
                       <Select value={createForm.maxInstallments} onValueChange={(value) => setCreateForm((current) => ({ ...current, maxInstallments: value }))}>
-                        <SelectTrigger id="create-max-installments-measure"><SelectValue /></SelectTrigger>
+                          <SelectTrigger id="create-max-installments-measure" className="w-full min-w-0"><SelectValue /></SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="1">1x (Ocultar parcelas / Somente à vista)</SelectItem>
+                          <SelectItem value="1">1x (Ocultar parcelas)</SelectItem>
                           <SelectItem value="2">Até 2x</SelectItem>
                           <SelectItem value="3">Até 3x</SelectItem>
                           <SelectItem value="6">Até 6x</SelectItem>

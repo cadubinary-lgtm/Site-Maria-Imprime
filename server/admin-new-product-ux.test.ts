@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const source = readFileSync(resolve(import.meta.dirname, "../client/src/pages/admin/AdminNewProduct.tsx"), "utf8");
+const editSource = readFileSync(resolve(import.meta.dirname, "../client/src/pages/admin/AdminProducts.tsx"), "utf8");
+const layoutSource = readFileSync(resolve(import.meta.dirname, "../client/src/lib/new-product-layout.ts"), "utf8");
 
 describe("cadastro administrativo de produtos", () => {
   it("mantém o estado do salvamento visível também em telas pequenas", () => {
@@ -48,5 +50,18 @@ describe("cadastro administrativo de produtos", () => {
     expect(source).toContain('id="create-log-width"');
     expect(source).toContain('id="create-log-height"');
     expect(source).toContain('id="create-log-length"');
+  });
+
+  it("mantém espaço suficiente para Parcelas e Preço Revendedor nos dois formulários", () => {
+    expect(layoutSource).toContain('details: "grid grid-cols-1 gap-4 xl:grid-cols-12"');
+    expect(layoutSource).toContain('price: "min-w-0 xl:col-span-2"');
+    expect(source).toContain('id="create-max-installments" className="w-full min-w-0"');
+    expect(editSource).toContain('id="edit-max-installments" className="w-full min-w-0"');
+    expect(source).toContain('className={`${EDIT_PRODUCT_MODAL_LAYOUT.price} xl:col-span-3`}');
+    expect(editSource).toContain('className={`${EDIT_PRODUCT_MODAL_LAYOUT.price} xl:col-span-3`}');
+    expect(source).toContain("1x (Ocultar parcelas)");
+    expect(editSource).toContain("1x (Ocultar parcelas)");
+    expect(source).not.toContain("1x (Ocultar parcelas / Somente à vista)");
+    expect(editSource).not.toContain("1x (Ocultar parcelas / Somente à vista)");
   });
 });

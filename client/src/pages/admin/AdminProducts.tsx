@@ -974,19 +974,19 @@ export default function AdminProducts() {
                             {((editForm as any).calculationType === "unidade" || (editForm as any).calculationType === "pacote") && (
                               <div className={EDIT_PRODUCT_MODAL_LAYOUT.price}>
                                 <Label htmlFor="edit-pixPrice">Preço via Pix (R$)</Label>
-                                <Input id="edit-pixPrice" type="text" inputMode="decimal" value={(editForm as any).pixPrice} onChange={(e) => { setEditForm({ ...editForm, pixPrice: e.target.value, price: e.target.value } as any); scheduleProductPriceAutoAdvance(e.currentTarget); }} onBlur={() => finalizeEditPrice("pixPrice", true)} placeholder="0,00" />
+                                <Input id="edit-pixPrice" type="text" className="w-full min-w-0" inputMode="decimal" value={(editForm as any).pixPrice} onChange={(e) => { setEditForm({ ...editForm, pixPrice: e.target.value, price: e.target.value } as any); scheduleProductPriceAutoAdvance(e.currentTarget); }} onBlur={() => finalizeEditPrice("pixPrice", true)} placeholder="0,00" />
                               </div>
                             )}
                             {((editForm as any).calculationType === "unidade" || (editForm as any).calculationType === "pacote") && (
                               <GlobalCardSurchargeField id="edit-card-surcharge" className={EDIT_PRODUCT_MODAL_LAYOUT.price} />
                             )}
                             {((editForm as any).calculationType === "unidade" || (editForm as any).calculationType === "pacote") && (
-                              <div className={EDIT_PRODUCT_MODAL_LAYOUT.price}>
+                              <div className={`${EDIT_PRODUCT_MODAL_LAYOUT.price} xl:col-span-3`}>
                                 <Label htmlFor="edit-max-installments">Parcelas no Cartão</Label>
                                 <Select value={String((editForm as any).maxInstallments || "12")} onValueChange={(value) => setEditForm({ ...editForm, maxInstallments: value } as any)}>
-                                  <SelectTrigger id="edit-max-installments"><SelectValue /></SelectTrigger>
+                                  <SelectTrigger id="edit-max-installments" className="w-full min-w-0"><SelectValue /></SelectTrigger>
                                   <SelectContent>
-                                    <SelectItem value="1">1x (Ocultar parcelas / Somente à vista)</SelectItem>
+                                    <SelectItem value="1">1x (Ocultar parcelas)</SelectItem>
                                     <SelectItem value="2">Até 2x</SelectItem>
                                     <SelectItem value="3">Até 3x</SelectItem>
                                     <SelectItem value="6">Até 6x</SelectItem>
@@ -998,7 +998,7 @@ export default function AdminProducts() {
                             {((editForm as any).calculationType === "unidade" || (editForm as any).calculationType === "pacote") && (
                               <div className={EDIT_PRODUCT_MODAL_LAYOUT.price}>
                                 <Label htmlFor="edit-resellerPrice">Preço Revendedor (R$)</Label>
-                                <Input id="edit-resellerPrice" type="text" inputMode="decimal" value={(editForm as any).resellerPrice || DEFAULT_BRL_PRICE} onChange={(e) => { setEditForm({ ...editForm, resellerPrice: e.target.value } as any); scheduleProductPriceAutoAdvance(e.currentTarget); }} onBlur={() => finalizeEditPrice("resellerPrice")} placeholder="0,00" />
+                                <Input id="edit-resellerPrice" type="text" className="w-full min-w-0" inputMode="decimal" value={(editForm as any).resellerPrice || DEFAULT_BRL_PRICE} onChange={(e) => { setEditForm({ ...editForm, resellerPrice: e.target.value } as any); scheduleProductPriceAutoAdvance(e.currentTarget); }} onBlur={() => finalizeEditPrice("resellerPrice")} placeholder="0,00" />
                               </div>
                             )}
                               </div>
@@ -1019,12 +1019,12 @@ export default function AdminProducts() {
                                 <Input id="edit-pixPricePerM2" type="text" inputMode="decimal" value={(editForm as any).pixPricePerM2 || DEFAULT_BRL_PRICE} onChange={(e) => { setEditForm({ ...editForm, pixPricePerM2: e.target.value, pricePerM2: e.target.value } as any); scheduleProductPriceAutoAdvance(e.currentTarget); }} onBlur={() => finalizeEditPrice("pixPricePerM2")} placeholder="0,00" />
                               </div>
                               <GlobalCardSurchargeField id="edit-card-surcharge-measure" className="sm:col-span-1 xl:col-span-2" />
-                              <div className="sm:col-span-1 xl:col-span-2">
+                              <div className="sm:col-span-1 xl:col-span-3">
                                 <Label htmlFor="edit-max-installments-measure">Parcelas no Cartão</Label>
                                 <Select value={String((editForm as any).maxInstallments || "12")} onValueChange={(value) => setEditForm({ ...editForm, maxInstallments: value } as any)}>
-                                  <SelectTrigger id="edit-max-installments-measure"><SelectValue /></SelectTrigger>
+                                  <SelectTrigger id="edit-max-installments-measure" className="w-full min-w-0"><SelectValue /></SelectTrigger>
                                   <SelectContent>
-                                    <SelectItem value="1">1x (Ocultar parcelas / Somente à vista)</SelectItem>
+                                    <SelectItem value="1">1x (Ocultar parcelas)</SelectItem>
                                     <SelectItem value="2">Até 2x</SelectItem>
                                     <SelectItem value="3">Até 3x</SelectItem>
                                     <SelectItem value="6">Até 6x</SelectItem>
