@@ -4,6 +4,7 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure, publicProcedure } from "./_core/trpc";
+import { adminOrManusAuthProcedure } from "./routers-admin-auth";
 import { getDb } from "./db";
 import { orders, orderPayments, storeSettings } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
@@ -205,7 +206,7 @@ export const paymentRouter = router({
     }),
 
   // ── Admin: get MP settings ────────────────────────────────────────────────
-  getSettings: protectedProcedure.query(async () => {
+  getSettings: adminOrManusAuthProcedure.query(async () => {
     const db = await requireDb();
     const rows = await db.select().from(storeSettings).limit(1);
     const s = rows[0];
@@ -220,7 +221,7 @@ export const paymentRouter = router({
   }),
 
   // ── Admin: save MP settings ───────────────────────────────────────────────
-  saveSettings: protectedProcedure
+  saveSettings: adminOrManusAuthProcedure
     .input(z.object({
       accessToken: z.string().optional(),
       publicKey: z.string(),
@@ -250,7 +251,7 @@ export const paymentRouter = router({
     }),
 
   // ── Admin: test MP connection ─────────────────────────────────────────────
-  testConnection: protectedProcedure.mutation(async () => {
+  testConnection: adminOrManusAuthProcedure.mutation(async () => {
     const accessToken = await getMPAccessToken();
     if (!accessToken) throw new TRPCError({ code: "BAD_REQUEST", message: "Access Token não configurado." });
 

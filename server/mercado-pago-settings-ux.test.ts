@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const source = readFileSync(resolve(import.meta.dirname, "../client/src/pages/admin/MercadoPagoSettings.tsx"), "utf8");
+const routerSource = readFileSync(resolve(import.meta.dirname, "./routers-payment.ts"), "utf8");
 
 describe("configurações do Mercado Pago", () => {
   it("usa rosa nos controles e orientações não semânticas", () => {
@@ -30,5 +31,13 @@ describe("configurações do Mercado Pago", () => {
     expect(source).toContain("publicKey: form.publicKey || ''");
     expect(source).toContain("utils.payment.getPublicSettings.invalidate()");
     expect(source).toContain("utils.payment.getSettings.invalidate()");
+  });
+
+  it("usa a sessão administrativa própria nas operações do painel", () => {
+    expect(routerSource).toContain('import { adminOrManusAuthProcedure } from "./routers-admin-auth";');
+    expect(routerSource).toContain("getSettings: adminOrManusAuthProcedure.query");
+    expect(routerSource).toContain("saveSettings: adminOrManusAuthProcedure");
+    expect(routerSource).toContain("testConnection: adminOrManusAuthProcedure.mutation");
+    expect(routerSource).not.toContain("saveSettings: protectedProcedure");
   });
 });

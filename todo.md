@@ -71,6 +71,14 @@ Regressão nova de pagamento uniforme aprovada, `pnpm check`, `pnpm build` e `gi
 ### Validação atual
 Teste focado do Mercado Pago aprovado (4 testes), `pnpm check`, `pnpm build` e `git diff --check` aprovados. O build mantém somente avisos preexistentes sobre chunks grandes, `jspdf` e configuração legada do pnpm.
 
+## Correção atual — autenticação administrativa do Mercado Pago
+- [x] Alinhar leitura, salvamento e teste das configurações ao `adminOrManusAuthProcedure` usado pelo painel Admin.
+- [x] Garantir que PIX/Cartão sejam gravados pela sessão administrativa e continuem atualizando a vitrine.
+- [x] Adicionar regressão e validar `pnpm check`, `pnpm build`, `git diff --check` e checkpoint publicável.
+
+### Validação atual
+Teste focado do Mercado Pago aprovado (5 testes), `pnpm check`, `pnpm build` e `git diff --check` aprovados. O build mantém somente avisos preexistentes sobre chunks grandes, `jspdf` e configuração legada do pnpm.
+
 ## Ajuste atual — tipografia dos cards no modo Somente PIX
 - [x] Reduzir fonte/tracking do título e manter o nome completo em uma única linha.
 - [x] No mobile, posicionar “no Pix” inteiro na linha abaixo do valor, alinhado à esquerda.
