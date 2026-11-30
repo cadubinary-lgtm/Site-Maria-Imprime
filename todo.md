@@ -26,3 +26,11 @@ Foram aprovados 31 testes direcionados, `pnpm check`, `pnpm build` e `git diff -
 
 ### Validação atual
 Foram aprovados 33 testes diretamente afetados, incluindo a exibição da transportadora quando MOTO e CARRO ficam indisponíveis, `pnpm check`, `pnpm build` e `git diff --check`. Os testes antigos de `local-distance.test.ts` continuam com falhas preexistentes relacionadas a `postcode` e `itemCount`, fora do escopo desta correção.
+
+## Correção atual — previsão e limite efetivo da MOTO no carrinho
+- [x] Recalcular a data da entrega com a mesma soma de produção + transporte exibida na legenda, sem reutilizar snapshot antigo após trocar a modalidade.
+- [x] Exibir no indicador o menor limite de peso da MOTO aplicável aos produtos do carrinho, respeitando limites individuais como 5 kg.
+- [x] Adicionar regressões, validar `pnpm check`, `pnpm build`, diff e salvar checkpoint publicável.
+
+### Validação atual
+Foram aprovados 11 testes direcionados, `pnpm check`, `pnpm build` e `git diff --check`. Permanecem apenas avisos preexistentes do build sobre chunks grandes e a importação do `jspdf`.

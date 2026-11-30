@@ -55,13 +55,11 @@ export function getCartDeliveryForecast(items: CartForecastItem[], shippingDays 
 } | null {
   if (!items.length) return null;
   const productionDays = Math.max(...items.map(item => Number(item.prazoHours ?? 0) / 24), 0);
-  const savedDates = items.map(item => parseForecastDate(item.forecastDate)).filter((date): date is Date => Boolean(date));
-  const productionDate = savedDates.length
-    ? new Date(Math.max(...savedDates.map(date => date.getTime())))
-    : addBusinessDays(new Date(), productionDays);
-  // forecastDate é salvo pelo configurador como data final (produção + envio).
-  // Quando não existe snapshot, aplicamos o prazo atual da modalidade ao prazo de produção.
-  const finalDate = savedDates.length ? productionDate : addBusinessDays(productionDate, shippingDays);
+  // O snapshot salvo no item pode refletir uma modalidade anterior. A data
+  // exibida precisa acompanhar a legenda atual (produção + transporte), então
+  // recalculamos ambos os componentes a partir do prazo vigente.
+  const productionDate = addBusinessDays(new Date(), productionDays);
+  const finalDate = addBusinessDays(productionDate, shippingDays);
   const distinctProductionDays = new Set(items.map(item => Number(item.prazoHours ?? 0))).size;
   const shippingText = `${shippingMethod ?? ""} ${shippingLabel ?? ""}`;
   const isPickup = /retirada|pickup/i.test(shippingText);

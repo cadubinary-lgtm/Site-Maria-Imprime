@@ -14,7 +14,7 @@ import { getLocalMotoRestrictionReason, getLocalDeliveryEligibility, DEFAULT_LOC
 import { toast } from "sonner";
 import { getCartDeliveryForecast, getCartShippingDisplayLabel, getShippingDaysFromLabel } from "@/lib/cart-delivery-summary";
 import { CartShippingChangeModal } from "@/components/CartShippingChangeModal";
-import { getNextQuantityShippingWarning, getShippingRuleTooltip } from "@/lib/shipping-category";
+import { getCartMotoWeightLimit, getNextQuantityShippingWarning, getShippingRuleTooltip } from "@/lib/shipping-category";
 import { resolveCartShippingOptions } from "@/lib/cart-shipping-selection";
 import { resolveCartDeliveryCoordinates } from "@/lib/cart-delivery-location";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -137,7 +137,7 @@ export function CartSidePanel() {
   const total = subtotal + shippingPrice;
   const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
   const totalShippingWeightKg = buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), firstItem?.deliveryAddress).weight;
-  const motoWeightLimitKg = Math.max(0, Number(motoLimits.maxWeightKg ?? 0));
+  const motoWeightLimitKg = getCartMotoWeightLimit(cartItems, motoLimits);
   const motoWeightRemainingKg = Math.max(0, motoWeightLimitKg - totalShippingWeightKg);
   const motoWeightProgress = motoWeightLimitKg > 0 ? Math.min(100, (totalShippingWeightKg / motoWeightLimitKg) * 100) : 0;
   const deliveryForecast = getCartDeliveryForecast(cartItems, getShippingDaysFromLabel(shippingLabel, firstItem?.forecastLabel), shippingMethod, shippingLabel);

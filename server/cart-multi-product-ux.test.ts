@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { getCartDeliveryForecast, getCartShippingDisplayLabel } from "../client/src/lib/cart-delivery-summary";
 import { buildCartShippingRequest } from "../client/src/lib/cart-shipping-request";
-import { getNextQuantityShippingWarning, getShippingRuleTooltip } from "../client/src/lib/shipping-category";
+import { getCartMotoWeightLimit, getNextQuantityShippingWarning, getShippingRuleTooltip } from "../client/src/lib/shipping-category";
 import { getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS } from "../client/src/lib/local-delivery-eligibility";
 
 const root = resolve(process.cwd());
@@ -33,6 +33,22 @@ describe("fluxo de múltiplos produtos no carrinho", () => {
     expect(result?.note).toContain("Datas individuais");
   });
 
+  it("recalcula a data com o prazo atual mesmo quando o item tem snapshot antigo", () => {
+    const result = getCartDeliveryForecast([
+      { prazoHours: 120, forecastDate: "29/11/2026" },
+    ], 0, "local_moto", "Entrega Local - Moto");
+    expect(result?.note).toBe("5d produção + entrega no mesmo dia");
+    expect(result?.label).toContain("Previsão de entrega:");
+    expect(result?.label).not.toContain("29/11");
+  });
+
+  it("usa o menor limite de peso de MOTO configurado nos produtos do carrinho", () => {
+    expect(getCartMotoWeightLimit([
+      { motoMaxWeightKg: 5 },
+      { motoMaxWeightKg: 10 },
+    ], { maxWeightKg: 10, maxWidthCm: 100, maxHeightCm: 100, maxLengthCm: 100, maxCartItems: 1 })).toBe(5);
+  });
+
   it("alerta antes de uma unidade subir Moto para Carro", () => {
     const warning = getNextQuantityShippingWarning([
       { id: 1, quantity: 1, shippingMethod: "local_moto", shippingLabel: "Entrega Local - Moto", shippingWeight: 1, productWeight: 1, productWidth: 50, productHeight: 50, productLength: 10, motoMaxCartItems: 1, carMaxWeightKg: 10 },
@@ -42,7 +58,7 @@ describe("fluxo de múltiplos produtos no carrinho", () => {
 
   it("descreve o frete com peso, dimensão máxima e quantidade", () => {
     const tooltip = getShippingRuleTooltip([
-      { quantity: 2, shippingWeight: 1, productWidth: 50, productHeight: 80, productLength: 10 },
+      { quantity: 2, shippingWeight: 1, productWidth: 50, productHeight: 80, productLength: 10, calculationType: "m2" },
     ], "local_moto", "Entrega Local - Moto");
     expect(tooltip).toContain("peso total de 2,00 kg");
     expect(tooltip).toContain("50 × 80 cm");

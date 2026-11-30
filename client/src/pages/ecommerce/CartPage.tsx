@@ -38,7 +38,7 @@ import { geocodeAddress, geocodeAddressCascade } from "@/lib/reverse-geocoding";
 import { DEFAULT_DELIVERY_MAP_LOCATION } from "@/lib/delivery-map-defaults";
 import { formatDeliveryAddressLabel } from "@/lib/delivery-address";
 import { getCartDeliveryForecast, getCartShippingDisplayLabel, getShippingDaysFromLabel } from "@/lib/cart-delivery-summary";
-import { getNextQuantityShippingWarning, getShippingRuleTooltip } from "@/lib/shipping-category";
+import { getCartMotoWeightLimit, getNextQuantityShippingWarning, getShippingRuleTooltip } from "@/lib/shipping-category";
 import { resolveCartShippingOptions } from "@/lib/cart-shipping-selection";
 import { getSavedCartDeliveryCoordinates, getSavedCartDeliverySnapshot, resolveCartDeliveryCoordinates } from "@/lib/cart-delivery-location";
 import { CartShippingChangeModal } from "@/components/CartShippingChangeModal";
@@ -378,7 +378,7 @@ export default function CartPage() {
   const total = subtotalItems + shippingPrice;
   const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
   const totalShippingWeightKg = buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), firstItem?.deliveryAddress).weight;
-  const motoWeightLimitKg = Math.max(0, Number(motoLimits.maxWeightKg ?? 0));
+  const motoWeightLimitKg = getCartMotoWeightLimit(cartItems, motoLimits);
   const motoWeightRemainingKg = Math.max(0, motoWeightLimitKg - totalShippingWeightKg);
   const motoWeightProgress = motoWeightLimitKg > 0 ? Math.min(100, (totalShippingWeightKg / motoWeightLimitKg) * 100) : 0;
   const deliveryForecast = getCartDeliveryForecast(cartItems, getShippingDaysFromLabel(shippingLabel, firstItem?.forecastLabel), activeShippingMethod, shippingLabel);

@@ -77,6 +77,13 @@ export function getNextQuantityShippingWarning(items: any[], itemId: number, lim
   return `Adicionar +1 unidade alterará o envio de ${from} para ${to} conforme o limite de peso/itens.`;
 }
 
+export function getCartMotoWeightLimit(items: any[], fallback: LocalMotoLimits): number {
+  const configuredLimits = items
+    .map((item) => Number(item?.motoMaxWeightKg ?? 0))
+    .filter((value) => Number.isFinite(value) && value > 0);
+  return configuredLimits.length ? Math.min(...configuredLimits) : Math.max(0, Number(fallback.maxWeightKg ?? 0));
+}
+
 export function getShippingRuleTooltip(items: any[], method?: string | null, label?: string | null): string {
   const request = buildCartShippingRequest(items, "00000000");
   const category = getShippingCategory(method, label);
