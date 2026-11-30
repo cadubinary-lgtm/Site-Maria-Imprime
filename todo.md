@@ -51,9 +51,9 @@ Foram aprovados 12 testes direcionados, `pnpm check`, `pnpm build` e `git diff -
 Regressão nova de pagamento uniforme aprovada, `pnpm check`, `pnpm build` e `git diff --check` aprovados. O build mantém apenas avisos preexistentes sobre chunks grandes e `jspdf`; há uma expectativa estrutural antiga em `product-payment-pricing.test.ts` fora desta correção.
 
 ## Correção atual — totais PIX e Cartão no resumo do carrinho
-- [ ] Exibir no CartSidePanel e CartPage o total no PIX e o total no Cartão, somando o mesmo frete do pedido.
-- [ ] Preservar cálculo de frete, prazos, itens, Checkout e layout existente.
-- [ ] Validar com `pnpm check`, `pnpm build`, `git diff --check` e salvar checkpoint.
+- [x] Exibir no CartSidePanel e CartPage o total no PIX e o total no Cartão, somando o mesmo frete do pedido.
+- [x] Preservar cálculo de frete, prazos, itens, Checkout e layout existente.
+- [x] Validar com `pnpm check`, `pnpm build`, `git diff --check` e salvar checkpoint.
 
 ## Correção atual — totais PIX e Cartão no resumo do carrinho
 - [x] Exibir no CartSidePanel e CartPage o total no PIX e o total no Cartão, somando o mesmo frete do pedido.
