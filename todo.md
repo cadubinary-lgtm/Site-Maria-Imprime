@@ -63,6 +63,14 @@ Regressão nova de pagamento uniforme aprovada, `pnpm check`, `pnpm build` e `gi
 ### Validação atual
 `pnpm check`, `pnpm build` e `git diff --check` aprovados. O build mantém somente avisos preexistentes sobre chunks grandes, importação do `jspdf` e configuração `pnpm` legada.
 
+## Ajuste atual — tipografia dos cards no modo Somente PIX
+- [x] Reduzir fonte/tracking do título e manter o nome completo em uma única linha.
+- [x] No mobile, posicionar “no Pix” inteiro na linha abaixo do valor, alinhado à esquerda.
+- [x] Validar `pnpm check`, `pnpm build`, `git diff --check` e salvar checkpoint publicável.
+
+### Validação atual
+`pnpm check`, `pnpm build` e `git diff --check` aprovados. O build mantém apenas avisos preexistentes sobre chunks grandes, `jspdf` e a configuração legada do pnpm.
+
 ## Correção atual — limite de parcelas por produto
 - [x] Adicionar maxInstallments em produtos e itens do carrinho, com padrão seguro de 12x para produtos existentes.
 - [x] Adicionar seletor de parcelas nos formulários Novo Produto e Editar Produto.
