@@ -465,9 +465,9 @@ export function CartSidePanel() {
                       </Button>
                     </div>
                   </div>
-                  {getNextQuantityShippingWarning(cartItems, item.id, motoLimits) && (
+                  {getNextQuantityShippingWarning(cartItems, item.id, motoLimits, shippingMethod, shippingLabel) && (
                     <p className="mt-2 rounded-md bg-amber-50 px-2 py-1 text-[11px] leading-snug text-amber-700">
-                      {getNextQuantityShippingWarning(cartItems, item.id, motoLimits)}
+                      {getNextQuantityShippingWarning(cartItems, item.id, motoLimits, shippingMethod, shippingLabel)}
                     </p>
                   )}
                 </div>

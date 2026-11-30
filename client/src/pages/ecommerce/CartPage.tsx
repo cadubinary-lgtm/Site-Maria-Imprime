@@ -780,7 +780,7 @@ export default function CartPage() {
                         onRemove={handleRemove}
                         isUpdating={updatingId === item.id}
                         isRecalculating={recalculating === item.id}
-                        quantityWarning={getNextQuantityShippingWarning(cartItems, item.id, motoLimits)}
+                        quantityWarning={getNextQuantityShippingWarning(cartItems, item.id, motoLimits, activeShippingMethod, shippingLabel)}
                         onEdit={(selectedItem) => setLocation(`/produto/${selectedItem.productId}?editCartItemId=${selectedItem.id}&t=${Date.now()}`)}
                         itemPosition={index + 1}
                         totalItems={cartItems.length}

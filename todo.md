@@ -34,3 +34,10 @@ Foram aprovados 33 testes diretamente afetados, incluindo a exibição da transp
 
 ### Validação atual
 Foram aprovados 11 testes direcionados, `pnpm check`, `pnpm build` e `git diff --check`. Permanecem apenas avisos preexistentes do build sobre chunks grandes e a importação do `jspdf`.
+
+## Correção atual — alerta preventivo após mudança para transportadora
+- [x] Ocultar o alerta de +1 unidade assim que a modalidade efetiva do carrinho for Transportadora.
+- [x] Preservar integralmente cálculo, datas, valores e visual; validar `pnpm check`, `pnpm build` e checkpoint.
+
+### Validação atual
+Foram aprovados 12 testes direcionados, `pnpm check`, `pnpm build` e `git diff --check`. Permanecem apenas avisos preexistentes do build sobre chunks grandes e a importação do `jspdf`.

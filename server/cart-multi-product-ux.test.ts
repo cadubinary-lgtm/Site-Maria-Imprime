@@ -56,6 +56,13 @@ describe("fluxo de múltiplos produtos no carrinho", () => {
     expect(warning).toContain("Moto para Carro");
   });
 
+  it("não exibe alerta preventivo quando o frete efetivo já é transportadora", () => {
+    const warning = getNextQuantityShippingWarning([
+      { id: 1, quantity: 15, shippingMethod: "local_car", shippingLabel: "Entrega Local - Carro", shippingWeight: 0.5, productWeight: 0.5, productWidth: 100, productHeight: 100, productLength: 10, motoMaxWeightKg: 5, carMaxWeightKg: 8 },
+    ], 1, { maxWeightKg: 5, maxWidthCm: 150, maxHeightCm: 500, maxLengthCm: 100, maxCartItems: 10 }, "buslog", "BUSLOG — Previsão: até 3 dias úteis");
+    expect(warning).toBeNull();
+  });
+
   it("descreve o frete com peso, dimensão máxima e quantidade", () => {
     const tooltip = getShippingRuleTooltip([
       { quantity: 2, shippingWeight: 1, productWidth: 50, productHeight: 80, productLength: 10, calculationType: "m2" },

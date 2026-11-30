@@ -47,10 +47,10 @@ function eligibilityFor(items: any[], limits: LocalMotoLimits) {
   });
 }
 
-export function getNextQuantityShippingWarning(items: any[], itemId: number, limits: LocalMotoLimits): string | null {
+export function getNextQuantityShippingWarning(items: any[], itemId: number, limits: LocalMotoLimits, effectiveMethod?: string | null, effectiveLabel?: string | null): string | null {
   const current = items.find((item) => Number(item.id) === Number(itemId));
   if (!current) return null;
-  const active = getShippingCategory(items[0]?.shippingMethod, items[0]?.shippingLabel);
+  const active = getShippingCategory(effectiveMethod ?? items[0]?.shippingMethod, effectiveLabel ?? items[0]?.shippingLabel);
   // Aumentar a quantidade nunca transforma uma transportadora em uma
   // modalidade local; a ordem válida é sempre Moto → Carro → Transportadora.
   if (active === "retirada" || active === "transportadora") return null;
