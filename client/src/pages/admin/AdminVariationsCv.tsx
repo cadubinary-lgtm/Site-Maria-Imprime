@@ -413,7 +413,7 @@ export default function AdminVariationsCv() {
                                 title="Excluir opção"
                                 aria-label={`Excluir opção de variação ${opt.name}`}
                               >
-                                <Trash2 className="w-3 h-3" aria-hidden="true" />
+                                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                               </button>
                             </div>
                           </div>

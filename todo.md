@@ -187,3 +187,10 @@ Teste focado aprovado (3 testes), `pnpm check`, `pnpm build` e `git diff --check
 - [x] Abrir o modal somente por clique/toque, removendo o gatilho hover.
 - [x] Exibir miniatura real no Admin quando houver imagem informativa.
 - [x] Usar gap-3 entre editar, imagem/miniatura e excluir; validar e salvar checkpoint.
+
+## Ajuste atual — tamanho da lixeira de imagem informativa
+- [x] Igualar a lixeira de remover imagem à lixeira de excluir opção (14px / w-3.5 h-3.5).
+- [x] Validar com pnpm check, pnpm build e salvar checkpoint.
+
+### Validação atual
+Teste focado aprovado (3 testes), `pnpm check`, `pnpm build` e `git diff --check` aprovados. Permanecem apenas avisos preexistentes do build sobre chunks grandes, `jspdf` e configuração legada do pnpm.

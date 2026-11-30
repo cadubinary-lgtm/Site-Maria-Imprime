@@ -89,7 +89,7 @@ export function InfoImageControl({ optionId, optionName, infoImageUrl, scope, on
         {isUploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : infoImageUrl ? <img src={infoImageUrl} alt={`Miniatura da imagem informativa de ${optionName}`} className="h-7 w-7 rounded object-cover border border-pink-300" /> : <ImagePlus className="h-3.5 w-3.5" />}
       </button>
       {infoImageUrl && (
-        <button type="button" onClick={() => void handleRemove()} disabled={isUploading} className="text-gray-300 transition hover:text-red-500" title="Remover imagem informativa" aria-label={`Remover imagem informativa de ${optionName}`}>
+        <button type="button" onClick={() => void handleRemove()} disabled={isUploading} className="text-gray-300 transition hover:text-red-500" title="Remover imagem" aria-label={`Remover imagem informativa de ${optionName}`}>
           <Trash2 className="h-3.5 w-3.5" />
         </button>
       )}

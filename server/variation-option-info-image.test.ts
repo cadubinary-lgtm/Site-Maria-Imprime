@@ -31,7 +31,8 @@ describe("imagem informativa das opções de variação", () => {
     for (const source of [adminOffset, adminCv]) expect(source).toContain("InfoImageControl");
     expect(control).toContain("h-7 w-7 rounded object-cover border border-pink-300");
     expect(control).toContain("Substituir imagem informativa");
-    expect(control).toContain("Remover imagem informativa");
+    expect(control).toContain('title="Remover imagem"');
+    expect(control).toContain('<Trash2 className="h-3.5 w-3.5" />');
     expect(productDetail).toContain("opt.infoImageUrl");
     expect(productDetail).toContain("stopPropagation");
     expect(productDetail).toContain("infoImageOption");
@@ -39,5 +40,7 @@ describe("imagem informativa das opções de variação", () => {
     expect(control).toContain("gap-3");
     expect(adminOffset).toContain('className="flex gap-3 items-center px-3 py-2"');
     expect(adminCv).toContain('className="flex gap-3 items-center px-3 py-2"');
+    expect(adminOffset).toContain('<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />');
+    expect(adminCv).toContain('<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />');
   });
 });
