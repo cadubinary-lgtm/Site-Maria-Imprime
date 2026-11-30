@@ -26,6 +26,8 @@ interface CartItem {
   selectedAttributes: string | null;
   customDimensions: string | null;
   priceAtCart: string;
+  pixPriceAtCart?: string | null;
+  cardPriceAtCart?: string | null;
   artFileUrl: string | null;
   showArtworkUpload?: boolean | null;
   artworkUploadMode?: string | null;
@@ -130,11 +132,15 @@ export function CartSidePanel() {
 
   const cartItems = items as CartItem[];
   const subtotal = cartItems.reduce((sum, item) => sum + Number(item.priceAtCart) * item.quantity, 0);
+  const pixSubtotal = cartItems.reduce((sum, item) => sum + Number(item.pixPriceAtCart ?? item.priceAtCart) * item.quantity, 0);
+  const cardSubtotal = cartItems.reduce((sum, item) => sum + Number(item.cardPriceAtCart ?? item.priceAtCart) * item.quantity, 0);
   const firstItem = cartItems[0];
   const shippingPrice = displayShipping?.price ?? (firstItem ? Number(firstItem.shippingPrice ?? 0) : 0);
   const shippingLabel = displayShipping?.label ?? firstItem?.shippingLabel ?? null;
   const shippingMethod = displayShipping?.method ?? firstItem?.shippingMethod ?? null;
   const total = subtotal + shippingPrice;
+  const pixTotal = pixSubtotal + shippingPrice;
+  const cardTotal = cardSubtotal + shippingPrice;
   const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
   const totalShippingWeightKg = buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), firstItem?.deliveryAddress).weight;
   const motoWeightLimitKg = getCartMotoWeightLimit(cartItems, motoLimits);
@@ -515,9 +521,14 @@ export function CartSidePanel() {
                 {deliveryForecast.note && <p className="mt-1 text-right text-[11px] text-gray-400">{deliveryForecast.note}</p>}
               </div>
             )}
-            <div className="flex justify-between font-bold text-base pt-1 border-t border-gray-100">
-              <span>Total</span>
-              <span className="text-pink-600">{fmt(total)}</span>
+            <div className="border-t border-gray-100 pt-2">
+              <div className="flex justify-between font-bold text-base">
+                <span>Total no PIX (à vista)</span>
+                <span className="text-green-600">{fmt(pixTotal)}</span>
+              </div>
+              <div className="mt-1 flex justify-between text-sm text-gray-600">
+                <span>ou {fmt(cardTotal)} no Cartão</span>
+              </div>
             </div>
           </div>
           <button
