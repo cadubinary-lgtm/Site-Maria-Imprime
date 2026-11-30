@@ -140,3 +140,12 @@ Regressão estrutural do subtítulo aprovada, migration `0125_add_product_card_s
 
 ### Validação atual
 Valor bruto confirmado no banco como `"0"`, causa do falso estado ligado no Admin. Regressões direcionadas aprovadas (8 testes), `pnpm check`, `pnpm build` e `git diff --check` aprovados. O card público continua em Somente PIX enquanto o valor salvo permanecer 0; ao ativar e salvar o toggle, o retorno normalizado será `cardEnabled: true` e o layout PIX + Cartão aparecerá.
+
+## Correção atual — organização do modal de endereço e complemento
+- [x] Reorganizar Bairro/Número na primeira linha e Complemento/Ponto de referência na segunda, com comportamento responsivo.
+- [x] Persistir o complemento nos snapshots do carrinho/Checkout, no configurador e no perfil do cliente logado.
+- [x] Manter o campo de senha opcional do Checkout com `bg-white border-gray-200 pr-10`.
+- [x] Adicionar regressão estrutural dos placeholders, ordem visual e persistência do complemento.
+
+### Validação atual
+Teste estrutural novo aprovado, `pnpm check`, `pnpm build` e `git diff --check` aprovados. O build mantém apenas avisos preexistentes sobre chunks grandes, `jspdf` e configuração legada do pnpm.

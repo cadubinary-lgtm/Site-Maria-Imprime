@@ -10,9 +10,11 @@ type DeliveryAddressModalProps = {
   addressLabel: string;
   neighborhood: string;
   number: string;
+  complement: string;
   reference: string;
   onNeighborhoodChange: (value: string) => void;
   onNumberChange: (value: string) => void;
+  onComplementChange: (value: string) => void;
   onReferenceChange: (value: string) => void;
   onSave: () => void;
   onFillLater: () => void;
@@ -24,9 +26,11 @@ export function DeliveryAddressModal({
   addressLabel,
   neighborhood,
   number,
+  complement,
   reference,
   onNeighborhoodChange,
   onNumberChange,
+  onComplementChange,
   onReferenceChange,
   onSave,
   onFillLater,
@@ -44,14 +48,20 @@ export function DeliveryAddressModal({
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={(event) => { event.preventDefault(); onSave(); }}>
-          <div className="space-y-1.5">
-            <Label htmlFor="delivery-address-neighborhood">Bairro</Label>
-            <Input id="delivery-address-neighborhood" placeholder="Digite o nome do seu bairro" value={neighborhood} onChange={(event) => onNeighborhoodChange(event.target.value)} autoFocus={!neighborhood.trim()} />
-          </div>
-          <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(100px,0.3fr)_minmax(0,0.7fr)]">
+          <div className="grid grid-cols-[minmax(0,2fr)_minmax(92px,1fr)] gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="delivery-address-neighborhood">Bairro</Label>
+              <Input id="delivery-address-neighborhood" placeholder="Digite o nome do seu bairro" value={neighborhood} onChange={(event) => onNeighborhoodChange(event.target.value)} autoFocus={!neighborhood.trim()} />
+            </div>
             <div className="space-y-1.5">
               <Label htmlFor="delivery-address-number">Número</Label>
               <Input id="delivery-address-number" placeholder="Ex: 651 ou S/N" value={number} onChange={(event) => onNumberChange(event.target.value)} autoFocus={Boolean(neighborhood.trim())} />
+            </div>
+          </div>
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="delivery-address-complement">Complemento</Label>
+              <Input id="delivery-address-complement" placeholder="Ex: Apto 202, Bloco B, Casa 2" value={complement} onChange={(event) => onComplementChange(event.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="delivery-address-reference">Ponto de referência</Label>

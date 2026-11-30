@@ -6,6 +6,8 @@ const productPath = resolve(process.cwd(), "client/src/pages/ecommerce/ProductDe
 const cartPath = resolve(process.cwd(), "client/src/pages/ecommerce/CartPage.tsx");
 const quickFieldsPath = resolve(process.cwd(), "client/src/components/checkout/DeliveryQuickFields.tsx");
 const locationModalPath = resolve(process.cwd(), "client/src/components/checkout/DeliveryLocationModal.tsx");
+const addressModalPath = resolve(process.cwd(), "client/src/components/checkout/DeliveryAddressModal.tsx");
+const cartShippingModalPath = resolve(process.cwd(), "client/src/components/CartShippingChangeModal.tsx");
 
 describe("fluxo de CEP genérico e localização", () => {
   it("limpa o snapshot anterior ao trocar CEP ou iniciar GPS no produto", () => {
@@ -96,5 +98,20 @@ describe("fluxo de CEP genérico e localização", () => {
     expect(product).toContain("const hydrate = async () => {");
     expect(product).toContain("geocodeAddressCascade({");
     expect(product).not.toContain("if (saved?.customerId === customerProfile.id) return;");
+  });
+
+  it("mantém a ordem responsiva dos campos e persiste o complemento", () => {
+    const modal = readFileSync(addressModalPath, "utf8");
+    const product = readFileSync(productPath, "utf8");
+    const cartModal = readFileSync(cartShippingModalPath, "utf8");
+    expect(modal).toContain("grid grid-cols-[minmax(0,2fr)_minmax(92px,1fr)]");
+    expect(modal).toContain('placeholder="Ex: Apto 202, Bloco B, Casa 2"');
+    expect(modal).toContain('placeholder="Ex: Próximo à padaria, portão branco"');
+    expect(modal).toContain("sm:grid-cols-2");
+    expect(product).toContain("const [deliveryComplement, setDeliveryComplement] = useState(\"\");");
+    expect(product).toContain("complement: deliveryComplement");
+    expect(product).toContain("addressComplement: deliveryComplement || undefined");
+    expect(cartModal).toContain('complement: ""');
+    expect(cartModal).toContain("complement={addressDetails.complement}");
   });
 });

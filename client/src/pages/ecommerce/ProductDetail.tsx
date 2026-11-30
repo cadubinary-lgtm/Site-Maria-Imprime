@@ -286,6 +286,7 @@ export default function ProductDetail() {
   const [cepAddress, setCepAddress] = useState<string | null>(null);
   const [deliveryNumber, setDeliveryNumber] = useState("");
   const [deliveryNeighborhood, setDeliveryNeighborhood] = useState("");
+  const [deliveryComplement, setDeliveryComplement] = useState("");
   const [deliveryReference, setDeliveryReference] = useState("");
   const [showAddressModal, setShowAddressModal] = useState(false);
   const scrollToDeliveryOptions = () => {
@@ -328,6 +329,7 @@ export default function ProductDetail() {
     setDestinationLocation(null);
     setDeliveryNumber("");
     setDeliveryNeighborhood("");
+    setDeliveryComplement("");
     setDeliveryReference("");
     setRouteDistanceKm(null);
     setShowDestinationMap(false);
@@ -430,6 +432,7 @@ export default function ProductDetail() {
       }
       setDeliveryNumber(String(savedAddress.number || ""));
       setDeliveryNeighborhood(savedNeighborhood);
+      setDeliveryComplement(String(savedAddress.complement || ""));
       setDeliveryReference(String(savedAddress.reference || ""));
       if (Number.isFinite(Number(savedAddress.latitude)) && Number.isFinite(Number(savedAddress.longitude))) {
         setDestinationLocation({ latitude: Number(savedAddress.latitude), longitude: Number(savedAddress.longitude) });
@@ -441,6 +444,7 @@ export default function ProductDetail() {
           street: savedStreet,
           neighborhood: savedNeighborhood,
           number: String(savedAddress.number || ""),
+          complement: String(savedAddress.complement || ""),
           reference: String(savedAddress.reference || ""),
           city: savedCity,
           state: savedState,
@@ -1391,6 +1395,7 @@ export default function ProductDetail() {
         neighborhood: d.bairro || "",
         city: d.localidade || "",
         state: d.uf || "",
+        complement: deliveryComplement,
       }));
       await doCalculateShipping(clean, quantity);
       setShowAddressModal(true);
@@ -1421,6 +1426,7 @@ export default function ProductDetail() {
       setDestinationAddressInput([customerProfile.addressStreet, customerProfile.addressNumber, customerProfile.addressNeighborhood, customerProfile.addressCity, customerProfile.addressState].filter(Boolean).join(", "));
       setDeliveryNumber(String(customerProfile.addressNumber));
       setDeliveryNeighborhood(String(customerProfile.addressNeighborhood));
+      setDeliveryComplement(String(customerProfile.addressComplement || ""));
       setDeliveryReference(String(customerProfile.addressReference || ""));
       setMapNeedsConfirmation(false);
       setShowDestinationMap(false);
@@ -2668,11 +2674,12 @@ export default function ProductDetail() {
                     setCepAddress(gpsDisplayAddress || "Localização encontrada");
                     setDeliveryNumber(address.number || "");
                     setDeliveryNeighborhood("");
+                    setDeliveryComplement("");
                     setDeliveryReference("");
                     setCep(clean.length === 8 ? `${clean.slice(0, 5)}-${clean.slice(5)}` : "");
                     setShowDestinationMap(clean.length !== 8);
                     setMapNeedsConfirmation(clean.length !== 8);
-                    localStorage.setItem("checkout_delivery_address", JSON.stringify({ customerId: customerProfile?.id, zipCode: clean, street: address.street, number: address.number || "", reference: "", neighborhood: "", city: address.city, state: address.state, latitude: coordinates.latitude, longitude: coordinates.longitude }));
+                    localStorage.setItem("checkout_delivery_address", JSON.stringify({ customerId: customerProfile?.id, zipCode: clean, street: address.street, number: address.number || "", complement: "", reference: "", neighborhood: "", city: address.city, state: address.state, latitude: coordinates.latitude, longitude: coordinates.longitude }));
                     if (clean.length === 8) {
                       setCepLoading(true);
                       try { await doCalculateShipping(clean, quantity, shippingQuotesRef.current, coordinates); localStorage.setItem("checkout_cep", clean); setShowAddressModal(true); }
@@ -2746,6 +2753,7 @@ export default function ProductDetail() {
                       const formatted = address.number ? address.formatted : `${address.formatted}${typedNumber ? `, ${typedNumber}` : ""}`;
                       setDeliveryNumber(address.number || typedNumber || deliveryNumber);
                       setDeliveryNeighborhood("");
+                      setDeliveryComplement("");
                       setDestinationAddressInput(formatted);
                       setCepAddress([address.street && `${address.street}${address.number ? `, ${address.number}` : typedNumber ? `, ${typedNumber}` : ""}`, address.city, address.state].filter(Boolean).join(", "));
                       localStorage.setItem("checkout_delivery_address", JSON.stringify({
@@ -2753,6 +2761,7 @@ export default function ProductDetail() {
                         zipCode: nextCep,
                         street: address.street,
                         number: address.number || typedNumber || deliveryNumber,
+                        complement: deliveryComplement,
                         reference: deliveryReference,
                         neighborhood: "",
                         city: address.city,
@@ -2784,6 +2793,7 @@ export default function ProductDetail() {
                   addressLabel={formatDeliveryAddressLabel(cepAddress || destinationAddressInput, deliveryNeighborhood, deliveryNumber, deliveryReference)}
                   neighborhood={deliveryNeighborhood}
                   number={deliveryNumber}
+                  complement={deliveryComplement}
                   reference={deliveryReference}
                   onNeighborhoodChange={(value) => {
                     setDeliveryNeighborhood(value);
@@ -2796,6 +2806,13 @@ export default function ProductDetail() {
                     setDeliveryNumber(value);
                     const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
                     const next = { ...saved, number: value };
+                    localStorage.setItem("checkout_delivery_address", JSON.stringify(next));
+                    localStorage.setItem("cart_delivery_address", JSON.stringify(next));
+                  }}
+                  onComplementChange={(value) => {
+                    setDeliveryComplement(value);
+                    const saved = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");
+                    const next = { ...saved, complement: value };
                     localStorage.setItem("checkout_delivery_address", JSON.stringify(next));
                     localStorage.setItem("cart_delivery_address", JSON.stringify(next));
                   }}
@@ -2813,13 +2830,14 @@ export default function ProductDetail() {
                       customerId: customerProfile?.id ?? saved.customerId,
                       number: deliveryNumber,
                       neighborhood: deliveryNeighborhood.trim(),
+                      complement: deliveryComplement,
                       reference: deliveryReference,
                     };
                     localStorage.setItem("checkout_delivery_address", JSON.stringify(next));
                     localStorage.setItem("cart_delivery_address", JSON.stringify(next));
                     setShowAddressModal(false);
                     if (customerProfile) {
-                      void updateCustomerProfile.mutateAsync({ addressReference: deliveryReference, addressNumber: deliveryNumber, addressComplement: saved.complement || undefined, addressNeighborhood: deliveryNeighborhood });
+                      void updateCustomerProfile.mutateAsync({ addressReference: deliveryReference, addressNumber: deliveryNumber, addressComplement: deliveryComplement || undefined, addressNeighborhood: deliveryNeighborhood });
                     }
                     scrollToDeliveryOptions();
                   }}
