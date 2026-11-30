@@ -2,6 +2,7 @@ import { normalizeProductPriceInput } from "./product-price-input";
 
 export type ProductEditSnapshot = {
   name: string;
+  cardSubtitle: string;
   description: string;
   price: string;
   pixPrice: string;

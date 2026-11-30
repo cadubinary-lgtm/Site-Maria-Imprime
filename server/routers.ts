@@ -383,6 +383,7 @@ export const appRouter = router({
     createProduct: adminAnyProcedure
       .input(z.object({
         name: z.string(),
+        cardSubtitle: z.string().max(255).optional(),
         description: z.string().optional(),
         price: z.string(),
         pixPrice: z.string().optional(),
@@ -439,6 +440,7 @@ export const appRouter = router({
           // Inserir produto
           const result = await db.insert(products).values({
             name: input.name,
+            cardSubtitle: input.cardSubtitle?.trim() || null,
             description: input.description,
             price: effectivePrice as any,
             pixPrice: input.pixPrice ? input.pixPrice as any : effectivePrice as any,
@@ -1239,6 +1241,7 @@ export const appRouter = router({
       .input(z.object({
         id: z.number(),
         name: z.string(),
+        cardSubtitle: z.string().max(255).optional(),
         description: z.string().optional(),
         price: z.string(),
         pixPrice: z.string().optional(),
@@ -1286,6 +1289,7 @@ export const appRouter = router({
         
         const updateData: any = {
           name: input.name,
+          cardSubtitle: input.cardSubtitle !== undefined ? (input.cardSubtitle.trim() || null) : undefined,
           description: input.description,
           price: input.price as any,
           pixPrice: input.pixPrice !== undefined ? (input.pixPrice ? parseFloat(input.pixPrice) : null) : undefined,

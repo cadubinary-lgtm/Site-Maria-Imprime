@@ -34,6 +34,7 @@ import { getNextTierMessage, resolveTierPrice } from "@/lib/product-price-tiers"
 import { getProductSeoMetadata, getProductSeoScript } from "@shared/productSeo";
 import { normalizeArtworkUploadMode, artworkModeRequiresUpload } from "@/lib/artwork-upload-mode";
 import { formatProductSpecificationItems } from "@/lib/product-specifications";
+import { formatProductDisplayName } from "@/lib/product-display-name";
 import { analyzeImageQuality, professionalFileNotice, type ImageQualityResult } from "@/lib/fileValidation";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
@@ -345,6 +346,7 @@ export default function ProductDetail() {
   const { data: product, isLoading } = trpc.products.getById.useQuery(
     { id: productId || 0 }, { enabled: !!productId }
   );
+  const displayName = formatProductDisplayName(product?.name ?? "", product?.cardSubtitle);
   const { data: motoLimits = DEFAULT_LOCAL_MOTO_LIMITS } = trpc.logistics.settings.getMotoLimits.useQuery();
   const { data: productPriceTiers = [] } = trpc.products.getPriceTiers.useQuery(
     { productId: productId || 0 }, { enabled: !!productId }
@@ -1700,7 +1702,7 @@ export default function ProductDetail() {
           artFileUrl: fileMode === "link" ? artLink || null : null,
           artFileUrls: fileMode === "link" && artLink ? JSON.stringify([artLink]) : null,
           notes: combinedNotes ?? null,
-          productName: product.name,
+          productName: displayName,
           productImage: product.imageUrl ?? null,
           calculationType: product.calculationType ?? "unidade",
           shippingWeight: String(shippingWeight),
@@ -1914,7 +1916,7 @@ export default function ProductDetail() {
           <span>/</span>
           <Link href="/catalogo" className="hover:text-orange-500">Catálogo</Link>
           <span>/</span>
-          <span className="text-gray-800 font-medium">{product.name}</span>
+          <span className="text-gray-800 font-medium">{displayName}</span>
         </nav>
 
         <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(360px,1fr)_minmax(0,1.6fr)] xl:gap-6">
@@ -1936,7 +1938,7 @@ export default function ProductDetail() {
                   <>
                     <img
                       src={galleryImages[currentImageIndex]}
-                      alt={product.name}
+                      alt={displayName}
                       className="w-full h-full object-contain"
                     />
                     {galleryImages.length > 1 && (
@@ -1990,7 +1992,7 @@ export default function ProductDetail() {
                 <Star className="w-3 h-3 fill-orange-500" /> Mais vendido
               </span>
               <div className="flex items-center justify-between gap-3">
-                <h1 className="text-xl font-bold text-gray-900">{product.name}</h1>
+                <h1 className="text-xl font-bold text-gray-900">{displayName}</h1>
                 <button
                   type="button"
                   onClick={() => setIsMobileProductInfoOpen((open) => !open)}
@@ -2954,11 +2956,11 @@ export default function ProductDetail() {
                 {/* Produto */}
                 <div className="flex gap-3 pb-3 border-b border-gray-100">
                   {product.imageUrl && (
-                    <img src={product.imageUrl} alt={product.name} className="w-14 h-14 object-cover rounded-lg flex-shrink-0 border border-gray-100" />
+                    <img src={product.imageUrl} alt={displayName} className="w-14 h-14 object-cover rounded-lg flex-shrink-0 border border-gray-100" />
                   )}
                   <div>
                     <p className="text-xs text-gray-400">Produto</p>
-                    <p className="text-sm font-bold text-gray-900">{product.name}</p>
+                    <p className="text-sm font-bold text-gray-900">{displayName}</p>
                   </div>
                 </div>
 
@@ -3216,7 +3218,7 @@ export default function ProductDetail() {
                       if (dimHeight) specs.height = dimHeight;
                       const params = new URLSearchParams({
                         productId: String(productId ?? ""),
-                        productName: encodeURIComponent(product?.name ?? ""),
+                        productName: encodeURIComponent(displayName),
                         productImage: encodeURIComponent(product?.imageUrl ?? ""),
                         unitPrice: String(total),
                         quantity: String(quantity),

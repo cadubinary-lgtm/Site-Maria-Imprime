@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { formatProductPrice } from "@/lib/productPrice";
+import { formatProductDisplayName } from "@/lib/product-display-name";
 import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
 
 const ICON_RAPIDA    = "/manus-storage/icone6_2b9ca331.png";
@@ -221,7 +222,7 @@ export function HeroSection() {
                         type="button"
                         role="option"
                         aria-selected="false"
-                        aria-label={`${product.name}, ${formatProductPrice(product, priceAudience)}`}
+                          aria-label={`${formatProductDisplayName(product.name, product.cardSubtitle)}, ${formatProductPrice(product, priceAudience)}`}
                         onClick={() => selectProduct(product.id)}
                         className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-pink-50 focus:bg-pink-50 focus:outline-none"
                       >
@@ -240,7 +241,7 @@ export function HeroSection() {
                           </span>
                         )}
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium text-gray-900">{product.name}</span>
+                        <span className="block truncate text-sm font-medium text-gray-900">{formatProductDisplayName(product.name, product.cardSubtitle)}</span>
                           <span className="mt-0.5 block text-xs text-gray-600">{formatProductPrice(product, priceAudience)}</span>
                         </span>
                       </button>

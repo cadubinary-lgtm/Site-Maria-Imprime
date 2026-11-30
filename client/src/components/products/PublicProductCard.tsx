@@ -6,10 +6,12 @@ import { Award, Box, ImageOff, Store, Tag, Zap } from "lucide-react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { calculateCardPriceFromBase } from "@/lib/cardPricing";
+import { formatProductDisplayName } from "@/lib/product-display-name";
 
 type ProductCardData = {
   id: number;
   name: string;
+  cardSubtitle?: string | null;
   description?: string | null;
   imageUrl?: string | null;
   calculationType?: "m2" | "metro_linear" | "pacote" | "unidade" | string | null;
@@ -60,6 +62,7 @@ function parseSpecifications(specifications?: string | null): RealSpecification[
 }
 
 export function PublicProductCard({ product, priceAudience = "final" }: { product: ProductCardData; priceAudience?: ProductPriceAudience }) {
+  const displayName = formatProductDisplayName(product.name, product.cardSubtitle);
   const paymentPrices = getProductPaymentPrices(product, priceAudience);
   const { data: cardPricing } = trpc.cardPricing.getPublic.useQuery();
   const { data: publicPaymentSettings } = trpc.payment.getPublicSettings.useQuery();
@@ -77,13 +80,13 @@ export function PublicProductCard({ product, priceAudience = "final" }: { produc
         {product.imageUrl ? (
           <img
             src={product.imageUrl}
-            alt={product.name}
+            alt={displayName}
             className="h-full w-full object-contain transition-transform duration-500 ease-out group-hover:scale-105"
           />
         ) : (
           <div
             role="img"
-            aria-label={`Imagem de ${product.name} indisponível`}
+            aria-label={`Imagem de ${displayName} indisponível`}
             className="relative flex h-full w-full items-center justify-center overflow-hidden bg-gradient-to-br from-pink-50 via-white to-slate-50 px-6 text-center"
           >
             <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-pink-100/70" aria-hidden="true" />
@@ -100,7 +103,10 @@ export function PublicProductCard({ product, priceAudience = "final" }: { produc
       </div>
 
       <CardContent className="product-card-content relative -mt-3 px-4 pb-4 pt-0">
-        <h3 className="product-card-title min-h-[1.25rem] truncate whitespace-nowrap text-[13px] font-bold leading-snug tracking-tight text-gray-900 sm:text-[15px]">{product.name}</h3>
+        <div className="product-card-title min-h-[2.5rem] leading-snug">
+          <h3 className="truncate whitespace-nowrap text-[13px] font-bold tracking-tight text-gray-900 sm:text-[15px]">{product.name}</h3>
+          <p className="truncate whitespace-nowrap text-[13px] font-medium tracking-tight text-gray-600 sm:text-[15px]">{product.cardSubtitle || "\u00a0"}</p>
+        </div>
 
         {specifications.length > 0 && (
           <div className="mt-3 grid grid-cols-2 border-y border-gray-100 py-2 sm:grid-cols-4">

@@ -57,6 +57,7 @@ const getInitialCreateLogistics = () => ({
 
 const getInitialCreateForm = () => ({
   name: "",
+  cardSubtitle: "",
   description: "",
   price: "",
   pixPrice: "",
@@ -201,6 +202,7 @@ export default function AdminNewProduct() {
     const duplicatedForm = {
       ...getInitialCreateForm(),
       name: `Cópia de ${source.name}`,
+      cardSubtitle: source.cardSubtitle || "",
       description: source.description || "",
       price: toBrazilianPriceInput(source.price),
       pixPrice: toBrazilianPriceInput(source.pixPrice ?? source.price),
@@ -301,6 +303,7 @@ export default function AdminNewProduct() {
     const hasResellerPricePerM2 = parseProductPriceInput(createForm.resellerPricePerM2) > 0;
     return {
       name: createForm.name,
+      cardSubtitle: createForm.cardSubtitle.trim() || undefined,
       description: createForm.description,
       price: isMeasureBased ? (normalizeProductPriceInput(createForm.price) || pixPricePerM2) : pixPrice,
       pixPrice,
@@ -592,6 +595,17 @@ export default function AdminNewProduct() {
                     }}
                     placeholder="Ex: Adesivo Brilho"
                     required
+                  />
+                </div>
+
+                <div className={EDIT_PRODUCT_MODAL_LAYOUT.name}>
+                  <Label htmlFor="create-cardSubtitle">Linha 2 do Título no Card (Subtítulo)</Label>
+                  <Input
+                    id="create-cardSubtitle"
+                    value={createForm.cardSubtitle}
+                    onChange={(e) => setCreateForm({ ...createForm, cardSubtitle: e.target.value })}
+                    placeholder="Ex: Verniz Localizado"
+                    maxLength={255}
                   />
                 </div>
 

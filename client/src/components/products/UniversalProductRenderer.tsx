@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, AlertCircle, CheckCircle2, ShoppingCart } from "lucide-react";
 import DynamicAttributeRenderer from "./DynamicAttributeRenderer";
 import { trpc } from "@/lib/trpc";
+import { formatProductDisplayName } from "@/lib/product-display-name";
 
 interface UniversalProductRendererProps {
   productId: number;
@@ -157,7 +158,7 @@ export default function UniversalProductRenderer({
     try {
       const cartItem = {
         productId,
-        productName: product?.name,
+        productName: product ? formatProductDisplayName(product.name, product.cardSubtitle) : undefined,
         quantity,
         basePrice: product?.price,
         finalPrice: totalPrice,
@@ -199,7 +200,7 @@ export default function UniversalProductRenderer({
       {/* Informações do Produto */}
       <Card>
         <CardHeader>
-          <CardTitle>{product.name}</CardTitle>
+          <CardTitle>{formatProductDisplayName(product.name, product.cardSubtitle)}</CardTitle>
           <CardDescription>{product.description}</CardDescription>
         </CardHeader>
         <CardContent>

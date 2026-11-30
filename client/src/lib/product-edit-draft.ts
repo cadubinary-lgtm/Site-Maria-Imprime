@@ -38,6 +38,7 @@ export function parseProductEditDraft(value: string | null): ProductEditDraft | 
       ...draft,
       form: {
         ...draft.form,
+        cardSubtitle: typeof draft.form.cardSubtitle === "string" ? draft.form.cardSubtitle : "",
         artworkUploadMode: normalizeArtworkUploadMode(draft.form.artworkUploadMode, draft.form.showArtworkUpload),
         showArtworkUpload: draft.form.showArtworkUpload !== false,
         priceTiers: Array.isArray((draft.form as Partial<ProductEditSnapshot>).priceTiers)

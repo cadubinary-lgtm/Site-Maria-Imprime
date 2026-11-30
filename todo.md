@@ -99,3 +99,12 @@ Configuração global persistida com `mercadopagoCardEnabled = 0` no banco. Regr
 
 ### Validação atual
 Regressão estrutural aprovada (4 testes), `pnpm check`, `pnpm build` e `git diff --check` aprovados. Os avisos do build são preexistentes e relacionados ao `jspdf`, chunks grandes e configuração legada do pnpm.
+
+## Alteração atual — subtítulo controlável nos cards de produto
+- [x] Adicionar e persistir o campo opcional Linha 2 do Título no Card (Subtítulo) no schema, migration, contratos e formulários administrativos.
+- [x] Renderizar duas linhas controladas nos cards públicos, com altura reservada para cards sem subtítulo.
+- [x] Exibir o nome combinado Nome + Subtítulo nas páginas internas, carrinho, Checkout e superfícies relacionadas, preservando snapshots legados.
+- [x] Validar `pnpm check`, `pnpm build`, `git diff --check` e salvar checkpoint publicável.
+
+### Validação atual
+Regressão estrutural do subtítulo aprovada, migration `0125_add_product_card_subtitle.sql` aplicada no banco, `pnpm check`, `pnpm build` e `git diff --check` aprovados. O build mantém apenas avisos preexistentes sobre chunks grandes, `jspdf` e configuração legada do pnpm.

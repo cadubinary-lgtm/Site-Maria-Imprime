@@ -26,6 +26,7 @@ export type InsertUser = typeof users.$inferInsert;
 export const products = mysqlTable("products", {
   id: int("id").autoincrement().primaryKey(),
   name: varchar("name", { length: 255 }).notNull(),
+  cardSubtitle: varchar("cardSubtitle", { length: 255 }), // Linha 2 opcional do título exibido nos cards
   description: longtext("description"),
   price: decimal("price", { precision: 10, scale: 2 }).notNull(),
   pixPrice: decimal("pixPrice", { precision: 10, scale: 2 }), // Preço cliente final para pagamento via Pix

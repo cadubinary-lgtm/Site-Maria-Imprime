@@ -3,6 +3,7 @@ import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowRight, Grid3x3, Layers, Loader2, Package, Search, SearchX } from "lucide-react";
 import { formatProductPrice } from "@/lib/productPrice";
+import { formatProductDisplayName } from "@/lib/product-display-name";
 import { Link } from "wouter";
 import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
 
@@ -81,7 +82,7 @@ export default function SearchResults() {
                     <Link key={product.id} href={`/produto/${product.id}`}>
                       <Card className="h-full cursor-pointer transition hover:border-pink-200 hover:shadow-lg">
                         <CardHeader>
-                          <CardTitle className="text-lg">{product.name}</CardTitle>
+                          <CardTitle className="text-lg">{formatProductDisplayName(product.name, product.cardSubtitle)}</CardTitle>
                           <CardDescription>{product.segment}</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">

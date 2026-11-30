@@ -1639,7 +1639,7 @@ export async function getCartByUser(userId: number | null, sessionId?: string | 
           ci.shippingMethod, ci.shippingPrice, ci.shippingLabel,
           ci.variationSnapshot, ci.prazoName, ci.prazoHours, ci.urgencyRate, ci.urgencyMultiplier, ci.urgencyUnit, ci.urgencySurcharge,
           ci.forecastDate, ci.forecastLabel, ci.cepDestino,
-          p.name as productName, p.imageUrl as productImage,
+          CONCAT_WS(' ', p.name, NULLIF(TRIM(p.cardSubtitle), '')) as productName, p.imageUrl as productImage,
           p.calculationType, p.unit, p.weight as productWeight, p.width as productWidth,
           p.height as productHeight, p.length as productLength, p.allowMotoExpress, p.showArtworkUpload, p.artworkUploadMode,
           p.motoMaxWeightKg, p.motoMaxWidthM, p.motoMaxHeightM, p.motoMaxLengthM, p.motoMaxCartItems, p.carMaxWeightKg
@@ -1659,7 +1659,7 @@ export async function getCartByUser(userId: number | null, sessionId?: string | 
           ci.shippingMethod, ci.shippingPrice, ci.shippingLabel,
           ci.variationSnapshot, ci.prazoName, ci.prazoHours, ci.urgencyRate, ci.urgencyMultiplier, ci.urgencyUnit, ci.urgencySurcharge,
           ci.forecastDate, ci.forecastLabel, ci.cepDestino,
-          p.name as productName, p.imageUrl as productImage,
+          CONCAT_WS(' ', p.name, NULLIF(TRIM(p.cardSubtitle), '')) as productName, p.imageUrl as productImage,
           p.calculationType, p.unit, p.weight as productWeight, p.width as productWidth,
           p.height as productHeight, p.length as productLength, p.allowMotoExpress, p.showArtworkUpload, p.artworkUploadMode,
           p.motoMaxWeightKg, p.motoMaxWidthM, p.motoMaxHeightM, p.motoMaxLengthM, p.motoMaxCartItems, p.carMaxWeightKg

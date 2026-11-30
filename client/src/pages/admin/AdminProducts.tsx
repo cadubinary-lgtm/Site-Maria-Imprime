@@ -70,6 +70,7 @@ export default function AdminProducts() {
   const [isBulkDeleteConfirmOpen, setIsBulkDeleteConfirmOpen] = useState(false);
   const [editForm, setEditForm] = useState({
     name: "",
+    cardSubtitle: "",
     description: "",
     price: "",
     pixPrice: "",
@@ -332,6 +333,7 @@ export default function AdminProducts() {
     setEditForm((prev) => ({
       ...prev,
       name: product.name,
+      cardSubtitle: product.cardSubtitle || "",
       description: product.description || "",
       price: toBrazilianEditPrice(product.price),
       pixPrice: toBrazilianEditPrice(product.pixPrice ?? product.price),
@@ -487,6 +489,7 @@ export default function AdminProducts() {
       await updateProductMutation.mutateAsync({
         id: editingId,
         name: editForm.name,
+        cardSubtitle: editForm.cardSubtitle.trim() || undefined,
         description: editForm.description,
         price: normalizeProductPriceInput(isMeasureBased((editForm as any).calculationType) ? editForm.price : (editForm as any).pixPrice),
         pixPrice: normalizeProductPriceInput((editForm as any).pixPrice),
@@ -940,6 +943,10 @@ export default function AdminProducts() {
                             <div className={EDIT_PRODUCT_MODAL_LAYOUT.name}>
                               <Label htmlFor="edit-name">Nome</Label>
                               <Input id="edit-name" value={editForm.name} onChange={(e) => { setEditForm({ ...editForm, name: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} />
+                            </div>
+                            <div className={EDIT_PRODUCT_MODAL_LAYOUT.name}>
+                              <Label htmlFor="edit-cardSubtitle">Linha 2 do Título no Card (Subtítulo)</Label>
+                              <Input id="edit-cardSubtitle" value={editForm.cardSubtitle} onChange={(e) => setEditForm({ ...editForm, cardSubtitle: e.target.value })} placeholder="Ex: Frente e Verso" maxLength={255} />
                             </div>
                             <div className={EDIT_PRODUCT_MODAL_LAYOUT.description}>
                               <Label htmlFor="edit-description">Descrição</Label>
