@@ -201,6 +201,8 @@ export default function CheckoutPage() {
   const { data: sellerProfile } = trpc.sellers.seller.me.useQuery(undefined, { enabled: isSellerCheckout, retry: false });
 
   const { data: cartItems, isLoading: cartLoading } = trpc.cart.getItems.useQuery();
+  const { data: publicPaymentSettings } = trpc.payment.getPublicSettings.useQuery();
+  const acceptsCard = publicPaymentSettings?.cardEnabled === true;
   const maxCardInstallments = useMemo(() => {
     const limits = (cartItems ?? []).map((item: any) => {
       const value = Number(item.maxInstallments ?? 12);
@@ -211,6 +213,12 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (Number(cardInstallments) > maxCardInstallments) setCardInstallments("1");
   }, [cardInstallments, maxCardInstallments]);
+  useEffect(() => {
+    if (!acceptsCard && paymentMethod === "cartao") {
+      paymentMethodUserSelectedRef.current = false;
+      setPaymentMethod("pix");
+    }
+  }, [acceptsCard, paymentMethod]);
   const { data: motoLimits = DEFAULT_LOCAL_MOTO_LIMITS } = trpc.logistics.settings.getMotoLimits.useQuery();
   const { data: customerProfile } = trpc.customerAuth.getProfile.useQuery();
   const updateCustomerProfile = trpc.customerAuth.updateProfile.useMutation();
@@ -273,8 +281,8 @@ export default function CheckoutPage() {
       return;
     }
     if (paymentMethod) return;
-    setPaymentMethod(cartItems[0]?.selectedPaymentMethod === "cartao" ? "cartao" : "pix");
-  }, [cartItems, canUsePickupPayment, paymentMethod, selectedFrete]);
+    setPaymentMethod(acceptsCard && cartItems[0]?.selectedPaymentMethod === "cartao" ? "cartao" : "pix");
+  }, [acceptsCard, cartItems, canUsePickupPayment, paymentMethod, selectedFrete]);
 
   const handleShippingMethodSelected = (method: any, zipCodeUsed: string) => {
     // Ignorar callback automático do ShippingMethodSelector durante reset de frete
@@ -1577,7 +1585,7 @@ export default function CheckoutPage() {
                       )}
 
                       {/* Cartão */}
-                      <button
+                      {acceptsCard && <button
                         type="button"
                         onClick={() => { paymentMethodUserSelectedRef.current = true; setPaymentMethod("cartao"); }}
                         aria-pressed={paymentMethod === "cartao"}
@@ -1596,7 +1604,7 @@ export default function CheckoutPage() {
                         {paymentMethod === "cartao" && (
                           <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">Selecionado</span>
                         )}
-                      </button>
+                      </button>}
                     </div>
 
                     {/* CPF do pagador — obrigatório para MP */}

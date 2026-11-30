@@ -288,6 +288,8 @@ export default function CartPage() {
   // Carrinho funciona para todos: visitantes (cart_session), clientes (customer_session) e admin (session_token)
   const { data: items, isLoading, refetch } = trpc.cart.getItems.useQuery();
   const { data: motoLimits = DEFAULT_LOCAL_MOTO_LIMITS } = trpc.logistics.settings.getMotoLimits.useQuery();
+  const { data: publicPaymentSettings } = trpc.payment.getPublicSettings.useQuery();
+  const acceptsCard = publicPaymentSettings?.cardEnabled === true;
 
   const [recalculating, setRecalculating] = useState<number | null>(null);
   const [isShippingModalOpen, setIsShippingModalOpen] = useState(false);
@@ -828,7 +830,7 @@ export default function CartPage() {
                   </div>
                   <div className="flex justify-between text-sm text-gray-600">
                     <span>Subtotal ({itemCount} {itemCount === 1 ? "item" : "itens"})</span>
-                    <span>{formatCurrency(subtotalItems)}</span>
+                    <span>{formatCurrency(acceptsCard ? subtotalItems : pixSubtotalItems)}</span>
                   </div>
                   <div className="flex justify-between text-sm text-gray-500">
                     <span className="inline-flex items-center gap-1">Frete: {getCartShippingDisplayLabel(activeShippingMethod, shippingLabel)} <Tooltip><TooltipTrigger asChild><button type="button" className="inline-flex rounded-full" aria-label="Ver regra do frete"><Info className="h-3.5 w-3.5 text-gray-400" /></button></TooltipTrigger><TooltipContent side="top" className="max-w-[280px]">{shippingRuleTooltip}</TooltipContent></Tooltip></span>
@@ -853,9 +855,9 @@ export default function CartPage() {
                       <span>Total no PIX (à vista)</span>
                       <span className="text-green-600">{formatCurrency(pixTotal)}</span>
                     </div>
-                    <div className="mt-1 flex justify-between text-sm text-gray-600">
+                    {acceptsCard && <div className="mt-1 flex justify-between text-sm text-gray-600">
                       <span>ou {formatCurrency(cardTotal)} no Cartão</span>
-                    </div>
+                    </div>}
                   </div>
 
                   <Button

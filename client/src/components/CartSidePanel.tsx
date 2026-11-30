@@ -111,6 +111,8 @@ export function CartSidePanel() {
     refetchOnMount: false,
   });
   const { data: motoLimits = DEFAULT_LOCAL_MOTO_LIMITS } = trpc.logistics.settings.getMotoLimits.useQuery();
+  const { data: publicPaymentSettings } = trpc.payment.getPublicSettings.useQuery();
+  const acceptsCard = publicPaymentSettings?.cardEnabled === true;
 
   const updateQty = trpc.cart.updateQuantity.useMutation({
     onSuccess: () => {
@@ -501,9 +503,9 @@ export function CartSidePanel() {
             </p>
           </div>
           <div className="space-y-2 text-sm">
-            <div className="flex justify-between text-gray-600">
-              <span>Subtotal ({itemCount} {itemCount === 1 ? "item" : "itens"})</span>
-              <span className="font-medium">{fmt(subtotal)}</span>
+              <div className="flex justify-between text-gray-600">
+                <span>Subtotal ({itemCount} {itemCount === 1 ? "item" : "itens"})</span>
+                <span className="font-medium">{fmt(acceptsCard ? subtotal : pixSubtotal)}</span>
             </div>
             <div className="flex justify-between text-gray-600">
               {/* <span>Frete: {getCartShippingDisplayLabel(firstItem?.shippingMethod, shippingLabel)}</span> mantém o contrato estrutural legado. */}
@@ -526,9 +528,9 @@ export function CartSidePanel() {
                 <span>Total no PIX (à vista)</span>
                 <span className="text-green-600">{fmt(pixTotal)}</span>
               </div>
-              <div className="mt-1 flex justify-between text-sm text-gray-600">
+              {acceptsCard && <div className="mt-1 flex justify-between text-sm text-gray-600">
                 <span>ou {fmt(cardTotal)} no Cartão</span>
-              </div>
+              </div>}
             </div>
           </div>
           <button

@@ -353,6 +353,8 @@ export default function ProductDetail() {
     { productId: productId || 0 }, { enabled: !!productId }
   );
   const { data: cardPricing } = trpc.cardPricing.getPublic.useQuery();
+  const { data: publicPaymentSettings } = trpc.payment.getPublicSettings.useQuery();
+  const acceptsCard = publicPaymentSettings?.cardEnabled === true;
   const priceAudience = customer?.priceTier === "reseller" ? "reseller" : "final";
   const paymentProductPrices = useMemo(
     () => product ? getProductPaymentPrices(product as any, priceAudience) : { pix: { value: 0, label: "R$ 0.00", suffix: "" }, card: { value: 0, label: "R$ 0.00", suffix: "" } },
@@ -3148,21 +3150,21 @@ export default function ProductDetail() {
                       {shippingSummary.isPending ? shippingSummary.label : `${shippingModeLabel} — ${shippingSummary.label}`}
                     </span>
                   </div>
-                  <div className="space-y-2 pt-3 border-t border-gray-200" aria-label="Preços informativos por forma de pagamento">
-                    <div className="w-full rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2.5 text-left ring-1 ring-emerald-200">
+                  <div className={`${acceptsCard ? "grid grid-cols-2 gap-2" : "flex justify-center"} space-y-2 pt-3 border-t border-gray-200`} aria-label="Preços informativos por forma de pagamento">
+                    <div className={`rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2.5 text-left ring-1 ring-emerald-200 ${acceptsCard ? "w-full" : "w-full max-w-md"}`}>
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-xs font-bold uppercase tracking-wide text-emerald-700">Preço especial no Pix</span>
                         <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold uppercase text-white">à vista</span>
                       </div>
                       <p className="mt-1 font-extrabold tracking-tight text-emerald-700 text-3xl">R$ {getOrderTotal(effectivePrice * quantity, fretePrice).toFixed(2)}</p>
                     </div>
-                    <div className="w-full rounded-xl border border-pink-300 bg-pink-50 px-3 py-2.5 text-left ring-1 ring-pink-200">
+                    {acceptsCard && <div className="w-full rounded-xl border border-pink-300 bg-pink-50 px-3 py-2.5 text-left ring-1 ring-pink-200">
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-xs font-bold uppercase tracking-wide text-gray-700">No cartão</span>
                         <CreditCard className="h-4 w-4 text-pink-600" aria-hidden />
                       </div>
                       <p className="mt-1 font-extrabold tracking-tight text-gray-800 text-3xl">R$ {cardTotal.toFixed(2)}</p>
-                    </div>
+                    </div>}
                   </div>
                 </div>
 

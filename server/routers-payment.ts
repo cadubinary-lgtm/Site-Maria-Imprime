@@ -55,6 +55,19 @@ export const paymentRouter = router({
     return { publicKey: key };
   }),
 
+  getPublicSettings: publicProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return { pixEnabled: true, cardEnabled: false };
+    const rows = await db.select({
+      pixEnabled: storeSettings.mercadopagoPixEnabled,
+      cardEnabled: storeSettings.mercadopagoCardEnabled,
+    }).from(storeSettings).limit(1);
+    return {
+      pixEnabled: rows[0]?.pixEnabled !== 0,
+      cardEnabled: rows[0]?.cardEnabled === 1,
+    };
+  }),
+
   // ── PIX ──────────────────────────────────────────────────────────────────
   createPixPayment: publicProcedure
     .input(z.object({

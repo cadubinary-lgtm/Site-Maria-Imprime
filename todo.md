@@ -75,3 +75,11 @@ Regressão nova de pagamento uniforme aprovada, `pnpm check`, `pnpm build` e `gi
 
 ### Validação atual
 Regressão estrutural aprovada (8 testes), `pnpm check`, `pnpm build` e `git diff --check` aprovados. O build mantém apenas avisos preexistentes sobre chunks grandes, `jspdf` e configuração legada do pnpm.
+
+## Correção atual — modo de pagamento global da loja
+- [x] Usar a configuração existente de aceitação de cartão no Admin e inicializá-la como Somente PIX.
+- [x] Expor a configuração publicamente e reorganizar Home, cards, ProductDetail, carrinhos e Checkout quando cartão estiver desativado.
+- [x] Criar regressão estrutural e validar com `pnpm check`, `pnpm build` e `git diff --check`.
+
+### Validação atual
+Configuração global persistida com `mercadopagoCardEnabled = 0` no banco. Regressão estrutural do modo de pagamento aprovada (3 testes), `pnpm check`, `pnpm build` e `git diff --check` aprovados. Os avisos do build são preexistentes e relacionados ao `jspdf`, chunks grandes e configuração legada do pnpm.

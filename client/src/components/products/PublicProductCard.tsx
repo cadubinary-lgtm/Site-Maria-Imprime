@@ -62,9 +62,11 @@ function parseSpecifications(specifications?: string | null): RealSpecification[
 export function PublicProductCard({ product, priceAudience = "final" }: { product: ProductCardData; priceAudience?: ProductPriceAudience }) {
   const paymentPrices = getProductPaymentPrices(product, priceAudience);
   const { data: cardPricing } = trpc.cardPricing.getPublic.useQuery();
+  const { data: publicPaymentSettings } = trpc.payment.getPublicSettings.useQuery();
   const globalCardPrice = calculateCardPriceFromBase(paymentPrices.pix.value, Number(cardPricing?.cardFeePercentage ?? 0));
   const specifications = parseSpecifications(product.specifications);
   const isReseller = priceAudience === "reseller";
+  const acceptsCard = publicPaymentSettings?.cardEnabled === true;
   const cardDescriptionLines = getVisibleCardDescriptionLines(product.cardDescription);
 
   return (
@@ -115,8 +117,8 @@ export function PublicProductCard({ product, priceAudience = "final" }: { produc
           </div>
         )}
 
-        <div className={`mt-1.5 grid gap-2 ${isReseller ? "grid-cols-1" : "grid-cols-2"}`}>
-          <div className="min-w-0">
+        <div className={`mt-1.5 ${acceptsCard && !isReseller ? "grid grid-cols-2 gap-2" : "flex flex-col items-center text-center"}`}>
+          <div className={acceptsCard && !isReseller ? "min-w-0" : "w-full"}>
             <p className="text-[7px] font-bold uppercase tracking-wide text-emerald-700">{isReseller ? "Preço revendedor" : "A partir de"}</p>
             <p className="product-card-pix-price mt-0.5 whitespace-nowrap text-[clamp(0.9375rem,1.7vw,1.1875rem)] font-extrabold leading-none text-emerald-600">
               <span aria-hidden="true"><span className="product-card-currency">R$</span>{formatPriceAmount(paymentPrices.pix.value)}</span>
@@ -124,7 +126,7 @@ export function PublicProductCard({ product, priceAudience = "final" }: { produc
             </p>
             {!isReseller && <p className="product-card-pix-caption mt-px text-[10px] font-semibold leading-none text-emerald-700">no Pix</p>}
           </div>
-          {!isReseller && (
+          {acceptsCard && !isReseller && (
             <div className="relative z-10 min-w-0 border-l border-gray-200 bg-white pl-2">
               <p className="text-[7px] font-bold uppercase tracking-wide text-gray-400">A partir de</p>
               <p className="product-card-card-price mt-0.5 whitespace-nowrap text-[clamp(0.9375rem,1.7vw,1.1875rem)] font-bold leading-none text-gray-500">

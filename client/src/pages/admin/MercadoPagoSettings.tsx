@@ -234,8 +234,8 @@ export default function MercadoPagoSettings() {
               <div className="flex items-center gap-3">
                 <CreditCard className="w-5 h-5 text-blue-600" />
                 <div>
-                  <p className="text-sm font-medium text-gray-900">Cartão de débito/crédito</p>
-                  <p className="text-xs text-gray-500">Checkout transparente — sem redirecionamento</p>
+                  <p className="text-sm font-medium text-gray-900">Aceitar Pagamento no Cartão</p>
+                  <p className="text-xs text-gray-500">Desative para operar somente com PIX na loja</p>
                 </div>
               </div>
               <Switch
