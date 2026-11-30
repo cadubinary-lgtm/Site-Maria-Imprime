@@ -79,6 +79,14 @@ Teste focado do Mercado Pago aprovado (4 testes), `pnpm check`, `pnpm build` e `
 ### Validação atual
 Teste focado do Mercado Pago aprovado (5 testes), `pnpm check`, `pnpm build` e `git diff --check` aprovados. O build mantém somente avisos preexistentes sobre chunks grandes, `jspdf` e configuração legada do pnpm.
 
+## Ajuste atual — contraste do campo de criação de senha no Checkout
+- [x] Aplicar fundo branco e borda cinza suave exclusivamente ao input `createAccountPassword`.
+- [x] Preservar integralmente regras de frete, pagamento, carrinho e fluxo do Checkout.
+- [x] Validar `pnpm check`, `pnpm build`, `git diff --check` e salvar checkpoint publicável.
+
+### Validação atual
+Teste focado do Checkout aprovado (9 testes), `pnpm check`, `pnpm build` e `git diff --check` aprovados. O build mantém somente avisos preexistentes sobre chunks grandes, `jspdf` e configuração legada do pnpm.
+
 ## Ajuste atual — tipografia dos cards no modo Somente PIX
 - [x] Reduzir fonte/tracking do título e manter o nome completo em uma única linha.
 - [x] No mobile, posicionar “no Pix” inteiro na linha abaixo do valor, alinhado à esquerda.

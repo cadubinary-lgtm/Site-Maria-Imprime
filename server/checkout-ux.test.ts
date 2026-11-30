@@ -88,4 +88,13 @@ describe("checkout público", () => {
     expect(source).toContain('aria-label={showInlineLoginPassword ? "Ocultar senha" : "Mostrar senha"}');
     expect(source).toContain("showPassword ? <EyeOff");
   });
+
+  it("destaca somente a senha opcional de criação de conta", () => {
+    const source = readFileSync(resolve(root, "client/src/pages/ecommerce/CheckoutPage.tsx"), "utf8");
+    const passwordStart = source.indexOf('id="createAccountPassword"');
+    const passwordEnd = source.indexOf("</Input>", passwordStart);
+    const passwordInput = source.slice(passwordStart, passwordEnd === -1 ? passwordStart + 600 : passwordEnd);
+
+    expect(passwordInput).toContain("className=\"bg-white border-gray-200 pr-10\"");
+  });
 });

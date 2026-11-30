@@ -1354,7 +1354,7 @@ export default function CheckoutPage() {
                                 placeholder="Mínimo 6 caracteres"
                                 value={createAccountPassword}
                                 onChange={(e) => setCreateAccountPassword(e.target.value)}
-                                className="pr-10"
+                                className="bg-white border-gray-200 pr-10"
                               />
                               <button
                                 type="button"
