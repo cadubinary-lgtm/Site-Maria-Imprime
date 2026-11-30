@@ -41,3 +41,11 @@ Foram aprovados 11 testes direcionados, `pnpm check`, `pnpm build` e `git diff -
 
 ### Validação atual
 Foram aprovados 12 testes direcionados, `pnpm check`, `pnpm build` e `git diff --check`. Permanecem apenas avisos preexistentes do build sobre chunks grandes e a importação do `jspdf`.
+
+## Correção atual — forma de pagamento única no Checkout
+- [x] Tornar os quadros PIX e Cartão do ProductDetail somente informativos.
+- [x] Gravar cada item com preço base uniforme e manter o preço PIX como referência do item.
+- [x] Preservar a aplicação uniforme de PIX/Cartão exclusivamente no Checkout; validar e salvar checkpoint.
+
+### Validação atual
+Regressão nova de pagamento uniforme aprovada, `pnpm check`, `pnpm build` e `git diff --check` aprovados. O build mantém apenas avisos preexistentes sobre chunks grandes e `jspdf`; há uma expectativa estrutural antiga em `product-payment-pricing.test.ts` fora desta correção.

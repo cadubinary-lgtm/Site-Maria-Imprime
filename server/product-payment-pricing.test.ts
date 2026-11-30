@@ -48,4 +48,16 @@ describe("desconto Pix em lote", () => {
     expect(detail).toContain('src="/manus-storage/mercado-pago-logo_3e251139.png"');
     expect(detail).toContain('alt="Mercado Pago"');
   });
+
+  it("mantém pagamento uniforme por item e deixa a escolha para o Checkout", () => {
+    const detail = readFileSync(resolve(root, "client/src/pages/ecommerce/ProductDetail.tsx"), "utf8");
+    const checkout = readFileSync(resolve(root, "client/src/pages/ecommerce/CheckoutPage.tsx"), "utf8");
+
+    expect(detail).toContain("const selectedUnitPrice = effectivePrice;");
+    expect(detail).toContain("pixPriceAtCart: effectivePrice");
+    expect(detail).not.toContain("selectedPaymentMethod,");
+    expect(detail).toContain('aria-label="Preços informativos por forma de pagamento"');
+    expect(checkout).toContain("paymentMethod === \"cartao\"");
+    expect(checkout).toContain("Number(item.pixPriceAtCart ?? item.priceAtCart)");
+  });
 });

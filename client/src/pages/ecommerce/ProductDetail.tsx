@@ -184,7 +184,6 @@ export default function ProductDetail() {
   const [selectedAttributes, setSelectedAttributes] = useState<Record<number, { valueIds: number[]; customValue?: string }>>({})
   const [selectedVariations, setSelectedVariations] = useState<Record<number, number>>({}) // variationTypeId -> optionId;
   const [notes, setNotes] = useState("");
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<"pix" | "cartao">("pix");
   const [isProcessing, setIsProcessing] = useState(false);
   const [totalPrice, setTotalPrice] = useState(0);
   const [selectedDeliveryOption, setSelectedDeliveryOption] = useState<any>(null);
@@ -219,7 +218,6 @@ export default function ProductDetail() {
     setSelectedAttributes({});
     setSelectedVariations({});
     setNotes("");
-    setSelectedPaymentMethod("pix");
     setSelectedDeliveryOption(null);
     setValidationError(null);
     setDimWidth("");
@@ -786,7 +784,10 @@ export default function ProductDetail() {
   const cardEffectivePrice = calculateCardPriceFromBase(effectivePrice, Number(cardPricing?.cardFeePercentage ?? 0));
   const cardSubtotal = cardEffectivePrice * quantity;
   const cardTotal = getOrderTotal(cardSubtotal, fretePrice);
-  const selectedUnitPrice = selectedPaymentMethod === "cartao" ? cardEffectivePrice : effectivePrice;
+  // A forma de pagamento é escolhida somente no Checkout. O item entra no
+  // carrinho sempre com a base Pix/preço padrão, sem misturar condições entre
+  // produtos adicionados em momentos diferentes.
+  const selectedUnitPrice = effectivePrice;
   const subtotal = selectedUnitPrice * quantity;
   const total = getOrderTotal(subtotal, fretePrice);
 
@@ -1694,7 +1695,6 @@ export default function ProductDetail() {
           priceAtCart: String(selectedUnitPrice),
           pixPriceAtCart: String(effectivePrice),
           cardPriceAtCart: String(cardEffectivePrice),
-          selectedPaymentMethod,
           artFileUrl: fileMode === "link" ? artLink || null : null,
           artFileUrls: fileMode === "link" && artLink ? JSON.stringify([artLink]) : null,
           notes: combinedNotes ?? null,
@@ -1757,7 +1757,6 @@ export default function ProductDetail() {
         priceAtCart: selectedUnitPrice,
         pixPriceAtCart: effectivePrice,
         cardPriceAtCart: cardEffectivePrice,
-        selectedPaymentMethod,
         notes: combinedNotes,
         artFileUrl: artUrl,
         artFileUrls: artUrls.length ? JSON.stringify(artUrls) : undefined,
@@ -3148,33 +3147,21 @@ export default function ProductDetail() {
                       {shippingSummary.isPending ? shippingSummary.label : `${shippingModeLabel} — ${shippingSummary.label}`}
                     </span>
                   </div>
-                  <div className="space-y-2 pt-3 border-t border-gray-200" role="radiogroup" aria-label="Forma de pagamento">
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={selectedPaymentMethod === "pix"}
-                      onClick={() => setSelectedPaymentMethod("pix")}
-                      className={`w-full rounded-xl border px-3 py-2.5 text-left transition-colors ${selectedPaymentMethod === "pix" ? "border-emerald-300 bg-emerald-50 ring-1 ring-emerald-200" : "border-gray-200 bg-gray-50 hover:border-emerald-200"}`}
-                    >
+                  <div className="space-y-2 pt-3 border-t border-gray-200" aria-label="Preços informativos por forma de pagamento">
+                    <div className="w-full rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2.5 text-left ring-1 ring-emerald-200">
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-xs font-bold uppercase tracking-wide text-emerald-700">Preço especial no Pix</span>
                         <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold uppercase text-white">à vista</span>
                       </div>
-                      <p className={`mt-1 font-extrabold tracking-tight text-emerald-700 ${selectedPaymentMethod === "pix" ? "text-3xl" : "text-xl"}`}>R$ {getOrderTotal(effectivePrice * quantity, fretePrice).toFixed(2)}</p>
-                    </button>
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={selectedPaymentMethod === "cartao"}
-                      onClick={() => setSelectedPaymentMethod("cartao")}
-                      className={`w-full rounded-xl border px-3 py-2.5 text-left transition-colors ${selectedPaymentMethod === "cartao" ? "border-pink-300 bg-pink-50 ring-1 ring-pink-200" : "border-gray-200 bg-gray-50 hover:border-pink-200"}`}
-                    >
+                      <p className="mt-1 font-extrabold tracking-tight text-emerald-700 text-3xl">R$ {getOrderTotal(effectivePrice * quantity, fretePrice).toFixed(2)}</p>
+                    </div>
+                    <div className="w-full rounded-xl border border-pink-300 bg-pink-50 px-3 py-2.5 text-left ring-1 ring-pink-200">
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-xs font-bold uppercase tracking-wide text-gray-700">No cartão</span>
-                        <CreditCard className={`h-4 w-4 ${selectedPaymentMethod === "cartao" ? "text-pink-600" : "text-gray-400"}`} aria-hidden />
+                        <CreditCard className="h-4 w-4 text-pink-600" aria-hidden />
                       </div>
-                      <p className={`mt-1 font-extrabold tracking-tight text-gray-800 ${selectedPaymentMethod === "cartao" ? "text-3xl" : "text-xl"}`}>R$ {cardTotal.toFixed(2)}</p>
-                    </button>
+                      <p className="mt-1 font-extrabold tracking-tight text-gray-800 text-3xl">R$ {cardTotal.toFixed(2)}</p>
+                    </div>
                   </div>
                 </div>
 
