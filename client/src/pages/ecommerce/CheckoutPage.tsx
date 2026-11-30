@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Link, useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { calculateCardPriceFromBase } from "@/lib/cardPricing";
@@ -201,6 +201,16 @@ export default function CheckoutPage() {
   const { data: sellerProfile } = trpc.sellers.seller.me.useQuery(undefined, { enabled: isSellerCheckout, retry: false });
 
   const { data: cartItems, isLoading: cartLoading } = trpc.cart.getItems.useQuery();
+  const maxCardInstallments = useMemo(() => {
+    const limits = (cartItems ?? []).map((item: any) => {
+      const value = Number(item.maxInstallments ?? 12);
+      return Number.isFinite(value) ? Math.min(12, Math.max(1, value)) : 12;
+    });
+    return limits.length > 0 ? Math.min(...limits) : 12;
+  }, [cartItems]);
+  useEffect(() => {
+    if (Number(cardInstallments) > maxCardInstallments) setCardInstallments("1");
+  }, [cardInstallments, maxCardInstallments]);
   const { data: motoLimits = DEFAULT_LOCAL_MOTO_LIMITS } = trpc.logistics.settings.getMotoLimits.useQuery();
   const { data: customerProfile } = trpc.customerAuth.getProfile.useQuery();
   const updateCustomerProfile = trpc.customerAuth.updateProfile.useMutation();
@@ -1670,7 +1680,7 @@ export default function CheckoutPage() {
                             />
                           </div>
                         </div>
-                        <div className="space-y-2">
+                        {maxCardInstallments > 1 && <div className="space-y-2">
                           <Label htmlFor="cardInstallments">Parcelas</Label>
                           <select
                             id="cardInstallments"
@@ -1678,13 +1688,11 @@ export default function CheckoutPage() {
                             value={cardInstallments}
                             onChange={(e) => setCardInstallments(e.target.value)}
                           >
-                            <option value="1">1x de {formatCurrency(totalPrice)} (sem juros)</option>
-                            <option value="2">2x de {formatCurrency(totalPrice / 2)} (sem juros)</option>
-                            <option value="3">3x de {formatCurrency(totalPrice / 3)} (sem juros)</option>
-                            <option value="6">6x de {formatCurrency(totalPrice / 6)} (sem juros)</option>
-                            <option value="12">12x de {formatCurrency(totalPrice / 12)} (sem juros)</option>
+                            {[1, 2, 3, 6, 12].filter((installment) => installment <= maxCardInstallments).map((installment) => (
+                              <option key={installment} value={String(installment)}>{installment}x de {formatCurrency(totalPrice / installment)} (sem juros)</option>
+                            ))}
                           </select>
-                        </div>
+                        </div>}
 
                         {mpError && (
                           <div className="flex items-start gap-2 bg-red-50 border border-red-200 rounded-lg p-3">

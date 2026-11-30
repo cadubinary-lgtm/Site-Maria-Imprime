@@ -5,6 +5,7 @@ export type ProductEditSnapshot = {
   description: string;
   price: string;
   pixPrice: string;
+  maxInstallments: string;
   cardPrice: string;
   resellerPrice: string;
   imageUrl: string;

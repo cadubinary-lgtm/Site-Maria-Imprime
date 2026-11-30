@@ -62,3 +62,9 @@ Regressão nova de pagamento uniforme aprovada, `pnpm check`, `pnpm build` e `gi
 
 ### Validação atual
 `pnpm check`, `pnpm build` e `git diff --check` aprovados. O build mantém somente avisos preexistentes sobre chunks grandes, importação do `jspdf` e configuração `pnpm` legada.
+
+## Correção atual — limite de parcelas por produto
+- [x] Adicionar maxInstallments em produtos e itens do carrinho, com padrão seguro de 12x para produtos existentes.
+- [x] Adicionar seletor de parcelas nos formulários Novo Produto e Editar Produto.
+- [x] Limitar e ocultar as parcelas do Cartão no Checkout pelo menor limite do carrinho.
+- [x] Validar com `pnpm check`, `pnpm build`, `git diff --check` e salvar checkpoint.

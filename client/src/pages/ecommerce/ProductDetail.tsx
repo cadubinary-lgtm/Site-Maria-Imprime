@@ -1757,6 +1757,7 @@ export default function ProductDetail() {
         priceAtCart: selectedUnitPrice,
         pixPriceAtCart: effectivePrice,
         cardPriceAtCart: cardEffectivePrice,
+        maxInstallments: Math.min(12, Math.max(1, Number(product.maxInstallments ?? 12))),
         notes: combinedNotes,
         artFileUrl: artUrl,
         artFileUrls: artUrls.length ? JSON.stringify(artUrls) : undefined,

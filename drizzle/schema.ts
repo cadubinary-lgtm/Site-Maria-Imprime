@@ -30,6 +30,7 @@ export const products = mysqlTable("products", {
   price: decimal("price", { precision: 10, scale: 2 }).notNull(),
   pixPrice: decimal("pixPrice", { precision: 10, scale: 2 }), // Preço cliente final para pagamento via Pix
   cardPrice: decimal("cardPrice", { precision: 10, scale: 2 }), // Preço cliente final para pagamento via cartão
+  maxInstallments: int("maxInstallments").default(12).notNull(), // Limite de parcelas permitido no cartão
   resellerPrice: decimal("resellerPrice", { precision: 10, scale: 2 }), // Preço para revendedores em unidade ou pacote
   segment: varchar("segment", { length: 100 }).notNull().default("geral"),
   category: varchar("category", { length: 255 }), // Categoria do produto
@@ -1438,6 +1439,7 @@ export const cartItems = mysqlTable("cartItems", {
   priceAtCart: decimal("priceAtCart", { precision: 10, scale: 2 }).notNull(), // Preço no momento da adição
   pixPriceAtCart: decimal("pixPriceAtCart", { precision: 10, scale: 2 }), // Snapshot do valor unitário/configurado no Pix
   cardPriceAtCart: decimal("cardPriceAtCart", { precision: 10, scale: 2 }), // Snapshot do valor unitário/configurado no cartão
+  maxInstallments: int("maxInstallments").default(12).notNull(), // Snapshot do limite de parcelas do produto
   selectedPaymentMethod: varchar("selectedPaymentMethod", { length: 20 }).default("pix"), // Preferência escolhida no configurador
   artFileUrl: text("artFileUrl"), // URL do arquivo de arte
   artFileUrls: longtext("artFileUrls"), // JSON com todas as URLs de arte enviadas

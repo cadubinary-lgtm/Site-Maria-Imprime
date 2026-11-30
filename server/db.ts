@@ -1634,7 +1634,7 @@ export async function getCartByUser(userId: number | null, sessionId?: string | 
       sql`
         SELECT 
           ci.id, ci.userId, ci.sessionId, ci.productId, ci.quantity, ci.shippingWeight,
-          ci.selectedAttributes, ci.customDimensions, ci.priceAtCart, ci.pixPriceAtCart, ci.cardPriceAtCart, ci.selectedPaymentMethod,
+          ci.selectedAttributes, ci.customDimensions, ci.priceAtCart, ci.pixPriceAtCart, ci.cardPriceAtCart, COALESCE(ci.maxInstallments, 12) as maxInstallments, ci.selectedPaymentMethod,
           ci.artFileUrl, ci.artFileUrls, ci.notes, ci.createdAt, ci.updatedAt,
           ci.shippingMethod, ci.shippingPrice, ci.shippingLabel,
           ci.variationSnapshot, ci.prazoName, ci.prazoHours, ci.urgencyRate, ci.urgencyMultiplier, ci.urgencyUnit, ci.urgencySurcharge,
@@ -1654,7 +1654,7 @@ export async function getCartByUser(userId: number | null, sessionId?: string | 
       sql`
         SELECT 
           ci.id, ci.userId, ci.sessionId, ci.productId, ci.quantity, ci.shippingWeight,
-          ci.selectedAttributes, ci.customDimensions, ci.priceAtCart, ci.pixPriceAtCart, ci.cardPriceAtCart, ci.selectedPaymentMethod,
+          ci.selectedAttributes, ci.customDimensions, ci.priceAtCart, ci.pixPriceAtCart, ci.cardPriceAtCart, COALESCE(ci.maxInstallments, 12) as maxInstallments, ci.selectedPaymentMethod,
           ci.artFileUrl, ci.artFileUrls, ci.notes, ci.createdAt, ci.updatedAt,
           ci.shippingMethod, ci.shippingPrice, ci.shippingLabel,
           ci.variationSnapshot, ci.prazoName, ci.prazoHours, ci.urgencyRate, ci.urgencyMultiplier, ci.urgencyUnit, ci.urgencySurcharge,
@@ -1699,6 +1699,7 @@ export async function addToCart(data: {
   priceAtCart: number;
   pixPriceAtCart?: number;
   cardPriceAtCart?: number;
+  maxInstallments?: number;
   selectedPaymentMethod?: "pix" | "cartao";
   artFileUrl?: string;
   artFileUrls?: string;
@@ -1739,13 +1740,13 @@ export async function addToCart(data: {
     sql`
       INSERT INTO cartItems (
         userId, sessionId, productId, quantity, shippingWeight, selectedAttributes, customDimensions,
-        priceAtCart, pixPriceAtCart, cardPriceAtCart, selectedPaymentMethod, artFileUrl, artFileUrls, notes, shippingMethod, shippingPrice, shippingLabel,
+        priceAtCart, pixPriceAtCart, cardPriceAtCart, maxInstallments, selectedPaymentMethod, artFileUrl, artFileUrls, notes, shippingMethod, shippingPrice, shippingLabel,
         variationSnapshot, prazoName, prazoHours, urgencyRate, urgencyMultiplier, urgencyUnit, urgencySurcharge, forecastDate, forecastLabel, cepDestino
       )
       VALUES (
         ${data.userId ?? null}, ${data.sessionId ?? null}, ${data.productId}, ${data.quantity}, ${data.shippingWeight ?? null},
         ${data.selectedAttributes ?? null}, ${data.customDimensions ?? null},
-        ${data.priceAtCart}, ${data.pixPriceAtCart ?? data.priceAtCart}, ${data.cardPriceAtCart ?? data.priceAtCart}, ${data.selectedPaymentMethod ?? "pix"}, ${data.artFileUrl ?? null}, ${data.artFileUrls ?? null}, ${data.notes ?? null},
+        ${data.priceAtCart}, ${data.pixPriceAtCart ?? data.priceAtCart}, ${data.cardPriceAtCart ?? data.priceAtCart}, ${data.maxInstallments ?? 12}, ${data.selectedPaymentMethod ?? "pix"}, ${data.artFileUrl ?? null}, ${data.artFileUrls ?? null}, ${data.notes ?? null},
         ${shippingMethod}, ${shippingPrice}, ${shippingLabel},
         ${data.variationSnapshot ?? null}, ${data.prazoName ?? null}, ${data.prazoHours ?? 0},
         ${data.urgencyRate ?? null}, ${data.urgencyMultiplier ?? null}, ${data.urgencyUnit ?? null}, ${data.urgencySurcharge ?? null},
@@ -1801,6 +1802,7 @@ export async function updateCartItemDetails(
     priceAtCart: number;
     pixPriceAtCart?: number;
     cardPriceAtCart?: number;
+    maxInstallments?: number;
     selectedPaymentMethod?: "pix" | "cartao";
     artFileUrl?: string | null;
     artFileUrls?: string | null;
@@ -1826,6 +1828,7 @@ export async function updateCartItemDetails(
       quantity = ${data.quantity}, shippingWeight = ${data.shippingWeight ?? null},
       selectedAttributes = ${data.selectedAttributes ?? null}, customDimensions = ${data.customDimensions ?? null},
       priceAtCart = ${data.priceAtCart}, pixPriceAtCart = ${data.pixPriceAtCart ?? data.priceAtCart},
+      maxInstallments = ${data.maxInstallments ?? 12},
       cardPriceAtCart = ${data.cardPriceAtCart ?? data.priceAtCart}, selectedPaymentMethod = ${data.selectedPaymentMethod ?? "pix"},
       artFileUrl = ${data.artFileUrl ?? null}, artFileUrls = ${data.artFileUrls ?? null}, notes = ${data.notes ?? null},
       variationSnapshot = ${data.variationSnapshot ?? null}, prazoName = ${data.prazoName ?? null}, prazoHours = ${data.prazoHours ?? 0},

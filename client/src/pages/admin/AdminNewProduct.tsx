@@ -60,6 +60,7 @@ const getInitialCreateForm = () => ({
   description: "",
   price: "",
   pixPrice: "",
+  maxInstallments: "12",
   resellerPrice: "",
   segment: "",
   imageUrl: "",
@@ -203,6 +204,7 @@ export default function AdminNewProduct() {
       description: source.description || "",
       price: toBrazilianPriceInput(source.price),
       pixPrice: toBrazilianPriceInput(source.pixPrice ?? source.price),
+      maxInstallments: String(Math.min(12, Math.max(1, Number(source.maxInstallments ?? 12)))),
       resellerPrice: toBrazilianPriceInput(source.resellerPrice),
       segment: source.segment || "geral",
       imageUrl: source.imageUrl || "",
@@ -303,6 +305,7 @@ export default function AdminNewProduct() {
       price: isMeasureBased ? (normalizeProductPriceInput(createForm.price) || pixPricePerM2) : pixPrice,
       pixPrice,
       cardPrice: pixPrice,
+      maxInstallments: Number(createForm.maxInstallments) || 12,
       resellerPrice: hasResellerPrice ? resellerPrice : undefined,
       segment: createForm.segment?.trim() || "geral",
       imageUrl: createForm.imageUrl,
@@ -660,6 +663,21 @@ export default function AdminNewProduct() {
                 )}
                 {(createForm.calculationType === "unidade" || createForm.calculationType === "pacote") && (
                   <div className={EDIT_PRODUCT_MODAL_LAYOUT.price}>
+                    <Label htmlFor="create-max-installments">Parcelas no Cartão</Label>
+                    <Select value={createForm.maxInstallments} onValueChange={(value) => setCreateForm((current) => ({ ...current, maxInstallments: value }))}>
+                      <SelectTrigger id="create-max-installments"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="1">1x (Ocultar parcelas / Somente à vista)</SelectItem>
+                        <SelectItem value="2">Até 2x</SelectItem>
+                        <SelectItem value="3">Até 3x</SelectItem>
+                        <SelectItem value="6">Até 6x</SelectItem>
+                        <SelectItem value="12">Até 12x</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+                {(createForm.calculationType === "unidade" || createForm.calculationType === "pacote") && (
+                  <div className={EDIT_PRODUCT_MODAL_LAYOUT.price}>
                     <Label htmlFor="create-resellerPrice">Preço Revendedor (R$)</Label>
                     <Input id="create-resellerPrice" type="text" inputMode="decimal" value={createForm.resellerPrice} onChange={(e) => { setCreateForm({ ...createForm, resellerPrice: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} onBlur={() => finalizeCreatePrice("resellerPrice")} />
                   </div>
@@ -681,6 +699,19 @@ export default function AdminNewProduct() {
                       <Input id="create-pixPricePerM2" type="text" inputMode="decimal" value={createForm.pixPricePerM2} onChange={(e) => { setCreateForm({ ...createForm, pixPricePerM2: e.target.value, pricePerM2: e.target.value }); scheduleProductPriceAutoAdvance(e.currentTarget); }} onBlur={() => finalizeCreatePrice("pixPricePerM2", true)} />
                     </div>
                     <GlobalCardSurchargeField id="create-card-surcharge-measure" className="sm:col-span-1 xl:col-span-2" initialPercentage={18} />
+                    <div className="sm:col-span-1 xl:col-span-2">
+                      <Label htmlFor="create-max-installments-measure">Parcelas no Cartão</Label>
+                      <Select value={createForm.maxInstallments} onValueChange={(value) => setCreateForm((current) => ({ ...current, maxInstallments: value }))}>
+                        <SelectTrigger id="create-max-installments-measure"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="1">1x (Ocultar parcelas / Somente à vista)</SelectItem>
+                          <SelectItem value="2">Até 2x</SelectItem>
+                          <SelectItem value="3">Até 3x</SelectItem>
+                          <SelectItem value="6">Até 6x</SelectItem>
+                          <SelectItem value="12">Até 12x</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
 	                    <div className="sm:col-span-1 xl:col-span-2">
 	                      <Label htmlFor="create-resellerPricePerM2">
 	                        {createForm.calculationType === "metro_linear" ? "Preço Revendedor por Metro Linear (R$)" : "Preço Revendedor por m² (R$)"}
