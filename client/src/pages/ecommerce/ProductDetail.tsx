@@ -2035,7 +2035,7 @@ export default function ProductDetail() {
 
               <div className="pt-1">
                 <p className="mb-1 text-sm font-semibold text-pink-600">Dúvidas sobre o produto?</p>
-                <details className="group">
+                <details open className="group">
                   <summary className="flex items-center justify-between cursor-pointer text-sm font-medium text-gray-700 py-1 select-none list-none">
                     Ver especificações técnicas
                     <ChevronDown className="w-4 h-4 group-open:rotate-180 transition-transform" />

@@ -194,3 +194,11 @@ Teste focado aprovado (3 testes), `pnpm check`, `pnpm build` e `git diff --check
 
 ### Validação atual
 Teste focado aprovado (3 testes), `pnpm check`, `pnpm build` e `git diff --check` aprovados. Permanecem apenas avisos preexistentes do build sobre chunks grandes, `jspdf` e configuração legada do pnpm.
+
+## Ajuste atual — estados iniciais do ProductDetail
+- [x] Abrir especificações técnicas por padrão.
+- [x] Manter resumo do pedido fechado por padrão.
+- [x] Validar com pnpm check, pnpm build e salvar checkpoint.
+
+### Validação atual
+Teste focado aprovado (2 testes), `pnpm check`, `pnpm build` e `git diff --check` aprovados. Permanecem apenas avisos preexistentes do build sobre chunks grandes, `jspdf` e configuração legada do pnpm.
