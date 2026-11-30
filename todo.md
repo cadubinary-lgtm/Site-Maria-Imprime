@@ -63,6 +63,14 @@ Regressão nova de pagamento uniforme aprovada, `pnpm check`, `pnpm build` e `gi
 ### Validação atual
 `pnpm check`, `pnpm build` e `git diff --check` aprovados. O build mantém somente avisos preexistentes sobre chunks grandes, importação do `jspdf` e configuração `pnpm` legada.
 
+## Correção atual — salvar métodos de pagamento sem credenciais obrigatórias
+- [x] Permitir salvar PIX e Cartão sem Access Token ou Public Key preenchidos.
+- [x] Invalidar configurações públicas e administrativas após salvar para refletir a alteração imediatamente.
+- [x] Adicionar regressão estrutural e validar `pnpm check`, `pnpm build`, `git diff --check` e checkpoint publicável.
+
+### Validação atual
+Teste focado do Mercado Pago aprovado (4 testes), `pnpm check`, `pnpm build` e `git diff --check` aprovados. O build mantém somente avisos preexistentes sobre chunks grandes, `jspdf` e configuração legada do pnpm.
+
 ## Ajuste atual — tipografia dos cards no modo Somente PIX
 - [x] Reduzir fonte/tracking do título e manter o nome completo em uma única linha.
 - [x] No mobile, posicionar “no Pix” inteiro na linha abaixo do valor, alinhado à esquerda.

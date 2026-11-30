@@ -16,6 +16,7 @@ import {
 
 export default function MercadoPagoSettings() {
   const { data: settings, isLoading, refetch } = trpc.payment.getSettings.useQuery();
+  const utils = trpc.useUtils();
   const saveMutation = trpc.payment.saveSettings.useMutation();
   const testMutation = trpc.payment.testConnection.useMutation();
 
@@ -46,23 +47,19 @@ export default function MercadoPagoSettings() {
   }, [settings]);
 
   const handleSave = async () => {
-    if (!form.accessToken && !settings?.hasAccessToken) {
-      toast.error('Access Token é obrigatório');
-      return;
-    }
-    if (!form.publicKey) {
-      toast.error('Public Key é obrigatória');
-      return;
-    }
     try {
       await saveMutation.mutateAsync({
         accessToken: form.accessToken || undefined,
-        publicKey: form.publicKey,
+        publicKey: form.publicKey || '',
         sandbox: form.sandbox,
         pixEnabled: form.pixEnabled,
         cardEnabled: form.cardEnabled,
         webhookSecret: form.webhookSecret || undefined,
       });
+      await Promise.all([
+        utils.payment.getSettings.invalidate(),
+        utils.payment.getPublicSettings.invalidate(),
+      ]);
       toast.success('Configurações do Mercado Pago salvas!');
       setForm(prev => ({ ...prev, accessToken: '', webhookSecret: '' }));
       refetch();
@@ -166,7 +163,7 @@ export default function MercadoPagoSettings() {
             {/* Access Token */}
             <div className="space-y-2">
               <Label htmlFor="accessToken">
-                Access Token (Server-side) *
+                Access Token (Server-side, opcional)
                 {settings?.hasAccessToken && (
                   <span className="ml-2 text-xs text-green-600 font-normal">✓ Configurado</span>
                 )}
@@ -194,7 +191,7 @@ export default function MercadoPagoSettings() {
 
             {/* Public Key */}
             <div className="space-y-2">
-              <Label htmlFor="publicKey">Public Key (Client-side) *</Label>
+              <Label htmlFor="publicKey">Public Key (Client-side, opcional)</Label>
               <Input
                 id="publicKey"
                 placeholder="APP_USR-..."

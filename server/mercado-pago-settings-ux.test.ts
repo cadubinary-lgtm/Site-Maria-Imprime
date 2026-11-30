@@ -23,4 +23,12 @@ describe("configurações do Mercado Pago", () => {
     expect(source).toContain('aria-label={form.cardEnabled ? "Desativar pagamento por cartão" : "Ativar pagamento por cartão"}');
     expect(source).toContain("aria-busy={saveMutation.isPending}");
   });
+
+  it("permite alternar métodos sem credenciais e invalida a vitrine após salvar", () => {
+    expect(source).not.toContain("Access Token é obrigatório");
+    expect(source).not.toContain("Public Key é obrigatória");
+    expect(source).toContain("publicKey: form.publicKey || ''");
+    expect(source).toContain("utils.payment.getPublicSettings.invalidate()");
+    expect(source).toContain("utils.payment.getSettings.invalidate()");
+  });
 });
