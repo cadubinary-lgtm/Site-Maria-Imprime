@@ -165,3 +165,11 @@ Regressão estrutural do complemento aprovada, `pnpm check`, `pnpm build` e `git
 
 ### Validação atual
 Teste estrutural administrativo aprovado, incluindo `xl:col-span-3` para Parcelas no Cartão nos dois formulários, `pnpm check`, `pnpm build` e `git diff --check` aprovados. O build mantém apenas avisos preexistentes sobre chunks grandes, `jspdf` e configuração legada do pnpm.
+
+## Ajuste atual — quadros de preço empilhados no ProductDetail
+- [x] Restaurar os quadros Preço Especial no Pix e No Cartão para uma coluna com largura total.
+- [x] Preservar integralmente Admin, frete, carrinho e Checkout.
+- [x] Validar com `pnpm check`, `pnpm build`, `git diff --check` e checkpoint publicável.
+
+### Validação atual
+Teste focado do layout dos quadros de preço aprovado; `pnpm check`, `pnpm build` e `git diff --check` aprovados. O build mantém apenas avisos preexistentes sobre chunks grandes, `jspdf` e configuração legada do pnpm.

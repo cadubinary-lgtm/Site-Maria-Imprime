@@ -60,4 +60,11 @@ describe("desconto Pix em lote", () => {
     expect(checkout).toContain("paymentMethod === \"cartao\"");
     expect(checkout).toContain("Number(item.pixPriceAtCart ?? item.priceAtCart)");
   });
+
+  it("mantém os quadros de preço do ProductDetail empilhados e em largura total", () => {
+    const detail = readFileSync(resolve(root, "client/src/pages/ecommerce/ProductDetail.tsx"), "utf8");
+    expect(detail).toContain('className="grid w-full grid-cols-1 gap-2 space-y-2 border-t border-gray-200 pt-3"');
+    expect(detail).toContain('className="w-full rounded-xl border border-emerald-300');
+    expect(detail).not.toContain('acceptsCard ? "grid grid-cols-2 gap-2"');
+  });
 });

@@ -3170,8 +3170,8 @@ export default function ProductDetail() {
                       {shippingSummary.isPending ? shippingSummary.label : `${shippingModeLabel} — ${shippingSummary.label}`}
                     </span>
                   </div>
-                  <div className={`${acceptsCard ? "grid grid-cols-2 gap-2" : "flex justify-center"} space-y-2 pt-3 border-t border-gray-200`} aria-label="Preços informativos por forma de pagamento">
-                    <div className={`rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2.5 text-left ring-1 ring-emerald-200 ${acceptsCard ? "w-full" : "w-full max-w-md"}`}>
+                  <div className="grid w-full grid-cols-1 gap-2 space-y-2 border-t border-gray-200 pt-3" aria-label="Preços informativos por forma de pagamento">
+                    <div className="w-full rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2.5 text-left ring-1 ring-emerald-200">
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-xs font-bold uppercase tracking-wide text-emerald-700">Preço especial no Pix</span>
                         <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold uppercase text-white">à vista</span>
