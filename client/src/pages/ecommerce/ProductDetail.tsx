@@ -200,6 +200,7 @@ export default function ProductDetail() {
   const [advanceRequest, setAdvanceRequest] = useState(0);
   const [isMobileProductInfoOpen, setIsMobileProductInfoOpen] = useState(false);
   const [lightboxArt, setLightboxArt] = useState<SelectedArtFile | null>(null);
+  const [infoImageOption, setInfoImageOption] = useState<{ name: string; infoImageUrl: string } | null>(null);
   const editHydratedRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -2120,8 +2121,28 @@ export default function ProductDetail() {
                             {isSel && <div className="w-2 h-2 rounded-full bg-pink-500" />}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className={`text-sm font-medium leading-tight ${isSel ? "text-pink-700" : "text-gray-800"}`}>
-                              {opt.name}
+                            <p className={`flex items-center gap-1.5 text-sm font-medium leading-tight ${isSel ? "text-pink-700" : "text-gray-800"}`}>
+                              <span className="min-w-0 truncate">{opt.name}</span>
+                              {opt.infoImageUrl && (
+                                <span
+                                  role="button"
+                                  tabIndex={0}
+                                  className="inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-gray-400 transition hover:bg-pink-100 hover:text-pink-600 focus:outline-none focus:ring-2 focus:ring-pink-300"
+                                  title={`Ver imagem informativa de ${opt.name}`}
+                                  aria-label={`Ver imagem informativa de ${opt.name}`}
+                                  onMouseEnter={() => setInfoImageOption({ name: opt.name, infoImageUrl: opt.infoImageUrl })}
+                                  onClick={(event) => { event.stopPropagation(); setInfoImageOption({ name: opt.name, infoImageUrl: opt.infoImageUrl }); }}
+                                  onKeyDown={(event) => {
+                                    if (event.key === "Enter" || event.key === " ") {
+                                      event.preventDefault();
+                                      event.stopPropagation();
+                                      setInfoImageOption({ name: opt.name, infoImageUrl: opt.infoImageUrl });
+                                    }
+                                  }}
+                                >
+                                  <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                                </span>
+                              )}
                             </p>
                             {opt.description && (
                               <p className="text-xs text-gray-500 mt-0.5">{opt.description}</p>
@@ -2183,8 +2204,28 @@ export default function ProductDetail() {
                             {isSel && <div className="w-2 h-2 rounded-full bg-pink-500" />}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className={`text-sm font-medium leading-tight ${isSel ? "text-pink-700" : "text-gray-800"}`}>
-                              {val.value}
+                            <p className={`flex items-center gap-1.5 text-sm font-medium leading-tight ${isSel ? "text-pink-700" : "text-gray-800"}`}>
+                              <span className="min-w-0 truncate">{val.value}</span>
+                              {(val as any).infoImageUrl && (
+                                <span
+                                  role="button"
+                                  tabIndex={0}
+                                  className="inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-gray-400 transition hover:bg-pink-100 hover:text-pink-600 focus:outline-none focus:ring-2 focus:ring-pink-300"
+                                  title={`Ver imagem informativa de ${val.value}`}
+                                  aria-label={`Ver imagem informativa de ${val.value}`}
+                                  onMouseEnter={() => setInfoImageOption({ name: val.value, infoImageUrl: (val as any).infoImageUrl })}
+                                  onClick={(event) => { event.stopPropagation(); setInfoImageOption({ name: val.value, infoImageUrl: (val as any).infoImageUrl }); }}
+                                  onKeyDown={(event) => {
+                                    if (event.key === "Enter" || event.key === " ") {
+                                      event.preventDefault();
+                                      event.stopPropagation();
+                                      setInfoImageOption({ name: val.value, infoImageUrl: (val as any).infoImageUrl });
+                                    }
+                                  }}
+                                >
+                                  <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                                </span>
+                              )}
                             </p>
                             {(val as any).description && (
                               <p className="text-xs text-gray-500 mt-0.5">{(val as any).description}</p>
@@ -3298,6 +3339,24 @@ export default function ProductDetail() {
           >
             <button type="button" className="absolute right-4 top-4 rounded-full bg-white/90 px-3 py-2 text-lg font-bold text-gray-800 shadow" onClick={() => setLightboxArt(null)} aria-label="Fechar visualização">×</button>
             <img src={lightboxArt.preview} alt={`Prévia ampliada de ${lightboxArt.file.name}`} className="max-h-[90vh] max-w-[95vw] object-contain" onClick={(event) => event.stopPropagation()} />
+          </div>
+        )}
+        {infoImageOption && (
+          <div
+            className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/55 p-4 sm:p-6"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="variation-info-image-title"
+            onClick={() => setInfoImageOption(null)}
+            onKeyDown={(event) => { if (event.key === "Escape") setInfoImageOption(null); }}
+            tabIndex={-1}
+          >
+            <div className="relative max-h-[90vh] w-full max-w-2xl overflow-hidden rounded-2xl bg-white p-4 shadow-2xl sm:p-6" onClick={(event) => event.stopPropagation()}>
+              <button type="button" className="absolute right-3 top-3 z-10 rounded-full bg-white/95 px-3 py-1 text-xl font-bold text-gray-700 shadow transition hover:text-pink-600" onClick={() => setInfoImageOption(null)} aria-label="Fechar imagem informativa">×</button>
+              <h2 id="variation-info-image-title" className="pr-10 text-base font-bold text-gray-900">{infoImageOption.name}</h2>
+              <p className="mt-1 text-xs text-gray-500">Imagem informativa da opção selecionada</p>
+              <img src={infoImageOption.infoImageUrl} alt={`Imagem informativa de ${infoImageOption.name}`} className="mt-4 max-h-[72vh] w-full rounded-xl object-contain" />
+            </div>
           </div>
         )}
       </div>

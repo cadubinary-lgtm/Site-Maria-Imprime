@@ -1,6 +1,8 @@
 import { router, publicProcedure, protectedProcedure } from "./_core/trpc";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { randomUUID } from "node:crypto";
+import { storagePut } from "./storage";
 import {
   getGlobalVariationTypesByScope,
   createVariationTypeWithScope,
@@ -110,6 +112,27 @@ export const variationsOffsetRouter = router({
     .mutation(async ({ input }) => {
       const { id, ...data } = input;
       return await updateVariationOption(id, data);
+    }),
+  uploadOptionInfoImage: adminProcedure
+    .input(z.object({
+      optionId: z.number(),
+      fileName: z.string().min(1).max(180),
+      contentType: z.enum(["image/png", "image/jpeg", "image/webp"]),
+      dataBase64: z.string().min(1).max(8_000_000),
+    }))
+    .mutation(async ({ input }) => {
+      const data = Buffer.from(input.dataBase64, "base64");
+      if (!data.length || data.length > 5 * 1024 * 1024) throw new Error("A imagem precisa ter até 5 MB");
+      const extension = input.contentType === "image/png" ? "png" : input.contentType === "image/jpeg" ? "jpg" : "webp";
+      const { url } = await storagePut(`variation-options/offset/${input.optionId}-${randomUUID()}.${extension}`, data, input.contentType);
+      await updateVariationOption(input.optionId, { infoImageUrl: url });
+      return { url } as const;
+    }),
+  removeOptionInfoImage: adminProcedure
+    .input(z.object({ optionId: z.number() }))
+    .mutation(async ({ input }) => {
+      await updateVariationOption(input.optionId, { infoImageUrl: null });
+      return { success: true } as const;
     }),
   reorderTypes: adminProcedure
     .input(z.object({

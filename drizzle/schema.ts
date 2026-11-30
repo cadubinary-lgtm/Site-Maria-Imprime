@@ -556,6 +556,7 @@ export const variationOptions = mysqlTable("variationOptions", {
   variationTypeId: int("variationTypeId").notNull(),
   name: varchar("name", { length: 255 }).notNull(), // Ex: "Adesivo Brilho Premium"
   description: longtext("description"),
+  infoImageUrl: text("infoImageUrl"), // Imagem opcional explicativa exibida no configurador
   priceModifier: decimal("priceModifier", { precision: 10, scale: 2 }).notNull().default("0"), // Adicional ao preço
   calculationType: varchar("calculationType", { length: 50 }).notNull().default("unit"), // unit | m2 | linear | package
   order: int("order").notNull().default(0),

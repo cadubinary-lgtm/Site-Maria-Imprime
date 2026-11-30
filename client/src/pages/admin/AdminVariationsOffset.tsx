@@ -9,6 +9,7 @@ import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { Plus, Trash2, ChevronDown, ChevronRight, Pencil, Check, X, GripVertical } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { InfoImageControl } from "@/components/admin/InfoImageControl";
 
 function SortableHandleOffset({ id }: { id: number }) {
   const { attributes, listeners } = useSortable({ id });
@@ -366,6 +367,13 @@ export default function AdminVariationsOffset() {
                                 <option key={o.value} value={o.value}>{o.label}</option>
                               ))}
                             </select>
+                            <InfoImageControl
+                              optionId={opt.id}
+                              optionName={opt.name}
+                              infoImageUrl={opt.infoImageUrl}
+                              scope="offset"
+                              onSaved={() => { void utils.variationsOffset.getGlobal.invalidate(); refetch(); }}
+                            />
                             <button onClick={() => handleSaveOption(opt.id)} className="text-green-600 hover:text-green-700 transition">
                               <Check className="w-4 h-4" />
                             </button>
@@ -391,6 +399,13 @@ export default function AdminVariationsOffset() {
                               >
                                 <Pencil className="w-3 h-3" />
                               </button>
+                              <InfoImageControl
+                                optionId={opt.id}
+                                optionName={opt.name}
+                                infoImageUrl={opt.infoImageUrl}
+                                scope="offset"
+                                onSaved={() => { void utils.variationsOffset.getGlobal.invalidate(); refetch(); }}
+                              />
                               <button
                                 type="button"
                                 onClick={() => setPendingDeletion({ kind: "option", id: opt.id, name: opt.name })}

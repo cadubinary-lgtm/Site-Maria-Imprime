@@ -173,3 +173,12 @@ Teste estrutural administrativo aprovado, incluindo `xl:col-span-3` para Parcela
 
 ### Validação atual
 Teste focado do layout dos quadros de preço aprovado; `pnpm check`, `pnpm build` e `git diff --check` aprovados. O build mantém apenas avisos preexistentes sobre chunks grandes, `jspdf` e configuração legada do pnpm.
+
+## Recurso atual — imagem informativa nas opções de variação
+- [x] Adicionar infoImageUrl opcional às opções de variação, com migration e persistência.
+- [x] Permitir upload/substituição/remoção no Admin de Variações Offset e Comunicação Visual.
+- [x] Exibir ícone ⓘ e popover/modal da imagem somente quando cadastrada no ProductDetail.
+- [x] Preservar frete, carrinho, Checkout, pagamentos e preços; validar e salvar checkpoint.
+
+### Validação atual
+Teste focado aprovado (3 testes), `pnpm check`, `pnpm build` e `git diff --check` aprovados. A migration `0126_add_variation_option_info_image.sql` foi aplicada com sucesso; permanecem apenas avisos preexistentes do build sobre chunks grandes, `jspdf` e configuração legada do pnpm.
