@@ -108,3 +108,11 @@ Regressão estrutural aprovada (4 testes), `pnpm check`, `pnpm build` e `git dif
 
 ### Validação atual
 Regressão estrutural do subtítulo aprovada, migration `0125_add_product_card_subtitle.sql` aplicada no banco, `pnpm check`, `pnpm build` e `git diff --check` aprovados. O build mantém apenas avisos preexistentes sobre chunks grandes, `jspdf` e configuração legada do pnpm.
+
+## Correção atual — sincronização do toggle Aceitar Pagamento no Cartão
+- [x] Normalizar valores tinyint/string do banco no endpoint público e no painel Admin.
+- [x] Garantir que o card público volte a exibir PIX + Cartão quando o toggle estiver ligado.
+- [x] Validar regressão, `pnpm check`, `pnpm build`, `git diff --check` e salvar checkpoint publicável.
+
+### Validação atual
+Valor bruto confirmado no banco como `"0"`, causa do falso estado ligado no Admin. Regressões direcionadas aprovadas (8 testes), `pnpm check`, `pnpm build` e `git diff --check` aprovados. O card público continua em Somente PIX enquanto o valor salvo permanecer 0; ao ativar e salvar o toggle, o retorno normalizado será `cardEnabled: true` e o layout PIX + Cartão aparecerá.

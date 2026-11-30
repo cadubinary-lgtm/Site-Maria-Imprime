@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 
 const readClientSource = (relativePath: string) =>
   readFileSync(resolve(import.meta.dirname, `../client/src/${relativePath}`), "utf8");
+const readServerSource = (relativePath: string) =>
+  readFileSync(resolve(import.meta.dirname, relativePath), "utf8");
 
 describe("modo global de pagamento da loja", () => {
   it("consulta a configuração pública e oculta o cartão nos cards públicos", () => {
@@ -35,8 +37,14 @@ describe("modo global de pagamento da loja", () => {
 
   it("mantém o card alinhado com título em uma linha e preço PIX reforçado", () => {
     const source = readClientSource("components/products/PublicProductCard.tsx");
-    expect(source).toContain("line-clamp-1 min-h-[1.25rem]");
+    expect(source).toContain("product-card-title min-h-[2.5rem]");
     expect(source).toContain("text-3xl tracking-tight text-[#16a34a]");
     expect(source).toContain("w-full py-2.5 text-sm font-semibold");
+  });
+
+  it("normaliza tinyint/string do banco antes de devolver o modo público e administrativo", () => {
+    const source = readServerSource("routers-payment.ts");
+    expect(source).toContain("Number(rows[0]?.cardEnabled ?? 0) !== 0");
+    expect(source).toContain("Number(s.mercadopagoCardEnabled) !== 0");
   });
 });

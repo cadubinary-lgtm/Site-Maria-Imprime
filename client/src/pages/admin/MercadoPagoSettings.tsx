@@ -37,9 +37,9 @@ export default function MercadoPagoSettings() {
         ...prev,
         accessToken: '', // nunca pré-preencher token por segurança
         publicKey: settings.publicKey ?? '',
-        sandbox: settings.sandbox !== 0,
-        pixEnabled: settings.pixEnabled !== 0,
-        cardEnabled: settings.cardEnabled !== 0,
+        sandbox: settings.sandbox === true,
+        pixEnabled: settings.pixEnabled === true,
+        cardEnabled: settings.cardEnabled === true,
         webhookSecret: '',
       }));
     }

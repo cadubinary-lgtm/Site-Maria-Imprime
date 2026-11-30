@@ -63,8 +63,8 @@ export const paymentRouter = router({
       cardEnabled: storeSettings.mercadopagoCardEnabled,
     }).from(storeSettings).limit(1);
     return {
-      pixEnabled: rows[0]?.pixEnabled !== 0,
-      cardEnabled: rows[0]?.cardEnabled === 1,
+      pixEnabled: Number(rows[0]?.pixEnabled ?? 1) !== 0,
+      cardEnabled: Number(rows[0]?.cardEnabled ?? 0) !== 0,
     };
   }),
 
@@ -212,9 +212,9 @@ export const paymentRouter = router({
     return {
       hasAccessToken: !!(s?.mercadopagoAccessToken),
       publicKey: s?.mercadopagoPublicKey ?? "",
-      sandbox: s?.mercadopagoSandbox ?? true,
-      pixEnabled: s?.mercadopagoPixEnabled ?? true,
-      cardEnabled: s?.mercadopagoCardEnabled ?? true,
+      sandbox: s?.mercadopagoSandbox == null ? true : Number(s.mercadopagoSandbox) !== 0,
+      pixEnabled: s?.mercadopagoPixEnabled == null ? true : Number(s.mercadopagoPixEnabled) !== 0,
+      cardEnabled: s?.mercadopagoCardEnabled == null ? true : Number(s.mercadopagoCardEnabled) !== 0,
       hasWebhookSecret: !!(s?.mercadopagoWebhookSecret),
     };
   }),
