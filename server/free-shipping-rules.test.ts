@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chooseCheapestShippingOption, findCarrierFreeShippingRule, findLocalFreeShippingRule, normalizeFreeShippingRules, validateFreeShippingRules } from "../shared/free-shipping-rules";
+import { chooseCheapestShippingOption, findCarrierFreeShippingRule, findLocalFreeShippingRule, getFreeShippingProgressTarget, normalizeFreeShippingRules, validateFreeShippingRules } from "../shared/free-shipping-rules";
 
 describe("frete grátis condicional por produto", () => {
   it("normaliza JSON legado e preserva desconto opcional", () => {
@@ -42,5 +42,13 @@ describe("frete grátis condicional por produto", () => {
     const items = [normalizeFreeShippingRules(rule), normalizeFreeShippingRules(rule)];
     expect(items.every(item => !!findCarrierFreeShippingRule(item, "RJ", 300, 5))).toBe(true);
     expect(items.every(item => !!findCarrierFreeShippingRule(item, "RJ", 300, 5.01))).toBe(false);
+  });
+
+  it("calcula o restante para a menor meta de frete grátis", () => {
+    const progress = getFreeShippingProgressTarget([
+      { localEnabled: true, local: [{ minDistanceKm: 0, maxDistanceKm: 30, minOrderValue: 200, maxWeightKg: 10 }] },
+      { localEnabled: true, local: [{ minDistanceKm: 0, maxDistanceKm: 30, minOrderValue: 300, maxWeightKg: 10 }] },
+    ], 150, 2, 10);
+    expect(progress).toMatchObject({ target: 300, remaining: 150, progress: 50, reached: false });
   });
 });

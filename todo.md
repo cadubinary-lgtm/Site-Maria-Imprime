@@ -211,3 +211,7 @@ Teste focado aprovado (2 testes), `pnpm check`, `pnpm build` e `git diff --check
 
 ### Validação atual
 O teste direcionado `server/free-shipping-rules.test.ts` passou com 6 testes. `pnpm check`, `pnpm build` e `git diff --check` passaram; o build mantém apenas avisos preexistentes de chunks grandes/jspdf. A suíte global legada foi executada, mas continua contendo 141 falhas estruturais preexistentes em 85 arquivos não relacionados a esta feature.
+
+## Barra de progresso para frete grátis
+- [x] Exibir no resumo do CartSidePanel e da CartPage o progresso do subtotal até a meta de frete grátis aplicável, sem alterar cálculo ou seleção de envio.
+- [x] Validar TypeScript, 7 testes direcionados, build, diff e checkpoint publicável.

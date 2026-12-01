@@ -18,6 +18,7 @@ import { getCartMotoWeightLimit, getNextQuantityShippingWarning, getShippingRule
 import { resolveCartShippingOptions } from "@/lib/cart-shipping-selection";
 import { resolveCartDeliveryCoordinates } from "@/lib/cart-delivery-location";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { getFreeShippingProgressTarget } from "../../../shared/free-shipping-rules";
 
 interface CartItem {
   id: number;
@@ -149,6 +150,13 @@ export function CartSidePanel() {
   const motoWeightLimitKg = getCartMotoWeightLimit(cartItems, motoLimits);
   const motoWeightRemainingKg = Math.max(0, motoWeightLimitKg - totalShippingWeightKg);
   const motoWeightProgress = motoWeightLimitKg > 0 ? Math.min(100, (totalShippingWeightKg / motoWeightLimitKg) * 100) : 0;
+  const freeShippingProgress = getFreeShippingProgressTarget(
+    cartItems.map(item => item.freeShippingRules ?? {}),
+    acceptsCard ? subtotal : pixSubtotal,
+    totalShippingWeightKg,
+    null,
+    String((firstItem as any)?.deliveryAddress?.state ?? (firstItem as any)?.deliveryAddress?.uf ?? "").toUpperCase(),
+  );
   const deliveryForecast = getCartDeliveryForecast(cartItems, getShippingDaysFromLabel(shippingLabel, firstItem?.forecastLabel), shippingMethod, shippingLabel);
   const shippingRuleTooltip = getShippingRuleTooltip(cartItems, shippingMethod, shippingLabel);
 
@@ -506,6 +514,22 @@ export function CartSidePanel() {
                 : `Faltam ${motoWeightRemainingKg.toFixed(2).replace(".", ",")} kg para o limite de ${motoWeightLimitKg.toFixed(2).replace(".", ",")} kg da MOTO.`}
             </p>
           </div>
+          {freeShippingProgress && (
+            <div className="rounded-lg border border-emerald-100 bg-emerald-50/70 px-3 py-2.5" aria-label="Progresso para frete grátis">
+              <div className="flex items-center justify-between gap-3 text-xs text-emerald-800">
+                <span className="font-medium">Progresso para frete grátis</span>
+                <span className="font-semibold">{Math.round(freeShippingProgress.progress)}%</span>
+              </div>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-emerald-100" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(freeShippingProgress.progress)}>
+                <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${freeShippingProgress.progress}%` }} />
+              </div>
+              <p className="mt-1.5 text-[11px] leading-snug text-emerald-700">
+                {freeShippingProgress.reached
+                  ? "Você já atingiu o valor para concorrer ao frete grátis."
+                  : `Faltam ${fmt(freeShippingProgress.remaining)} para atingir ${fmt(freeShippingProgress.target)}.`}
+              </p>
+            </div>
+          )}
           <div className="space-y-2 text-sm">
               <div className="flex justify-between text-gray-600">
                 <span>Subtotal ({itemCount} {itemCount === 1 ? "item" : "itens"})</span>

@@ -85,3 +85,32 @@ export function findCarrierFreeShippingRule(rules: ProductFreeShippingRules, sta
 export function chooseCheapestShippingOption<T extends { price?: number | string; name?: string; company?: string }>(options: T[]) {
   return [...options].sort((a, b) => Number(a.price ?? 0) - Number(b.price ?? 0))[0];
 }
+
+/** Retorna a menor meta de subtotal entre as regras configuradas para todos os itens. */
+export function getFreeShippingProgressTarget(
+  ruleValues: unknown[],
+  subtotal: number,
+  weightKg: number,
+  distanceKm?: number | null,
+  state?: string,
+) {
+  const rules = ruleValues.map(normalizeFreeShippingRules);
+  if (!rules.length) return null;
+  const targets: number[] = [];
+  const normalizedState = String(state ?? "").trim().toUpperCase();
+  const localRules = rules.map(rule => rule.localEnabled ? rule.local.filter(item =>
+    (distanceKm == null || (distanceKm >= item.minDistanceKm - 0.001 && distanceKm <= item.maxDistanceKm + 0.001)) &&
+    weightKg <= item.maxWeightKg + 0.001
+  ) : []);
+  if (rules.every(rule => rule.localEnabled) && localRules.every(items => items.length > 0)) {
+    targets.push(Math.max(...localRules.map(items => Math.min(...items.map(item => item.minOrderValue)))));
+  }
+  const carrierRules = rules.map(rule => rule.carriersEnabled ? rule.carriers.filter(item =>
+    (!normalizedState || item.state === normalizedState) && weightKg <= item.maxWeightKg + 0.001
+  ) : []);
+  if (rules.every(rule => rule.carriersEnabled) && carrierRules.every(items => items.length > 0)) {
+    targets.push(Math.max(...carrierRules.map(items => Math.min(...items.map(item => item.minOrderValue)))));
+  }
+  const target = Math.min(...targets.filter(value => Number.isFinite(value) && value > 0));
+  return Number.isFinite(target) ? { target, current: Math.max(0, subtotal), remaining: Math.max(0, target - subtotal), progress: Math.min(100, (subtotal / target) * 100), reached: subtotal >= target } : null;
+}
