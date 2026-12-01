@@ -215,3 +215,8 @@ O teste direcionado `server/free-shipping-rules.test.ts` passou com 6 testes. `p
 ## Barra de progresso para frete grátis
 - [x] Exibir no resumo do CartSidePanel e da CartPage o progresso do subtotal até a meta de frete grátis aplicável, sem alterar cálculo ou seleção de envio.
 - [x] Validar TypeScript, 7 testes direcionados, build, diff e checkpoint publicável.
+
+## Correção atual — persistência das regras de frete grátis local
+- [x] Incluir `freeShippingRules` na assinatura do autosave da aba Logística para salvar ativação, faixas e valores alterados.
+- [x] Adicionar regressão estrutural e validar cotação/persistência sem alterar regras existentes de frete ou Checkout.
+- [x] Rodar `pnpm check`, teste direcionado, `pnpm build`, `git diff --check` e salvar checkpoint publicável.

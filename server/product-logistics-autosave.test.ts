@@ -10,6 +10,12 @@ const savedDraft = {
   height: "0.10",
   length: "1.00",
   selectedCarriers: [3, 1],
+  freeShippingRules: {
+    localEnabled: false,
+    local: [],
+    carriersEnabled: false,
+    carriers: [],
+  },
 };
 
 describe("autosave da logística do produto", () => {
@@ -25,6 +31,19 @@ describe("autosave da logística do produto", () => {
 
   it("agenda salvamento depois que o usuário altera uma dimensão", () => {
     const changed = { ...savedDraft, width: "0.25" };
+    expect(shouldAutoSaveProductLogistics(true, createProductLogisticsSignature(savedDraft), changed)).toBe(true);
+  });
+
+  it("agenda salvamento ao ativar ou editar uma regra de frete grátis", () => {
+    const changed = {
+      ...savedDraft,
+      freeShippingRules: {
+        localEnabled: true,
+        local: [{ minDistanceKm: 0, maxDistanceKm: 15, minOrderValue: 100, maxWeightKg: 2, pickupDiscount: 10 }],
+        carriersEnabled: false,
+        carriers: [],
+      },
+    };
     expect(shouldAutoSaveProductLogistics(true, createProductLogisticsSignature(savedDraft), changed)).toBe(true);
   });
 });
