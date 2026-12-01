@@ -1,0 +1,1 @@
+ALTER TABLE `cartItems` ADD COLUMN IF NOT EXISTS `freeShippingRules` LONGTEXT NULL;

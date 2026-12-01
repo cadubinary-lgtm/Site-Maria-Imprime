@@ -1717,6 +1717,7 @@ export async function addToCart(data: {
   forecastDate?: string;
   forecastLabel?: string;
   cepDestino?: string;
+  freeShippingRules?: string;
 }) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
@@ -1741,7 +1742,7 @@ export async function addToCart(data: {
       INSERT INTO cartItems (
         userId, sessionId, productId, quantity, shippingWeight, selectedAttributes, customDimensions,
         priceAtCart, pixPriceAtCart, cardPriceAtCart, maxInstallments, selectedPaymentMethod, artFileUrl, artFileUrls, notes, shippingMethod, shippingPrice, shippingLabel,
-        variationSnapshot, prazoName, prazoHours, urgencyRate, urgencyMultiplier, urgencyUnit, urgencySurcharge, forecastDate, forecastLabel, cepDestino
+        variationSnapshot, prazoName, prazoHours, urgencyRate, urgencyMultiplier, urgencyUnit, urgencySurcharge, forecastDate, forecastLabel, cepDestino, freeShippingRules
       )
       VALUES (
         ${data.userId ?? null}, ${data.sessionId ?? null}, ${data.productId}, ${data.quantity}, ${data.shippingWeight ?? null},
@@ -1750,7 +1751,7 @@ export async function addToCart(data: {
         ${shippingMethod}, ${shippingPrice}, ${shippingLabel},
         ${data.variationSnapshot ?? null}, ${data.prazoName ?? null}, ${data.prazoHours ?? 0},
         ${data.urgencyRate ?? null}, ${data.urgencyMultiplier ?? null}, ${data.urgencyUnit ?? null}, ${data.urgencySurcharge ?? null},
-        ${data.forecastDate ?? null}, ${data.forecastLabel ?? null}, ${data.cepDestino ?? null}
+        ${data.forecastDate ?? null}, ${data.forecastLabel ?? null}, ${data.cepDestino ?? null}, ${data.freeShippingRules ?? null}
       )
     `
   );
@@ -1817,6 +1818,7 @@ export async function updateCartItemDetails(
     forecastDate?: string | null;
     forecastLabel?: string | null;
     cepDestino?: string | null;
+    freeShippingRules?: string | null;
   },
 ) {
   const db = await getDb();
@@ -1833,7 +1835,7 @@ export async function updateCartItemDetails(
       artFileUrl = ${data.artFileUrl ?? null}, artFileUrls = ${data.artFileUrls ?? null}, notes = ${data.notes ?? null},
       variationSnapshot = ${data.variationSnapshot ?? null}, prazoName = ${data.prazoName ?? null}, prazoHours = ${data.prazoHours ?? 0},
       urgencyRate = ${data.urgencyRate ?? null}, urgencyMultiplier = ${data.urgencyMultiplier ?? null}, urgencyUnit = ${data.urgencyUnit ?? null}, urgencySurcharge = ${data.urgencySurcharge ?? null},
-      forecastDate = ${data.forecastDate ?? null}, forecastLabel = ${data.forecastLabel ?? null}, cepDestino = ${data.cepDestino ?? null}, updatedAt = NOW()
+      forecastDate = ${data.forecastDate ?? null}, forecastLabel = ${data.forecastLabel ?? null}, cepDestino = ${data.cepDestino ?? null}, freeShippingRules = ${data.freeShippingRules ?? null}, updatedAt = NOW()
     WHERE id = ${id} AND ${owner}
   `);
 }

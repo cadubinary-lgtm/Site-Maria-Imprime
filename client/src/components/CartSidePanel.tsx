@@ -26,6 +26,7 @@ interface CartItem {
   selectedAttributes: string | null;
   customDimensions: string | null;
   priceAtCart: string;
+  freeShippingRules?: string | Record<string, unknown> | null;
   pixPriceAtCart?: string | null;
   cardPriceAtCart?: string | null;
   artFileUrl: string | null;
@@ -196,6 +197,9 @@ export function CartSidePanel() {
         ...routeRequest,
         destinationCep: cep,
         itemCount,
+        subtotal: cartItems.reduce((sum, item) => sum + Number(item.priceAtCart ?? 0) * Number(item.quantity ?? 1), 0),
+        destinationState: String((firstItem as any)?.deliveryAddress?.state ?? (firstItem as any)?.deliveryAddress?.uf ?? "").toUpperCase(),
+        productFreeShippingRules: cartItems.map((item) => item.freeShippingRules ? (typeof item.freeShippingRules === "string" ? JSON.parse(item.freeShippingRules) : item.freeShippingRules) : {}),
         destinationLatitude: activeCoordinates?.latitude,
         destinationLongitude: activeCoordinates?.longitude,
       });

@@ -19,6 +19,7 @@ import { GlobalCardSurchargeField } from "@/components/products/GlobalCardSurcha
 import { EDIT_PRODUCT_MODAL_LAYOUT, NEW_PRODUCT_FIELD_LAYOUT, PRODUCT_FORM_PANEL } from "@/lib/new-product-layout";
 import { getLegacySegmentFromSelection } from "@/lib/new-product-segment";
 import { ProductPriceTiersEditor, apiTiersToDraft, draftTiersToPayload, type ProductPriceTierDraft } from "@/components/products/ProductPriceTiersEditor";
+import { EMPTY_FREE_SHIPPING_RULES, normalizeFreeShippingRules, type ProductFreeShippingRules } from "@shared/free-shipping-rules";
 import { getCardDescriptionLines, PRODUCT_CARD_DESCRIPTION_LINE_MAX_LENGTH, updateCardDescriptionLine } from "@/lib/product-card-description";
 import { formatProductPriceInput, normalizeProductPriceInput, parseProductPriceInput } from "@/lib/product-price-input";
 import { scheduleProductPriceAutoAdvance } from "@/lib/product-price-auto-advance";
@@ -35,6 +36,9 @@ import {
 } from "@/components/ui/alert-dialog";
 
 const DEFAULT_BRL_PRICE = "0,00";
+const FREE_SHIPPING_UFS = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
+const EMPTY_LOCAL_FREE_RULE = () => ({ minDistanceKm: 0, maxDistanceKm: 15, minOrderValue: 0, maxWeightKg: 0, pickupDiscount: undefined as number | undefined });
+const EMPTY_CARRIER_FREE_RULE = () => ({ state: "RJ", minOrderValue: 0, maxWeightKg: 0 });
 const toBrazilianPriceInput = (value: unknown) => {
   const amount = parseProductPriceInput(String(value ?? 0));
   return Number.isFinite(amount) && amount >= 0 ? formatProductPriceInput(String(amount)) : DEFAULT_BRL_PRICE;
@@ -53,6 +57,7 @@ const getInitialCreateLogistics = () => ({
   motoMaxCartItems: "1",
   carMaxWeightKg: "0",
   allowedCarrierIds: [] as number[],
+  freeShippingRules: EMPTY_FREE_SHIPPING_RULES as ProductFreeShippingRules,
 });
 
 const getInitialCreateForm = () => ({
@@ -242,6 +247,7 @@ export default function AdminNewProduct() {
       motoMaxCartItems: String(source.motoMaxCartItems ?? 1),
       carMaxWeightKg: String(source.carMaxWeightKg ?? 0),
       allowedCarrierIds: sourceAllowedCarrierIds,
+      freeShippingRules: normalizeFreeShippingRules(source.freeShippingRules),
     };
 
     duplicatedProductIdRef.current = duplicateProductId;
@@ -336,6 +342,7 @@ export default function AdminNewProduct() {
       motoMaxCartItems: Number(createLogistics.motoMaxCartItems),
       carMaxWeightKg: Number(createLogistics.carMaxWeightKg) || 0,
       allowedCarrierIds: createLogistics.allowedCarrierIds,
+      freeShippingRules: createLogistics.freeShippingRules,
       specifications: createForm.specifications.length > 0 ? JSON.stringify(createForm.specifications) : undefined,
       tags: createForm.tags.length > 0 ? JSON.stringify(createForm.tags) : undefined,
       tagPosition: createForm.tagPosition || "top-right",
@@ -1014,6 +1021,23 @@ export default function AdminNewProduct() {
                         ))}
                       </div>
                     )}
+                    <div className="mt-5 rounded-lg border border-pink-100 bg-pink-50/30 p-4 space-y-3">
+                      <p className="text-sm font-semibold text-gray-700">Frete grátis condicional por produto</p>
+                      <p className="text-xs text-gray-500">As mesmas regras ficam disponíveis em Editar Produto → Logística.</p>
+                      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={createLogistics.freeShippingRules.localEnabled} onChange={e=>setCreateLogistics(p=>({...p,freeShippingRules:{...p.freeShippingRules,localEnabled:e.target.checked}}))}/>Ativar Frete Grátis Local</label>
+                      {createLogistics.freeShippingRules.local.map((rule, i) => <div key={`new-local-${i}`} className="grid grid-cols-2 gap-2 rounded border bg-white p-3 lg:grid-cols-6">
+                        <div><Label>Dist. mín. (km)</Label><Input type="number" min="0" value={rule.minDistanceKm} onChange={e=>setCreateLogistics(p=>({...p,freeShippingRules:{...p.freeShippingRules,local:p.freeShippingRules.local.map((x,j)=>j===i?{...x,minDistanceKm:Number(e.target.value)}:x)}}))}/></div>
+                        <div><Label>Dist. máx. (km)</Label><Input type="number" min="0" value={rule.maxDistanceKm} onChange={e=>setCreateLogistics(p=>({...p,freeShippingRules:{...p.freeShippingRules,local:p.freeShippingRules.local.map((x,j)=>j===i?{...x,maxDistanceKm:Number(e.target.value)}:x)}}))}/></div>
+                        <div><Label>Pedido mínimo</Label><Input type="number" min="0" value={rule.minOrderValue} onChange={e=>setCreateLogistics(p=>({...p,freeShippingRules:{...p.freeShippingRules,local:p.freeShippingRules.local.map((x,j)=>j===i?{...x,minOrderValue:Number(e.target.value)}:x)}}))}/></div>
+                        <div><Label>Peso máximo</Label><Input type="number" min="0" value={rule.maxWeightKg} onChange={e=>setCreateLogistics(p=>({...p,freeShippingRules:{...p.freeShippingRules,local:p.freeShippingRules.local.map((x,j)=>j===i?{...x,maxWeightKg:Number(e.target.value)}:x)}}))}/></div>
+                        <div><Label>Desconto retirada</Label><Input type="number" min="0" value={rule.pickupDiscount ?? ""} onChange={e=>setCreateLogistics(p=>({...p,freeShippingRules:{...p.freeShippingRules,local:p.freeShippingRules.local.map((x,j)=>j===i?{...x,pickupDiscount:e.target.value===""?undefined:Number(e.target.value)}:x)}}))}/></div>
+                        <Button type="button" variant="ghost" className="self-end text-red-600" onClick={()=>setCreateLogistics(p=>({...p,freeShippingRules:{...p.freeShippingRules,local:p.freeShippingRules.local.filter((_,j)=>j!==i)}}))}>Excluir</Button>
+                      </div>)}
+                      <Button type="button" variant="outline" size="sm" onClick={()=>setCreateLogistics(p=>({...p,freeShippingRules:{...p.freeShippingRules,local:[...p.freeShippingRules.local,EMPTY_LOCAL_FREE_RULE()]}}))}>+ Adicionar Faixa de Distância</Button>
+                      <label className="flex items-center gap-2 pt-2 text-sm"><input type="checkbox" checked={createLogistics.freeShippingRules.carriersEnabled} onChange={e=>setCreateLogistics(p=>({...p,freeShippingRules:{...p.freeShippingRules,carriersEnabled:e.target.checked}}))}/>Ativar Frete Grátis Transportadoras</label>
+                      {createLogistics.freeShippingRules.carriers.map((rule, i) => <div key={`new-carrier-${i}`} className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 rounded border bg-white p-3"><div><Label>UF</Label><select className="h-10 w-full rounded-md border border-gray-200 bg-white px-3" value={rule.state} onChange={e=>setCreateLogistics(p=>({...p,freeShippingRules:{...p.freeShippingRules,carriers:p.freeShippingRules.carriers.map((x,j)=>j===i?{...x,state:e.target.value}:x)}}))}>{FREE_SHIPPING_UFS.map(uf=><option key={uf}>{uf}</option>)}</select></div><div><Label>Pedido mínimo</Label><Input type="number" min="0" value={rule.minOrderValue} onChange={e=>setCreateLogistics(p=>({...p,freeShippingRules:{...p.freeShippingRules,carriers:p.freeShippingRules.carriers.map((x,j)=>j===i?{...x,minOrderValue:Number(e.target.value)}:x)}}))}/></div><div><Label>Peso máximo</Label><Input type="number" min="0" value={rule.maxWeightKg} onChange={e=>setCreateLogistics(p=>({...p,freeShippingRules:{...p.freeShippingRules,carriers:p.freeShippingRules.carriers.map((x,j)=>j===i?{...x,maxWeightKg:Number(e.target.value)}:x)}}))}/></div><Button type="button" variant="ghost" className="self-end text-red-600" onClick={()=>setCreateLogistics(p=>({...p,freeShippingRules:{...p.freeShippingRules,carriers:p.freeShippingRules.carriers.filter((_,j)=>j!==i)}}))}>Excluir</Button></div>)}
+                      <Button type="button" variant="outline" size="sm" onClick={()=>setCreateLogistics(p=>({...p,freeShippingRules:{...p.freeShippingRules,carriers:[...p.freeShippingRules.carriers,EMPTY_CARRIER_FREE_RULE()]}}))}>+ Adicionar Estado</Button>
+                    </div>
                   </div>
                 </div>
                 </CardContent>

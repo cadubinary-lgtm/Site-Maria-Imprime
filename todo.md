@@ -202,3 +202,12 @@ Teste focado aprovado (3 testes), `pnpm check`, `pnpm build` e `git diff --check
 
 ### Validação atual
 Teste focado aprovado (2 testes), `pnpm check`, `pnpm build` e `git diff --check` aprovados. Permanecem apenas avisos preexistentes do build sobre chunks grandes, `jspdf` e configuração legada do pnpm.
+
+## Recurso atual — frete grátis condicional por produto
+- [x] Adicionar regras estruturadas de frete grátis local e transportadoras ao produto, com migrations 0127 e 0128 aplicadas de forma não destrutiva e contratos admin validados no servidor.
+- [x] Implementar ativação e CRUD de faixas locais e estados/UF no Editar Produto → Logística e também no Novo Produto, com persistência do JSON estruturado.
+- [x] Aplicar regras no cálculo oficial de frete, carrinho, modal, CartPage, ProductDetail e Checkout, exigindo todos os produtos elegíveis, subtotal, peso, distância/UF e seleção econômica, sem alterar elegibilidade, dimensões, prazos ou pagamentos existentes.
+- [x] Revalidar frete zero no `checkout.createOrder` (retirada, snapshot local e UF/subtotal/peso para transportadoras), criar testes unitários direcionados e validar `pnpm check`, `pnpm build` e `git diff --check`.
+
+### Validação atual
+O teste direcionado `server/free-shipping-rules.test.ts` passou com 6 testes. `pnpm check`, `pnpm build` e `git diff --check` passaram; o build mantém apenas avisos preexistentes de chunks grandes/jspdf. A suíte global legada foi executada, mas continua contendo 141 falhas estruturais preexistentes em 85 arquivos não relacionados a esta feature.

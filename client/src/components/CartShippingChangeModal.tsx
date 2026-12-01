@@ -22,6 +22,8 @@ import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
 
 type CartShippingItem = {
   quantity: number;
+  priceAtCart?: number | string | null;
+  freeShippingRules?: string | Record<string, unknown> | null;
   shippingWeight?: number | string | null;
   productWeight?: number | string | null;
   productWidth?: number | string | null;
@@ -122,6 +124,9 @@ export function CartShippingChangeModal({
       const result: any = await calculateShipping.mutateAsync({
         ...nextRequest,
         itemCount,
+        subtotal: items.reduce((sum, item) => sum + Number(item.priceAtCart ?? 0) * Number(item.quantity ?? 1), 0),
+        destinationState: String(((nextAddress as any)?.state ?? (nextAddress as any)?.uf ?? (typeof nextAddress === "string" ? nextAddress.match(/\b[A-Za-z]{2}\s*$/)?.[0] : "") ?? "")).toUpperCase(),
+        productFreeShippingRules: items.map((item) => item.freeShippingRules ? (typeof item.freeShippingRules === "string" ? JSON.parse(item.freeShippingRules) : item.freeShippingRules) : {}),
         destinationLatitude: activeCoordinates?.latitude,
         destinationLongitude: activeCoordinates?.longitude,
       });

@@ -1,0 +1,87 @@
+export type LocalFreeShippingRule = {
+  minDistanceKm: number;
+  maxDistanceKm: number;
+  minOrderValue: number;
+  maxWeightKg: number;
+  pickupDiscount?: number;
+};
+
+export type CarrierFreeShippingRule = {
+  state: string;
+  minOrderValue: number;
+  maxWeightKg: number;
+};
+
+export type ProductFreeShippingRules = {
+  localEnabled: boolean;
+  local: LocalFreeShippingRule[];
+  carriersEnabled: boolean;
+  carriers: CarrierFreeShippingRule[];
+};
+
+export const EMPTY_FREE_SHIPPING_RULES: ProductFreeShippingRules = {
+  localEnabled: false,
+  local: [],
+  carriersEnabled: false,
+  carriers: [],
+};
+
+const finite = (value: unknown, fallback = 0) => {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+};
+
+export function normalizeFreeShippingRules(value: unknown): ProductFreeShippingRules {
+  let raw: any = value;
+  if (typeof raw === "string") {
+    try { raw = JSON.parse(raw); } catch { raw = null; }
+  }
+  if (!raw || typeof raw !== "object") return EMPTY_FREE_SHIPPING_RULES;
+  const local = Array.isArray(raw.local) ? raw.local : Array.isArray(raw.localRules) ? raw.localRules : [];
+  const carriers = Array.isArray(raw.carriers) ? raw.carriers : Array.isArray(raw.carrierRules) ? raw.carrierRules : [];
+  return {
+    localEnabled: raw.localEnabled === true || raw.enabledLocal === true,
+    local: local.map((rule: any) => ({
+      minDistanceKm: Math.max(0, finite(rule.minDistanceKm ?? rule.minKm)),
+      maxDistanceKm: Math.max(0, finite(rule.maxDistanceKm ?? rule.maxKm)),
+      minOrderValue: Math.max(0, finite(rule.minOrderValue)),
+      maxWeightKg: Math.max(0, finite(rule.maxWeightKg)),
+      ...(rule.pickupDiscount !== undefined && rule.pickupDiscount !== "" ? { pickupDiscount: Math.max(0, finite(rule.pickupDiscount)) } : {}),
+    })).filter((rule: LocalFreeShippingRule) => rule.maxDistanceKm >= rule.minDistanceKm),
+    carriers: carriers.map((rule: any) => ({
+      state: String(rule.state ?? "").trim().toUpperCase(),
+      minOrderValue: Math.max(0, finite(rule.minOrderValue)),
+      maxWeightKg: Math.max(0, finite(rule.maxWeightKg)),
+    })).filter((rule: CarrierFreeShippingRule) => /^[A-Z]{2}$/.test(rule.state)),
+    carriersEnabled: raw.carriersEnabled === true || raw.enabledCarriers === true,
+  };
+}
+
+export function validateFreeShippingRules(rules: unknown): ProductFreeShippingRules {
+  const normalized = normalizeFreeShippingRules(rules);
+  const local = [...normalized.local].sort((a, b) => a.minDistanceKm - b.minDistanceKm);
+  for (let i = 1; i < local.length; i++) {
+    if (local[i].minDistanceKm < local[i - 1].maxDistanceKm) throw new Error("As faixas locais não podem se sobrepor.");
+  }
+  const states = new Set<string>();
+  for (const rule of normalized.carriers) {
+    if (states.has(rule.state)) throw new Error(`A UF ${rule.state} foi cadastrada mais de uma vez.`);
+    states.add(rule.state);
+  }
+  return { ...normalized, local };
+}
+
+export function findLocalFreeShippingRule(rules: ProductFreeShippingRules, distanceKm: number, subtotal: number, weightKg: number) {
+  if (!rules.localEnabled) return undefined;
+  return rules.local.find(rule => distanceKm >= rule.minDistanceKm - 0.001 && distanceKm <= rule.maxDistanceKm + 0.001 && subtotal >= rule.minOrderValue && weightKg <= rule.maxWeightKg + 0.001);
+}
+
+export function findCarrierFreeShippingRule(rules: ProductFreeShippingRules, state: string, subtotal: number, weightKg: number) {
+  if (!rules.carriersEnabled) return undefined;
+  const uf = state.trim().toUpperCase();
+  return rules.carriers.find(rule => rule.state === uf && subtotal >= rule.minOrderValue && weightKg <= rule.maxWeightKg + 0.001);
+}
+
+export function chooseCheapestShippingOption<T extends { price?: number | string; name?: string; company?: string }>(options: T[]) {
+  return [...options].sort((a, b) => Number(a.price ?? 0) - Number(b.price ?? 0))[0];
+}

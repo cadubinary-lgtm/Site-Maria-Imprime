@@ -28,6 +28,7 @@ import {
   type MeCartItem,
 } from "./melhorenvio-api";
 import { geocodeDestination, parseLocalDistanceBands, resolveDistanceForSettings } from "./local-distance";
+import { findCarrierFreeShippingRule, findLocalFreeShippingRule, normalizeFreeShippingRules } from "../shared/free-shipping-rules";
 
 // A conta oficial da Maria Imprime utiliza somente o ambiente de Produção.
 // Nunca reutilizar o valor persistido de sandbox nas chamadas à API.
@@ -297,6 +298,9 @@ const shippingRouter = router({
         destinationLatitude: z.number().min(-90).max(90).optional(),
         destinationLongitude: z.number().min(-180).max(180).optional(),
         destinationAddress: z.string().max(500).optional(),
+        destinationState: z.string().length(2).optional(),
+        subtotal: z.number().min(0).optional(),
+        productFreeShippingRules: z.array(z.unknown()).optional(),
       })
     )
     .mutation(async ({ input }) => {
@@ -466,28 +470,42 @@ const shippingRouter = router({
             }
           }
 
-          return {
-            quotes: results,
-            cutoffTime,
-            isPastCutoff,
-            restrictedCarriers,
-            destinationLocation,
-            distanceKm: calculatedDistanceKm,
-          };
+          const freeRuleSets = (input.productFreeShippingRules ?? []).map(normalizeFreeShippingRules);
+          const subtotal = input.subtotal ?? 0;
+          const localRule = freeRuleSets.length > 0 && freeRuleSets.every(r => r.localEnabled)
+            ? freeRuleSets.map(r => findLocalFreeShippingRule(r, calculatedDistanceKm ?? -1, subtotal, input.weight)).find(Boolean)
+            : undefined;
+          const carrierRule = freeRuleSets.length > 0 && freeRuleSets.every(r => r.carriersEnabled)
+            ? freeRuleSets.map(r => findCarrierFreeShippingRule(r, input.destinationState ?? "", subtotal, input.weight)).find(Boolean)
+            : undefined;
+          const adjustedQuotes = results.map(option => {
+            const isLocal = option.fixedType === "local" || option.fixedType === "local-distance";
+            if (localRule && isLocal && option.fixedType !== "pickup") return { ...option, price: 0, freeShippingApplied: true, freeShippingReason: "Regra local por distância" };
+            return option;
+          });
+          if (carrierRule) {
+            const carrierOptions = adjustedQuotes.filter(option => !option.isFixed);
+            const cheapest = carrierOptions.sort((a, b) => a.price - b.price)[0];
+            if (cheapest) cheapest.price = 0;
+          }
+          return { quotes: adjustedQuotes, cutoffTime, isPastCutoff, restrictedCarriers, destinationLocation, distanceKm: calculatedDistanceKm, freeShipping: { localApplied: !!localRule, carrierApplied: !!carrierRule, pickupDiscount: localRule?.pickupDiscount ?? 0 } };
         }
       } catch (_) {
         // Silencioso: falha no ME não bloqueia as opções fixas
       }
 
       // Retorna resultados + metadados do cut-off para uso no frontend
-      return {
-        quotes: results,
-        cutoffTime,
-        isPastCutoff,
-        restrictedCarriers: [],
-        destinationLocation,
-        distanceKm: calculatedDistanceKm,
-      };
+      const freeRuleSets = (input.productFreeShippingRules ?? []).map(normalizeFreeShippingRules);
+      const subtotal = input.subtotal ?? 0;
+      const localRule = freeRuleSets.length > 0 && freeRuleSets.every(r => r.localEnabled)
+        ? freeRuleSets.map(r => findLocalFreeShippingRule(r, calculatedDistanceKm ?? -1, subtotal, input.weight)).find(Boolean)
+        : undefined;
+      const carrierRule = freeRuleSets.length > 0 && freeRuleSets.every(r => r.carriersEnabled)
+        ? freeRuleSets.map(r => findCarrierFreeShippingRule(r, input.destinationState ?? "", subtotal, input.weight)).find(Boolean)
+        : undefined;
+      const adjustedQuotes = results.map(option => option.fixedType !== "pickup" && localRule && (option.fixedType === "local" || option.fixedType === "local-distance") ? { ...option, price: 0, freeShippingApplied: true } : option);
+      if (carrierRule) { const cheapest = adjustedQuotes.filter(option => !option.isFixed).sort((a,b)=>a.price-b.price)[0]; if (cheapest) cheapest.price = 0; }
+      return { quotes: adjustedQuotes, cutoffTime, isPastCutoff, restrictedCarriers: [], destinationLocation, distanceKm: calculatedDistanceKm, freeShipping: { localApplied: !!localRule, carrierApplied: !!carrierRule, pickupDiscount: localRule?.pickupDiscount ?? 0 } };
     }),
 });
 

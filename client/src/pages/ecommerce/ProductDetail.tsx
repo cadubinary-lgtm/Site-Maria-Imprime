@@ -350,6 +350,10 @@ export default function ProductDetail() {
     { id: productId || 0 }, { enabled: !!productId }
   );
   const displayName = formatProductDisplayName(product?.name ?? "", product?.cardSubtitle);
+  const productFreeShippingNotice = (() => { try { const rules = typeof (product as any)?.freeShippingRules === "string" ? JSON.parse((product as any).freeShippingRules) : (product as any)?.freeShippingRules; const local = rules?.localEnabled && Array.isArray(rules?.local) && rules.local.length > 0; const carriers = rules?.carriersEnabled && Array.isArray(rules?.carriers) && rules.carriers.length > 0; return local || carriers ? { local, carriers } : null; } catch { return null; } })();
+  const parseFreeShippingRules = (value: unknown) => { try { return typeof value === "string" ? JSON.parse(value) : value ?? {}; } catch { return {}; } };
+  const currentProductFreeShippingRules = parseFreeShippingRules((product as any)?.freeShippingRules);
+  const destinationState = (destinationAddressInput.match(/\b([A-Za-z]{2})\s*$/)?.[1] ?? "").toUpperCase();
   const { data: motoLimits = DEFAULT_LOCAL_MOTO_LIMITS } = trpc.logistics.settings.getMotoLimits.useQuery();
   const { data: productPriceTiers = [] } = trpc.products.getPriceTiers.useQuery(
     { productId: productId || 0 }, { enabled: !!productId }
@@ -1290,6 +1294,9 @@ export default function ProductDetail() {
       destinationCep: cleanCep,
       ...params,
       itemCount: 1,
+      subtotal: selectedUnitPrice * qty,
+      destinationState,
+      productFreeShippingRules: [currentProductFreeShippingRules],
       destinationLatitude: locationOverride === null ? undefined : locationOverride?.latitude ?? destinationLocation?.latitude,
       destinationLongitude: locationOverride === null ? undefined : locationOverride?.longitude ?? destinationLocation?.longitude,
       destinationAddress: destinationAddressInput.trim() || undefined,
@@ -1514,7 +1521,9 @@ export default function ProductDetail() {
         };
         const combinedItems = [...cart, currentItem];
         const request = buildCartShippingRequest(combinedItems, cleanCep, activeItem.deliveryAddress);
-        const result: any = await calculateShippingMutation.mutateAsync({ ...request, itemCount: request.itemCount });
+        const combinedSubtotal = combinedItems.reduce((sum: number, item: any) => sum + Number(item.priceAtCart ?? item.unitPrice ?? 0) * Number(item.quantity ?? 1), 0);
+        const combinedState = String(activeItem.deliveryAddress?.state ?? activeItem.deliveryAddress?.uf ?? destinationState).toUpperCase();
+        const result: any = await calculateShippingMutation.mutateAsync({ ...request, itemCount: request.itemCount, subtotal: combinedSubtotal, destinationState: combinedState, productFreeShippingRules: combinedItems.map((item: any) => parseFreeShippingRules(item.freeShippingRules)) });
         if (cancelled) return;
         const rawQuotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
         const eligibility = getLocalDeliveryEligibility({
@@ -1836,7 +1845,9 @@ export default function ProductDetail() {
         const firstCartItem = cart[0];
         const destinationCep = String(firstCartItem?.cepDestino ?? cep).replace(/\D/g, "");
         const request = buildCartShippingRequest(cart, destinationCep, firstCartItem?.deliveryAddress);
-        const result: any = await calculateShippingMutation.mutateAsync({ ...request, itemCount: request.itemCount });
+        const cartSubtotal = cart.reduce((sum: number, item: any) => sum + Number(item.priceAtCart ?? item.unitPrice ?? 0) * Number(item.quantity ?? 1), 0);
+        const cartState = String(firstCartItem?.deliveryAddress?.state ?? firstCartItem?.deliveryAddress?.uf ?? destinationState).toUpperCase();
+        const result: any = await calculateShippingMutation.mutateAsync({ ...request, itemCount: request.itemCount, subtotal: cartSubtotal, destinationState: cartState, productFreeShippingRules: cart.map((item: any) => parseFreeShippingRules(item.freeShippingRules)) });
         const quotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
         const consolidated = quotes.find((quote: any) => String(quote.id) === String(option.id));
         const selected = consolidated ?? option;
@@ -2011,6 +2022,12 @@ export default function ProductDetail() {
                   {isMobileProductInfoOpen ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
                 </button>
               </div>
+              {productFreeShippingNotice && (
+                <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-emerald-700">
+                  {productFreeShippingNotice.local && <span className="rounded-full bg-emerald-50 px-2.5 py-1">Frete local grátis conforme distância, pedido e peso</span>}
+                  {productFreeShippingNotice.carriers && <span className="rounded-full bg-emerald-50 px-2.5 py-1">Frete de transportadora grátis conforme UF, pedido e peso</span>}
+                </div>
+              )}
               <div id="product-mobile-information" className={`space-y-3 ${isMobileProductInfoOpen ? "block" : "hidden"} lg:block`}>
               {productRating && (
                 <div className="flex items-center gap-2 whitespace-nowrap">

@@ -69,6 +69,7 @@ export const products = mysqlTable("products", {
   motoMaxCartItems: int("motoMaxCartItems").default(1).notNull(),
   carMaxWeightKg: decimal("carMaxWeightKg", { precision: 10, scale: 3 }).default("0").notNull(),
   allowedCarriers: longtext("allowedCarriers").default("[]").notNull(), // JSON array de IDs de transportadoras
+  freeShippingRules: longtext("freeShippingRules").default("{}").notNull(), // JSON de regras condicionais por produto
   specifications: longtext("specifications"), // JSON array de { label, value } para especificações técnicas
   tags: longtext("tags"), // JSON array de tags: ["Mais vendido", "Promoção", "Destaque", "Novo"]
   tagPosition: varchar("tag_position", { length: 30 }).$default(() => "top-right"), // Posição das tags no card
@@ -1460,6 +1461,7 @@ export const cartItems = mysqlTable("cartItems", {
   forecastDate: varchar("forecastDate", { length: 50 }), // Data prevista de entrega/retirada
   forecastLabel: varchar("forecastLabel", { length: 255 }), // Texto da previsão de entrega
   cepDestino: varchar("cepDestino", { length: 10 }), // CEP de destino informado pelo cliente
+  freeShippingRules: longtext("freeShippingRules"), // Snapshot das regras do produto no momento da compra
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });

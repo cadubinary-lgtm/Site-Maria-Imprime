@@ -4,6 +4,7 @@ import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router, protectedProcedure } from "./_core/trpc";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { findCarrierFreeShippingRule, normalizeFreeShippingRules, validateFreeShippingRules } from "../shared/free-shipping-rules";
 import { parse as parseCookieHeader } from "cookie";
 import type { Request as ExpressRequest, Response as ExpressResponse } from "express";
 import { resolveInsertedProductId } from "./product-insert-result";
@@ -418,6 +419,7 @@ export const appRouter = router({
         motoMaxCartItems: z.number().int().nonnegative().optional(),
         carMaxWeightKg: z.number().nonnegative().optional(),
         allowedCarrierIds: z.array(z.number()).optional(),
+        freeShippingRules: z.unknown().optional(),
         specifications: z.string().optional(), // JSON array de { label, value }
         tags: z.string().optional(), // JSON array de tags
         tagPosition: z.string().optional(), // Posição das tags no card
@@ -475,6 +477,7 @@ export const appRouter = router({
             motoMaxCartItems: input.motoMaxCartItems ?? 1,
             carMaxWeightKg: input.carMaxWeightKg ?? 0,
             allowedCarriers: input.allowedCarrierIds && input.allowedCarrierIds.length > 0 ? JSON.stringify(input.allowedCarrierIds) : '[]',
+            freeShippingRules: input.freeShippingRules !== undefined ? JSON.stringify(validateFreeShippingRules(input.freeShippingRules)) : '{}',
             specifications: input.specifications || null,
             tags: input.tags || null,
             tagPosition: input.tagPosition || "top-right",
@@ -1282,6 +1285,7 @@ export const appRouter = router({
         motoMaxCartItems: z.number().int().nonnegative().optional(),
         carMaxWeightKg: z.number().nonnegative().optional(),
         allowedCarrierIds: z.array(z.number()).optional(),
+        freeShippingRules: z.unknown().optional(),
       }))
       .mutation(async ({ input }) => {
         const db = await getDb();
@@ -1335,6 +1339,7 @@ export const appRouter = router({
         if (input.motoMaxCartItems !== undefined) updateData.motoMaxCartItems = input.motoMaxCartItems;
         if (input.carMaxWeightKg !== undefined) updateData.carMaxWeightKg = input.carMaxWeightKg;
         if (input.allowedCarrierIds !== undefined) updateData.allowedCarriers = JSON.stringify(input.allowedCarrierIds);
+        if (input.freeShippingRules !== undefined) updateData.freeShippingRules = JSON.stringify(validateFreeShippingRules(input.freeShippingRules));
         
         const result = await db.update(products)
           .set(updateData)
@@ -1783,6 +1788,7 @@ export const appRouter = router({
         forecastDate: z.string().optional(),
         forecastLabel: z.string().optional(),
         cepDestino: z.string().optional(),
+        freeShippingRules: z.string().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
         const req = ctx.req as ExpressRequest;
@@ -1790,8 +1796,10 @@ export const appRouter = router({
         const userId = ctx.user?.id ?? null;
         const customerSessionToken = getCookieFromReq(req, "customer_session");
         const cartSeller = await getCheckoutSeller(req);
+        let cartInput: any = input;
+        if (!input.freeShippingRules) { const db = await getDb(); const [product] = db ? await db.select({ freeShippingRules: products.freeShippingRules }).from(products).where(eq(products.id, input.productId)).limit(1) : []; cartInput = { ...input, freeShippingRules: product?.freeShippingRules ?? "{}" }; }
         if (cartSeller) {
-          const id = await addToCart({ sessionId: `seller_${cartSeller.id}`, ...input });
+          const id = await addToCart({ sessionId: `seller_${cartSeller.id}`, ...cartInput });
           return { id };
         }
 
@@ -1810,7 +1818,7 @@ export const appRouter = router({
                 .where(and(eq(customerSessions.token, customerSessionToken), gt(customerSessions.expiresAt, now)))
                 .limit(1);
               if (sess) {
-                const id = await addToCart({ sessionId: `cust_${sess.customerId}`, ...input });
+                const id = await addToCart({ sessionId: `cust_${sess.customerId}`, ...cartInput });
                 return { id };
               }
             }
@@ -1818,7 +1826,7 @@ export const appRouter = router({
         }
 
         if (userId) {
-          const id = await addToCart({ userId, ...input });
+          const id = await addToCart({ userId, ...cartInput });
           return { id };
         }
 
@@ -1832,7 +1840,7 @@ export const appRouter = router({
             maxAge: 60 * 60 * 24 * 30, // 30 dias
           });
         }
-        const id = await addToCart({ sessionId, ...input });
+        const id = await addToCart({ sessionId, ...cartInput });
         return { id };
       }),
 
@@ -1843,7 +1851,7 @@ export const appRouter = router({
         priceAtCart: z.number(), pixPriceAtCart: z.number().nonnegative().optional(), cardPriceAtCart: z.number().nonnegative().optional(),
         maxInstallments: z.number().int().min(1).max(12).optional(),
         selectedPaymentMethod: z.enum(["pix", "cartao"]).optional(), artFileUrl: z.string().nullable().optional(), artFileUrls: z.string().nullable().optional(), notes: z.string().nullable().optional(),
-        variationSnapshot: z.string().nullable().optional(), prazoName: z.string().nullable().optional(), prazoHours: z.number().optional(), urgencyRate: z.number().nonnegative().optional(), urgencyMultiplier: z.number().nonnegative().optional(), urgencyUnit: z.string().optional(), urgencySurcharge: z.number().nonnegative().optional(), forecastDate: z.string().nullable().optional(), forecastLabel: z.string().nullable().optional(), cepDestino: z.string().nullable().optional(),
+        variationSnapshot: z.string().nullable().optional(), prazoName: z.string().nullable().optional(), prazoHours: z.number().optional(), urgencyRate: z.number().nonnegative().optional(), urgencyMultiplier: z.number().nonnegative().optional(), urgencyUnit: z.string().optional(), urgencySurcharge: z.number().nonnegative().optional(), forecastDate: z.string().nullable().optional(), forecastLabel: z.string().nullable().optional(), cepDestino: z.string().nullable().optional(), freeShippingRules: z.string().nullable().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
         const req = ctx.req as ExpressRequest;
@@ -2176,10 +2184,25 @@ export const appRouter = router({
             : pixOrResellerBase;
           return sum + (selectedPrice * item.quantity);
         }, 0);
-        const shippingPrice = input.selectedShippingPrice !== undefined
+        const requestedShippingPrice = input.selectedShippingPrice !== undefined
           ? input.selectedShippingPrice
           : cartItems[0]?.shippingPrice ? parseFloat(cartItems[0].shippingPrice) : 0;
         const selectedShippingMethod = input.selectedShippingMethod ?? cartItems[0]?.shippingMethod ?? null;
+        const isPickupShipping = /retirada|pickup/i.test(`${selectedShippingMethod ?? ""} ${input.freteId ?? ""} ${input.selectedShippingLabel ?? ""}`);
+        // O navegador nunca pode transformar sozinho uma modalidade paga em grátis.
+        // Revalida a regra por UF usando o snapshot de cada produto; a rota oficial
+        // de cotação continua sendo a responsável por distância local e preço.
+        const persistedFreeShipping = cartItems.some((item: any) => Number(item.shippingPrice ?? 0) === 0 && /gr[aá]tis|free/i.test(String(item.shippingLabel ?? "")));
+        const totalShippingWeight = cartItems.reduce((sum: number, item: any) => sum + (Number(item.shippingWeight ?? 0) * Number(item.quantity ?? 1)), 0);
+        const destinationState = String(input.deliveryState ?? "").trim().toUpperCase();
+        const carrierFreeShippingValid = !isPickupShipping && cartItems.length > 0 && cartItems.every((item: any) => {
+          const rules = normalizeFreeShippingRules(item.freeShippingRules);
+          return !!findCarrierFreeShippingRule(rules, destinationState, subtotal, totalShippingWeight);
+        });
+        if (requestedShippingPrice === 0 && !isPickupShipping && !persistedFreeShipping && !carrierFreeShippingValid) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "O frete grátis precisa ser recalculado e validado antes de finalizar o pedido." });
+        }
+        const shippingPrice = requestedShippingPrice;
         const selectedShippingLabel = input.selectedShippingLabel ?? cartItems[0]?.shippingLabel ?? null;
         const totalPrice = subtotal + shippingPrice;
 

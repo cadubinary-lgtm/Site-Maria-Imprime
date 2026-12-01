@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import { chooseCheapestShippingOption, findCarrierFreeShippingRule, findLocalFreeShippingRule, normalizeFreeShippingRules, validateFreeShippingRules } from "../shared/free-shipping-rules";
+
+describe("frete grátis condicional por produto", () => {
+  it("normaliza JSON legado e preserva desconto opcional", () => {
+    const rules = normalizeFreeShippingRules(JSON.stringify({ localEnabled: true, local: [{ minKm: 0, maxKm: 15, minOrderValue: 200, maxWeightKg: 5, pickupDiscount: 15 }] }));
+    expect(rules.localEnabled).toBe(true);
+    expect(rules.local[0]).toMatchObject({ minDistanceKm: 0, maxDistanceKm: 15, pickupDiscount: 15 });
+  });
+
+  it("faz matching local por distância, subtotal e peso com limite inclusivo", () => {
+    const rules = normalizeFreeShippingRules({ localEnabled: true, local: [{ minDistanceKm: 0, maxDistanceKm: 15, minOrderValue: 200, maxWeightKg: 5 }] });
+    expect(findLocalFreeShippingRule(rules, 15, 200, 5)).toBeDefined();
+    expect(findLocalFreeShippingRule(rules, 15.01, 200, 5)).toBeUndefined();
+    expect(findLocalFreeShippingRule(rules, 15, 199.99, 5)).toBeUndefined();
+  });
+
+  it("faz matching de transportadora por UF, subtotal e peso", () => {
+    const rules = normalizeFreeShippingRules({ carriersEnabled: true, carriers: [{ state: "rj", minOrderValue: 300, maxWeightKg: 10 }] });
+    expect(findCarrierFreeShippingRule(rules, "RJ", 300, 10)).toBeDefined();
+    expect(findCarrierFreeShippingRule(rules, "SP", 300, 10)).toBeUndefined();
+  });
+
+  it("seleciona a opção econômica sem confundir modalidade expressa", () => {
+    const selected = chooseCheapestShippingOption([{ name: "SEDEX", price: 35 }, { name: "PAC", price: 20 }]);
+    expect(selected.name).toBe("PAC");
+  });
+
+  it("rejeita faixas locais sobrepostas e UF duplicada", () => {
+    expect(() => validateFreeShippingRules({ local: [
+      { minDistanceKm: 0, maxDistanceKm: 15 },
+      { minDistanceKm: 14, maxDistanceKm: 30 },
+    ] })).toThrow("sobrepor");
+    expect(() => validateFreeShippingRules({ carriers: [
+      { state: "RJ" },
+      { state: "rj" },
+    ] })).toThrow("RJ");
+  });
+
+  it("permite frete de transportadora somente quando todos os itens atendem", () => {
+    const rule = { carriersEnabled: true, carriers: [{ state: "RJ", minOrderValue: 300, maxWeightKg: 5 }] };
+    const items = [normalizeFreeShippingRules(rule), normalizeFreeShippingRules(rule)];
+    expect(items.every(item => !!findCarrierFreeShippingRule(item, "RJ", 300, 5))).toBe(true);
+    expect(items.every(item => !!findCarrierFreeShippingRule(item, "RJ", 300, 5.01))).toBe(false);
+  });
+});
