@@ -218,8 +218,8 @@ export const OrderSummary: React.FC<OrderSummaryProps> = ({
             <p className="text-xs font-medium text-muted-foreground">Entrega</p>
             <div className="flex justify-between text-sm">
               <span className="text-gray-700">{selectedFrete.name}</span>
-              <span className={`font-semibold ${selectedFrete.price === 0 ? 'text-green-600' : 'text-gray-900'}`}>
-                {selectedFrete.price === 0 ? 'Grátis' : `R$ ${selectedFrete.price.toFixed(2)}`}
+              <span className={`font-semibold ${selectedFrete.price <= 0 ? 'text-green-600' : 'text-gray-900'}`}>
+                {selectedFrete.price < 0 ? `Desconto de R$ ${Math.abs(selectedFrete.price).toFixed(2)}` : selectedFrete.price === 0 ? 'Grátis' : `R$ ${selectedFrete.price.toFixed(2)}`}
               </span>
             </div>
             <p className="text-xs text-muted-foreground">{selectedFrete.days}</p>

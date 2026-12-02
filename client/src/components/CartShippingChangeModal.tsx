@@ -146,7 +146,8 @@ export function CartShippingChangeModal({
         })),
       });
       const { quotes: visibleTransportOptions, selected } = resolveCartShippingOptions(rawQuotes, eligibility, productionDays);
-      const visible = [pickupQuote, ...visibleTransportOptions.filter((quote) => quote.fixedType !== "pickup")];
+      const returnedPickup = rawQuotes.find((quote) => quote.fixedType === "pickup" || String(quote.id) === "retirada");
+      const visible = [returnedPickup ?? pickupQuote, ...visibleTransportOptions.filter((quote) => quote.fixedType !== "pickup")];
       setQuotes(visible as ShippingQuote[]);
       setDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null);
       const currentVisible = visible.find((quote) => String(quote.id) === String(firstItem?.shippingMethod));
@@ -228,6 +229,7 @@ export function CartShippingChangeModal({
           persistDeliverySnapshot({ zipCode: clean, street: data?.logradouro || "", neighborhood: next.neighborhood, city: data?.localidade || "", state: data?.uf || "", number: next.number, complement: next.complement, reference: next.reference, latitude: coordinates?.latitude, longitude: coordinates?.longitude });
           return next;
         });
+        if (!data?.bairro || !addressDetails.number) setDetailsOpen(true);
         void calculateQuotes(clean, nextAddress);
       }).catch(() => toast.error("Não foi possível consultar este CEP."));
     }
@@ -293,7 +295,9 @@ export function CartShippingChangeModal({
             {!loadingQuotes && quotes.map((quote) => {
               const presentation = getShippingPresentation(quote, Math.max(...items.map((item) => Number(item.prazoHours ?? 0) / 24), 0));
               const selected = String(selectedId) === String(quote.id);
-              return <button key={String(quote.id)} type="button" onClick={() => setSelectedId(quote.id)} className={`flex w-full items-center justify-between rounded-xl border p-3 text-left transition ${selected ? "border-pink-400 bg-pink-50 ring-1 ring-pink-200" : "border-slate-200 hover:border-pink-200"}`}><span className="flex min-w-0 items-center gap-2"><span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-slate-300">{selected && <Check className="h-3.5 w-3.5 text-pink-600" />}</span><span className="min-w-0"><strong className="block truncate text-sm text-slate-800">{presentation.title}</strong><small className="text-xs text-slate-500">{presentation.deadline || "Disponível para o seu carrinho"}</small></span></span><strong className="ml-3 whitespace-nowrap text-sm text-pink-700">{Number(quote.price ?? 0) > 0 ? formatCurrency(Number(quote.price)) : "Grátis"}</strong></button>;
+              const price = Number(quote.price ?? 0);
+              const priceLabel = price < 0 ? `Desconto de ${formatCurrency(Math.abs(price))}` : price === 0 ? "Grátis" : formatCurrency(price);
+              return <button key={String(quote.id)} type="button" onClick={() => setSelectedId(quote.id)} className={`flex w-full items-center justify-between rounded-xl border p-3 text-left transition ${selected ? "border-pink-400 bg-pink-50 ring-1 ring-pink-200" : "border-slate-200 hover:border-pink-200"}`}><span className="flex min-w-0 items-center gap-2"><span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-slate-300">{selected && <Check className="h-3.5 w-3.5 text-pink-600" />}</span><span className="min-w-0"><strong className="block truncate text-sm text-slate-800">{presentation.title}</strong><small className="text-xs text-slate-500">{presentation.deadline || "Disponível para o seu carrinho"}</small></span></span><strong className="ml-3 whitespace-nowrap text-sm text-pink-700">{priceLabel}</strong></button>;
             })}
             {!loadingQuotes && quotes.length === 0 && <p className="rounded-lg bg-slate-50 px-3 py-4 text-center text-sm text-slate-500">Digite seu CEP ou use sua localização para calcular o frete.</p>}
           </div>

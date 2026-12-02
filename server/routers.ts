@@ -1989,7 +1989,7 @@ export const appRouter = router({
       }),
 
     updateShipping: publicProcedure
-      .input(z.object({ shippingMethod: z.string(), shippingPrice: z.number().nonnegative(), shippingLabel: z.string(), destinationCep: z.string().regex(/^\d{8}$/).optional() }))
+      .input(z.object({ shippingMethod: z.string(), shippingPrice: z.number(), shippingLabel: z.string(), destinationCep: z.string().regex(/^\d{8}$/).optional() }))
       .mutation(async ({ ctx, input }) => {
         const req = ctx.req as ExpressRequest;
         const userId = ctx.user?.id ?? null;

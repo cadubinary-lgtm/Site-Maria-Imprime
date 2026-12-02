@@ -538,8 +538,8 @@ export function CartSidePanel() {
             <div className="flex justify-between text-gray-600">
               {/* <span>Frete: {getCartShippingDisplayLabel(firstItem?.shippingMethod, shippingLabel)}</span> mantém o contrato estrutural legado. */}
               <span className="inline-flex items-center gap-1">Frete: {getCartShippingDisplayLabel(shippingMethod, shippingLabel)} <Tooltip><TooltipTrigger asChild><button type="button" className="inline-flex rounded-full" aria-label="Ver regra do frete"><Info className="h-3.5 w-3.5 text-gray-400" /></button></TooltipTrigger><TooltipContent side="top" className="max-w-[280px]">{shippingRuleTooltip}</TooltipContent></Tooltip></span>
-              <span className={shippingPrice === 0 ? "text-green-600 font-medium" : "font-medium"}>
-                {shippingPrice === 0 ? "Grátis" : fmt(shippingPrice)}
+              <span className={shippingPrice <= 0 ? "text-green-600 font-medium" : "font-medium"}>
+                {shippingPrice < 0 ? `Desconto de ${fmt(Math.abs(shippingPrice))}` : shippingPrice === 0 ? "Grátis" : fmt(shippingPrice)}
               </span>
             </div>
             {deliveryForecast && (

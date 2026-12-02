@@ -30,14 +30,13 @@ describe("fluxo de CEP genérico e localização", () => {
     expect(source).toContain("if (nextCep.length === 8 && !mapNeedsConfirmation)");
   });
 
-  it("abre somente o mapa para CEP sem logradouro e calcula após confirmar", () => {
+  it("calcula CEP sem logradouro pela cidade e reabre a complementação", () => {
     const source = readFileSync(productPath, "utf8");
     expect(source).toContain("if (!d.logradouro) {");
-    expect(source).toContain('setDestinationAddressInput("");');
+    expect(source).toContain("setDestinationAddressInput([d.bairro, d.localidade, d.uf].filter(Boolean).join(\", \"));");
     expect(source).toContain("setShowDestinationMap(true);");
-    expect(source).toContain("onConfirm={() => {");
-    expect(source).toContain("setMapNeedsConfirmation(false);");
-    expect(source).toContain(".then(() => setShowAddressModal(true))");
+    expect(source).toContain("await doCalculateShipping(clean, quantity, undefined, cityLocation);");
+    expect(source).toContain("setShowAddressModal(true);");
   });
 
   it("aplica a mesma trava e limpeza no carrinho", () => {
@@ -45,8 +44,9 @@ describe("fluxo de CEP genérico e localização", () => {
     expect(source).toContain("const handleCartCepSearch = async (value: string)");
     expect(source).toContain("if (!hasDetailedStreet) {");
     expect(source).toContain("if (mapNeedsConfirmation) return;");
-    expect(source).toContain("if (!nextCep || mapNeedsConfirmation) return;");
-    expect(source).toContain("onLocationStart={clearDeliverySnapshot}");
+    expect(source).toContain("if (destinationCep.length !== 8)");
+    expect(source).toContain("destinationLatitude: activeCoordinates?.latitude");
+    expect(readFileSync(cartShippingModalPath, "utf8")).toContain("onUseLocation={handleUseLocation}");
     expect(source).toContain("setMapNeedsConfirmation(true);");
   });
 

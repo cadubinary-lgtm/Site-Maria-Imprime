@@ -26,7 +26,7 @@ describe("regras do carrinho lateral e frete único", () => {
     expect(sidePanel).not.toContain("Distância estimada:");
     expect(sidePanel).not.toContain("Abrir mapa para marcar localização");
     expect(sidePanel).toContain("<span>Frete: {getCartShippingDisplayLabel");
-    expect(sidePanel).toContain("<span>Total</span>");
+    expect(sidePanel).toContain("Total no PIX");
   });
 
   it("não repete previsão ou entrega dentro dos detalhes dos itens do painel", () => {
@@ -76,7 +76,7 @@ describe("regras do carrinho lateral e frete único", () => {
     expect(shippingModal).toContain("profile?.addressStreet");
     expect(shippingModal).toContain('localStorage.setItem("checkout_delivery_address"');
     expect(shippingModal).toContain("DeliveryAddressModal");
-    expect(shippingModal).toContain("const clearedDetails = { number: \"\", neighborhood: \"\", reference: \"\" }");
+    expect(shippingModal).toContain("const clearedDetails = { number: location.number || \"\", neighborhood: \"\", complement: \"\", reference: \"\" }");
     expect(shippingModal).toContain("setDetailsOpen(true)");
   });
 

@@ -1380,13 +1380,17 @@ export default function ProductDetail() {
         return;
       }
       if (!d.logradouro) {
-        setCepAddress("Marque o ponto exato no mapa para calcular o frete.");
-        setDestinationAddressInput("");
+        const cityText = [d.localidade, d.uf].filter(Boolean).join("/");
+        setCepAddress(cityText || "Complete o endereço para calcular o frete.");
+        setDeliveryNeighborhood(d.bairro || "");
+        setDestinationAddressInput([d.bairro, d.localidade, d.uf].filter(Boolean).join(", "));
         const cityLocation = await geocodeAddress(`${d.localidade || ""}, ${d.uf || ""}`);
         setDestinationLocation(cityLocation);
         setMapNeedsConfirmation(true);
         setShowDestinationMap(true);
-        setCepLoading(false);
+        localStorage.setItem("checkout_delivery_address", JSON.stringify({ customerId: customerProfile?.id, zipCode: clean, street: "", neighborhood: d.bairro || "", city: d.localidade || "", state: d.uf || "", complement: deliveryComplement, latitude: cityLocation?.latitude, longitude: cityLocation?.longitude }));
+        await doCalculateShipping(clean, quantity, undefined, cityLocation);
+        setShowAddressModal(true);
         localStorage.setItem("checkout_cep", clean);
         return;
       }
@@ -2622,7 +2626,9 @@ export default function ProductDetail() {
                 {/* ─── Retirada na Loja: SEMPRE FIXA NO TOPO ─── */}
                 {(() => {
                   const isPickupSel = selectedShipping?.fixedType === 'pickup' || selectedShipping?.id === 'retirada';
-                  const pickupQuote = { id: 'retirada', name: 'Retirar na Loja', company: '', price: 0, deliveryDays: 0, fixedType: 'pickup' } as any;
+                  const pickupQuote = (shippingQuotes.find((quote) => quote.id === 'retirada' || quote.fixedType === 'pickup') ?? { id: 'retirada', name: 'Retirar na Loja', company: '', price: 0, deliveryDays: 0, fixedType: 'pickup' }) as any;
+                  const pickupPrice = Number(pickupQuote.price ?? 0);
+                  const pickupPriceLabel = pickupPrice < 0 ? `Desconto de R$ ${Math.abs(pickupPrice).toFixed(2)}` : pickupPrice === 0 ? 'Grátis' : `R$ ${pickupPrice.toFixed(2)}`;
                   return (
                     <div className="space-y-2">
                       <button
@@ -2656,9 +2662,9 @@ export default function ProductDetail() {
                         </span>
                         <div className="flex-1 min-w-0">
                           <p className={`text-sm font-medium ${isPickupSel ? 'text-pink-700' : 'text-gray-800'}`}>Retirar na Loja</p>
-                          <p className="text-xs text-gray-500">Retirada Presencial — Grátis</p>
+                          <p className="text-xs text-gray-500">Retirada Presencial — {pickupPriceLabel}</p>
                         </div>
-                        <span className="text-sm font-bold flex-shrink-0 text-green-600">Grátis</span>
+                        <span className={`text-sm font-bold flex-shrink-0 ${pickupPrice < 0 ? 'text-pink-700' : 'text-green-600'}`}>{pickupPriceLabel}</span>
                       </button>
 
                       {isPickupSel && (

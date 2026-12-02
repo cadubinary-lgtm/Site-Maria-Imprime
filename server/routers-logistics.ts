@@ -295,12 +295,12 @@ const shippingRouter = router({
         length: z.number().positive().default(40),
         itemCount: z.number().int().positive().default(1),
         insuranceValue: z.number().optional(),
-        destinationLatitude: z.number().min(-90).max(90).optional(),
-        destinationLongitude: z.number().min(-180).max(180).optional(),
-        destinationAddress: z.string().max(500).optional(),
-        destinationState: z.string().length(2).optional(),
-        subtotal: z.number().min(0).optional(),
-        productFreeShippingRules: z.array(z.unknown()).optional(),
+        destinationLatitude: z.preprocess((value) => value == null ? undefined : value, z.number().min(-90).max(90).optional()).optional(),
+        destinationLongitude: z.preprocess((value) => value == null ? undefined : value, z.number().min(-180).max(180).optional()).optional(),
+        destinationAddress: z.preprocess((value) => value == null ? undefined : value, z.string().max(500).optional()).optional(),
+        destinationState: z.preprocess((value) => value == null ? undefined : value, z.string().length(2).optional()).optional(),
+        subtotal: z.preprocess((value) => value == null ? undefined : value, z.number().min(0).optional()).optional(),
+        productFreeShippingRules: z.preprocess((value) => value == null ? undefined : value, z.array(z.unknown()).optional()).optional(),
       })
     )
     .mutation(async ({ input }) => {
@@ -480,6 +480,7 @@ const shippingRouter = router({
             : undefined;
           const adjustedQuotes = results.map(option => {
             const isLocal = option.fixedType === "local" || option.fixedType === "local-distance";
+            if (localRule && option.fixedType === "pickup" && Number(localRule.pickupDiscount ?? 0) > 0) return { ...option, price: -Number(localRule.pickupDiscount), pickupDiscountApplied: Number(localRule.pickupDiscount), freeShippingReason: "Desconto de retirada por distância" };
             if (localRule && isLocal && option.fixedType !== "pickup") return { ...option, price: 0, freeShippingApplied: true, freeShippingReason: "Regra local por distância" };
             return option;
           });
@@ -503,7 +504,10 @@ const shippingRouter = router({
       const carrierRule = freeRuleSets.length > 0 && freeRuleSets.every(r => r.carriersEnabled)
         ? freeRuleSets.map(r => findCarrierFreeShippingRule(r, input.destinationState ?? "", subtotal, input.weight)).find(Boolean)
         : undefined;
-      const adjustedQuotes = results.map(option => option.fixedType !== "pickup" && localRule && (option.fixedType === "local" || option.fixedType === "local-distance") ? { ...option, price: 0, freeShippingApplied: true } : option);
+      const adjustedQuotes = results.map(option => {
+        if (localRule && option.fixedType === "pickup" && Number(localRule.pickupDiscount ?? 0) > 0) return { ...option, price: -Number(localRule.pickupDiscount), pickupDiscountApplied: Number(localRule.pickupDiscount), freeShippingReason: "Desconto de retirada por distância" };
+        return option.fixedType !== "pickup" && localRule && (option.fixedType === "local" || option.fixedType === "local-distance") ? { ...option, price: 0, freeShippingApplied: true } : option;
+      });
       if (carrierRule) { const cheapest = adjustedQuotes.filter(option => !option.isFixed).sort((a,b)=>a.price-b.price)[0]; if (cheapest) cheapest.price = 0; }
       return { quotes: adjustedQuotes, cutoffTime, isPastCutoff, restrictedCarriers: [], destinationLocation, distanceKm: calculatedDistanceKm, freeShipping: { localApplied: !!localRule, carrierApplied: !!carrierRule, pickupDiscount: localRule?.pickupDiscount ?? 0 } };
     }),

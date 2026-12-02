@@ -220,3 +220,9 @@ O teste direcionado `server/free-shipping-rules.test.ts` passou com 6 testes. `p
 - [x] Incluir `freeShippingRules` na assinatura do autosave da aba Logística para salvar ativação, faixas e valores alterados.
 - [x] Adicionar regressão estrutural e validar cotação/persistência sem alterar regras existentes de frete ou Checkout.
 - [x] Rodar `pnpm check`, teste direcionado, `pnpm build`, `git diff --check` e salvar checkpoint publicável.
+
+## Correção atual — CEP geral, complementação automática e desconto de retirada
+- [x] Tornar parâmetros opcionais/null da cotação tolerantes e calcular distância para CEPs gerais sem rua/bairro.
+- [x] Reabrir automaticamente Complete o endereço de entrega quando CEP válido não tiver bairro ou número.
+- [x] Aplicar pickupDiscount elegível na cotação de Retirar na Loja e refletir o abatimento no Produto, Carrinho e Checkout.
+- [x] Validar CEP 28930-000, pnpm check, testes direcionados, pnpm build e diff.

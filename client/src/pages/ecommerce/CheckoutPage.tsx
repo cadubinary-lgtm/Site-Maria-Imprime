@@ -1476,7 +1476,7 @@ export default function CheckoutPage() {
                         <p className="mt-1 text-sm text-green-800">{normalizeDeliveryForecast(selectedFrete.days)}</p>
                       </div>
                       <span className="shrink-0 font-bold text-green-800">
-                        {selectedFrete.price === 0 ? "Grátis" : formatCurrency(selectedFrete.price)}
+                        {selectedFrete.price < 0 ? `Desconto de ${formatCurrency(Math.abs(selectedFrete.price))}` : selectedFrete.price === 0 ? "Grátis" : formatCurrency(selectedFrete.price)}
                       </span>
                     </div>
                   </div>
@@ -1754,7 +1754,7 @@ export default function CheckoutPage() {
                           <p className="text-xs text-gray-500">{selectedFrete.days}</p>
                         </div>
                         <p className="font-bold text-orange-600 text-sm">
-                          {selectedFrete.price === 0 ? "Grátis" : formatCurrency(selectedFrete.price)}
+                          {selectedFrete.price < 0 ? `Desconto de ${formatCurrency(Math.abs(selectedFrete.price))}` : selectedFrete.price === 0 ? "Grátis" : formatCurrency(selectedFrete.price)}
                         </p>
                       </div>
                     )}
@@ -1913,7 +1913,7 @@ export default function CheckoutPage() {
                       </span>
                       {effectivePrice != null ? (
                         <span className={effectivePrice === 0 ? "text-green-600 font-medium" : ""}>
-                          {effectivePrice === 0 ? "Grátis" : formatCurrency(effectivePrice)}
+                          {effectivePrice < 0 ? `Desconto de ${formatCurrency(Math.abs(effectivePrice))}` : effectivePrice === 0 ? "Grátis" : formatCurrency(effectivePrice)}
                         </span>
                       ) : (
                         <button

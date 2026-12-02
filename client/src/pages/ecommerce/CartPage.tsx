@@ -866,7 +866,9 @@ export default function CartPage() {
                   </div>
                   <div className="flex justify-between text-sm text-gray-500">
                     <span className="inline-flex items-center gap-1">Frete: {getCartShippingDisplayLabel(activeShippingMethod, shippingLabel)} <Tooltip><TooltipTrigger asChild><button type="button" className="inline-flex rounded-full" aria-label="Ver regra do frete"><Info className="h-3.5 w-3.5 text-gray-400" /></button></TooltipTrigger><TooltipContent side="top" className="max-w-[280px]">{shippingRuleTooltip}</TooltipContent></Tooltip></span>
-                    {shippingPrice === 0 ? (
+                    {shippingPrice < 0 ? (
+                      <span className="text-pink-700">Desconto de {formatCurrency(Math.abs(shippingPrice))}</span>
+                    ) : shippingPrice === 0 ? (
                       <span className="text-green-600">Grátis</span>
                     ) : (
                       <span>{formatCurrency(shippingPrice)}</span>

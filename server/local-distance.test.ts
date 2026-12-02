@@ -72,6 +72,7 @@ describe("local delivery distance configuration", () => {
       neighborhood: "Figueira",
       city: "Arraial do Cabo",
       state: "RJ",
+      postcode: "",
       formatted: "Estrada de Figueira, 120, Figueira, Arraial do Cabo, RJ",
     });
     const generic = normalizeReverseGeocodedLocation({ address: { village: "Figueira", town: "Arraial do Cabo", state: "Rio de Janeiro" } });
@@ -86,7 +87,7 @@ describe("local delivery distance configuration", () => {
     const second = buildCartShippingRequest([
       { quantity: 2, customDimensions: "1x2", shippingWeight: 3, productWidth: 30, productHeight: 5, productLength: 40 },
     ], "28909-000", "Rua B, 20, Cabo Frio - RJ");
-    expect(first).toMatchObject({ destinationCep: "28908200", destinationAddress: "Rua A, 10, Cabo Frio - RJ", itemCount: 1 });
+    expect(first).toMatchObject({ destinationCep: "28908200", destinationAddress: "Rua A, 10, Cabo Frio - RJ", itemCount: 2 });
     expect(second.destinationCep).toBe("28909000");
     expect(second.destinationAddress).toBe("Rua B, 20, Cabo Frio - RJ");
   });
