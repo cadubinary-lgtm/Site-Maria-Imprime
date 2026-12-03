@@ -232,3 +232,9 @@ O teste direcionado `server/free-shipping-rules.test.ts` passou com 6 testes. `p
 - [x] Aplicar fundo cinza claro no container principal do Dashboard Admin, mantendo cards internos brancos.
 - [x] Rodar pnpm check, pnpm build e git diff --check.
 - [x] Salvar checkpoint publicável.
+
+
+## Ajuste atual — fundo dos dashboards administrativos
+- [x] Aplicar fundo cinza claro no layout compartilhado do Admin, cobrindo Vendas, Financeiro, Fiscal, Produtos e Logística sem alterar cards internos.
+- [x] Rodar pnpm check, pnpm build e git diff --check.
+- [x] Salvar checkpoint publicável.
