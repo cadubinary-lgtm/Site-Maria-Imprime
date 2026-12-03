@@ -226,3 +226,9 @@ O teste direcionado `server/free-shipping-rules.test.ts` passou com 6 testes. `p
 - [x] Reabrir automaticamente Complete o endereço de entrega quando CEP válido não tiver bairro ou número.
 - [x] Aplicar pickupDiscount elegível na cotação de Retirar na Loja e refletir o abatimento no Produto, Carrinho e Checkout.
 - [x] Validar CEP 28930-000, pnpm check, testes direcionados, pnpm build e diff.
+
+
+## Ajuste atual — fundo do Dashboard Admin
+- [x] Aplicar fundo cinza claro no container principal do Dashboard Admin, mantendo cards internos brancos.
+- [x] Rodar pnpm check, pnpm build e git diff --check.
+- [ ] Salvar checkpoint publicável.

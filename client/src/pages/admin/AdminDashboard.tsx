@@ -214,7 +214,7 @@ export default function AdminDashboard() {
 
   return (
     <AdminLayout>
-        <div className="w-full max-w-none p-5 space-y-5">
+        <div className="w-full max-w-none bg-slate-50 p-5 space-y-5">
         <AdminPageHeader
           title="Painel Admin"
           description="Bem-vindo de volta, visão geral do sistema"
