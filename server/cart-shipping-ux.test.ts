@@ -103,6 +103,13 @@ describe("regras do carrinho lateral e frete único", () => {
     expect(cartPage).toContain("}, [cartItems, itemCount, firstItem?.deliveryAddress, motoLimits, mapNeedsConfirmation]);");
   });
 
+  it("usa uma única janela rolável no mobile sem alterar o layout desktop", () => {
+    expect(sidePanel).toContain("overflow-x-hidden overflow-y-auto");
+    expect(sidePanel).toContain("lg:overflow-hidden");
+    expect(sidePanel).toContain("flex-none overflow-visible");
+    expect(sidePanel).toContain("lg:min-h-0 lg:flex-1 lg:overflow-y-auto");
+  });
+
   it("envia coordenadas salvas no CartPage, painel e modal antes da cotação", () => {
     expect(cartPage).toContain("resolveCartDeliveryCoordinates");
     expect(cartPage).toContain("destinationLatitude: activeCoordinates?.latitude");

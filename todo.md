@@ -261,3 +261,9 @@ O teste direcionado `server/free-shipping-rules.test.ts` passou com 6 testes. `p
 - [x] Evitar que o estado pending de updateShipping cancele a recotação local.
 - [x] Garantir invalidação/refetch após salvar Carro ou transportadora.
 - [x] Adicionar regressão, validar e salvar checkpoint.
+
+
+## Ajuste visual atual — carrinho mobile em uma única janela rolável
+- [x] Fazer o painel inteiro rolar no mobile, evitando produtos atrás do resumo.
+- [x] Preservar a lista/rodapé separados no desktop.
+- [x] Validar layout estrutural, TypeScript, build e checkpoint.

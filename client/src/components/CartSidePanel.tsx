@@ -299,7 +299,7 @@ export function CartSidePanel() {
 
   return (
     <>
-    <div className="fixed inset-x-0 top-[52px] z-40 flex h-[calc(100dvh-52px)] w-full min-w-0 max-w-none flex-shrink-0 flex-col overflow-hidden overscroll-contain border-t border-gray-200 bg-white shadow-2xl transition-transform duration-300 ease-out animate-in slide-in-from-right lg:animate-none lg:static lg:top-auto lg:z-auto lg:h-screen lg:w-[30%] lg:min-w-[320px] lg:max-w-[420px] lg:border-l lg:border-t-0 lg:shadow-lg">
+    <div className="fixed inset-x-0 top-[52px] z-40 flex h-[calc(100dvh-52px)] w-full min-w-0 max-w-none flex-shrink-0 flex-col overflow-x-hidden overflow-y-auto overscroll-contain border-t border-gray-200 bg-white shadow-2xl transition-transform duration-300 ease-out animate-in slide-in-from-right lg:animate-none lg:static lg:top-auto lg:z-auto lg:h-screen lg:w-[30%] lg:min-w-[320px] lg:max-w-[420px] lg:overflow-hidden lg:border-l lg:border-t-0 lg:shadow-lg">
       {/* Header */}
       <div className="flex flex-shrink-0 items-center justify-between border-b border-gray-100 bg-white px-5 py-4">
         <div className="flex items-center gap-2">
@@ -321,7 +321,7 @@ export function CartSidePanel() {
       </div>
 
       {/* Items */}
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex-none overflow-visible overscroll-contain px-4 py-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {isLoading ? (
           <div className="flex items-center justify-center py-16">
             <div className="w-6 h-6 border-2 border-pink-500 border-t-transparent rounded-full animate-spin" />
