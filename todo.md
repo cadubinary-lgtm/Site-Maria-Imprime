@@ -267,3 +267,5 @@ O teste direcionado `server/free-shipping-rules.test.ts` passou com 6 testes. `p
 - [x] Fazer o painel inteiro rolar no mobile, evitando produtos atrás do resumo.
 - [x] Preservar a lista/rodapé separados no desktop.
 - [x] Validar layout estrutural, TypeScript, build e checkpoint.
+
+- [ ] Corrigir recotação do carrinho: 7 kg acima do limite da MOTO ainda exibe MOTO; usar limites individuais do produto no CartSidePanel e sincronizar modalidade/preço.

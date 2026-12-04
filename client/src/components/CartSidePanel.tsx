@@ -177,18 +177,10 @@ export function CartSidePanel() {
           dimensionsCm: getCartItemDimensionsCm(item),
         dimensionsM: [parseCustomDimensionsM(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0) / 100, parseCustomDimensionsM(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0) / 100, Number(item.productLength ?? 0) / 100],
         dimensionMode: getLocalMotoDimensionMode(item.calculationType),
-        limits: {
-          maxWeightKg: Number(item.motoMaxWeightKg ?? motoLimits.maxWeightKg),
-          maxWidthCm: Number(item.motoMaxWidthM ?? (motoLimits.maxWidthCm / 100)) * 100,
-          maxHeightCm: Number(item.motoMaxHeightM ?? (motoLimits.maxHeightCm / 100)) * 100,
-          maxLengthCm: Number(item.motoMaxLengthM ?? (motoLimits.maxLengthCm / 100)) * 100,
-          maxCartItems: Number(item.motoMaxCartItems ?? motoLimits.maxCartItems),
-        },
-        limitsM: {
-          maxWidthM: Number(item.motoMaxWidthM) > 0 ? Number(item.motoMaxWidthM) : motoLimits.maxWidthCm / 100,
-          maxHeightM: Number(item.motoMaxHeightM) > 0 ? Number(item.motoMaxHeightM) : motoLimits.maxHeightCm / 100,
-          maxLengthM: Number(item.motoMaxLengthM) > 0 ? Number(item.motoMaxLengthM) : motoLimits.maxLengthCm / 100,
-        },
+        // Os limites da MOTO pertencem ao produto. Não usar somente o
+        // fallback global aqui: isso mantinha MOTO elegível (e o preço antigo)
+        // quando o peso consolidado já ultrapassava, por exemplo, 5 kg.
+        ...getLocalMotoItemLimits(item, motoLimits),
         quantity: item.quantity,
       })),
     });
