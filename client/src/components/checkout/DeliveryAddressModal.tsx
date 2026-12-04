@@ -51,21 +51,21 @@ export function DeliveryAddressModal({
           <div className="grid grid-cols-[minmax(0,2fr)_minmax(92px,1fr)] gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="delivery-address-neighborhood">Bairro</Label>
-              <Input id="delivery-address-neighborhood" placeholder="Digite o nome do seu bairro" value={neighborhood} onChange={(event) => onNeighborhoodChange(event.target.value)} autoFocus={!neighborhood.trim()} />
+              <Input id="delivery-address-neighborhood" placeholder="" value={neighborhood} onChange={(event) => onNeighborhoodChange(event.target.value)} autoFocus={!neighborhood.trim()} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="delivery-address-number">Número</Label>
-              <Input id="delivery-address-number" placeholder="Ex: 651 ou S/N" value={number} onChange={(event) => onNumberChange(event.target.value)} autoFocus={Boolean(neighborhood.trim())} />
+              <Input id="delivery-address-number" placeholder="" value={number} onChange={(event) => onNumberChange(event.target.value)} autoFocus={Boolean(neighborhood.trim())} />
             </div>
           </div>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="delivery-address-complement">Complemento</Label>
-              <Input id="delivery-address-complement" placeholder="Ex: Apto 202, Bloco B, Casa 2" value={complement} onChange={(event) => onComplementChange(event.target.value)} />
+              <Input id="delivery-address-complement" placeholder="" value={complement} onChange={(event) => onComplementChange(event.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="delivery-address-reference">Ponto de referência</Label>
-              <Input id="delivery-address-reference" placeholder="Ex: Próximo à padaria, portão branco" value={reference} onChange={(event) => onReferenceChange(event.target.value)} />
+              <Input id="delivery-address-reference" placeholder="" value={reference} onChange={(event) => onReferenceChange(event.target.value)} />
             </div>
           </div>
           <DialogFooter className="mt-4 flex-col gap-2 sm:flex-row sm:justify-end">

@@ -244,3 +244,8 @@ O teste direcionado `server/free-shipping-rules.test.ts` passou com 6 testes. `p
 - [x] Limpar o erro transitório quando uma cotação válida retornar.
 - [x] Adicionar teste de regressão, validar `pnpm check`, `pnpm build` e `git diff --check`.
 - [x] Salvar checkpoint publicável.
+
+
+## Ajuste visual atual — campos de endereço sem exemplos
+- [x] Remover os textos de exemplo dos placeholders de Bairro, Número, Complemento e Ponto de referência.
+- [x] Validar o projeto e salvar checkpoint publicável.
