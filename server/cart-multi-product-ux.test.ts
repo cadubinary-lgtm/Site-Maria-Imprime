@@ -63,6 +63,21 @@ describe("fluxo de múltiplos produtos no carrinho", () => {
     expect(warning).toBeNull();
   });
 
+  it("não exibe alerta futuro quando a MOTO atual já foi ultrapassada", () => {
+    const items = [
+      { id: 1, quantity: 4, shippingMethod: "local_moto", shippingLabel: "Entrega Local - Moto", shippingWeight: 1.375, productWeight: 1.375, productWidth: 50, productHeight: 50, productLength: 10, motoMaxWeightKg: 5, carMaxWeightKg: 8, motoMaxCartItems: 10 },
+    ];
+    expect(getNextQuantityShippingWarning(items, 1, { maxWeightKg: 5, maxWidthCm: 150, maxHeightCm: 500, maxLengthCm: 100, maxCartItems: 10 })).toBeNull();
+    const eligibility = getLocalDeliveryEligibility({
+      totalWeightKg: 5.5,
+      dimensionsCm: [50, 50, 10],
+      limits: { maxWeightKg: 5, maxWidthCm: 150, maxHeightCm: 500, maxLengthCm: 100, maxCartItems: 10 },
+      items: [{ quantity: 4, totalWeightKg: 5.5, dimensionsCm: [50, 50, 10], limits: { maxWeightKg: 5, maxWidthCm: 150, maxHeightCm: 500, maxLengthCm: 100, maxCartItems: 10 }, carMaxWeightKg: 8 }],
+    });
+    expect(eligibility.motoEligible).toBe(false);
+    expect(eligibility.carEligible).toBe(true);
+  });
+
   it("descreve o frete com peso, dimensão máxima e quantidade", () => {
     const tooltip = getShippingRuleTooltip([
       { quantity: 2, shippingWeight: 1, productWidth: 50, productHeight: 80, productLength: 10, calculationType: "m2" },

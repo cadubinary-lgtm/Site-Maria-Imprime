@@ -55,6 +55,12 @@ export function getNextQuantityShippingWarning(items: any[], itemId: number, lim
   // modalidade local; a ordem válida é sempre Moto → Carro → Transportadora.
   if (active === "retirada" || active === "transportadora") return null;
   const currentEligibility = eligibilityFor(items, limits);
+  // O alerta é somente preventivo: se a modalidade atual já está inválida,
+  // não faz sentido simular mais uma unidade nem mostrar uma transição futura.
+  // A recotação do carrinho deve substituir a modalidade efetiva por Carro ou
+  // Transportadora antes de qualquer novo aviso.
+  if ((active === "moto" && !currentEligibility.motoEligible)
+    || (active === "carro" && !currentEligibility.carEligible)) return null;
   const nextItems = items.map((item) => item.id === current.id ? { ...item, quantity: Number(item.quantity ?? 1) + 1 } : item);
   const nextEligibility = eligibilityFor(nextItems, limits);
   const next: ShippingCategory = nextEligibility.motoEligible

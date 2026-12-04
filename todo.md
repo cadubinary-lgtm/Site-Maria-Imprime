@@ -249,3 +249,9 @@ O teste direcionado `server/free-shipping-rules.test.ts` passou com 6 testes. `p
 ## Ajuste visual atual — campos de endereço sem exemplos
 - [x] Remover os textos de exemplo dos placeholders de Bairro, Número, Complemento e Ponto de referência.
 - [x] Validar o projeto e salvar checkpoint publicável.
+
+
+## Correção atual — MOTO exibida acima do limite de peso
+- [x] Impedir que o alerta de +1 unidade apareça quando a MOTO atual já está inelegível.
+- [x] Garantir que a seleção efetiva recotada substitua uma MOTO inválida por Carro ou transportadora.
+- [x] Adicionar regressão para carrinho acima de 5 kg, validar e salvar checkpoint.
