@@ -238,3 +238,9 @@ O teste direcionado `server/free-shipping-rules.test.ts` passou com 6 testes. `p
 - [x] Aplicar fundo cinza claro no layout compartilhado do Admin, cobrindo Vendas, Financeiro, Fiscal, Produtos e Logística sem alterar cards internos.
 - [x] Rodar pnpm check, pnpm build e git diff --check.
 - [x] Salvar checkpoint publicável.
+
+## Correção atual — cotação rejeitada por UF vazia
+- [x] Impedir que o ProductDetail envie `destinationState: ""` durante a atualização assíncrona do CEP.
+- [x] Limpar o erro transitório quando uma cotação válida retornar.
+- [x] Adicionar teste de regressão, validar `pnpm check`, `pnpm build` e `git diff --check`.
+- [x] Salvar checkpoint publicável.

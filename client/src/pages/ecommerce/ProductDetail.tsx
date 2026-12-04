@@ -1295,12 +1295,16 @@ export default function ProductDetail() {
       ...params,
       itemCount: 1,
       subtotal: selectedUnitPrice * qty,
-      destinationState,
+      destinationState: destinationState.trim().length === 2 ? destinationState : undefined,
       productFreeShippingRules: [currentProductFreeShippingRules],
       destinationLatitude: locationOverride === null ? undefined : locationOverride?.latitude ?? destinationLocation?.latitude,
       destinationLongitude: locationOverride === null ? undefined : locationOverride?.longitude ?? destinationLocation?.longitude,
       destinationAddress: destinationAddressInput.trim() || undefined,
     });
+    // O UF pode chegar vazio na primeira chamada, enquanto o CEP ainda é
+    // processado de forma assíncrona. Uma cotação válida posterior remove
+    // qualquer mensagem transitória exibida ao cliente.
+    setCepError(null);
     const result = quotes as any;
     if (result.destinationLocation) setDestinationLocation(result.destinationLocation);
     setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null);
