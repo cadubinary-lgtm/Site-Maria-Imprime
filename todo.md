@@ -255,3 +255,9 @@ O teste direcionado `server/free-shipping-rules.test.ts` passou com 6 testes. `p
 - [x] Impedir que o alerta de +1 unidade apareça quando a MOTO atual já está inelegível.
 - [x] Garantir que a seleção efetiva recotada substitua uma MOTO inválida por Carro ou transportadora.
 - [x] Adicionar regressão para carrinho acima de 5 kg, validar e salvar checkpoint.
+
+
+## Correção atual — recotação não persistida visualmente após alterar quantidade
+- [x] Evitar que o estado pending de updateShipping cancele a recotação local.
+- [x] Garantir invalidação/refetch após salvar Carro ou transportadora.
+- [x] Adicionar regressão, validar e salvar checkpoint.

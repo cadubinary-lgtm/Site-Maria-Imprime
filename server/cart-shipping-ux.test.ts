@@ -96,6 +96,13 @@ describe("regras do carrinho lateral e frete único", () => {
     expect(cartPage).toContain("matchingLabel === first.shippingLabel");
   });
 
+  it("não cancela a recotação local enquanto updateShipping está pending", () => {
+    expect(sidePanel).not.toContain("if (!isOpen || !hasShipping || updateShipping.isPending) return;");
+    expect(sidePanel).toContain("}, [cartItems, firstItem, firstItem?.deliveryAddress, isOpen, itemCount, motoLimits]);");
+    expect(cartPage).not.toContain("if (!first || updateShipping.isPending)");
+    expect(cartPage).toContain("}, [cartItems, itemCount, firstItem?.deliveryAddress, motoLimits, mapNeedsConfirmation]);");
+  });
+
   it("envia coordenadas salvas no CartPage, painel e modal antes da cotação", () => {
     expect(cartPage).toContain("resolveCartDeliveryCoordinates");
     expect(cartPage).toContain("destinationLatitude: activeCoordinates?.latitude");

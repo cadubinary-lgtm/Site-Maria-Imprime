@@ -484,7 +484,7 @@ export default function CartPage() {
         quantity: item.quantity,
       })),
     });
-    if (!first || updateShipping.isPending) {
+    if (!first) {
       return;
     }
     if (mapNeedsConfirmation) return;
@@ -544,7 +544,7 @@ export default function CartPage() {
       // A troca de envio continua disponível pelo modal dedicado.
     });
     return () => { cancelled = true; };
-  }, [cartItems, itemCount, firstItem?.deliveryAddress, motoLimits, mapNeedsConfirmation, updateShipping.isPending]);
+  }, [cartItems, itemCount, firstItem?.deliveryAddress, motoLimits, mapNeedsConfirmation]);
 
   const persistCartDelivery = (zipCode: string, address: ReverseGeocodedLocation | null, number: string, reference: string, coordinates?: { latitude: number; longitude: number }, neighborhoodOverride?: string) => {
     const previous = JSON.parse(localStorage.getItem("checkout_delivery_address") || "{}");

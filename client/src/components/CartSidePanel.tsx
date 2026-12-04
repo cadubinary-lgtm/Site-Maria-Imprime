@@ -192,7 +192,7 @@ export function CartSidePanel() {
         quantity: item.quantity,
       })),
     });
-    if (!isOpen || !hasShipping || updateShipping.isPending) return;
+    if (!isOpen || !hasShipping) return;
     const cep = String(firstItem.cepDestino ?? "").replace(/\D/g, "");
     if (cep.length !== 8) {
       return;
@@ -251,7 +251,7 @@ export function CartSidePanel() {
       });
     })().catch(() => undefined);
     return () => { cancelled = true; };
-  }, [cartItems, firstItem, firstItem?.deliveryAddress, isOpen, itemCount, motoLimits, updateShipping.isPending]);
+  }, [cartItems, firstItem, firstItem?.deliveryAddress, isOpen, itemCount, motoLimits]);
 
   if (!isOpen) return null;
 
