@@ -275,3 +275,8 @@ O teste direcionado `server/free-shipping-rules.test.ts` passou com 6 testes. `p
 - [x] Aplicar a regra ao pedido inteiro no configurador/carrinho, preservando MOTO, CARRO, transportadoras e Checkout.
 - [x] Exibir aviso quando o segundo produto fizer o pedido perder o frete grátis.
 - [x] Criar regressões, validar check/build/diff e salvar checkpoint.
+
+## Correção — recotação de MOTO/CARRO por dimensões reais do carrinho
+- [x] Repassar medidas configuradas e modo dimensional à elegibilidade final do carrinho/painel.
+- [x] Criar regressão para lona 2 × 2 m acima da largura máxima da MOTO.
+- [x] Validar check/build/diff e salvar checkpoint.

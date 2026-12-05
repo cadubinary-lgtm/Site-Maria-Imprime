@@ -217,6 +217,8 @@ export function CartSidePanel() {
           totalWeightKg: getEffectiveCartWeight(item) * item.quantity,
           carMaxWeightKg: Number(item.carMaxWeightKg ?? 0),
           dimensionsCm: getCartItemDimensionsCm(item),
+          dimensionsM: [parseCustomDimensionsM(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0) / 100, parseCustomDimensionsM(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0) / 100, Number(item.productLength ?? 0) / 100],
+          dimensionMode: getLocalMotoDimensionMode(item.calculationType),
           quantity: item.quantity,
           ...getLocalMotoItemLimits(item, motoLimits),
         })),

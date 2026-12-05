@@ -141,6 +141,25 @@ describe("local delivery moto eligibility", () => {
     expect(result).toMatchObject({ motoEligible: true, carEligible: true, hasLocalDelivery: true });
   });
 
+  it("blocks Moto for a 2 x 2 m roll when the configured roll width limit is 1.5 m", () => {
+    const result = getLocalDeliveryEligibility({
+      totalWeightKg: 3,
+      dimensionsCm: [200, 200, 0],
+      items: [{
+        quantity: 1,
+        totalWeightKg: 3,
+        dimensionsCm: [200, 200, 0],
+        dimensionsM: [2, 2],
+        dimensionMode: "width-height",
+        limits: { maxWeightKg: 5, maxCartItems: 5 },
+        limitsM: { maxWidthM: 1.5, maxHeightM: 5 },
+        carMaxWeightKg: 8,
+      }],
+    });
+    expect(result.motoEligible).toBe(false);
+    expect(result.carEligible).toBe(true);
+  });
+
   it("keeps only Carro between the Moto and Carro limits", () => {
     const result = getLocalDeliveryEligibility({
       allowMotoExpress: true,

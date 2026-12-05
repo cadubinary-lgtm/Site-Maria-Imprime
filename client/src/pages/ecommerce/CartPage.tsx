@@ -522,6 +522,8 @@ export default function CartPage() {
           totalWeightKg: getEffectiveCartWeight(item) * item.quantity,
           carMaxWeightKg: Number(item.carMaxWeightKg ?? 0),
           dimensionsCm: getCartItemDimensionsCm(item),
+          dimensionsM: [parseCustomDimensionsM(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0) / 100, parseCustomDimensionsM(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0) / 100, Number(item.productLength ?? 0) / 100],
+          dimensionMode: getLocalMotoDimensionMode(item.calculationType),
           quantity: item.quantity,
           ...getLocalMotoItemLimits(item, motoLimits),
         })),
@@ -583,11 +585,13 @@ export default function CartPage() {
       dimensionsCm: [request.width, request.height, request.length],
       itemCount,
       limits: motoLimits,
-      items: cartItems.map((item) => ({
-        allowMotoExpress: item.allowMotoExpress,
-        totalWeightKg: getEffectiveCartWeight(item) * item.quantity,
-        carMaxWeightKg: Number(item.carMaxWeightKg ?? 0),
+        items: cartItems.map((item) => ({
+          allowMotoExpress: item.allowMotoExpress,
+          totalWeightKg: getEffectiveCartWeight(item) * item.quantity,
+          carMaxWeightKg: Number(item.carMaxWeightKg ?? 0),
           dimensionsCm: getCartItemDimensionsCm(item),
+          dimensionsM: [parseCustomDimensionsM(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0) / 100, parseCustomDimensionsM(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0) / 100, Number(item.productLength ?? 0) / 100],
+          dimensionMode: getLocalMotoDimensionMode(item.calculationType),
           ...getLocalMotoItemLimits(item, motoLimits),
       })),
     });
