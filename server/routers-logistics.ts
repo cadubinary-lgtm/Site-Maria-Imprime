@@ -29,6 +29,7 @@ import {
 } from "./melhorenvio-api";
 import { geocodeDestination, parseLocalDistanceBands, resolveDistanceForSettings } from "./local-distance";
 import { findCarrierFreeShippingRule, findLocalFreeShippingRule, normalizeFreeShippingRules } from "../shared/free-shipping-rules";
+import { evaluateGlobalFreeShipping, globalFreeShippingReasonMessage } from "../shared/global-free-shipping";
 
 // A conta oficial da Maria Imprime utiliza somente o ambiente de Produção.
 // Nunca reutilizar o valor persistido de sandbox nas chamadas à API.
@@ -144,6 +145,10 @@ const settingsRouter = router({
           carPrice: z.number().min(0),
           deliveryDays: z.number().int().min(0),
         })).max(20).optional(),
+        freeShippingEnabled: z.boolean().optional(),
+        freeShippingMinOrderValue: z.number().min(0).max(10000000).optional(),
+        freeShippingMaxWeightKg: z.number().min(0).max(100000).optional(),
+        freeShippingMaxDistanceKm: z.number().min(0).max(10000).optional(),
       })
     )
     .mutation(async ({ input }) => {
@@ -180,6 +185,10 @@ const settingsRouter = router({
         localOriginLongitude: input.localOriginLongitude === undefined ? existing?.localOriginLongitude ?? null : input.localOriginLongitude === null ? null : String(input.localOriginLongitude),
         localDeliveryRadiusKm: String(input.localDeliveryRadiusKm ?? existing?.localDeliveryRadiusKm ?? 50),
         localDistanceBands: JSON.stringify(input.localDistanceBands ?? parseLocalDistanceBands(existing?.localDistanceBands)),
+        freeShippingEnabled: input.freeShippingEnabled ?? existing?.freeShippingEnabled ?? false,
+        freeShippingMinOrderValue: String(input.freeShippingMinOrderValue ?? existing?.freeShippingMinOrderValue ?? 0),
+        freeShippingMaxWeightKg: String(input.freeShippingMaxWeightKg ?? existing?.freeShippingMaxWeightKg ?? 0),
+        freeShippingMaxDistanceKm: String(input.freeShippingMaxDistanceKm ?? existing?.freeShippingMaxDistanceKm ?? 0),
       };
 
       if (existing) {
@@ -301,6 +310,7 @@ const shippingRouter = router({
         destinationState: z.preprocess((value) => value == null ? undefined : value, z.string().length(2).optional()).optional(),
         subtotal: z.preprocess((value) => value == null ? undefined : value, z.number().min(0).optional()).optional(),
         productFreeShippingRules: z.preprocess((value) => value == null ? undefined : value, z.array(z.unknown()).optional()).optional(),
+        allProductsGlobalFreeShippingEligible: z.boolean().optional(),
       })
     )
     .mutation(async ({ input }) => {
@@ -329,6 +339,8 @@ const shippingRouter = router({
         deliveryDays: number;
         isFixed: boolean;
         fixedType?: string;
+        freeShippingApplied?: boolean;
+        freeShippingReason?: string;
       }> = [
         {
           id: "retirada",
@@ -391,7 +403,7 @@ const shippingRouter = router({
       // 2b. Quando não há faixa de CEP, usa a rota real (OSRM) e a tabela de faixas por km.
       let destinationLocation: { latitude: number; longitude: number } | null = null;
       let calculatedDistanceKm: number | null = null;
-      if (!matchedLocalCepRule && (settings?.localOriginLatitude || settings?.localOriginAddress)) {
+      if ((!matchedLocalCepRule || settings?.freeShippingEnabled) && (settings?.localOriginLatitude || settings?.localOriginAddress)) {
         try {
           const distance = await resolveDistanceForSettings(settings, {
             latitude: input.destinationLatitude,
@@ -417,6 +429,9 @@ const shippingRouter = router({
           // Nominatim/OSRM são auxiliares; o cálculo de transportadoras continua disponível.
         }
       }
+
+      const globalFreeShipping = evaluateGlobalFreeShipping(settings, input.subtotal ?? 0, input.weight, calculatedDistanceKm, input.allProductsGlobalFreeShippingEligible !== false);
+      const useGlobalFreeShipping = globalFreeShipping.enabled;
 
       // 3. Cotações do Melhor Envio (se token configurado)
       try {
@@ -472,24 +487,24 @@ const shippingRouter = router({
 
           const freeRuleSets = (input.productFreeShippingRules ?? []).map(normalizeFreeShippingRules);
           const subtotal = input.subtotal ?? 0;
-          const localRule = freeRuleSets.length > 0 && freeRuleSets.every(r => r.localEnabled)
+          const localRule = !useGlobalFreeShipping && freeRuleSets.length > 0 && freeRuleSets.every(r => r.localEnabled)
             ? freeRuleSets.map(r => findLocalFreeShippingRule(r, calculatedDistanceKm ?? -1, subtotal, input.weight)).find(Boolean)
             : undefined;
-          const carrierRule = freeRuleSets.length > 0 && freeRuleSets.every(r => r.carriersEnabled)
+          const carrierRule = !useGlobalFreeShipping && freeRuleSets.length > 0 && freeRuleSets.every(r => r.carriersEnabled)
             ? freeRuleSets.map(r => findCarrierFreeShippingRule(r, input.destinationState ?? "", subtotal, input.weight)).find(Boolean)
             : undefined;
           const adjustedQuotes = results.map(option => {
             const isLocal = option.fixedType === "local" || option.fixedType === "local-distance";
             if (localRule && option.fixedType === "pickup" && Number(localRule.pickupDiscount ?? 0) > 0) return { ...option, price: -Number(localRule.pickupDiscount), pickupDiscountApplied: Number(localRule.pickupDiscount), freeShippingReason: "Desconto de retirada por distância" };
-            if (localRule && isLocal && option.fixedType !== "pickup") return { ...option, price: 0, freeShippingApplied: true, freeShippingReason: "Regra local por distância" };
+            if ((globalFreeShipping.eligible || localRule) && isLocal && option.fixedType !== "pickup") return { ...option, price: 0, freeShippingApplied: true, freeShippingReason: globalFreeShipping.eligible ? globalFreeShippingReasonMessage(globalFreeShipping) : "Regra local por distância" };
             return option;
           });
-          if (carrierRule) {
+          if (globalFreeShipping.eligible || carrierRule) {
             const carrierOptions = adjustedQuotes.filter(option => !option.isFixed);
             const cheapest = carrierOptions.sort((a, b) => a.price - b.price)[0];
-            if (cheapest) cheapest.price = 0;
+            if (cheapest) { cheapest.price = 0; cheapest.freeShippingApplied = true; cheapest.freeShippingReason = globalFreeShipping.eligible ? globalFreeShippingReasonMessage(globalFreeShipping) : "Regra por UF"; }
           }
-          return { quotes: adjustedQuotes, cutoffTime, isPastCutoff, restrictedCarriers, destinationLocation, distanceKm: calculatedDistanceKm, freeShipping: { localApplied: !!localRule, carrierApplied: !!carrierRule, pickupDiscount: localRule?.pickupDiscount ?? 0 } };
+          return { quotes: adjustedQuotes, cutoffTime, isPastCutoff, restrictedCarriers, destinationLocation, distanceKm: calculatedDistanceKm, freeShipping: { localApplied: globalFreeShipping.eligible || !!localRule, carrierApplied: globalFreeShipping.eligible || !!carrierRule, globalApplied: globalFreeShipping.eligible, reason: globalFreeShippingReasonMessage(globalFreeShipping), pickupDiscount: localRule?.pickupDiscount ?? 0 } };
         }
       } catch (_) {
         // Silencioso: falha no ME não bloqueia as opções fixas
@@ -498,18 +513,18 @@ const shippingRouter = router({
       // Retorna resultados + metadados do cut-off para uso no frontend
       const freeRuleSets = (input.productFreeShippingRules ?? []).map(normalizeFreeShippingRules);
       const subtotal = input.subtotal ?? 0;
-      const localRule = freeRuleSets.length > 0 && freeRuleSets.every(r => r.localEnabled)
+      const localRule = !useGlobalFreeShipping && freeRuleSets.length > 0 && freeRuleSets.every(r => r.localEnabled)
         ? freeRuleSets.map(r => findLocalFreeShippingRule(r, calculatedDistanceKm ?? -1, subtotal, input.weight)).find(Boolean)
         : undefined;
-      const carrierRule = freeRuleSets.length > 0 && freeRuleSets.every(r => r.carriersEnabled)
+      const carrierRule = !useGlobalFreeShipping && freeRuleSets.length > 0 && freeRuleSets.every(r => r.carriersEnabled)
         ? freeRuleSets.map(r => findCarrierFreeShippingRule(r, input.destinationState ?? "", subtotal, input.weight)).find(Boolean)
         : undefined;
       const adjustedQuotes = results.map(option => {
         if (localRule && option.fixedType === "pickup" && Number(localRule.pickupDiscount ?? 0) > 0) return { ...option, price: -Number(localRule.pickupDiscount), pickupDiscountApplied: Number(localRule.pickupDiscount), freeShippingReason: "Desconto de retirada por distância" };
-        return option.fixedType !== "pickup" && localRule && (option.fixedType === "local" || option.fixedType === "local-distance") ? { ...option, price: 0, freeShippingApplied: true } : option;
+        return option.fixedType !== "pickup" && (globalFreeShipping.eligible || localRule) && (option.fixedType === "local" || option.fixedType === "local-distance") ? { ...option, price: 0, freeShippingApplied: true, freeShippingReason: globalFreeShipping.eligible ? globalFreeShippingReasonMessage(globalFreeShipping) : "Regra local por distância" } : option;
       });
-      if (carrierRule) { const cheapest = adjustedQuotes.filter(option => !option.isFixed).sort((a,b)=>a.price-b.price)[0]; if (cheapest) cheapest.price = 0; }
-      return { quotes: adjustedQuotes, cutoffTime, isPastCutoff, restrictedCarriers: [], destinationLocation, distanceKm: calculatedDistanceKm, freeShipping: { localApplied: !!localRule, carrierApplied: !!carrierRule, pickupDiscount: localRule?.pickupDiscount ?? 0 } };
+      if (globalFreeShipping.eligible || carrierRule) { const cheapest: any = adjustedQuotes.filter(option => !option.isFixed).sort((a,b)=>a.price-b.price)[0]; if (cheapest) { cheapest.price = 0; cheapest.freeShippingApplied = true; cheapest.freeShippingReason = globalFreeShipping.eligible ? globalFreeShippingReasonMessage(globalFreeShipping) : "Regra por UF"; } }
+      return { quotes: adjustedQuotes, cutoffTime, isPastCutoff, restrictedCarriers: [], destinationLocation, distanceKm: calculatedDistanceKm, freeShipping: { localApplied: globalFreeShipping.eligible || !!localRule, carrierApplied: globalFreeShipping.eligible || !!carrierRule, globalApplied: globalFreeShipping.eligible, reason: globalFreeShippingReasonMessage(globalFreeShipping), pickupDiscount: localRule?.pickupDiscount ?? 0 } };
     }),
 });
 

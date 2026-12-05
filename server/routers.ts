@@ -420,6 +420,7 @@ export const appRouter = router({
         carMaxWeightKg: z.number().nonnegative().optional(),
         allowedCarrierIds: z.array(z.number()).optional(),
         freeShippingRules: z.unknown().optional(),
+        globalFreeShippingEligible: z.boolean().optional(),
         specifications: z.string().optional(), // JSON array de { label, value }
         tags: z.string().optional(), // JSON array de tags
         tagPosition: z.string().optional(), // Posição das tags no card
@@ -478,6 +479,7 @@ export const appRouter = router({
             carMaxWeightKg: input.carMaxWeightKg ?? 0,
             allowedCarriers: input.allowedCarrierIds && input.allowedCarrierIds.length > 0 ? JSON.stringify(input.allowedCarrierIds) : '[]',
             freeShippingRules: input.freeShippingRules !== undefined ? JSON.stringify(validateFreeShippingRules(input.freeShippingRules)) : '{}',
+            globalFreeShippingEligible: input.globalFreeShippingEligible ?? true,
             specifications: input.specifications || null,
             tags: input.tags || null,
             tagPosition: input.tagPosition || "top-right",
@@ -1286,6 +1288,7 @@ export const appRouter = router({
         carMaxWeightKg: z.number().nonnegative().optional(),
         allowedCarrierIds: z.array(z.number()).optional(),
         freeShippingRules: z.unknown().optional(),
+        globalFreeShippingEligible: z.boolean().optional(),
       }))
       .mutation(async ({ input }) => {
         const db = await getDb();
@@ -1340,6 +1343,7 @@ export const appRouter = router({
         if (input.carMaxWeightKg !== undefined) updateData.carMaxWeightKg = input.carMaxWeightKg;
         if (input.allowedCarrierIds !== undefined) updateData.allowedCarriers = JSON.stringify(input.allowedCarrierIds);
         if (input.freeShippingRules !== undefined) updateData.freeShippingRules = JSON.stringify(validateFreeShippingRules(input.freeShippingRules));
+        if (input.globalFreeShippingEligible !== undefined) updateData.globalFreeShippingEligible = input.globalFreeShippingEligible;
         
         const result = await db.update(products)
           .set(updateData)
@@ -1789,6 +1793,7 @@ export const appRouter = router({
         forecastLabel: z.string().optional(),
         cepDestino: z.string().optional(),
         freeShippingRules: z.string().optional(),
+        globalFreeShippingEligible: z.boolean().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
         const req = ctx.req as ExpressRequest;
@@ -1797,7 +1802,7 @@ export const appRouter = router({
         const customerSessionToken = getCookieFromReq(req, "customer_session");
         const cartSeller = await getCheckoutSeller(req);
         let cartInput: any = input;
-        if (!input.freeShippingRules) { const db = await getDb(); const [product] = db ? await db.select({ freeShippingRules: products.freeShippingRules }).from(products).where(eq(products.id, input.productId)).limit(1) : []; cartInput = { ...input, freeShippingRules: product?.freeShippingRules ?? "{}" }; }
+        if (!input.freeShippingRules || input.globalFreeShippingEligible === undefined) { const db = await getDb(); const [product] = db ? await db.select({ freeShippingRules: products.freeShippingRules, globalFreeShippingEligible: products.globalFreeShippingEligible }).from(products).where(eq(products.id, input.productId)).limit(1) : []; cartInput = { ...input, freeShippingRules: input.freeShippingRules ?? product?.freeShippingRules ?? "{}", globalFreeShippingEligible: input.globalFreeShippingEligible ?? product?.globalFreeShippingEligible ?? true }; }
         if (cartSeller) {
           const id = await addToCart({ sessionId: `seller_${cartSeller.id}`, ...cartInput });
           return { id };

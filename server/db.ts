@@ -1718,6 +1718,7 @@ export async function addToCart(data: {
   forecastLabel?: string;
   cepDestino?: string;
   freeShippingRules?: string;
+  globalFreeShippingEligible?: boolean;
 }) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
@@ -1742,7 +1743,7 @@ export async function addToCart(data: {
       INSERT INTO cartItems (
         userId, sessionId, productId, quantity, shippingWeight, selectedAttributes, customDimensions,
         priceAtCart, pixPriceAtCart, cardPriceAtCart, maxInstallments, selectedPaymentMethod, artFileUrl, artFileUrls, notes, shippingMethod, shippingPrice, shippingLabel,
-        variationSnapshot, prazoName, prazoHours, urgencyRate, urgencyMultiplier, urgencyUnit, urgencySurcharge, forecastDate, forecastLabel, cepDestino, freeShippingRules
+        variationSnapshot, prazoName, prazoHours, urgencyRate, urgencyMultiplier, urgencyUnit, urgencySurcharge, forecastDate, forecastLabel, cepDestino, freeShippingRules, globalFreeShippingEligible
       )
       VALUES (
         ${data.userId ?? null}, ${data.sessionId ?? null}, ${data.productId}, ${data.quantity}, ${data.shippingWeight ?? null},
@@ -1751,7 +1752,7 @@ export async function addToCart(data: {
         ${shippingMethod}, ${shippingPrice}, ${shippingLabel},
         ${data.variationSnapshot ?? null}, ${data.prazoName ?? null}, ${data.prazoHours ?? 0},
         ${data.urgencyRate ?? null}, ${data.urgencyMultiplier ?? null}, ${data.urgencyUnit ?? null}, ${data.urgencySurcharge ?? null},
-        ${data.forecastDate ?? null}, ${data.forecastLabel ?? null}, ${data.cepDestino ?? null}, ${data.freeShippingRules ?? null}
+        ${data.forecastDate ?? null}, ${data.forecastLabel ?? null}, ${data.cepDestino ?? null}, ${data.freeShippingRules ?? null}, ${data.globalFreeShippingEligible ?? true}
       )
     `
   );

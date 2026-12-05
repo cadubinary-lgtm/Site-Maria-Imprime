@@ -12,6 +12,7 @@ export interface ProductLogisticsDraft {
   motoMaxCartItems?: string;
   carMaxWeightKg?: string;
   freeShippingRules?: unknown;
+  globalFreeShippingEligible?: boolean;
 }
 
 // Comparar valores equivalentes sem tratar formatação decimal como alteração.
@@ -35,6 +36,7 @@ export function createProductLogisticsSignature(draft: ProductLogisticsDraft): s
     motoMaxCartItems: normalize(draft.motoMaxCartItems ?? "1"),
     carMaxWeightKg: normalize(draft.carMaxWeightKg ?? "0"),
     freeShippingRules: draft.freeShippingRules ?? null,
+    globalFreeShippingEligible: draft.globalFreeShippingEligible !== false,
   });
 }
 

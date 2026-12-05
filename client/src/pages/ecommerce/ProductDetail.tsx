@@ -1297,6 +1297,7 @@ export default function ProductDetail() {
       subtotal: selectedUnitPrice * qty,
       destinationState: destinationState.trim().length === 2 ? destinationState : undefined,
       productFreeShippingRules: [currentProductFreeShippingRules],
+      allProductsGlobalFreeShippingEligible: (product as any)?.globalFreeShippingEligible !== false,
       destinationLatitude: locationOverride === null ? undefined : locationOverride?.latitude ?? destinationLocation?.latitude,
       destinationLongitude: locationOverride === null ? undefined : locationOverride?.longitude ?? destinationLocation?.longitude,
       destinationAddress: destinationAddressInput.trim() || undefined,
@@ -1526,12 +1527,14 @@ export default function ProductDetail() {
           motoMaxLengthM: Number((product as any).motoMaxLengthM ?? 0),
           motoMaxCartItems: Number((product as any).motoMaxCartItems ?? 0),
           calculationType: (product as any).calculationType,
+          globalFreeShippingEligible: (product as any).globalFreeShippingEligible !== false,
+          freeShippingRules: (product as any).freeShippingRules,
         };
         const combinedItems = [...cart, currentItem];
         const request = buildCartShippingRequest(combinedItems, cleanCep, activeItem.deliveryAddress);
         const combinedSubtotal = combinedItems.reduce((sum: number, item: any) => sum + Number(item.priceAtCart ?? item.unitPrice ?? 0) * Number(item.quantity ?? 1), 0);
         const combinedState = String(activeItem.deliveryAddress?.state ?? activeItem.deliveryAddress?.uf ?? destinationState).toUpperCase();
-        const result: any = await calculateShippingMutation.mutateAsync({ ...request, itemCount: request.itemCount, subtotal: combinedSubtotal, destinationState: combinedState, productFreeShippingRules: combinedItems.map((item: any) => parseFreeShippingRules(item.freeShippingRules)) });
+        const result: any = await calculateShippingMutation.mutateAsync({ ...request, itemCount: request.itemCount, subtotal: combinedSubtotal, destinationState: combinedState, productFreeShippingRules: combinedItems.map((item: any) => parseFreeShippingRules(item.freeShippingRules)), allProductsGlobalFreeShippingEligible: combinedItems.every((item: any) => item.globalFreeShippingEligible !== false) });
         if (cancelled) return;
         const rawQuotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
         const eligibility = getLocalDeliveryEligibility({
@@ -1585,9 +1588,14 @@ export default function ProductDetail() {
         const changed = Math.abs(currentPrice - Number(selected.price ?? 0)) > 0.01
           || !String(activeItem.shippingLabel ?? "").toLowerCase().includes(String(selected.name ?? selected.id).toLowerCase());
         setCombinedShippingPreview(selected as ShippingQuote);
-        setCombinedShippingWarning(changed
-          ? `Devido ao peso/tamanho do pedido, a entrega foi atualizada automaticamente para ${isCarLocalQuote(selected) ? "Carro" : isMotoLocalQuote(selected) ? "Moto" : selected.name ?? "Transportadora"}.`
-          : null);
+        const previousGlobalFreeShipping = Number(activeItem.shippingPrice ?? 0) <= 0
+          && !/retirar|pickup/i.test(`${activeItem.shippingMethod ?? ""} ${activeItem.shippingLabel ?? ""}`);
+        const lostGlobalFreeShipping = previousGlobalFreeShipping && !result.freeShipping?.globalApplied;
+        setCombinedShippingWarning(lostGlobalFreeShipping
+          ? `O frete grátis não se aplica a todos os produtos deste pedido. Frete recalculado: ${selected.name ?? "Transportadora"} — ${Number(selected.price ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}.`
+          : changed
+            ? `Devido ao peso/tamanho do pedido, a entrega foi atualizada automaticamente para ${isCarLocalQuote(selected) ? "Carro" : isMotoLocalQuote(selected) ? "Moto" : selected.name ?? "Transportadora"}.`
+            : null);
       } catch {
         if (!cancelled) {
           setCombinedShippingPreview(null);
@@ -1744,6 +1752,7 @@ export default function ProductDetail() {
           forecastDate: forecastDate ?? null,
           forecastLabel: forecastLabel ?? null,
           cepDestino: cepDestinoVal ?? null,
+          globalFreeShippingEligible: (product as any).globalFreeShippingEligible !== false,
         },
       ] as any));
       utils.cart.getCount.setData(undefined, current => Number(current ?? 0) + quantity);
@@ -1802,6 +1811,7 @@ export default function ProductDetail() {
         forecastDate,
         forecastLabel,
         cepDestino: cepDestinoVal,
+        globalFreeShippingEligible: (product as any).globalFreeShippingEligible !== false,
       };
       if (editingCartItem) {
         await updateCartItemMutation.mutateAsync({
@@ -1855,7 +1865,7 @@ export default function ProductDetail() {
         const request = buildCartShippingRequest(cart, destinationCep, firstCartItem?.deliveryAddress);
         const cartSubtotal = cart.reduce((sum: number, item: any) => sum + Number(item.priceAtCart ?? item.unitPrice ?? 0) * Number(item.quantity ?? 1), 0);
         const cartState = String(firstCartItem?.deliveryAddress?.state ?? firstCartItem?.deliveryAddress?.uf ?? destinationState).toUpperCase();
-        const result: any = await calculateShippingMutation.mutateAsync({ ...request, itemCount: request.itemCount, subtotal: cartSubtotal, destinationState: cartState, productFreeShippingRules: cart.map((item: any) => parseFreeShippingRules(item.freeShippingRules)) });
+        const result: any = await calculateShippingMutation.mutateAsync({ ...request, itemCount: request.itemCount, subtotal: cartSubtotal, destinationState: cartState, productFreeShippingRules: cart.map((item: any) => parseFreeShippingRules(item.freeShippingRules)), allProductsGlobalFreeShippingEligible: cart.every((item: any) => item.globalFreeShippingEligible !== false) });
         const quotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
         const consolidated = quotes.find((quote: any) => String(quote.id) === String(option.id));
         const selected = consolidated ?? option;
@@ -2917,6 +2927,11 @@ export default function ProductDetail() {
                       <span className="text-xs text-sky-900">Peso total considerado no frete</span>
                     </div>
                     <span className="whitespace-nowrap text-xs font-semibold text-sky-800">{formattedShippingWeight} kg</span>
+                  </div>
+                )}
+                {combinedShippingWarning && (
+                  <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800" role="status" aria-live="polite">
+                    {combinedShippingWarning}
                   </div>
                 )}
 

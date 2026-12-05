@@ -70,6 +70,7 @@ export const products = mysqlTable("products", {
   carMaxWeightKg: decimal("carMaxWeightKg", { precision: 10, scale: 3 }).default("0").notNull(),
   allowedCarriers: longtext("allowedCarriers").default("[]").notNull(), // JSON array de IDs de transportadoras
   freeShippingRules: longtext("freeShippingRules").default("{}").notNull(), // JSON de regras condicionais por produto
+  globalFreeShippingEligible: boolean("globalFreeShippingEligible").default(true).notNull(), // Participa da regra global de frete grátis por pedido
   specifications: longtext("specifications"), // JSON array de { label, value } para especificações técnicas
   tags: longtext("tags"), // JSON array de tags: ["Mais vendido", "Promoção", "Destaque", "Novo"]
   tagPosition: varchar("tag_position", { length: 30 }).$default(() => "top-right"), // Posição das tags no card
@@ -1462,6 +1463,7 @@ export const cartItems = mysqlTable("cartItems", {
   forecastLabel: varchar("forecastLabel", { length: 255 }), // Texto da previsão de entrega
   cepDestino: varchar("cepDestino", { length: 10 }), // CEP de destino informado pelo cliente
   freeShippingRules: longtext("freeShippingRules"), // Snapshot das regras do produto no momento da compra
+  globalFreeShippingEligible: boolean("globalFreeShippingEligible").default(true).notNull(), // Snapshot de participação no frete grátis global
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -1632,6 +1634,10 @@ export const logisticsSettings = mysqlTable("logisticsSettings", {
   localOriginLongitude: decimal("localOriginLongitude", { precision: 10, scale: 7 }),
   localDeliveryRadiusKm: decimal("localDeliveryRadiusKm", { precision: 10, scale: 2 }).default("50").notNull(),
   localDistanceBands: longtext("localDistanceBands"),
+  freeShippingEnabled: boolean("freeShippingEnabled").default(false).notNull(),
+  freeShippingMinOrderValue: decimal("freeShippingMinOrderValue", { precision: 10, scale: 2 }).default("0").notNull(),
+  freeShippingMaxWeightKg: decimal("freeShippingMaxWeightKg", { precision: 10, scale: 3 }).default("0").notNull(),
+  freeShippingMaxDistanceKm: decimal("freeShippingMaxDistanceKm", { precision: 10, scale: 2 }).default("0").notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 export type LogisticsSettings = typeof logisticsSettings.$inferSelect;

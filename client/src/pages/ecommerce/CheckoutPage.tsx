@@ -492,6 +492,7 @@ export default function CheckoutPage() {
         subtotal: items.reduce((sum, item) => sum + Number(item.priceAtCart ?? 0) * Number(item.quantity ?? 1), 0),
         destinationState: String(stateUF ?? "").toUpperCase(),
         productFreeShippingRules: items.map((item) => item.freeShippingRules ? (typeof item.freeShippingRules === "string" ? JSON.parse(item.freeShippingRules) : item.freeShippingRules) : {}),
+        allProductsGlobalFreeShippingEligible: items.every((item) => item.globalFreeShippingEligible !== false),
         destinationLatitude: coordinatesOverride?.lat,
         destinationLongitude: coordinatesOverride?.lng,
         destinationAddress: addressOverride || [street, number, complement, neighborhood, city, stateUF].filter(Boolean).join(", ") || undefined,

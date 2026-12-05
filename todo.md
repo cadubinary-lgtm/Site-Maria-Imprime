@@ -269,3 +269,9 @@ O teste direcionado `server/free-shipping-rules.test.ts` passou com 6 testes. `p
 - [x] Validar layout estrutural, TypeScript, build e checkpoint.
 
 - [x] Corrigir recotação do carrinho: 7 kg acima do limite da MOTO ainda exibe MOTO; usar limites individuais do produto no CartSidePanel e sincronizar modalidade/preço.
+
+## Nova funcionalidade — frete grátis global por pedido
+- [x] Adicionar toggle global e regras de valor, peso e distância nas configurações de logística.
+- [x] Aplicar a regra ao pedido inteiro no configurador/carrinho, preservando MOTO, CARRO, transportadoras e Checkout.
+- [x] Exibir aviso quando o segundo produto fizer o pedido perder o frete grátis.
+- [x] Criar regressões, validar check/build/diff e salvar checkpoint.

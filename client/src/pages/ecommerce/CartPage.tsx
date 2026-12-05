@@ -65,6 +65,7 @@ interface CartItem {
   customDimensions: string | null;
   priceAtCart: string;
   freeShippingRules?: string | Record<string, unknown> | null;
+  globalFreeShippingEligible?: boolean | null;
   pixPriceAtCart?: string | null;
   cardPriceAtCart?: string | null;
   artFileUrl: string | null;
@@ -502,6 +503,7 @@ export default function CartPage() {
         subtotal: cartItems.reduce((sum, item) => sum + Number(item.priceAtCart ?? 0) * Number(item.quantity ?? 1), 0),
         destinationState: String((firstItem as any)?.deliveryAddress?.state ?? (firstItem as any)?.deliveryAddress?.uf ?? "").toUpperCase(),
         productFreeShippingRules: cartItems.map((item) => item.freeShippingRules ? (typeof item.freeShippingRules === "string" ? JSON.parse(item.freeShippingRules) : item.freeShippingRules) : {}),
+        allProductsGlobalFreeShippingEligible: cartItems.every((item) => item.globalFreeShippingEligible !== false),
         destinationLatitude: activeCoordinates?.latitude,
         destinationLongitude: activeCoordinates?.longitude,
       });
@@ -572,7 +574,7 @@ export default function CartPage() {
     if (cleanCep.length !== 8 || !cartItems.length) return;
     const request = buildCartShippingRequest(cartItems, cleanCep, addressText || firstItem?.deliveryAddress);
     const activeCoordinates = coordinates ?? await resolveCartDeliveryCoordinates();
-    const result: any = await calculateShipping.mutateAsync({ ...request, itemCount, subtotal: cartItems.reduce((sum, item) => sum + Number(item.priceAtCart ?? 0) * Number(item.quantity ?? 1), 0), destinationState: String((firstItem?.deliveryAddress as any)?.state ?? (firstItem?.deliveryAddress as any)?.uf ?? (typeof firstItem?.deliveryAddress === "string" ? firstItem.deliveryAddress.match(/\b[A-Za-z]{2}\s*$/)?.[0] : "") ?? "").toUpperCase(), productFreeShippingRules: cartItems.map((item) => item.freeShippingRules ? (typeof item.freeShippingRules === "string" ? JSON.parse(item.freeShippingRules) : item.freeShippingRules) : {}), destinationLatitude: activeCoordinates?.latitude, destinationLongitude: activeCoordinates?.longitude });
+    const result: any = await calculateShipping.mutateAsync({ ...request, itemCount, subtotal: cartItems.reduce((sum, item) => sum + Number(item.priceAtCart ?? 0) * Number(item.quantity ?? 1), 0), destinationState: String((firstItem?.deliveryAddress as any)?.state ?? (firstItem?.deliveryAddress as any)?.uf ?? (typeof firstItem?.deliveryAddress === "string" ? firstItem.deliveryAddress.match(/\b[A-Za-z]{2}\s*$/)?.[0] : "") ?? "").toUpperCase(), productFreeShippingRules: cartItems.map((item) => item.freeShippingRules ? (typeof item.freeShippingRules === "string" ? JSON.parse(item.freeShippingRules) : item.freeShippingRules) : {}), allProductsGlobalFreeShippingEligible: cartItems.every((item) => item.globalFreeShippingEligible !== false), destinationLatitude: activeCoordinates?.latitude, destinationLongitude: activeCoordinates?.longitude });
     if (result.destinationLocation) setDestinationLocation(result.destinationLocation);
     setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null);
     const rawQuotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);

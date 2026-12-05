@@ -44,6 +44,10 @@ export default function CorreiosSettings() {
     motoMaxHeightCm: '100',
     motoMaxLengthCm: '100',
     motoMaxCartItems: '1',
+    freeShippingEnabled: false,
+    freeShippingMinOrderValue: '0',
+    freeShippingMaxWeightKg: '0',
+    freeShippingMaxDistanceKm: '0',
   });
 
   useEffect(() => {
@@ -69,6 +73,10 @@ export default function CorreiosSettings() {
         motoMaxHeightCm: String(Number((settings as any).motoMaxHeightCm ?? 100) / 100),
         motoMaxLengthCm: String(Number((settings as any).motoMaxLengthCm ?? 100) / 100),
         motoMaxCartItems: String((settings as any).motoMaxCartItems ?? 1),
+        freeShippingEnabled: Boolean((settings as any).freeShippingEnabled),
+        freeShippingMinOrderValue: String((settings as any).freeShippingMinOrderValue ?? 0),
+        freeShippingMaxWeightKg: String((settings as any).freeShippingMaxWeightKg ?? 0),
+        freeShippingMaxDistanceKm: String((settings as any).freeShippingMaxDistanceKm ?? 0),
       }));
     }
   }, [settings]);
@@ -102,6 +110,10 @@ export default function CorreiosSettings() {
         motoMaxHeightCm: (Number(form.motoMaxHeightCm) || 1) * 100,
         motoMaxLengthCm: (Number(form.motoMaxLengthCm) || 1) * 100,
         motoMaxCartItems: Math.max(1, Number(form.motoMaxCartItems) || 1),
+        freeShippingEnabled: form.freeShippingEnabled,
+        freeShippingMinOrderValue: Math.max(0, Number(form.freeShippingMinOrderValue) || 0),
+        freeShippingMaxWeightKg: Math.max(0, Number(form.freeShippingMaxWeightKg) || 0),
+        freeShippingMaxDistanceKm: Math.max(0, Number(form.freeShippingMaxDistanceKm) || 0),
       });
       toast.success('Configurações salvas com sucesso!');
       refetch();
@@ -185,6 +197,55 @@ export default function CorreiosSettings() {
                 </p>
               </div>
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Frete grátis global por pedido */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <span className="text-lg">🎁</span>
+              Frete grátis global por pedido
+            </CardTitle>
+            <CardDescription>
+              Quando ativado, avalia o carrinho inteiro pelo valor mínimo, peso total e distância máxima. Deixe um limite em 0 para não aplicar esse critério.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center gap-3 rounded-lg border border-pink-100 bg-pink-50/50 p-3">
+              <Switch
+                checked={form.freeShippingEnabled}
+                onCheckedChange={(value) => setForm(prev => ({ ...prev, freeShippingEnabled: value }))}
+                aria-label={form.freeShippingEnabled ? "Desativar frete grátis global" : "Ativar frete grátis global"}
+              />
+              <div>
+                <p className="font-medium">{form.freeShippingEnabled ? 'Frete grátis ativado' : 'Frete grátis desativado'}</p>
+                <p className="text-sm text-muted-foreground">A regra é aplicada uma única vez sobre o pedido completo.</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              {([
+                ['freeShippingMinOrderValue', 'Valor mínimo do pedido (R$)', '0'],
+                ['freeShippingMaxWeightKg', 'Peso máximo total (kg)', '0'],
+                ['freeShippingMaxDistanceKm', 'Distância máxima (km)', '0'],
+              ] as const).map(([field, label, placeholder]) => (
+                <div key={field} className="space-y-2">
+                  <Label htmlFor={field}>{label}</Label>
+                  <Input
+                    id={field}
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={form[field]}
+                    placeholder={placeholder}
+                    onChange={(e) => setForm(prev => ({ ...prev, [field]: e.target.value }))}
+                  />
+                </div>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              A opção local elegível será zerada quando todos os critérios configurados forem atendidos. Se a entrega local não estiver disponível, a transportadora mais econômica disponível será zerada.
+            </p>
           </CardContent>
         </Card>
 

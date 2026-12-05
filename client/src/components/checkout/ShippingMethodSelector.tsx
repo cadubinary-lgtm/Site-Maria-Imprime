@@ -35,6 +35,7 @@ interface CartItem {
   motoMaxLengthM?: number | string | null;
   motoMaxCartItems?: number | string | null;
   carMaxWeightKg?: number | string | null;
+  globalFreeShippingEligible?: boolean | null;
 }
 
 interface ShippingMethod {
@@ -223,6 +224,9 @@ export function ShippingMethodSelector({
         destinationLatitude: locationOverride === null ? undefined : locationOverride?.latitude ?? destinationLocation?.latitude,
         destinationLongitude: locationOverride === null ? undefined : locationOverride?.longitude ?? destinationLocation?.longitude,
         destinationAddress: destinationAddressInput.trim() || destinationAddress,
+        subtotal: (cartItems ?? []).reduce((sum, item: any) => sum + Number(item.priceAtCart ?? 0) * Math.max(1, Number(item.quantity ?? 1)), 0),
+        allProductsGlobalFreeShippingEligible: (cartItems ?? []).every((item) => item.globalFreeShippingEligible !== false),
+        productFreeShippingRules: (cartItems ?? []).map((item: any) => item.freeShippingRules ? (typeof item.freeShippingRules === "string" ? JSON.parse(item.freeShippingRules) : item.freeShippingRules) : {}),
       });
 
       const rawQuotes = quotes as any;

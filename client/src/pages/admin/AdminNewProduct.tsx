@@ -58,6 +58,7 @@ const getInitialCreateLogistics = () => ({
   carMaxWeightKg: "0",
   allowedCarrierIds: [] as number[],
   freeShippingRules: EMPTY_FREE_SHIPPING_RULES as ProductFreeShippingRules,
+  globalFreeShippingEligible: true,
 });
 
 const getInitialCreateForm = () => ({
@@ -248,6 +249,7 @@ export default function AdminNewProduct() {
       carMaxWeightKg: String(source.carMaxWeightKg ?? 0),
       allowedCarrierIds: sourceAllowedCarrierIds,
       freeShippingRules: normalizeFreeShippingRules(source.freeShippingRules),
+      globalFreeShippingEligible: source.globalFreeShippingEligible !== false,
     };
 
     duplicatedProductIdRef.current = duplicateProductId;
@@ -343,6 +345,7 @@ export default function AdminNewProduct() {
       carMaxWeightKg: Number(createLogistics.carMaxWeightKg) || 0,
       allowedCarrierIds: createLogistics.allowedCarrierIds,
       freeShippingRules: createLogistics.freeShippingRules,
+      globalFreeShippingEligible: createLogistics.globalFreeShippingEligible,
       specifications: createForm.specifications.length > 0 ? JSON.stringify(createForm.specifications) : undefined,
       tags: createForm.tags.length > 0 ? JSON.stringify(createForm.tags) : undefined,
       tagPosition: createForm.tagPosition || "top-right",
@@ -1023,6 +1026,7 @@ export default function AdminNewProduct() {
                     )}
                     <div className="mt-5 rounded-lg border border-pink-100 bg-pink-50/30 p-4 space-y-3">
                       <p className="text-sm font-semibold text-gray-700">Frete grátis condicional por produto</p>
+                      <label className="flex items-center gap-2 text-sm font-medium text-gray-700"><input type="checkbox" checked={createLogistics.globalFreeShippingEligible} onChange={e=>setCreateLogistics(p=>({...p,globalFreeShippingEligible:e.target.checked}))}/>Frete grátis global: {createLogistics.globalFreeShippingEligible ? "Liberado" : "Não liberado"}</label>
                       <p className="text-xs text-gray-500">As mesmas regras ficam disponíveis em Editar Produto → Logística.</p>
                       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={createLogistics.freeShippingRules.localEnabled} onChange={e=>setCreateLogistics(p=>({...p,freeShippingRules:{...p.freeShippingRules,localEnabled:e.target.checked}}))}/>Ativar Frete Grátis Local</label>
                       {createLogistics.freeShippingRules.local.map((rule, i) => <div key={`new-local-${i}`} className="grid grid-cols-2 gap-2 rounded border bg-white p-3 lg:grid-cols-6">
