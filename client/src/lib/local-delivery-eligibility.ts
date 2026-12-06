@@ -128,12 +128,10 @@ function getSingleRestrictionReason(input: Omit<LocalDeliveryEligibilityInput, "
     const widthLimitM = input.limitsM?.maxWidthM ?? limits.maxWidthCm / 100;
     const firstDimensionM = Number(input.dimensionsM[0] ?? 0);
     const secondDimensionM = Number(input.dimensionsM[1] ?? 0);
-    const rolledWidthM = Math.min(firstDimensionM, secondDimensionM);
-    // Lonas e materiais em rolo são enrolados pelo menor lado e podem ser
-    // empilhados no carrinho. Neste modo, somente a largura do rolo e o peso
-    // participam da elegibilidade; altura máxima vale para produtos rígidos,
-    // tratados pelo modo "all".
-    if (rolledWidthM > widthLimitM + MOTO_LIMIT_TOLERANCE) {
+    // A primeira medida é a largura informada no configurador. Não reordenar
+    // 2 × 1 para 1 × 2: se a largura cadastrada/digitada for 2 m, ela excede
+    // o limite de 1,5 m mesmo que a segunda medida seja menor.
+    if (firstDimensionM > widthLimitM + MOTO_LIMIT_TOLERANCE) {
       return "A entrega por Moto não está disponível para as dimensões máximas configuradas.";
     }
     return null;
@@ -145,10 +143,9 @@ function getSingleRestrictionReason(input: Omit<LocalDeliveryEligibilityInput, "
       : [input.limitsM?.maxWidthM ?? limits.maxWidthCm / 100, input.limitsM?.maxHeightM ?? limits.maxHeightCm / 100, input.limitsM?.maxLengthM ?? limits.maxLengthCm / 100];
   const rawDimensionsM = (input.dimensionsM?.length ? input.dimensionsM : input.dimensionsCm.map((dimension) => Number(dimension ?? 0) / 100))
     .map((dimension) => Number(dimension ?? 0));
-  const dimensionsM = rawDimensionsM.length >= 2
-    ? [Math.min(rawDimensionsM[0], rawDimensionsM[1]), Math.max(rawDimensionsM[0], rawDimensionsM[1]), ...rawDimensionsM.slice(2)]
-    : rawDimensionsM;
-  const dimensionsToCompareM = dimensionsM.slice(0, dimensionLimitsM.length);
+  // A ordem é semântica: largura, altura e comprimento. Reordenar aqui
+  // transforma 2 × 1 m em 1 × 2 m e libera indevidamente a MOTO.
+  const dimensionsToCompareM = rawDimensionsM.slice(0, dimensionLimitsM.length);
   if (dimensionsToCompareM.some((dimension, index) => dimension > Number(dimensionLimitsM[index] ?? 0) + MOTO_LIMIT_TOLERANCE)) {
     const defaultLimit = limits.maxWidthCm === 100 && limits.maxHeightCm === 100 && limits.maxLengthCm === 100;
     return defaultLimit

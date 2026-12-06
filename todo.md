@@ -296,3 +296,11 @@ Foram aprovados 49 testes focados (`cart-shipping-ux`, `delivery-cep-ux` e `cart
 
 ### Validação atual
 Foram aprovados 50 testes focados, `pnpm check`, `pnpm build` e `git diff --check`. O build mantém apenas avisos preexistentes sobre chunks grandes, `jspdf` e configuração legada do pnpm.
+
+## Correção atual — largura real da MOTO em medidas 2 × 1 m
+- [x] Comparar a primeira medida como largura, sem reordenar 2 × 1 para 1 × 2.
+- [x] Aplicar a mesma decisão no configurador, carrinho, modal de alteração e Checkout.
+- [x] Criar regressões, validar check/build/diff e salvar checkpoint publicável.
+
+### Validação atual
+Foram aprovados 68 testes focados de elegibilidade, carrinho e fluxo local, além de `pnpm check`, `pnpm build` e `git diff --check`. O build mantém apenas avisos preexistentes sobre chunks grandes, `jspdf` e configuração legada do pnpm.

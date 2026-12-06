@@ -1205,10 +1205,8 @@ export default function ProductDetail() {
     const width = Number(String(dimWidth).replace(",", ".")) || 0;
     const height = Number(String(dimHeight).replace(",", ".")) || 0;
     const hasDimensions = width > 0 && height > 0;
-    const rolledWidthM = hasDimensions ? Math.min(width, height) : 0;
-    const rolledHeightM = hasDimensions ? Math.max(width, height) : 0;
-    const widthExceeded = maxWidthM > 0 && rolledWidthM > maxWidthM + 0.001;
-    const heightExceeded = maxHeightM > 0 && rolledHeightM > maxHeightM + 0.001;
+    const widthExceeded = maxWidthM > 0 && width > maxWidthM + 0.001;
+    const heightExceeded = maxHeightM > 0 && height > maxHeightM + 0.001;
     return {
       maxWidthM,
       maxHeightM,

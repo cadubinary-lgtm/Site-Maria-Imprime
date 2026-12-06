@@ -88,7 +88,7 @@ describe("local delivery moto eligibility", () => {
     })).toBe(false);
   });
 
-  it("uses the smaller side as rolled width for a 1 x 2 m canvas", () => {
+  it("respeita a largura informada e bloqueia 2 x 1 m acima de 1,5 m", () => {
     const input = {
       allowMotoExpress: true,
       totalWeightKg: 1,
@@ -97,9 +97,9 @@ describe("local delivery moto eligibility", () => {
       limitsM: { maxWidthM: 1.5, maxHeightM: 5 },
       itemCount: 1,
     };
-    expect(canUseLocalMoto({ ...input, dimensionsCm: [200, 100, 40], dimensionsM: [2, 1, 0.4] })).toBe(true);
+    expect(canUseLocalMoto({ ...input, dimensionsCm: [200, 100, 40], dimensionsM: [2, 1, 0.4] })).toBe(false);
     expect(canUseLocalMoto({ ...input, dimensionsCm: [100, 200, 40], dimensionsM: [1, 2, 0.4] })).toBe(true);
-    expect(canUseLocalMoto({ ...input, dimensionsCm: [200, 160, 40], dimensionsM: [2, 1.6, 0.4] })).toBe(false);
+    expect(canUseLocalMoto({ ...input, dimensionsCm: [150.2, 100, 40], dimensionsM: [1.502, 1, 0.4] })).toBe(false);
   });
 
   it("uses only width and height for square-meter and linear-meter products", () => {
