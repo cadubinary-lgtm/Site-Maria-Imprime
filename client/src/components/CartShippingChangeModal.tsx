@@ -122,11 +122,12 @@ export function CartShippingChangeModal({
       const nextRequest = buildCartShippingRequest(items, cleanCep, nextAddress);
       const activeCoordinates = nextCoordinates ?? await resolveCartDeliveryCoordinates();
       if (activeCoordinates && !nextCoordinates) setCoordinates(activeCoordinates);
+      const destinationState = String(((nextAddress as any)?.state ?? (nextAddress as any)?.uf ?? (typeof nextAddress === "string" ? nextAddress.match(/\b([A-Za-z]{2})\s*$/)?.[1] : "") ?? "")).trim().toUpperCase();
       const result: any = await calculateShipping.mutateAsync({
         ...nextRequest,
         itemCount,
         subtotal: items.reduce((sum, item) => sum + Number(item.priceAtCart ?? 0) * Number(item.quantity ?? 1), 0),
-        destinationState: String(((nextAddress as any)?.state ?? (nextAddress as any)?.uf ?? (typeof nextAddress === "string" ? nextAddress.match(/\b[A-Za-z]{2}\s*$/)?.[0] : "") ?? "")).toUpperCase(),
+        destinationState: destinationState.length === 2 ? destinationState : undefined,
         productFreeShippingRules: items.map((item) => item.freeShippingRules ? (typeof item.freeShippingRules === "string" ? JSON.parse(item.freeShippingRules) : item.freeShippingRules) : {}),
         allProductsGlobalFreeShippingEligible: items.every((item) => item.globalFreeShippingEligible !== false),
         destinationLatitude: activeCoordinates?.latitude,

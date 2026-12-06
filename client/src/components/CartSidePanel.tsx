@@ -193,12 +193,13 @@ export function CartSidePanel() {
     void (async () => {
       const activeCoordinates = await resolveCartDeliveryCoordinates();
       if (cancelled) return;
+      const destinationState = String((firstItem as any)?.deliveryAddress?.state ?? (firstItem as any)?.deliveryAddress?.uf ?? "").trim().toUpperCase();
       const result: any = await calculateShipping.mutateAsync({
         ...routeRequest,
         destinationCep: cep,
         itemCount,
         subtotal: cartItems.reduce((sum, item) => sum + Number(item.priceAtCart ?? 0) * Number(item.quantity ?? 1), 0),
-        destinationState: String((firstItem as any)?.deliveryAddress?.state ?? (firstItem as any)?.deliveryAddress?.uf ?? "").toUpperCase(),
+        destinationState: destinationState.length === 2 ? destinationState : undefined,
         productFreeShippingRules: cartItems.map((item) => item.freeShippingRules ? (typeof item.freeShippingRules === "string" ? JSON.parse(item.freeShippingRules) : item.freeShippingRules) : {}),
         allProductsGlobalFreeShippingEligible: cartItems.every((item) => (item as any).globalFreeShippingEligible !== false),
         destinationLatitude: activeCoordinates?.latitude,

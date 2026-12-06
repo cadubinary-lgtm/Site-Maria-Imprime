@@ -280,3 +280,11 @@ O teste direcionado `server/free-shipping-rules.test.ts` passou com 6 testes. `p
 - [x] Repassar medidas configuradas e modo dimensional à elegibilidade final do carrinho/painel.
 - [x] Criar regressão para lona 2 × 2 m acima da largura máxima da MOTO.
 - [x] Validar check/build/diff e salvar checkpoint.
+
+## Correção atual — erro ao alterar forma de envio
+- [x] Corrigir o payload do modal para não enviar `destinationState` vazio ou inválido quando o CEP geral não possui UF/endereço completo.
+- [x] Preservar seleção, recotação, endereço, mapa, MOTO/CARRO/transportadoras e Checkout.
+- [x] Adicionar regressão estrutural, executar testes focados, `pnpm check`, `pnpm build`, `git diff --check` e salvar checkpoint publicável.
+
+### Validação atual
+Foram aprovados 49 testes focados (`cart-shipping-ux`, `delivery-cep-ux` e `cart-shipping-recalculation`), `pnpm check`, `pnpm build` e `git diff --check`. O build mantém apenas avisos preexistentes sobre chunks grandes, `jspdf` e configuração legada do pnpm.

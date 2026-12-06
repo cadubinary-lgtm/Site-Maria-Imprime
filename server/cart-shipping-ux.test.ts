@@ -55,6 +55,7 @@ describe("regras do carrinho lateral e frete único", () => {
     expect(shippingModal).toContain("formatDeliveryAddressLabel");
     expect(shippingModal).toContain("Peso total considerado no frete");
     expect(shippingModal).toContain("Editar endereço de entrega");
+    expect(shippingModal).toContain("destinationState.length === 2 ? destinationState : undefined");
     expect(quickFields).toContain("grid-cols-[1.45fr_1fr]");
     expect(quickFields).toContain("whitespace-normal text-center text-xs");
     expect(quickFields).not.toContain("truncate text-xs");

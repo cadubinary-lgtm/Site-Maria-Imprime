@@ -112,8 +112,8 @@ describe("fluxo de CEP genérico e localização", () => {
     const product = readFileSync(productPath, "utf8");
     const cartModal = readFileSync(cartShippingModalPath, "utf8");
     expect(modal).toContain("grid grid-cols-[minmax(0,2fr)_minmax(92px,1fr)]");
-    expect(modal).toContain('placeholder="Ex: Apto 202, Bloco B, Casa 2"');
-    expect(modal).toContain('placeholder="Ex: Próximo à padaria, portão branco"');
+    expect(modal).toContain('id="delivery-address-complement" placeholder=""');
+    expect(modal).toContain('id="delivery-address-reference" placeholder=""');
     expect(modal).toContain("sm:grid-cols-2");
     expect(product).toContain("const [deliveryComplement, setDeliveryComplement] = useState(\"\");");
     expect(product).toContain("complement: deliveryComplement");
