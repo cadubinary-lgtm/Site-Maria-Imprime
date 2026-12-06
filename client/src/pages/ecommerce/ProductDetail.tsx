@@ -1533,8 +1533,8 @@ export default function ProductDetail() {
         const combinedItems = [...cart, currentItem];
         const request = buildCartShippingRequest(combinedItems, cleanCep, activeItem.deliveryAddress);
         const combinedSubtotal = combinedItems.reduce((sum: number, item: any) => sum + Number(item.priceAtCart ?? item.unitPrice ?? 0) * Number(item.quantity ?? 1), 0);
-        const combinedState = String(activeItem.deliveryAddress?.state ?? activeItem.deliveryAddress?.uf ?? destinationState).toUpperCase();
-        const result: any = await calculateShippingMutation.mutateAsync({ ...request, itemCount: request.itemCount, subtotal: combinedSubtotal, destinationState: combinedState, productFreeShippingRules: combinedItems.map((item: any) => parseFreeShippingRules(item.freeShippingRules)), allProductsGlobalFreeShippingEligible: combinedItems.every((item: any) => item.globalFreeShippingEligible !== false) });
+        const combinedState = String(activeItem.deliveryAddress?.state ?? activeItem.deliveryAddress?.uf ?? destinationState).trim().toUpperCase();
+        const result: any = await calculateShippingMutation.mutateAsync({ ...request, itemCount: request.itemCount, subtotal: combinedSubtotal, destinationState: combinedState.length === 2 ? combinedState : undefined, productFreeShippingRules: combinedItems.map((item: any) => parseFreeShippingRules(item.freeShippingRules)), allProductsGlobalFreeShippingEligible: combinedItems.every((item: any) => item.globalFreeShippingEligible !== false) });
         if (cancelled) return;
         const rawQuotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
         const eligibility = getLocalDeliveryEligibility({
@@ -1864,8 +1864,8 @@ export default function ProductDetail() {
         const destinationCep = String(firstCartItem?.cepDestino ?? cep).replace(/\D/g, "");
         const request = buildCartShippingRequest(cart, destinationCep, firstCartItem?.deliveryAddress);
         const cartSubtotal = cart.reduce((sum: number, item: any) => sum + Number(item.priceAtCart ?? item.unitPrice ?? 0) * Number(item.quantity ?? 1), 0);
-        const cartState = String(firstCartItem?.deliveryAddress?.state ?? firstCartItem?.deliveryAddress?.uf ?? destinationState).toUpperCase();
-        const result: any = await calculateShippingMutation.mutateAsync({ ...request, itemCount: request.itemCount, subtotal: cartSubtotal, destinationState: cartState, productFreeShippingRules: cart.map((item: any) => parseFreeShippingRules(item.freeShippingRules)), allProductsGlobalFreeShippingEligible: cart.every((item: any) => item.globalFreeShippingEligible !== false) });
+        const cartState = String(firstCartItem?.deliveryAddress?.state ?? firstCartItem?.deliveryAddress?.uf ?? destinationState).trim().toUpperCase();
+        const result: any = await calculateShippingMutation.mutateAsync({ ...request, itemCount: request.itemCount, subtotal: cartSubtotal, destinationState: cartState.length === 2 ? cartState : undefined, productFreeShippingRules: cart.map((item: any) => parseFreeShippingRules(item.freeShippingRules)), allProductsGlobalFreeShippingEligible: cart.every((item: any) => item.globalFreeShippingEligible !== false) });
         const quotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
         const consolidated = quotes.find((quote: any) => String(quote.id) === String(option.id));
         const selected = consolidated ?? option;

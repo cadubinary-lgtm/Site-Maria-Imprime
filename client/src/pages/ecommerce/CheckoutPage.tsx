@@ -482,6 +482,7 @@ export default function CheckoutPage() {
     const dimensions = (index: 0 | 1 | 2, fallback: number) => Math.max(fallback, ...items.map((item) => getCartItemDimensionsCm(item)[index]));
     const itemCount = items.reduce((total, item) => total + Math.max(0, Number(item.quantity ?? 0)), 0);
     try {
+      const normalizedState = String(stateUF ?? "").trim().toUpperCase();
       const result = await recalculateAddressShipping.mutateAsync({
         destinationCep: cep,
         weight: Math.max(0.001, weight),
@@ -490,7 +491,7 @@ export default function CheckoutPage() {
         length: dimensions(2, 40),
         itemCount: Math.max(1, itemCount),
         subtotal: items.reduce((sum, item) => sum + Number(item.priceAtCart ?? 0) * Number(item.quantity ?? 1), 0),
-        destinationState: String(stateUF ?? "").toUpperCase(),
+        destinationState: normalizedState.length === 2 ? normalizedState : undefined,
         productFreeShippingRules: items.map((item) => item.freeShippingRules ? (typeof item.freeShippingRules === "string" ? JSON.parse(item.freeShippingRules) : item.freeShippingRules) : {}),
         allProductsGlobalFreeShippingEligible: items.every((item) => item.globalFreeShippingEligible !== false),
         destinationLatitude: coordinatesOverride?.lat,

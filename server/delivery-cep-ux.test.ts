@@ -85,6 +85,14 @@ describe("fluxo de CEP genérico e localização", () => {
     expect(product).toContain("setCepError(null);");
   });
 
+  it("omite UF vazia nos recálculos do item editado e do Checkout", () => {
+    const product = readFileSync(productPath, "utf8");
+    const checkout = readFileSync(resolve(process.cwd(), "client/src/pages/ecommerce/CheckoutPage.tsx"), "utf8");
+    expect(product).toContain("destinationState: combinedState.length === 2 ? combinedState : undefined");
+    expect(product).toContain("destinationState: cartState.length === 2 ? cartState : undefined");
+    expect(checkout).toContain("destinationState: normalizedState.length === 2 ? normalizedState : undefined");
+  });
+
   it("não apaga Rua ou Bairro do endereço salvo quando o ViaCEP retorna campos vazios", () => {
     const checkout = readFileSync(resolve(process.cwd(), "client/src/pages/ecommerce/CheckoutPage.tsx"), "utf8");
     expect(checkout).toContain("if (data.logradouro?.trim()) setStreet(data.logradouro.trim());");

@@ -288,3 +288,11 @@ O teste direcionado `server/free-shipping-rules.test.ts` passou com 6 testes. `p
 
 ### Validação atual
 Foram aprovados 49 testes focados (`cart-shipping-ux`, `delivery-cep-ux` e `cart-shipping-recalculation`), `pnpm check`, `pnpm build` e `git diff --check`. O build mantém apenas avisos preexistentes sobre chunks grandes, `jspdf` e configuração legada do pnpm.
+
+## Correção atual — UF vazia no ProductDetail em edição de item
+- [x] Normalizar `destinationState` nos recálculos do ProductDetail e do Checkout, omitindo UF vazia ou inválida.
+- [x] Adicionar regressão estrutural para edição de item e validar testes focados, `pnpm check`, `pnpm build` e `git diff --check`.
+- [x] Salvar checkpoint publicável.
+
+### Validação atual
+Foram aprovados 50 testes focados, `pnpm check`, `pnpm build` e `git diff --check`. O build mantém apenas avisos preexistentes sobre chunks grandes, `jspdf` e configuração legada do pnpm.
