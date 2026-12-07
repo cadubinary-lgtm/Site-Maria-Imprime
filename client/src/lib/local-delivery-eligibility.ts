@@ -221,7 +221,9 @@ export function parseCustomDimensionsCm(value: unknown): [number, number] | null
   const text = String(value ?? "").trim();
   if (!text || /\bcm\b/i.test(text)) return null;
   // Compatibilidade com itens antigos que salvaram "1x2" sem o sufixo m.
-  if (!/\bm\b|metro/i.test(text) && !/^\s*\d+(?:[.,]\d+)?\s*[x×]\s*\d+(?:[.,]\d+)?\s*$/i.test(text)) return null;
+  // Aceita tanto "2x2m" (formato salvo pelo configurador) quanto "2x2 m"
+  // e snapshots legados sem unidade.
+  if (!/m\b|metro/i.test(text) && !/^\s*\d+(?:[.,]\d+)?\s*[x×]\s*\d+(?:[.,]\d+)?\s*$/i.test(text)) return null;
   const values = (text.match(/\d+(?:[.,]\d+)?/g) ?? [])
     .slice(0, 2)
     .map((part) => Number(part.replace(",", ".")))
@@ -232,4 +234,31 @@ export function parseCustomDimensionsCm(value: unknown): [number, number] | null
 export function parseCustomDimensionsM(value: unknown): [number, number] | null {
   const parsed = parseCustomDimensionsCm(value);
   return parsed ? [parsed[0] / 100, parsed[1] / 100] : null;
+}
+
+/**
+ * Monta as dimensões usadas exclusivamente pela entrega local.
+ *
+ * O snapshot customDimensions é a fonte de verdade do item já salvo no
+ * carrinho. Ele precisa prevalecer mesmo quando um item legado não traz
+ * calculationType junto da linha retornada pelo banco.
+ */
+export function getLocalMotoItemDimensions(item: {
+  customDimensions?: unknown;
+  calculationType?: string | null;
+  productWidth?: number | string | null;
+  productHeight?: number | string | null;
+  productLength?: number | string | null;
+}) {
+  const custom = parseCustomDimensionsM(item.customDimensions);
+  const isMeasureBased = item.calculationType === "m2" || item.calculationType === "metro_linear";
+  const hasVariableDimensions = Boolean(custom) || isMeasureBased;
+  const dimensionsM: [number, number, number] = hasVariableDimensions
+    ? [custom?.[0] ?? Number(item.productWidth ?? 0) / 100, custom?.[1] ?? Number(item.productHeight ?? 0) / 100, Number(item.productLength ?? 0) / 100]
+    : [0, 0, 0];
+  return {
+    dimensionsM,
+    dimensionsCm: dimensionsM.map((dimension) => dimension * 100) as [number, number, number],
+    dimensionMode: hasVariableDimensions ? "width-height" as const : "none" as const,
+  };
 }

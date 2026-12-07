@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canUseLocalMoto, getLocalDeliveryEligibility, getLocalMotoRestrictionReason, getLocalMotoDimensionMode, parseCustomDimensionsCm, getLocalMotoItemLimits, DEFAULT_LOCAL_MOTO_LIMITS } from "../client/src/lib/local-delivery-eligibility";
+import { canUseLocalMoto, getLocalDeliveryEligibility, getLocalMotoRestrictionReason, getLocalMotoDimensionMode, parseCustomDimensionsCm, getLocalMotoItemLimits, getLocalMotoItemDimensions, DEFAULT_LOCAL_MOTO_LIMITS } from "../client/src/lib/local-delivery-eligibility";
 
 describe("local delivery moto eligibility", () => {
   it("allows moto for a single small product", () => {
@@ -64,6 +64,7 @@ describe("local delivery moto eligibility", () => {
 
   it("parses product dimensions in meters into centimeters", () => {
     expect(parseCustomDimensionsCm("1,20 x 0,80 m")).toEqual([120, 80]);
+    expect(parseCustomDimensionsCm("2x2m")).toEqual([200, 200]);
     expect(parseCustomDimensionsCm("120 x 80 cm")).toBeNull();
   });
 
@@ -100,6 +101,30 @@ describe("local delivery moto eligibility", () => {
     expect(canUseLocalMoto({ ...input, dimensionsCm: [200, 100, 40], dimensionsM: [2, 1, 0.4] })).toBe(false);
     expect(canUseLocalMoto({ ...input, dimensionsCm: [100, 200, 40], dimensionsM: [1, 2, 0.4] })).toBe(true);
     expect(canUseLocalMoto({ ...input, dimensionsCm: [150.2, 100, 40], dimensionsM: [1.502, 1, 0.4] })).toBe(false);
+  });
+
+  it("usa o snapshot customDimensions mesmo quando o item legado não traz calculationType", () => {
+    const limits = { maxWeightKg: 5, maxWidthCm: 150, maxHeightCm: 500, maxLengthCm: 100, maxCartItems: 5 };
+    const dimensions = getLocalMotoItemDimensions({ customDimensions: "2x2m", calculationType: undefined });
+    expect(dimensions).toMatchObject({ dimensionsM: [2, 2, 0], dimensionMode: "width-height" });
+    expect(canUseLocalMoto({
+      totalWeightKg: 2,
+      dimensionsCm: dimensions.dimensionsCm,
+      dimensionsM: dimensions.dimensionsM,
+      dimensionMode: dimensions.dimensionMode,
+      limits,
+      limitsM: { maxWidthM: 1.5, maxHeightM: 5 },
+      itemCount: 1,
+    })).toBe(false);
+  });
+
+  it("bloqueia MOTO no carrinho misto quando qualquer item salvo é 2 x 2 m", () => {
+    const limits = { maxWeightKg: 5, maxWidthCm: 150, maxHeightCm: 500, maxLengthCm: 100, maxCartItems: 5 };
+    const items = ["1x2m", "2x2m"].map((customDimensions, index) => {
+      const dimensions = getLocalMotoItemDimensions({ customDimensions });
+      return { quantity: 1, totalWeightKg: index === 0 ? 1 : 2, ...dimensions, limits, limitsM: { maxWidthM: 1.5, maxHeightM: 5 }, carMaxWeightKg: 8, allowMotoExpress: true };
+    });
+    expect(getLocalDeliveryEligibility({ totalWeightKg: 3, dimensionsCm: [200, 200, 0], items, limits })).toMatchObject({ motoEligible: false, carEligible: true });
   });
 
   it("uses only width and height for square-meter and linear-meter products", () => {

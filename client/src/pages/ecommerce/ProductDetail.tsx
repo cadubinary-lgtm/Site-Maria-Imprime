@@ -38,7 +38,7 @@ import { formatProductDisplayName } from "@/lib/product-display-name";
 import { analyzeImageQuality, professionalFileNotice, type ImageQualityResult } from "@/lib/fileValidation";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
-import { getLocalMotoRestrictionReason, getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS, mergeLocalMotoLimits, getLocalMotoDimensionMode, getLocalMotoItemLimits } from "@/lib/local-delivery-eligibility";
+import { getLocalMotoRestrictionReason, getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS, mergeLocalMotoLimits, getLocalMotoDimensionMode, getLocalMotoItemLimits, getLocalMotoItemDimensions } from "@/lib/local-delivery-eligibility";
 import { getEffectiveCartWeight, getPrintRunWeightMultiplier, parsePrintRunValue } from "@/lib/print-run-weight";
 import { DeliveryLocationModal } from "@/components/checkout/DeliveryLocationModal";
 import { DeliveryAddressModal } from "@/components/checkout/DeliveryAddressModal";
@@ -1544,13 +1544,7 @@ export default function ProductDetail() {
             allowMotoExpress: item.allowMotoExpress,
             totalWeightKg: getEffectiveCartWeight(item) * Math.max(1, Number(item.quantity ?? 1)),
             carMaxWeightKg: Number(item.carMaxWeightKg ?? 0),
-            dimensionsCm: item.calculationType === "m2" || item.calculationType === "metro_linear"
-              ? getCartItemDimensionsCm(item)
-              : [0, 0, 0],
-            dimensionsM: item.calculationType === "m2" || item.calculationType === "metro_linear"
-              ? getCartItemDimensionsCm(item).map((dimension) => dimension / 100)
-              : [0, 0, 0],
-            dimensionMode: item.calculationType === "m2" || item.calculationType === "metro_linear" ? "width-height" : "none",
+            ...getLocalMotoItemDimensions(item),
             quantity: item.quantity,
             limits: {
               maxWeightKg: Number(item.motoMaxWeightKg ?? motoLimits.maxWeightKg),

@@ -10,7 +10,7 @@ import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
 import { getEffectiveCartWeight } from "@/lib/print-run-weight";
 import { buildCartShippingRequest, getCartItemDimensionsCm } from "@/lib/cart-shipping-request";
-import { getLocalMotoRestrictionReason, getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode, getLocalMotoItemLimits } from "@/lib/local-delivery-eligibility";
+import { getLocalMotoRestrictionReason, getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS, parseCustomDimensionsCm, parseCustomDimensionsM, getLocalMotoDimensionMode, getLocalMotoItemLimits, getLocalMotoItemDimensions } from "@/lib/local-delivery-eligibility";
 import { toast } from "sonner";
 import { getCartDeliveryForecast, getCartShippingDisplayLabel, getShippingDaysFromLabel } from "@/lib/cart-delivery-summary";
 import { CartShippingChangeModal } from "@/components/CartShippingChangeModal";
@@ -174,9 +174,7 @@ export function CartSidePanel() {
         allowMotoExpress: item.allowMotoExpress,
         totalWeightKg: getEffectiveCartWeight(item) * item.quantity,
         carMaxWeightKg: Number(item.carMaxWeightKg ?? 0),
-          dimensionsCm: getCartItemDimensionsCm(item),
-        dimensionsM: [parseCustomDimensionsM(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0) / 100, parseCustomDimensionsM(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0) / 100, Number(item.productLength ?? 0) / 100],
-        dimensionMode: getLocalMotoDimensionMode(item.calculationType),
+          ...getLocalMotoItemDimensions(item),
         // Os limites da MOTO pertencem ao produto. Não usar somente o
         // fallback global aqui: isso mantinha MOTO elegível (e o preço antigo)
         // quando o peso consolidado já ultrapassava, por exemplo, 5 kg.
@@ -217,9 +215,7 @@ export function CartSidePanel() {
           allowMotoExpress: item.allowMotoExpress,
           totalWeightKg: getEffectiveCartWeight(item) * item.quantity,
           carMaxWeightKg: Number(item.carMaxWeightKg ?? 0),
-          dimensionsCm: getCartItemDimensionsCm(item),
-          dimensionsM: [parseCustomDimensionsM(item.customDimensions)?.[0] ?? Number(item.productWidth ?? 0) / 100, parseCustomDimensionsM(item.customDimensions)?.[1] ?? Number(item.productHeight ?? 0) / 100, Number(item.productLength ?? 0) / 100],
-          dimensionMode: getLocalMotoDimensionMode(item.calculationType),
+          ...getLocalMotoItemDimensions(item),
           quantity: item.quantity,
           ...getLocalMotoItemLimits(item, motoLimits),
         })),
