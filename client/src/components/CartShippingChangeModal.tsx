@@ -14,7 +14,6 @@ import { getShippingPresentation } from "@/lib/shipping-option-presentation";
 import { getEffectiveCartWeight } from "@/lib/print-run-weight";
 import { getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS, getLocalMotoItemLimits, getLocalMotoItemDimensions } from "@/lib/local-delivery-eligibility";
 import { trpc } from "@/lib/trpc";
-import { getCartItemFreeShippingRules } from "@/lib/cart-free-shipping-rules";
 import { toast } from "sonner";
 import { formatDeliveryAddressLabel } from "@/lib/delivery-address";
 import { resolveCartShippingOptions } from "@/lib/cart-shipping-selection";
@@ -25,10 +24,6 @@ type CartShippingItem = {
   quantity: number;
   priceAtCart?: number | string | null;
   freeShippingRules?: string | Record<string, unknown> | null;
-  freeShippingLocalEnabled?: boolean | number | null;
-  freeShippingLocalRules?: string | unknown[] | null;
-  freeShippingCarrierEnabled?: boolean | number | null;
-  freeShippingCarrierRules?: string | unknown[] | null;
   globalFreeShippingEligible?: boolean | null;
   shippingWeight?: number | string | null;
   productWeight?: number | string | null;
@@ -133,7 +128,7 @@ export function CartShippingChangeModal({
         itemCount,
         subtotal: items.reduce((sum, item) => sum + Number(item.priceAtCart ?? 0) * Number(item.quantity ?? 1), 0),
         destinationState: destinationState.length === 2 ? destinationState : undefined,
-        productFreeShippingRules: items.map((item) => getCartItemFreeShippingRules(item)),
+        productFreeShippingRules: items.map((item) => item.freeShippingRules ? (typeof item.freeShippingRules === "string" ? JSON.parse(item.freeShippingRules) : item.freeShippingRules) : {}),
         allProductsGlobalFreeShippingEligible: items.every((item) => item.globalFreeShippingEligible !== false),
         destinationLatitude: activeCoordinates?.latitude,
         destinationLongitude: activeCoordinates?.longitude,

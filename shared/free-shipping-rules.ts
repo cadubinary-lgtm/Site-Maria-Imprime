@@ -26,31 +26,6 @@ export const EMPTY_FREE_SHIPPING_RULES: ProductFreeShippingRules = {
   carriers: [],
 };
 
-/** Combina snapshot legado e campos separados, priorizando os campos presentes. */
-export function mergeFreeShippingRuleFields(
-  value: unknown,
-  fields?: { localEnabled?: unknown; localRules?: unknown; carrierEnabled?: unknown; carrierRules?: unknown },
-): ProductFreeShippingRules {
-  const base = normalizeFreeShippingRules(value);
-  if (!fields) return base;
-  const parseArray = (candidate: unknown) => {
-    if (candidate === undefined || candidate === null || candidate === "") return undefined;
-    if (Array.isArray(candidate)) return candidate;
-    if (typeof candidate === "string") {
-      try { const parsed = JSON.parse(candidate); return Array.isArray(parsed) ? parsed : undefined; } catch { return undefined; }
-    }
-    return undefined;
-  };
-  const local = parseArray(fields.localRules);
-  const carriers = parseArray(fields.carrierRules);
-  return normalizeFreeShippingRules({
-    localEnabled: fields.localEnabled === undefined ? base.localEnabled : Boolean(Number(fields.localEnabled)),
-    local: local ?? base.local,
-    carriersEnabled: fields.carrierEnabled === undefined ? base.carriersEnabled : Boolean(Number(fields.carrierEnabled)),
-    carriers: carriers ?? base.carriers,
-  });
-}
-
 const finite = (value: unknown, fallback = 0) => {
   const n = Number(value);
   return Number.isFinite(n) ? n : fallback;
@@ -105,42 +80,6 @@ export function findCarrierFreeShippingRule(rules: ProductFreeShippingRules, sta
   if (!rules.carriersEnabled) return undefined;
   const uf = state.trim().toUpperCase();
   return rules.carriers.find(rule => rule.state === uf && subtotal >= rule.minOrderValue && weightKg <= rule.maxWeightKg + 0.001);
-}
-
-export type FreeShippingApplicationInput = {
-  ruleValues: unknown[];
-  subtotal: number;
-  weightKg: number;
-  distanceKm?: number | null;
-  state?: string;
-  shippingMethod?: string | null;
-  shippingLabel?: string | null;
-  carrierIsCheapest?: boolean;
-};
-
-/** Avalia o benefício para a modalidade efetivamente selecionada, nunca apenas pela barra de progresso. */
-export function evaluateFreeShippingApplication(input: FreeShippingApplicationInput) {
-  const shippingText = `${input.shippingMethod ?? ""} ${input.shippingLabel ?? ""}`.toLowerCase();
-  if (!shippingText.trim() || /retirar|retirada|pickup/.test(shippingText)) return { eligible: false, kind: null as "local" | "carrier" | null, rule: undefined };
-  const rules = input.ruleValues.map(normalizeFreeShippingRules);
-  if (!rules.length) return { eligible: false, kind: null as "local" | "carrier" | null, rule: undefined };
-  const subtotal = Math.max(0, finite(input.subtotal));
-  const weightKg = Math.max(0, finite(input.weightKg));
-  const distanceKm = input.distanceKm == null ? null : finite(input.distanceKm, NaN);
-  const state = String(input.state ?? "").trim().toUpperCase();
-  const isLocal = /moto|motoboy|carro|entrega local|local-distance/.test(shippingText);
-
-  if (isLocal && distanceKm != null && Number.isFinite(distanceKm) && rules.every(rule => rule.localEnabled)) {
-    const matches = rules.map(rule => findLocalFreeShippingRule(rule, distanceKm, subtotal, weightKg));
-    if (matches.every(Boolean)) return { eligible: true, kind: "local" as const, rule: matches.find(Boolean) };
-  }
-
-  if (!isLocal && input.carrierIsCheapest === true && /^[A-Z]{2}$/.test(state) && rules.every(rule => rule.carriersEnabled)) {
-    const matches = rules.map(rule => findCarrierFreeShippingRule(rule, state, subtotal, weightKg));
-    if (matches.every(Boolean)) return { eligible: true, kind: "carrier" as const, rule: matches.find(Boolean) };
-  }
-
-  return { eligible: false, kind: null as "local" | "carrier" | null, rule: undefined };
 }
 
 /** A distância é necessária para regras por km, mesmo com CEP local já encontrado. */

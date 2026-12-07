@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Link, useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
-import { getCartItemFreeShippingRules } from "@/lib/cart-free-shipping-rules";
 import { calculateCardPriceFromBase } from "@/lib/cardPricing";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,8 +17,6 @@ import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { getEffectiveCartWeight } from "@/lib/print-run-weight";
 import { getCartItemDimensionsCm } from "@/lib/cart-shipping-request";
 import { DEFAULT_LOCAL_MOTO_LIMITS } from "@/lib/local-delivery-eligibility";
-import { deliveryStateFromAddress, getEffectiveFreeShipping, resolvedShippingDistance, type PricedShippingQuote } from "@/lib/effective-free-shipping";
-import { getSavedCartDeliverySnapshot, resolveCartDeliveryCoordinates } from "@/lib/cart-delivery-location";
 import { SELLER_ASSOCIATED_CLIENT_KEY, SELLER_STORE_MODE_KEY, type AssociatedSellerClient } from "@/components/seller/SellerStoreBar";
 import {
   ChevronRight, ChevronLeft, ChevronDown, ShoppingBag, MapPin,
@@ -38,9 +35,6 @@ interface FreteOption {
   days: string;
   highlight?: string;
   logo?: string;
-  originalPrice?: number;
-  globalFreeShippingApplied?: boolean;
-  freeShippingApplied?: boolean;
 }
 
 const FRETE_OPTIONS: FreteOption[] = [
@@ -177,8 +171,6 @@ export default function CheckoutPage() {
 
   // Frete
   const [selectedFrete, setSelectedFrete] = useState<FreteOption | null>(null);
-  const [chargeQuotes, setChargeQuotes] = useState<PricedShippingQuote[]>([]);
-  const [routeDistanceKm, setRouteDistanceKm] = useState<number | null>(null);
   const [isChangingShipping, setIsChangingShipping] = useState(false);
   const [motoToCarNotice, setMotoToCarNotice] = useState(false);
   const entregaCardRef = useRef<HTMLDivElement>(null);
@@ -435,19 +427,7 @@ export default function CheckoutPage() {
 
   // Usa frete selecionado na etapa Entrega, ou frete já salvo no carrinho (selecionado na página do produto)
   const cartShippingPrice = cartItems?.[0]?.shippingPrice != null ? Number(cartItems[0].shippingPrice) : 0;
-  const shippingApplication = getEffectiveFreeShipping({
-    quote: selectedFrete ?? { id: cartItems?.[0]?.shippingMethod ?? undefined, price: cartShippingPrice },
-    quotes: chargeQuotes,
-    allProductsGlobalFreeShippingEligible: (cartItems ?? []).every((item: any) => item.globalFreeShippingEligible !== false),
-    ruleValues: (cartItems ?? []).map((item: any) => getCartItemFreeShippingRules(item)),
-    subtotal,
-    weightKg: checkoutCartWeightKg,
-    distanceKm: routeDistanceKm,
-    state: stateUF || deliveryStateFromAddress(cartItems?.[0]?.deliveryAddress, getSavedCartDeliverySnapshot().state),
-    shippingMethod: selectedFrete?.id ?? cartItems?.[0]?.shippingMethod,
-    shippingLabel: selectedFrete?.name ?? cartItems?.[0]?.shippingLabel,
-  });
-  const fretePrice = shippingApplication.price;
+  const fretePrice = selectedFrete != null ? selectedFrete.price : cartShippingPrice;
   const totalPrice = subtotal + fretePrice;
 
   const isStorePickupSelected = selectedFrete?.id === "retirada" || selectedFrete?.id === "pickup";
@@ -491,21 +471,18 @@ export default function CheckoutPage() {
     void lookupCep(zipCode.replace(/\D/g, ""));
   };
 
-  const checkoutQuoteRequestRef = useRef(0);
   const recalculateShippingForCheckoutAddress = async (
     cep: string,
     coordinatesOverride: { lat: number; lng: number } | null = locationCoordinates,
     addressOverride?: string,
   ) => {
     if (!cartItems?.length || cep.length !== 8) return;
-    const requestId = ++checkoutQuoteRequestRef.current;
     const items = cartItems as any[];
     const weight = items.reduce((total, item) => total + getEffectiveCartWeight(item) * Math.max(1, Number(item.quantity ?? 1)), 0);
     const dimensions = (index: 0 | 1 | 2, fallback: number) => Math.max(fallback, ...items.map((item) => getCartItemDimensionsCm(item)[index]));
     const itemCount = items.reduce((total, item) => total + Math.max(0, Number(item.quantity ?? 0)), 0);
     try {
-      const normalizedState = stateUF || deliveryStateFromAddress(items[0]?.deliveryAddress, getSavedCartDeliverySnapshot().state);
-      const savedCoordinates = coordinatesOverride ?? await resolveCartDeliveryCoordinates().then(value => value ? { lat: value.latitude, lng: value.longitude } : null);
+      const normalizedState = String(stateUF ?? "").trim().toUpperCase();
       const result = await recalculateAddressShipping.mutateAsync({
         destinationCep: cep,
         weight: Math.max(0.001, weight),
@@ -515,17 +492,14 @@ export default function CheckoutPage() {
         itemCount: Math.max(1, itemCount),
         subtotal: items.reduce((sum, item) => sum + Number(item.priceAtCart ?? 0) * Number(item.quantity ?? 1), 0),
         destinationState: normalizedState.length === 2 ? normalizedState : undefined,
-        productFreeShippingRules: items.map((item) => getCartItemFreeShippingRules(item)),
+        productFreeShippingRules: items.map((item) => item.freeShippingRules ? (typeof item.freeShippingRules === "string" ? JSON.parse(item.freeShippingRules) : item.freeShippingRules) : {}),
         allProductsGlobalFreeShippingEligible: items.every((item) => item.globalFreeShippingEligible !== false),
-        destinationLatitude: savedCoordinates?.lat,
-        destinationLongitude: savedCoordinates?.lng,
+        destinationLatitude: coordinatesOverride?.lat,
+        destinationLongitude: coordinatesOverride?.lng,
         destinationAddress: addressOverride || [street, number, complement, neighborhood, city, stateUF].filter(Boolean).join(", ") || undefined,
       }) as any;
-      if (requestId !== checkoutQuoteRequestRef.current) return;
-      setRouteDistanceKm(resolvedShippingDistance(result.distanceKm));
       const quotes = Array.isArray(result) ? result : (result.quotes ?? []);
-      setChargeQuotes(quotes);
-      const selectedId = selectedFrete?.id ?? String(items[0]?.shippingMethod ?? "");
+      const selectedId = selectedFrete?.id;
       const current = quotes.find((quote: any) => String(quote.id) === selectedId);
       const isMoto = /moto/i.test(`${selectedFrete?.id ?? ""} ${selectedFrete?.name ?? ""}`);
       const replacement = isMoto && !current
@@ -544,9 +518,6 @@ export default function CheckoutPage() {
           name: isPickup ? "Retirar na Loja" : (quote.name ?? quote.company ?? "Entrega"),
           description: quote.description ?? "",
           price: Number(quote.price ?? 0),
-          originalPrice: Number(quote.originalPrice ?? quote.price ?? 0),
-          freeShippingApplied: quote.freeShippingApplied,
-          globalFreeShippingApplied: quote.globalFreeShippingApplied,
           days: (quote.deliveryDays ?? 0) > 0 ? `${quote.deliveryDays} dias úteis` : "Após produção + entrega no mesmo dia",
           logo: isPickup ? "🏪" : /moto/i.test(String(quote.name ?? "")) ? "🛵" : "📦",
         });
@@ -559,19 +530,6 @@ export default function CheckoutPage() {
       toast.error("Não foi possível recalcular o frete para o novo endereço. Confira o CEP e tente novamente.");
     }
   };
-
-  const checkoutChargeSignature = JSON.stringify({
-    items: (cartItems ?? []).map((item: any) => [item.id, item.quantity, item.priceAtCart, item.pixPriceAtCart, item.shippingWeight, item.freeShippingRules, item.customDimensions]),
-    cep: zipCode.replace(/\D/g, ""), stateUF, locationCoordinates,
-    method: selectedFrete?.id ?? cartItems?.[0]?.shippingMethod,
-  });
-  useEffect(() => {
-    const cleanCep = zipCode.replace(/\D/g, "");
-    if (!cartItems?.length || cleanCep.length !== 8 || isStorePickupSelected) return;
-    let active = true;
-    const timer = window.setTimeout(() => { if (active) void recalculateShippingForCheckoutAddress(cleanCep); }, 150);
-    return () => { active = false; checkoutQuoteRequestRef.current += 1; window.clearTimeout(timer); };
-  }, [checkoutChargeSignature, isStorePickupSelected]);
 
   const previousCheckoutCepRef = useRef("");
   useEffect(() => {
@@ -899,7 +857,7 @@ export default function CheckoutPage() {
         }),
         freteId: selectedFrete?.id,
         selectedShippingMethod: selectedFrete?.id,
-        selectedShippingPrice: fretePrice,
+        selectedShippingPrice: selectedFrete?.price,
         selectedShippingLabel: selectedFrete?.name,
         notes: notes || undefined,
         guestEmail: guestEmail.trim() || undefined,
@@ -1520,7 +1478,7 @@ export default function CheckoutPage() {
                         <p className="mt-1 text-sm text-green-800">{normalizeDeliveryForecast(selectedFrete.days)}</p>
                       </div>
                       <span className="shrink-0 font-bold text-green-800">
-                        {shippingApplication.eligible && shippingApplication.originalPrice > 0 ? <><span className="mr-2 text-gray-400 line-through">{formatCurrency(shippingApplication.originalPrice)}</span><span className="font-semibold text-emerald-600">Frete Grátis</span></> : fretePrice < 0 ? `Desconto de ${formatCurrency(Math.abs(fretePrice))}` : fretePrice === 0 ? "Grátis" : formatCurrency(fretePrice)}
+                        {selectedFrete.price < 0 ? `Desconto de ${formatCurrency(Math.abs(selectedFrete.price))}` : selectedFrete.price === 0 ? "Grátis" : formatCurrency(selectedFrete.price)}
                       </span>
                     </div>
                   </div>
@@ -1798,7 +1756,7 @@ export default function CheckoutPage() {
                           <p className="text-xs text-gray-500">{selectedFrete.days}</p>
                         </div>
                         <p className="font-bold text-orange-600 text-sm">
-                          {shippingApplication.eligible && shippingApplication.originalPrice > 0 ? <><span className="mr-2 text-gray-400 line-through">{formatCurrency(shippingApplication.originalPrice)}</span><span className="font-semibold text-emerald-600">Frete Grátis</span></> : fretePrice < 0 ? `Desconto de ${formatCurrency(Math.abs(fretePrice))}` : fretePrice === 0 ? "Grátis" : formatCurrency(fretePrice)}
+                          {selectedFrete.price < 0 ? `Desconto de ${formatCurrency(Math.abs(selectedFrete.price))}` : selectedFrete.price === 0 ? "Grátis" : formatCurrency(selectedFrete.price)}
                         </p>
                       </div>
                     )}
@@ -1949,16 +1907,15 @@ export default function CheckoutPage() {
                   const cartShippingLabel = cartItems?.[0]?.shippingLabel ?? null;
                   const cartShippingPrice = cartItems?.[0]?.shippingPrice != null ? Number(cartItems[0].shippingPrice) : null;
                   const effectiveName = selectedFrete?.name ?? cartShippingLabel;
-                  const effectivePrice = selectedFrete || cartShippingPrice != null ? shippingApplication.price : null;
-                  const originalPrice = shippingApplication.originalPrice;
+                  const effectivePrice = selectedFrete != null ? selectedFrete.price : cartShippingPrice;
                   return (
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-600">
                         Frete {effectiveName ? `(${effectiveName})` : ""}
                       </span>
                       {effectivePrice != null ? (
-                        <span className={shippingApplication.eligible && originalPrice > 0 ? "" : effectivePrice === 0 ? "text-green-600 font-medium" : ""}>
-                          {shippingApplication.eligible && originalPrice > 0 ? <><span className="mr-2 text-gray-400 line-through">{formatCurrency(originalPrice)}</span><span className="font-semibold text-emerald-600">Frete Grátis</span></> : effectivePrice < 0 ? `Desconto de ${formatCurrency(Math.abs(effectivePrice))}` : effectivePrice === 0 ? "Grátis" : formatCurrency(effectivePrice)}
+                        <span className={effectivePrice === 0 ? "text-green-600 font-medium" : ""}>
+                          {effectivePrice < 0 ? `Desconto de ${formatCurrency(Math.abs(effectivePrice))}` : effectivePrice === 0 ? "Grátis" : formatCurrency(effectivePrice)}
                         </span>
                       ) : (
                         <button

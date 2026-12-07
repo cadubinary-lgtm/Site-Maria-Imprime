@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chooseCheapestShippingOption, evaluateFreeShippingApplication, findCarrierFreeShippingRule, findLocalFreeShippingRule, getFreeShippingProgressTarget, normalizeFreeShippingRules, shouldResolveDistanceForFreeShipping, validateFreeShippingRules } from "../shared/free-shipping-rules";
+import { chooseCheapestShippingOption, findCarrierFreeShippingRule, findLocalFreeShippingRule, getFreeShippingProgressTarget, normalizeFreeShippingRules, shouldResolveDistanceForFreeShipping, validateFreeShippingRules } from "../shared/free-shipping-rules";
 
 describe("frete grátis condicional por produto", () => {
   it("normaliza JSON legado e preserva desconto opcional", () => {
@@ -13,37 +13,6 @@ describe("frete grátis condicional por produto", () => {
     expect(findLocalFreeShippingRule(rules, 15, 200, 5)).toBeDefined();
     expect(findLocalFreeShippingRule(rules, 15.01, 200, 5)).toBeUndefined();
     expect(findLocalFreeShippingRule(rules, 15, 199.99, 5)).toBeUndefined();
-  });
-
-  it("aplica frete grátis efetivo na Moto quando a regra atende", () => {
-    const result = evaluateFreeShippingApplication({
-      ruleValues: [{ localEnabled: true, local: [{ minDistanceKm: 0, maxDistanceKm: 15, minOrderValue: 180, maxWeightKg: 5 }] }],
-      subtotal: 180,
-      weightKg: 2,
-      distanceKm: 3,
-      shippingMethod: "moto",
-      shippingLabel: "MOTO",
-    });
-    expect(result).toMatchObject({ eligible: true, kind: "local" });
-  });
-
-  it("não aplica frete grátis local acima do peso ou com item não elegível", () => {
-    const rule = { localEnabled: true, local: [{ minDistanceKm: 0, maxDistanceKm: 15, minOrderValue: 180, maxWeightKg: 5 }] };
-    expect(evaluateFreeShippingApplication({ ruleValues: [rule], subtotal: 180, weightKg: 5.01, distanceKm: 3, shippingMethod: "moto" }).eligible).toBe(false);
-    expect(evaluateFreeShippingApplication({ ruleValues: [rule, { localEnabled: false, local: [] }], subtotal: 180, weightKg: 2, distanceKm: 3, shippingMethod: "moto" }).eligible).toBe(false);
-  });
-
-  it("aplica frete grátis à transportadora elegível pela UF", () => {
-    const result = evaluateFreeShippingApplication({
-      ruleValues: [{ carriersEnabled: true, carriers: [{ state: "RJ", minOrderValue: 300, maxWeightKg: 10 }] }],
-      subtotal: 300,
-      weightKg: 4,
-      state: "RJ",
-      shippingMethod: "pac",
-      shippingLabel: "PAC",
-      carrierIsCheapest: true,
-    });
-    expect(result).toMatchObject({ eligible: true, kind: "carrier" });
   });
 
   it("resolve distância para frete grátis por km mesmo quando o CEP já bateu uma faixa local", () => {
