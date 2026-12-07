@@ -4,8 +4,6 @@
  * Posicionamento absoluto configurável via prop tagPosition.
  */
 
-import { normalizeFreeShippingRules } from "@shared/free-shipping-rules";
-
 const TAG_ICONS: Record<string, string> = {
   "Mais vendido": "🔥",
   "Promoção": "🏷️",
@@ -33,27 +31,18 @@ const POSITION_CLASSES: Record<TagPosition, string> = {
 interface ProductTagBadgesProps {
   tags?: string | null;        // JSON string array ou null
   tagPosition?: string | null; // TagPosition ou null → padrão "top-right"
-  freeShippingRules?: unknown;
-  freeShippingLocalEnabled?: boolean | number | string | null;
-  freeShippingCarrierEnabled?: boolean | number | string | null;
 }
 
-const isEnabled = (value: unknown) => value === true || value === 1 || value === "1" || value === "true";
-
-export function ProductTagBadges({ tags, tagPosition, freeShippingRules, freeShippingLocalEnabled, freeShippingCarrierEnabled }: ProductTagBadgesProps) {
-  // O Admin atual persiste os interruptores no JSON; aceita também os campos explícitos.
-  const rules = normalizeFreeShippingRules(freeShippingRules);
-  const showFreeShipping = isEnabled(freeShippingLocalEnabled ?? rules.localEnabled) || isEnabled(freeShippingCarrierEnabled ?? rules.carriersEnabled);
-
+export function ProductTagBadges({ tags, tagPosition }: ProductTagBadgesProps) {
   let parsed: string[] = [];
   try {
     const value = JSON.parse(tags || "[]");
     if (Array.isArray(value)) parsed = value.filter((tag): tag is string => typeof tag === "string");
   } catch {
-    // Tags manuais inválidas não ocultam o selo automático.
+    return null;
   }
 
-  if (parsed.length === 0 && !showFreeShipping) return null;
+  if (parsed.length === 0) return null;
 
   const pos = (tagPosition as TagPosition) || "top-right";
   const posClass = POSITION_CLASSES[pos] ?? POSITION_CLASSES["top-right"];
@@ -70,13 +59,6 @@ export function ProductTagBadges({ tags, tagPosition, freeShippingRules, freeShi
           <span>{tag}</span>
         </span>
       ))}
-      {showFreeShipping && (
-        <img
-          src="/manus-storage/public/product-free-shipping-badge-original_46516044.png"
-          alt="Frete Grátis — confira as regras de entrega grátis para esse produto"
-          className="h-6 sm:h-7 w-auto max-w-full object-contain drop-shadow-sm"
-        />
-      )}
     </div>
   );
 }
