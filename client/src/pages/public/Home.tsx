@@ -1,6 +1,7 @@
 import { HeroSection } from "@/components/home/HeroSection";
 import { CategoriesCarousel } from "@/components/home/CategoriesCarousel";
 import { FeaturedProducts } from "@/components/home/FeaturedProducts";
+import { FreeShippingBanner } from "@/components/home/FreeShippingBanner";
 import { HomeSegmentsCarousel } from "@/components/home/HomeSegmentsCarousel";
 
 import { HowItWorks } from "@/components/home/HowItWorks";
@@ -16,6 +17,8 @@ export default function Home() {
 
       {/* Categories Carousel */}
       <CategoriesCarousel />
+
+      <FreeShippingBanner />
 
       {/* Featured Products */}
       <FeaturedProducts />

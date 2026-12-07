@@ -128,6 +128,7 @@ import { productPaymentPricingRouter } from "./routers-product-payment-pricing";
 import { cardPricingRouter } from "./routers-card-pricing";
 import { expeditionRouter } from "./expeditionRouter";
 import { homeCarouselRouter } from "./homeCarouselRouter";
+import { homePromotionRouter } from "./homePromotionRouter";
 import { globalDeliveryOptionsRouter } from "./globalDeliveryOptionsRouter";
 import { sellersRouter } from "./sellersRouter";
 import { buildRipDownloadName, getRipDownloadDetails, originalFileNameFromUrl } from "./rip-download";
@@ -192,6 +193,7 @@ export const appRouter = router({
   cardPricing: cardPricingRouter,
   expedition: expeditionRouter,
   homeCarousel: homeCarouselRouter,
+  homePromotion: homePromotionRouter,
   globalDeliveryOptions: globalDeliveryOptionsRouter,
   sellers: sellersRouter,
   gerenciadorFinanceiro: gerenciadorFinanceiroRouter,

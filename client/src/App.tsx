@@ -54,6 +54,7 @@ import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminProducts from "./pages/admin/AdminProducts";
 import AdminFeaturedProducts from "./pages/admin/AdminFeaturedProducts";
 import AdminHomeCarousel from "./pages/admin/AdminHomeCarousel";
+import AdminHomeBanners from "./pages/admin/AdminHomeBanners";
 import AdminProductsDashboard from "./pages/admin/AdminProductsDashboard";
 import AdminNewProduct from "./pages/admin/AdminNewProduct";
 import AdminVariations from "./pages/admin/AdminVariations";
@@ -188,6 +189,7 @@ const ADMIN_ROUTES: Array<{ path: string; component: ComponentType<any> }> = [
   { path: "/admin", component: AdminDashboard },
   { path: "/admin/produtos/dashboard", component: AdminProductsDashboard },
   { path: "/admin/produtos/carrossel", component: AdminHomeCarousel },
+  { path: "/admin/configuracoes-site/banners", component: AdminHomeBanners },
   { path: "/admin/produtos/destaques", component: AdminFeaturedProducts },
   { path: "/admin/produtos", component: AdminProducts },
   { path: "/admin/novo-produto", component: AdminNewProduct },
@@ -284,6 +286,7 @@ const ADMIN_ROUTES: Array<{ path: string; component: ComponentType<any> }> = [
  <Route path="/admin" component={AdminDashboard} />
  <Route path="/admin/produtos/dashboard" component={AdminProductsDashboard} />
  <Route path="/admin/produtos/carrossel" component={AdminHomeCarousel} />
+ <Route path="/admin/configuracoes-site/banners" component={AdminHomeBanners} />
  <Route path="/admin/produtos/destaques" component={AdminFeaturedProducts} />
  <Route path="/admin/produtos" component={AdminProducts} />
  <Route path="/admin/novo-produto" component={AdminNewProduct} />

@@ -1,5 +1,6 @@
 import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, decimal, longtext, boolean, date, bigint, tinyint, uniqueIndex, foreignKey } from "drizzle-orm/mysql-core";
 import { relations } from "drizzle-orm";
+export { homePromotionSettings } from "./homePromotionSchema";
 
 /**
  * Core user table backing auth flow.

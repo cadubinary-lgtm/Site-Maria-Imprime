@@ -40,3 +40,13 @@ A faixa comercial real da Lona permanece 1–15 km, mínimo R$ 100 e máximo 5 k
 - [x] Executar `pnpm check` e depois `pnpm build` uma vez cada, aprovados, preparando checkpoint publicável.
 
 Alteração funcional restrita ao JSX do quadro de Medidas em ProductDetail. Usa `localDeliveryEligibility` já calculada, sem nova regra de frete. Interface conferida sem adicionar itens: 1 × 5 m mostrou MOTO (largura 1,50 m, peso 5 kg); 2 × 5 m mostrou alerta amarelo de CARRO (peso máximo 20 kg); 10 × 5 m mostrou limite de CARRO excedido e orientação para Transportadora; retorno a 1 × 5 m restaurou MOTO. Foram aprovados 27 testes (6 de renderização do JSX real e 21 de elegibilidade existente), check e build sequenciais uma vez cada e diff sem erros. Permanecem apenas avisos preexistentes do build.
+
+## Banner de Frete Grátis na Home com controle administrativo
+- [x] Inserir a arte original abaixo de Acesso rápido e acima dos destaques, responsiva e sem recorte.
+- [x] Abrir modal acessível de regras e produtos participantes, sem alterar cálculos nem cards.
+- [x] Reutilizar upload existente e persistência isolada para substituir/ativar/desativar o banner no Admin.
+- [x] Testar desktop/mobile; executar check e build uma vez cada, sequencialmente, aprovados; preparar checkpoint.
+
+Arte original preservada no storage público, sem recorte, com w-full/h-auto/object-contain. Configurações do site → Banners da Home permite trocar imagem, restaurar arte original e ocultar/exibir apenas o banner (não controla campanhas). Migration aditiva 0132 gerada com drizzle-kit sobre o schema isolado, revisada e aplicada; cria somente homePromotionSettings. O modal lê projeções públicas de produtos ativos e limites de campanha, sem expor credenciais de logística ou alterar elegibilidade/cotações. Mostra faixas locais, descontos na retirada, UFs participantes e links para os produtos.
+
+Validação: 57 testes aprovados (helper informativo, contratos de interface e router com autenticação/banco simulados); pnpm check seguido de pnpm build, uma vez cada, aprovados. Conferidas capturas desktop 1280 px, Home mobile 390 px e tela administrativa autenticada da prévia. Clique real abriu modal com a Lona participante e sua faixa atualmente cadastrada; imagem carregada com object-fit contain, largura 1233 px e altura proporcional 125 px. Ações protegidas de salvar/ocultar e validação de imagem cobertas nos testes; não foi feito login novo nem alteração de credenciais. Carrinho, Checkout, ProductDetail, cards e regras de frete permanecem sem alterações. Apenas avisos preexistentes de pnpm/chunks/jspdf no build.

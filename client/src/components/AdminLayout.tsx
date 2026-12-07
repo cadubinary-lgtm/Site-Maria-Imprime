@@ -514,6 +514,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         label: "CONFIGURAÇÕES DO SITE",
         icon: <Settings className="w-4 h-4" />,
         children: [
+          { label: "Banners da Home", href: "/admin/configuracoes-site/banners" },
           { label: "Informações do rodapé", href: "/admin/configuracoes-site/rodape" },
           { label: "Normas de arte", href: "/admin/configuracoes-site/normas-de-arte" },
           { label: "Guia da Maria", href: "/admin/configuracoes-site/guia-da-maria" },
