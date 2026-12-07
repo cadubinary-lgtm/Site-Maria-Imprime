@@ -24,6 +24,9 @@ type ProductCardData = {
   specifications?: string | null;
   tags?: string | null;
   tagPosition?: string | null;
+  freeShippingRules?: unknown;
+  freeShippingLocalEnabled?: boolean | number | string | null;
+  freeShippingCarrierEnabled?: boolean | number | string | null;
   cardDescription?: string | null;
   price: string | number;
   pixPrice?: string | number | null;
@@ -76,7 +79,7 @@ export function PublicProductCard({ product, priceAudience = "final" }: { produc
     <Link href={`/produto/${product.id}`} className="group block">
     <Card className="overflow-hidden border border-gray-200 bg-white p-0 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg">
       <div className="relative aspect-square overflow-hidden bg-gray-50">
-        <ProductTagBadges tags={product.tags} tagPosition={product.tagPosition} />
+        <ProductTagBadges tags={product.tags} tagPosition={product.tagPosition} freeShippingRules={product.freeShippingRules} freeShippingLocalEnabled={product.freeShippingLocalEnabled} freeShippingCarrierEnabled={product.freeShippingCarrierEnabled} />
         {product.imageUrl ? (
           <img
             src={product.imageUrl}

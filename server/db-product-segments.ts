@@ -172,6 +172,7 @@ export async function getProductsBySegment(segmentId: number) {
         specifications: products.specifications,
         tags: products.tags,
         tagPosition: products.tagPosition,
+        freeShippingRules: products.freeShippingRules,
         cardDescription: products.cardDescription,
         isActive: products.isActive,
         segmentPosition: productSegments.position,
@@ -218,6 +219,7 @@ export async function getActiveProductsBySegment(segmentId: number) {
         specifications: products.specifications,
         tags: products.tags,
         tagPosition: products.tagPosition,
+        freeShippingRules: products.freeShippingRules,
         cardDescription: products.cardDescription,
         isActive: products.isActive,
         segmentPosition: productSegments.position,
@@ -265,6 +267,7 @@ export async function getAllActiveProducts() {
         specifications: products.specifications,
         tags: products.tags,
         tagPosition: products.tagPosition,
+        freeShippingRules: products.freeShippingRules,
         cardDescription: products.cardDescription,
         isActive: products.isActive,
       })
