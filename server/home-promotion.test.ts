@@ -145,6 +145,29 @@ describe("contratos de fonte da promoção na Home", () => {
     expect(admin).not.toMatch(/(?:freeShippingEnabled|localEnabled|carriersEnabled)\s*:/);
   });
 
+  it("mantém o título da Home e o status textual vinculado ao switch", () => {
+    expect(admin).toContain("<CardTitle>Banner de Frete Grátis (Home)</CardTitle>");
+    expect(admin).toMatch(/\{draft\.isActive \? "Ativo" : "Oculto"\}/);
+    expect(admin).toMatch(/\{draft\.isActive \? "Ativo" : "Oculto"\}[\s\S]*?<Switch\b[^>]*checked=\{draft\.isActive\}/);
+  });
+
+  it("mantém a troca de imagem ligada ao input e ao upload validado", () => {
+    expect(admin).toContain("Trocar / Enviar nova imagem");
+    expect(admin).toContain("onClick={() => imageInput.current?.click()}");
+    expect(admin).toContain('accept="image/png,image/jpeg,image/webp"');
+    expect(admin).toMatch(/file\.size > 2 \* 1024 \* 1024/);
+    expect(admin).toMatch(/fetch\("\/api\/upload",\s*\{ method: "POST", body: formData \}\)/);
+    expect(admin).toContain("setDraft(current => ({ ...current, imageUrl: payload.url }))");
+  });
+
+  it("mantém a Home como consumidora do banner padrão e de getBanner", () => {
+    expect(home).toContain("<FreeShippingBanner />");
+    expect(banner).toContain("trpc.homePromotion.getBanner.useQuery");
+    expect(banner).toMatch(/if \(!banner\?\.isActive \|\| !banner\.imageUrl\) return null;/);
+    expect(read("shared/free-shipping-promotion.ts")).toContain("export const DEFAULT_FREE_SHIPPING_BANNER =");
+    expect(read("shared/free-shipping-promotion.ts")).toMatch(/imageUrl:\s*"[^"]*truck|imageUrl:\s*"[^"]*frete/i);
+  });
+
   it("confirma salvamento somente depois da mutation e invalidate, com toast fixo e deduplicado", () => {
     const handler = admin.slice(admin.indexOf("const handleSave = async"), admin.indexOf("const busy ="));
     expect(handler).toMatch(/await save\.mutateAsync\(draft\);\s*await utils\.homePromotion\.getBanner\.invalidate\(\);\s*toast\.success\("Banner salvo com sucesso"/);
