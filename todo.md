@@ -21,3 +21,15 @@ Foram aprovados 70 testes focados, `pnpm check`, `pnpm build` e `git diff --chec
 - [x] Executar 150 testes focados, TypeScript, build e diff aprovados.
 
 Validação na interface da prévia: CEP 28907-090, distância 2,4224 km, lona 1 × 2 m (R$ 120 / 1 kg) mostrou Moto grátis; inclusão e recarga do carrinho mantiveram Grátis; edição do mesmo item para 1 × 3 m (R$ 180 / 1,5 kg) manteve Grátis; quantidade 4 (6 kg) recotou para Carro R$ 35; modal Alterar forma de envio também mostrou apenas Carro R$ 35 e retirada. Item temporário removido, sem criação de pedido ou pagamento. Não foram alteradas faixas, limites, dimensões, prazos, layout ou código do Checkout. CEP/endereços fora de 1–15 km continuam inelegíveis conforme regra existente.
+
+## Correção solicitada — custo efetivo do frete grátis sobre a base 9a9c6094
+- [x] Aplicar elegibilidade reativa ao valor cobrado em CartSidePanel, CartPage, CheckoutPage e ProductDetail, sem alterar modalidades/limites nem as consultas do carrinho.
+- [x] Preservar preço normal da cotação para exibição riscada e restauração ao perder elegibilidade.
+- [x] Validar valor, peso, itens e distância/UF em testes e conferir os fluxos afetados.
+- [x] Executar `pnpm check` e `pnpm build` uma vez cada, sequencialmente, com aprovação.
+
+Validação desta rodada: 74 testes focados aprovados em seis arquivos e `git diff --check` aprovado. O helper financeiro reavalia regras por produto e limites globais com os valores atuais; a cotação preserva preço original e metadados, inclusive quando a opção selecionada é simplificada. Mantidas as consultas de carrinho e o schema da base restaurada, sem recuperar os campos separados de produtos revertidos pelo usuário.
+
+Interface real: CEP 28907-090 a 2,4224 km, Lona 1 × 3 m, 1,5 kg, subtotal R$ 180 mostrou Moto com R$ 15 riscado, Frete Grátis e total R$ 180 em CartPage, CartSidePanel e ProductDetail. Quantidade 4, 6 kg, retornou a Carro R$ 35, total R$ 755. Ao reduzir pela interface para quantidade 3, 4,5 kg, o Checkout mostrou Moto com R$ 15 riscado, Frete Grátis e total R$ 540 após a recotação. Não foi enviado pedido nem pagamento. O item temporário 8370003 foi removido e a API confirmou o carrinho de teste vazio; snapshots de endereço da sessão de teste foram limpos.
+
+A faixa comercial real da Lona permanece 1–15 km, mínimo R$ 100 e máximo 5 kg. O endereço testado no CEP 28908-200 foi cotado a 0,7164 km, fora do limite mínimo, e deve manter o frete pago; nenhuma regra comercial foi alterada para forçar gratuidade. O build contém apenas os avisos preexistentes de chunks grandes, jspdf e configuração legada do pnpm.

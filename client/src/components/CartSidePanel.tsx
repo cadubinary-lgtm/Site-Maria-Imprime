@@ -16,9 +16,10 @@ import { getCartDeliveryForecast, getCartShippingDisplayLabel, getShippingDaysFr
 import { CartShippingChangeModal } from "@/components/CartShippingChangeModal";
 import { getCartMotoWeightLimit, getNextQuantityShippingWarning, getShippingRuleTooltip } from "@/lib/shipping-category";
 import { resolveCartShippingOptions } from "@/lib/cart-shipping-selection";
-import { resolveCartDeliveryCoordinates } from "@/lib/cart-delivery-location";
+import { getSavedCartDeliverySnapshot, resolveCartDeliveryCoordinates } from "@/lib/cart-delivery-location";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { getFreeShippingProgressTarget } from "../../../shared/free-shipping-rules";
+import { deliveryStateFromAddress, getEffectiveFreeShipping, resolvedShippingDistance, type PricedShippingQuote } from "@/lib/effective-free-shipping";
 
 interface CartItem {
   id: number;
@@ -76,8 +77,9 @@ export function CartSidePanel() {
   const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [expandedItems, setExpandedItems] = useState<Set<number>>(new Set());
   const [newProductInfoItemId, setNewProductInfoItemId] = useState<number | null>(null);
+  const [routeDistanceKm, setRouteDistanceKm] = useState<number | null>(null);
   const [isShippingModalOpen, setIsShippingModalOpen] = useState(false);
-  const [displayShipping, setDisplayShipping] = useState<{ method: string; price: number; label: string } | null>(null);
+  const [displayShipping, setDisplayShipping] = useState<{ method: string; price: number; label: string; originalPrice?: number; freeShippingApplied?: boolean; globalFreeShippingApplied?: boolean } | null>(null);
   const autoMotoFallbackRef = useRef(false);
   const utils = trpc.useUtils();
 
@@ -139,9 +141,24 @@ export function CartSidePanel() {
   const pixSubtotal = cartItems.reduce((sum, item) => sum + Number(item.pixPriceAtCart ?? item.priceAtCart) * item.quantity, 0);
   const cardSubtotal = cartItems.reduce((sum, item) => sum + Number(item.cardPriceAtCart ?? item.priceAtCart) * item.quantity, 0);
   const firstItem = cartItems[0];
-  const shippingPrice = displayShipping?.price ?? (firstItem ? Number(firstItem.shippingPrice ?? 0) : 0);
+  const savedDeliveryState = deliveryStateFromAddress(firstItem?.deliveryAddress, getSavedCartDeliverySnapshot().state);
+  const [chargeQuotes, setChargeQuotes] = useState<PricedShippingQuote[]>([]);
   const shippingLabel = displayShipping?.label ?? firstItem?.shippingLabel ?? null;
   const shippingMethod = displayShipping?.method ?? firstItem?.shippingMethod ?? null;
+  const shippingFreeShipping = getEffectiveFreeShipping({
+    quote: { id: shippingMethod, price: displayShipping?.price ?? Number(firstItem?.shippingPrice ?? 0), originalPrice: displayShipping?.originalPrice, freeShippingApplied: displayShipping?.freeShippingApplied, globalFreeShippingApplied: displayShipping?.globalFreeShippingApplied },
+    quotes: chargeQuotes,
+    allProductsGlobalFreeShippingEligible: cartItems.every(item => (item as any).globalFreeShippingEligible !== false),
+    ruleValues: cartItems.map(item => item.freeShippingRules ?? {}),
+    subtotal: acceptsCard ? subtotal : pixSubtotal,
+    weightKg: buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), firstItem?.deliveryAddress).weight,
+    distanceKm: routeDistanceKm,
+    state: savedDeliveryState,
+    shippingMethod,
+    shippingLabel,
+  });
+  const originalShippingPrice = shippingFreeShipping.originalPrice;
+  const shippingPrice = shippingFreeShipping.price;
   const total = subtotal + shippingPrice;
   const pixTotal = pixSubtotal + shippingPrice;
   const cardTotal = cardSubtotal + shippingPrice;
@@ -154,8 +171,8 @@ export function CartSidePanel() {
     cartItems.map(item => item.freeShippingRules ?? {}),
     acceptsCard ? subtotal : pixSubtotal,
     totalShippingWeightKg,
-    null,
-    String((firstItem as any)?.deliveryAddress?.state ?? (firstItem as any)?.deliveryAddress?.uf ?? "").toUpperCase(),
+    routeDistanceKm,
+    savedDeliveryState,
   );
   const deliveryForecast = getCartDeliveryForecast(cartItems, getShippingDaysFromLabel(shippingLabel, firstItem?.forecastLabel), shippingMethod, shippingLabel);
   const shippingRuleTooltip = getShippingRuleTooltip(cartItems, shippingMethod, shippingLabel);
@@ -191,7 +208,7 @@ export function CartSidePanel() {
     void (async () => {
       const activeCoordinates = await resolveCartDeliveryCoordinates();
       if (cancelled) return;
-      const destinationState = String((firstItem as any)?.deliveryAddress?.state ?? (firstItem as any)?.deliveryAddress?.uf ?? "").trim().toUpperCase();
+      const destinationState = savedDeliveryState.trim().toUpperCase();
       const result: any = await calculateShipping.mutateAsync({
         ...routeRequest,
         destinationCep: cep,
@@ -204,7 +221,9 @@ export function CartSidePanel() {
         destinationLongitude: activeCoordinates?.longitude,
       });
       if (cancelled) return;
+      setRouteDistanceKm(resolvedShippingDistance(result.distanceKm));
       const rawQuotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
+      setChargeQuotes(rawQuotes);
       const productionDays = Math.max(...cartItems.map((item) => Number(item.prazoHours ?? 0) / 24), 0);
       const eligibility = getLocalDeliveryEligibility({
         totalWeightKg: weight,
@@ -235,7 +254,8 @@ export function CartSidePanel() {
       const label = `${presentation.title}${presentation.deadline ? ` — ${presentation.deadline}` : ""}`;
       const selectedMethod = String(selected.id);
       const selectedPrice = Number(selected.price ?? 0);
-      setDisplayShipping({ method: selectedMethod, price: selectedPrice, label });
+      setDisplayShipping({ method: selectedMethod, price: selectedPrice, label, originalPrice: Number((selected as any).originalPrice ?? selectedPrice), freeShippingApplied: (selected as any).freeShippingApplied, globalFreeShippingApplied: (selected as any).globalFreeShippingApplied });
+      if (firstItem.shippingMethod === selectedMethod && Number(firstItem.shippingPrice ?? 0) === selectedPrice && firstItem.shippingLabel === label) return;
       void updateShipping.mutateAsync({ shippingMethod: selectedMethod, shippingPrice: selectedPrice, shippingLabel: label }).then(() => {
         if (cancelled) return;
         autoMotoFallbackRef.current = Boolean(restrictionReason && currentIsMoto);
@@ -531,7 +551,7 @@ export function CartSidePanel() {
               {/* <span>Frete: {getCartShippingDisplayLabel(firstItem?.shippingMethod, shippingLabel)}</span> mantém o contrato estrutural legado. */}
               <span className="inline-flex items-center gap-1">Frete: {getCartShippingDisplayLabel(shippingMethod, shippingLabel)} <Tooltip><TooltipTrigger asChild><button type="button" className="inline-flex rounded-full" aria-label="Ver regra do frete"><Info className="h-3.5 w-3.5 text-gray-400" /></button></TooltipTrigger><TooltipContent side="top" className="max-w-[280px]">{shippingRuleTooltip}</TooltipContent></Tooltip></span>
               <span className={shippingPrice <= 0 ? "text-green-600 font-medium" : "font-medium"}>
-                {shippingPrice < 0 ? `Desconto de ${fmt(Math.abs(shippingPrice))}` : shippingPrice === 0 ? "Grátis" : fmt(shippingPrice)}
+                {shippingFreeShipping.eligible && originalShippingPrice > 0 ? <><span className="mr-2 text-gray-400 line-through">{fmt(originalShippingPrice)}</span><span className="font-semibold text-emerald-600">Frete Grátis</span></> : shippingPrice < 0 ? `Desconto de ${fmt(Math.abs(shippingPrice))}` : shippingPrice === 0 ? "Grátis" : fmt(shippingPrice)}
               </span>
             </div>
             {deliveryForecast && (

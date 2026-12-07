@@ -339,6 +339,8 @@ const shippingRouter = router({
         deliveryDays: number;
         isFixed: boolean;
         fixedType?: string;
+        originalPrice?: number;
+        globalFreeShippingApplied?: boolean;
         freeShippingApplied?: boolean;
         freeShippingReason?: string;
       }> = [
@@ -496,15 +498,15 @@ const shippingRouter = router({
           const adjustedQuotes = results.map(option => {
             const isLocal = option.fixedType === "local" || option.fixedType === "local-distance";
             if (localRule && option.fixedType === "pickup" && Number(localRule.pickupDiscount ?? 0) > 0) return { ...option, price: -Number(localRule.pickupDiscount), pickupDiscountApplied: Number(localRule.pickupDiscount), freeShippingReason: "Desconto de retirada por distância" };
-            if ((globalFreeShipping.eligible || localRule) && isLocal && option.fixedType !== "pickup") return { ...option, price: 0, freeShippingApplied: true, freeShippingReason: globalFreeShipping.eligible ? globalFreeShippingReasonMessage(globalFreeShipping) : "Regra local por distância" };
+            if ((globalFreeShipping.eligible || localRule) && isLocal && option.fixedType !== "pickup") return { ...option, originalPrice: option.price, price: 0, globalFreeShippingApplied: globalFreeShipping.eligible, freeShippingApplied: true, freeShippingReason: globalFreeShipping.eligible ? globalFreeShippingReasonMessage(globalFreeShipping) : "Regra local por distância" };
             return option;
           });
           if (globalFreeShipping.eligible || carrierRule) {
             const carrierOptions = adjustedQuotes.filter(option => !option.isFixed);
             const cheapest = carrierOptions.sort((a, b) => a.price - b.price)[0];
-            if (cheapest) { cheapest.price = 0; cheapest.freeShippingApplied = true; cheapest.freeShippingReason = globalFreeShipping.eligible ? globalFreeShippingReasonMessage(globalFreeShipping) : "Regra por UF"; }
+            if (cheapest) { cheapest.globalFreeShippingApplied = globalFreeShipping.eligible; cheapest.originalPrice = cheapest.price; cheapest.price = 0; cheapest.freeShippingApplied = true; cheapest.freeShippingReason = globalFreeShipping.eligible ? globalFreeShippingReasonMessage(globalFreeShipping) : "Regra por UF"; }
           }
-          return { quotes: adjustedQuotes, cutoffTime, isPastCutoff, restrictedCarriers, destinationLocation, distanceKm: calculatedDistanceKm, freeShipping: { localApplied: globalFreeShipping.eligible || !!localRule, carrierApplied: globalFreeShipping.eligible || !!carrierRule, globalApplied: globalFreeShipping.eligible, reason: globalFreeShippingReasonMessage(globalFreeShipping), pickupDiscount: localRule?.pickupDiscount ?? 0 } };
+          return { quotes: adjustedQuotes.map(option => ({ ...option, globalFreeShipping })), cutoffTime, isPastCutoff, restrictedCarriers, destinationLocation, distanceKm: calculatedDistanceKm, freeShipping: { localApplied: globalFreeShipping.eligible || !!localRule, carrierApplied: globalFreeShipping.eligible || !!carrierRule, globalApplied: globalFreeShipping.eligible, reason: globalFreeShippingReasonMessage(globalFreeShipping), pickupDiscount: localRule?.pickupDiscount ?? 0 } };
         }
       } catch (_) {
         // Silencioso: falha no ME não bloqueia as opções fixas
@@ -521,10 +523,10 @@ const shippingRouter = router({
         : undefined;
       const adjustedQuotes = results.map(option => {
         if (localRule && option.fixedType === "pickup" && Number(localRule.pickupDiscount ?? 0) > 0) return { ...option, price: -Number(localRule.pickupDiscount), pickupDiscountApplied: Number(localRule.pickupDiscount), freeShippingReason: "Desconto de retirada por distância" };
-        return option.fixedType !== "pickup" && (globalFreeShipping.eligible || localRule) && (option.fixedType === "local" || option.fixedType === "local-distance") ? { ...option, price: 0, freeShippingApplied: true, freeShippingReason: globalFreeShipping.eligible ? globalFreeShippingReasonMessage(globalFreeShipping) : "Regra local por distância" } : option;
+        return option.fixedType !== "pickup" && (globalFreeShipping.eligible || localRule) && (option.fixedType === "local" || option.fixedType === "local-distance") ? { ...option, originalPrice: option.price, price: 0, globalFreeShippingApplied: globalFreeShipping.eligible, freeShippingApplied: true, freeShippingReason: globalFreeShipping.eligible ? globalFreeShippingReasonMessage(globalFreeShipping) : "Regra local por distância" } : option;
       });
-      if (globalFreeShipping.eligible || carrierRule) { const cheapest: any = adjustedQuotes.filter(option => !option.isFixed).sort((a,b)=>a.price-b.price)[0]; if (cheapest) { cheapest.price = 0; cheapest.freeShippingApplied = true; cheapest.freeShippingReason = globalFreeShipping.eligible ? globalFreeShippingReasonMessage(globalFreeShipping) : "Regra por UF"; } }
-      return { quotes: adjustedQuotes, cutoffTime, isPastCutoff, restrictedCarriers: [], destinationLocation, distanceKm: calculatedDistanceKm, freeShipping: { localApplied: globalFreeShipping.eligible || !!localRule, carrierApplied: globalFreeShipping.eligible || !!carrierRule, globalApplied: globalFreeShipping.eligible, reason: globalFreeShippingReasonMessage(globalFreeShipping), pickupDiscount: localRule?.pickupDiscount ?? 0 } };
+      if (globalFreeShipping.eligible || carrierRule) { const cheapest: any = adjustedQuotes.filter(option => !option.isFixed).sort((a,b)=>a.price-b.price)[0]; if (cheapest) { cheapest.globalFreeShippingApplied = globalFreeShipping.eligible; cheapest.originalPrice = cheapest.price; cheapest.price = 0; cheapest.freeShippingApplied = true; cheapest.freeShippingReason = globalFreeShipping.eligible ? globalFreeShippingReasonMessage(globalFreeShipping) : "Regra por UF"; } }
+      return { quotes: adjustedQuotes.map(option => ({ ...option, globalFreeShipping })), cutoffTime, isPastCutoff, restrictedCarriers: [], destinationLocation, distanceKm: calculatedDistanceKm, freeShipping: { localApplied: globalFreeShipping.eligible || !!localRule, carrierApplied: globalFreeShipping.eligible || !!carrierRule, globalApplied: globalFreeShipping.eligible, reason: globalFreeShippingReasonMessage(globalFreeShipping), pickupDiscount: localRule?.pickupDiscount ?? 0 } };
     }),
 });
 

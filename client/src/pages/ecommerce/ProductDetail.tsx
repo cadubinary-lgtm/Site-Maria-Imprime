@@ -38,6 +38,8 @@ import { formatProductDisplayName } from "@/lib/product-display-name";
 import { analyzeImageQuality, professionalFileNotice, type ImageQualityResult } from "@/lib/fileValidation";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
+import { deliveryStateFromAddress, getEffectiveFreeShipping, resolvedShippingDistance } from "@/lib/effective-free-shipping";
+import { getSavedCartDeliverySnapshot, resolveCartDeliveryCoordinates } from "@/lib/cart-delivery-location";
 import { getLocalMotoRestrictionReason, getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS, mergeLocalMotoLimits, getLocalMotoDimensionMode, getLocalMotoItemLimits, getLocalMotoItemDimensions } from "@/lib/local-delivery-eligibility";
 import { getEffectiveCartWeight, getPrintRunWeightMultiplier, parsePrintRunValue } from "@/lib/print-run-weight";
 import { DeliveryLocationModal } from "@/components/checkout/DeliveryLocationModal";
@@ -59,6 +61,9 @@ interface ShippingQuote {
   company: string;
   logoUrl?: string | null;
   price: number;
+  originalPrice?: number;
+  globalFreeShippingApplied?: boolean;
+  freeShippingApplied?: boolean;
   deliveryDays: number;
   isFixed?: boolean;
   fixedType?: string;
@@ -320,6 +325,7 @@ export default function ProductDetail() {
   const [shippingCalculated, setShippingCalculated] = useState(false);
   const [selectedShipping, setSelectedShipping] = useState<ShippingQuote | null>(null);
   const [combinedShippingPreview, setCombinedShippingPreview] = useState<ShippingQuote | null>(null);
+  const [combinedShippingQuotes, setCombinedShippingQuotes] = useState<ShippingQuote[]>([]);
   const [combinedShippingWarning, setCombinedShippingWarning] = useState<string | null>(null);
   const [cutoffTime, setCutoffTime] = useState<string>('13:00');
   const [shippingLimitWarning, setShippingLimitWarning] = useState<string | null>(null);
@@ -792,19 +798,6 @@ export default function ProductDetail() {
       } as ShippingQuote
     : null;
   const summaryShipping = hasActiveCartShipping ? (combinedShippingPreview ?? selectedShipping ?? cartShippingFallback) : selectedShipping;
-  const shippingSummary = getShippingSummary({ selectedShipping: summaryShipping, shippingCalculated: shippingCalculated || Boolean(combinedShippingPreview) });
-  const shippingModeLabel = getCartShippingDisplayLabel(summaryShipping?.id ? String(summaryShipping.id) : null, summaryShipping?.name);
-  const fretePrice = shippingSummary.amount;
-  const cardEffectivePrice = calculateCardPriceFromBase(effectivePrice, Number(cardPricing?.cardFeePercentage ?? 0));
-  const cardSubtotal = cardEffectivePrice * quantity;
-  const cardTotal = getOrderTotal(cardSubtotal, fretePrice);
-  // A forma de pagamento é escolhida somente no Checkout. O item entra no
-  // carrinho sempre com a base Pix/preço padrão, sem misturar condições entre
-  // produtos adicionados em momentos diferentes.
-  const selectedUnitPrice = effectivePrice;
-  const subtotal = selectedUnitPrice * quantity;
-  const total = getOrderTotal(subtotal, fretePrice);
-
   // ─── Previsão de Entrega ─────────────────────────────────────────────
   const deliveryForecast = useMemo(() => {
     if (!selectedDeliveryOption) return null;
@@ -1176,6 +1169,36 @@ export default function ProductDetail() {
     () => getShippingParams(quantity),
     [product, quantity, shippingMeasureMultiplier, printRunWeightMultiplier, isM2, dimWidth, dimHeight],
   );
+  const shippingChargeItems = buildProductShippingPreviewItems(existingCartItems as any[], {
+    id: -Number(productId), quantity, priceAtCart: effectivePrice,
+    shippingWeight: getShippingParams(1).weight, freeShippingRules: (product as any)?.freeShippingRules, globalFreeShippingEligible: (product as any)?.globalFreeShippingEligible,
+  }, editingCartItem?.id);
+  const shippingApplication = getEffectiveFreeShipping({
+    quote: summaryShipping,
+    allProductsGlobalFreeShippingEligible: shippingChargeItems.every((item: any) => item.globalFreeShippingEligible !== false),
+    quotes: hasActiveCartShipping ? combinedShippingQuotes : shippingQuotes,
+    ruleValues: shippingChargeItems.map((item: any) => item.freeShippingRules ?? {}),
+    subtotal: shippingChargeItems.reduce((sum: number, item: any) => sum + Number(item.priceAtCart ?? 0) * Number(item.quantity ?? 1), 0),
+    weightKg: shippingChargeItems.reduce((sum: number, item: any) => sum + getEffectiveCartWeight(item) * Number(item.quantity ?? 1), 0),
+    distanceKm: routeDistanceKm,
+    state: deliveryStateFromAddress((existingCartItems as any[])[0]?.deliveryAddress, destinationState || getSavedCartDeliverySnapshot().state),
+    shippingMethod: summaryShipping?.id ? String(summaryShipping.id) : null,
+    shippingLabel: summaryShipping?.name ?? null,
+  });
+  const effectiveSummaryShipping = summaryShipping ? { ...summaryShipping, price: shippingApplication.price } : null;
+  const originalSummaryShippingPrice = shippingApplication.originalPrice;
+  const shippingSummary = getShippingSummary({ selectedShipping: effectiveSummaryShipping, shippingCalculated: shippingCalculated || Boolean(combinedShippingPreview) });
+  const shippingModeLabel = getCartShippingDisplayLabel(effectiveSummaryShipping?.id ? String(effectiveSummaryShipping.id) : null, effectiveSummaryShipping?.name);
+  const fretePrice = shippingSummary.amount;
+  const cardEffectivePrice = calculateCardPriceFromBase(effectivePrice, Number(cardPricing?.cardFeePercentage ?? 0));
+  const cardSubtotal = cardEffectivePrice * quantity;
+  const cardTotal = getOrderTotal(cardSubtotal, fretePrice);
+  // A forma de pagamento é escolhida somente no Checkout. O item entra no
+  // carrinho sempre com a base Pix/preço padrão, sem misturar condições entre
+  // produtos adicionados em momentos diferentes.
+  const selectedUnitPrice = effectivePrice;
+  const subtotal = selectedUnitPrice * quantity;
+  const total = getOrderTotal(subtotal, fretePrice);
 
   const productQuantityPreviewItems = buildProductShippingPreviewItems(
     existingCartItems as any[],
@@ -1308,7 +1331,7 @@ export default function ProductDetail() {
     setCepError(null);
     const result = quotes as any;
     if (result.destinationLocation) setDestinationLocation(result.destinationLocation);
-    setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null);
+    setRouteDistanceKm(resolvedShippingDistance(result.distanceKm));
     const filteredQuotes: ShippingQuote[] = filterShippingOptions(
       (Array.isArray(result) ? result : (result.quotes ?? [])) as ShippingQuote[],
     );
@@ -1535,10 +1558,14 @@ export default function ProductDetail() {
         const combinedItems = buildProductShippingPreviewItems(cart, currentItem, editingCartItem?.id);
         const request = buildCartShippingRequest(combinedItems, cleanCep, activeItem.deliveryAddress);
         const combinedSubtotal = combinedItems.reduce((sum: number, item: any) => sum + Number(item.priceAtCart ?? item.unitPrice ?? 0) * Number(item.quantity ?? 1), 0);
-        const combinedState = String(activeItem.deliveryAddress?.state ?? activeItem.deliveryAddress?.uf ?? destinationState).trim().toUpperCase();
-        const result: any = await calculateShippingMutation.mutateAsync({ ...request, itemCount: request.itemCount, subtotal: combinedSubtotal, destinationState: combinedState.length === 2 ? combinedState : undefined, productFreeShippingRules: combinedItems.map((item: any) => parseFreeShippingRules(item.freeShippingRules)), allProductsGlobalFreeShippingEligible: combinedItems.every((item: any) => item.globalFreeShippingEligible !== false) });
+        const combinedState = deliveryStateFromAddress(activeItem.deliveryAddress, destinationState || getSavedCartDeliverySnapshot().state);
+        const coordinates = await resolveCartDeliveryCoordinates();
         if (cancelled) return;
+        const result: any = await calculateShippingMutation.mutateAsync({ ...request, destinationLatitude: coordinates?.latitude, destinationLongitude: coordinates?.longitude, itemCount: request.itemCount, subtotal: combinedSubtotal, destinationState: combinedState.length === 2 ? combinedState : undefined, productFreeShippingRules: combinedItems.map((item: any) => parseFreeShippingRules(item.freeShippingRules)), allProductsGlobalFreeShippingEligible: combinedItems.every((item: any) => item.globalFreeShippingEligible !== false) });
+        if (cancelled) return;
+        setRouteDistanceKm(resolvedShippingDistance(result.distanceKm));
         const rawQuotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
+        setCombinedShippingQuotes(rawQuotes as ShippingQuote[]);
         const eligibility = getLocalDeliveryEligibility({
           totalWeightKg: request.weight,
           dimensionsCm: [request.width, request.height, request.length],
@@ -1631,13 +1658,14 @@ export default function ProductDetail() {
           ))
         : undefined;
 
-      const shippingId = selectedShipping ? String(selectedShipping.id) : String(editingCartItem?.shippingMethod ?? "retirada");
-      const shippingPrice = selectedShipping?.price ?? Number(editingCartItem?.shippingPrice ?? 0);
+      const shippingToSave = effectiveSummaryShipping ?? selectedShipping;
+      const shippingId = shippingToSave ? String(shippingToSave.id) : String(editingCartItem?.shippingMethod ?? "retirada");
+      const shippingPrice = shippingApplication.price;
       // Evitar duplicação: se o name já começa com company (ex: 'Entrega Local - Carro'), usar apenas name
-      const shippingLabel = selectedShipping
-        ? (selectedShipping.company && !selectedShipping.name.startsWith(selectedShipping.company)
-            ? `${selectedShipping.company} — ${selectedShipping.name}`
-            : selectedShipping.name)
+      const shippingLabel = shippingToSave
+        ? (shippingToSave.company && !shippingToSave.name.startsWith(shippingToSave.company)
+            ? `${shippingToSave.company} — ${shippingToSave.name}`
+            : shippingToSave.name)
         : String(editingCartItem?.shippingLabel ?? "Retirar na Loja");
       const combinedNotes = notes || undefined;
 
@@ -3246,7 +3274,7 @@ export default function ProductDetail() {
                   <div className="flex justify-between text-sm">
                     <span className="text-sm font-semibold text-gray-600">Entrega</span>
                     <span className={`font-medium text-right ${shippingSummary.isFree ? "text-green-600" : shippingSummary.isPending ? "text-gray-500" : ""}`}>
-                      {shippingSummary.isPending ? shippingSummary.label : `${shippingModeLabel} — ${shippingSummary.label}`}
+                      {shippingApplication.eligible && originalSummaryShippingPrice > 0 ? <><span>{shippingModeLabel} — <span className="mr-2 text-gray-400 line-through">R$ {originalSummaryShippingPrice.toFixed(2)}</span><span className="font-semibold text-emerald-600">Frete Grátis</span></span></> : shippingSummary.isPending ? shippingSummary.label : `${shippingModeLabel} — ${shippingSummary.label}`}
                     </span>
                   </div>
                   <div className="grid w-full grid-cols-1 gap-2 space-y-2 border-t border-gray-200 pt-3" aria-label="Preços informativos por forma de pagamento">
