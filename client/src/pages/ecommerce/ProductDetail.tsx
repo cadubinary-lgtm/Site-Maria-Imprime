@@ -2360,26 +2360,31 @@ export default function ProductDetail() {
                     <p className="text-xs text-blue-700">A área mínima cobrada é de 1 m²</p>
                   </div>
 
-                  {motoDimensionGuidance.hasLimits && (
-                    <div className={`rounded-lg border px-3 py-2.5 ${motoDimensionGuidance.exceedsMoto ? "border-amber-200 bg-amber-50" : "border-pink-100 bg-pink-50/60"}`} role="status">
+                  {(motoDimensionGuidance.hasLimits || Number((product as any)?.motoMaxWeightKg) > 0 || Number((product as any)?.carMaxWeightKg) > 0) && (
+                    <div className={`rounded-lg border px-3 py-2.5 ${!localDeliveryEligibility.motoEligible ? "border-amber-200 bg-amber-50" : "border-pink-100 bg-pink-50/60"}`} role="status" aria-live="polite">
                       <div className="flex items-start gap-2">
-                        {motoDimensionGuidance.exceedsMoto ? (
+                        {!localDeliveryEligibility.motoEligible ? (
                           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
                         ) : (
                           <Bike className="mt-0.5 h-4 w-4 shrink-0 text-pink-600" />
                         )}
                         <div className="min-w-0 text-xs leading-5">
-                          <p className={motoDimensionGuidance.exceedsMoto ? "font-semibold text-amber-800" : "font-semibold text-pink-800"}>
-                            Limites para entrega por MOTO
+                          <p className={!localDeliveryEligibility.motoEligible ? "font-semibold text-amber-800" : "font-semibold text-pink-800"}>
+                            {localDeliveryEligibility.motoEligible
+                              ? "Limites para entrega por MOTO"
+                              : localDeliveryEligibility.carEligible
+                                ? "Estas medidas/peso excedem o limite da MOTO."
+                                : `Limites para entrega por CARRO excedidos (Peso máximo: ${Number((product as any)?.carMaxWeightKg ?? 0).toFixed(2).replace(".", ",")} kg).`}
                           </p>
-                          <p className={motoDimensionGuidance.exceedsMoto ? "text-amber-700" : "text-pink-700"}>
-                            Largura máxima: {motoDimensionGuidance.maxWidthM.toFixed(2).replace(".", ",")} m · Altura máxima: {motoDimensionGuidance.maxHeightM.toFixed(2).replace(".", ",")} m
+                          <p className={!localDeliveryEligibility.motoEligible ? "text-amber-700" : "text-pink-700"}>
+                            {localDeliveryEligibility.motoEligible ? (
+                              <>Largura máxima: {(motoDimensionGuidance.maxWidthM || motoLimits.maxWidthCm / 100).toFixed(2).replace(".", ",")} m · Peso máximo: {mergeLocalMotoLimits(motoLimits, getLocalMotoItemLimits(product as any, motoLimits).limits).maxWeightKg.toFixed(2).replace(".", ",")} kg</>
+                            ) : localDeliveryEligibility.carEligible ? (
+                              <>Limites para entrega por CARRO: {Number((product as any)?.carMaxWeightKg) > 0 ? `Peso máximo ${Number((product as any)?.carMaxWeightKg).toFixed(2).replace(".", ",")} kg` : "sem limite de peso configurado"}; este pedido seguirá por CARRO ou Transportadora.</>
+                            ) : (
+                              <>Este produto não poderá ser entregue por MOTO nem CARRO; escolha uma Transportadora disponível.</>
+                            )}
                           </p>
-                          {motoDimensionGuidance.exceedsMoto && (
-                            <p className="mt-0.5 font-medium text-amber-800">
-                              Estas medidas excedem o limite da MOTO. Este produto não poderá ser entregue por MOTO; escolha CARRO ou outra opção disponível.
-                            </p>
-                          )}
                         </div>
                       </div>
                     </div>

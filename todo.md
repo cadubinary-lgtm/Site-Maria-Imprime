@@ -33,3 +33,10 @@ Validação desta rodada: 74 testes focados aprovados em seis arquivos e `git di
 Interface real: CEP 28907-090 a 2,4224 km, Lona 1 × 3 m, 1,5 kg, subtotal R$ 180 mostrou Moto com R$ 15 riscado, Frete Grátis e total R$ 180 em CartPage, CartSidePanel e ProductDetail. Quantidade 4, 6 kg, retornou a Carro R$ 35, total R$ 755. Ao reduzir pela interface para quantidade 3, 4,5 kg, o Checkout mostrou Moto com R$ 15 riscado, Frete Grátis e total R$ 540 após a recotação. Não foi enviado pedido nem pagamento. O item temporário 8370003 foi removido e a API confirmou o carrinho de teste vazio; snapshots de endereço da sessão de teste foram limpos.
 
 A faixa comercial real da Lona permanece 1–15 km, mínimo R$ 100 e máximo 5 kg. O endereço testado no CEP 28908-200 foi cotado a 0,7164 km, fora do limite mínimo, e deve manter o frete pago; nenhuma regra comercial foi alterada para forçar gratuidade. O build contém apenas os avisos preexistentes de chunks grandes, jspdf e configuração legada do pnpm.
+
+## Quadro dinâmico de limites no bloco Medidas — ProductDetail
+- [x] Atualizar somente texto/estado informativo para MOTO, CARRO ou Transportadora usando as avaliações existentes, sem mudar regras/cotações/carrinho/Checkout.
+- [x] Validar os três estados e a reatividade de medidas/peso com regressão e interface.
+- [x] Executar `pnpm check` e depois `pnpm build` uma vez cada, aprovados, preparando checkpoint publicável.
+
+Alteração funcional restrita ao JSX do quadro de Medidas em ProductDetail. Usa `localDeliveryEligibility` já calculada, sem nova regra de frete. Interface conferida sem adicionar itens: 1 × 5 m mostrou MOTO (largura 1,50 m, peso 5 kg); 2 × 5 m mostrou alerta amarelo de CARRO (peso máximo 20 kg); 10 × 5 m mostrou limite de CARRO excedido e orientação para Transportadora; retorno a 1 × 5 m restaurou MOTO. Foram aprovados 27 testes (6 de renderização do JSX real e 21 de elegibilidade existente), check e build sequenciais uma vez cada e diff sem erros. Permanecem apenas avisos preexistentes do build.
