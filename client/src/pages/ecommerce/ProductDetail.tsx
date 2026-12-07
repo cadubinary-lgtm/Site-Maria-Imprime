@@ -38,6 +38,7 @@ import { formatProductDisplayName } from "@/lib/product-display-name";
 import { analyzeImageQuality, professionalFileNotice, type ImageQualityResult } from "@/lib/fileValidation";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
+import { evaluateFreeShippingApplication } from "../../../../shared/free-shipping-rules";
 import { getLocalMotoRestrictionReason, getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS, mergeLocalMotoLimits, getLocalMotoDimensionMode, getLocalMotoItemLimits, getLocalMotoItemDimensions } from "@/lib/local-delivery-eligibility";
 import { getEffectiveCartWeight, getPrintRunWeightMultiplier, parsePrintRunValue } from "@/lib/print-run-weight";
 import { DeliveryLocationModal } from "@/components/checkout/DeliveryLocationModal";
@@ -792,19 +793,6 @@ export default function ProductDetail() {
       } as ShippingQuote
     : null;
   const summaryShipping = hasActiveCartShipping ? (combinedShippingPreview ?? selectedShipping ?? cartShippingFallback) : selectedShipping;
-  const shippingSummary = getShippingSummary({ selectedShipping: summaryShipping, shippingCalculated: shippingCalculated || Boolean(combinedShippingPreview) });
-  const shippingModeLabel = getCartShippingDisplayLabel(summaryShipping?.id ? String(summaryShipping.id) : null, summaryShipping?.name);
-  const fretePrice = shippingSummary.amount;
-  const cardEffectivePrice = calculateCardPriceFromBase(effectivePrice, Number(cardPricing?.cardFeePercentage ?? 0));
-  const cardSubtotal = cardEffectivePrice * quantity;
-  const cardTotal = getOrderTotal(cardSubtotal, fretePrice);
-  // A forma de pagamento é escolhida somente no Checkout. O item entra no
-  // carrinho sempre com a base Pix/preço padrão, sem misturar condições entre
-  // produtos adicionados em momentos diferentes.
-  const selectedUnitPrice = effectivePrice;
-  const subtotal = selectedUnitPrice * quantity;
-  const total = getOrderTotal(subtotal, fretePrice);
-
   // ─── Previsão de Entrega ─────────────────────────────────────────────
   const deliveryForecast = useMemo(() => {
     if (!selectedDeliveryOption) return null;
@@ -1176,6 +1164,31 @@ export default function ProductDetail() {
     () => getShippingParams(quantity),
     [product, quantity, shippingMeasureMultiplier, printRunWeightMultiplier, isM2, dimWidth, dimHeight],
   );
+  const shippingApplication = evaluateFreeShippingApplication({
+    ruleValues: [(product as any)?.freeShippingRules ?? {}],
+    subtotal: effectivePrice * quantity,
+    weightKg: getShippingParams(1).weight * Math.max(1, quantity),
+    distanceKm: routeDistanceKm,
+    state: destinationState,
+    shippingMethod: summaryShipping?.id ? String(summaryShipping.id) : null,
+    shippingLabel: summaryShipping?.name ?? null,
+  });
+  const effectiveSummaryShipping = summaryShipping && shippingApplication.eligible && Number(summaryShipping.price ?? 0) > 0
+    ? { ...summaryShipping, price: 0 }
+    : summaryShipping;
+  const originalSummaryShippingPrice = Number(summaryShipping?.price ?? 0);
+  const shippingSummary = getShippingSummary({ selectedShipping: effectiveSummaryShipping, shippingCalculated: shippingCalculated || Boolean(combinedShippingPreview) });
+  const shippingModeLabel = getCartShippingDisplayLabel(effectiveSummaryShipping?.id ? String(effectiveSummaryShipping.id) : null, effectiveSummaryShipping?.name);
+  const fretePrice = shippingSummary.amount;
+  const cardEffectivePrice = calculateCardPriceFromBase(effectivePrice, Number(cardPricing?.cardFeePercentage ?? 0));
+  const cardSubtotal = cardEffectivePrice * quantity;
+  const cardTotal = getOrderTotal(cardSubtotal, fretePrice);
+  // A forma de pagamento é escolhida somente no Checkout. O item entra no
+  // carrinho sempre com a base Pix/preço padrão, sem misturar condições entre
+  // produtos adicionados em momentos diferentes.
+  const selectedUnitPrice = effectivePrice;
+  const subtotal = selectedUnitPrice * quantity;
+  const total = getOrderTotal(subtotal, fretePrice);
 
   const productQuantityPreviewItems = buildProductShippingPreviewItems(
     existingCartItems as any[],
@@ -1632,7 +1645,8 @@ export default function ProductDetail() {
         : undefined;
 
       const shippingId = selectedShipping ? String(selectedShipping.id) : String(editingCartItem?.shippingMethod ?? "retirada");
-      const shippingPrice = selectedShipping?.price ?? Number(editingCartItem?.shippingPrice ?? 0);
+      const rawShippingPrice = selectedShipping?.price ?? Number(editingCartItem?.shippingPrice ?? 0);
+      const shippingPrice = shippingApplication.eligible && rawShippingPrice > 0 ? 0 : rawShippingPrice;
       // Evitar duplicação: se o name já começa com company (ex: 'Entrega Local - Carro'), usar apenas name
       const shippingLabel = selectedShipping
         ? (selectedShipping.company && !selectedShipping.name.startsWith(selectedShipping.company)
@@ -3246,7 +3260,7 @@ export default function ProductDetail() {
                   <div className="flex justify-between text-sm">
                     <span className="text-sm font-semibold text-gray-600">Entrega</span>
                     <span className={`font-medium text-right ${shippingSummary.isFree ? "text-green-600" : shippingSummary.isPending ? "text-gray-500" : ""}`}>
-                      {shippingSummary.isPending ? shippingSummary.label : `${shippingModeLabel} — ${shippingSummary.label}`}
+                      {shippingApplication.eligible && originalSummaryShippingPrice > 0 ? <><span>{shippingModeLabel} — <span className="mr-2 text-gray-400 line-through">R$ {originalSummaryShippingPrice.toFixed(2)}</span><span className="font-semibold text-emerald-600">Frete Grátis</span></span></> : shippingSummary.isPending ? shippingSummary.label : `${shippingModeLabel} — ${shippingSummary.label}`}
                     </span>
                   </div>
                   <div className="grid w-full grid-cols-1 gap-2 space-y-2 border-t border-gray-200 pt-3" aria-label="Preços informativos por forma de pagamento">

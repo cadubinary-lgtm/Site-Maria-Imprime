@@ -43,7 +43,7 @@ import { resolveCartShippingOptions } from "@/lib/cart-shipping-selection";
 import { getSavedCartDeliveryCoordinates, getSavedCartDeliverySnapshot, resolveCartDeliveryCoordinates } from "@/lib/cart-delivery-location";
 import { CartShippingChangeModal } from "@/components/CartShippingChangeModal";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { getFreeShippingProgressTarget } from "../../../../shared/free-shipping-rules";
+import { evaluateFreeShippingApplication, getFreeShippingProgressTarget } from "../../../../shared/free-shipping-rules";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -297,6 +297,7 @@ export default function CartPage() {
   const [recalculating, setRecalculating] = useState<number | null>(null);
   const [isShippingModalOpen, setIsShippingModalOpen] = useState(false);
   const autoMotoFallbackRef = useRef(false);
+  const [routeDistanceKm, setRouteDistanceKm] = useState<number | null>(null);
 
   const updateQty = trpc.cart.updateQuantity.useMutation({
     onSuccess: async (result, variables) => {
@@ -386,10 +387,20 @@ export default function CartPage() {
   );
   // Usar shippingPrice do primeiro item (todos os itens do mesmo pedido têm o mesmo frete)
   const firstItem = cartItems[0];
-  const shippingPrice = displayShipping?.price ?? (firstItem ? Number(firstItem.shippingPrice ?? 0) : 0);
+  const originalShippingPrice = displayShipping?.price ?? (firstItem ? Number(firstItem.shippingPrice ?? 0) : 0);
   const shippingLabel = displayShipping?.label ?? firstItem?.shippingLabel ?? null;
   const activeShippingMethod = displayShipping?.method ?? firstItem?.shippingMethod ?? "";
   const isPickupShipping = /retirar|retirada|pickup/i.test(`${activeShippingMethod} ${shippingLabel ?? ""}`);
+  const shippingFreeShipping = evaluateFreeShippingApplication({
+    ruleValues: cartItems.map(item => item.freeShippingRules ?? {}),
+    subtotal: acceptsCard ? subtotalItems : pixSubtotalItems,
+    weightKg: buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), firstItem?.deliveryAddress).weight,
+    distanceKm: routeDistanceKm,
+    state: String((firstItem as any)?.deliveryAddress?.state ?? (firstItem as any)?.deliveryAddress?.uf ?? ""),
+    shippingMethod: activeShippingMethod,
+    shippingLabel,
+  });
+  const shippingPrice = shippingFreeShipping.eligible && originalShippingPrice > 0 ? 0 : originalShippingPrice;
   const total = subtotalItems + shippingPrice;
   const pixTotal = pixSubtotalItems + shippingPrice;
   const cardTotal = cardSubtotalItems + shippingPrice;
@@ -402,12 +413,11 @@ export default function CartPage() {
     cartItems.map(item => item.freeShippingRules ?? {}),
     acceptsCard ? subtotalItems : pixSubtotalItems,
     totalShippingWeightKg,
-    null,
+    routeDistanceKm,
     String((firstItem as any)?.deliveryAddress?.state ?? (firstItem as any)?.deliveryAddress?.uf ?? "").toUpperCase(),
   );
   const deliveryForecast = getCartDeliveryForecast(cartItems, getShippingDaysFromLabel(shippingLabel, firstItem?.forecastLabel), activeShippingMethod, shippingLabel);
   const shippingRuleTooltip = getShippingRuleTooltip(cartItems, activeShippingMethod, shippingLabel);
-  const [routeDistanceKm, setRouteDistanceKm] = useState<number | null>(null);
   const [destinationLocation, setDestinationLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [showDestinationMap, setShowDestinationMap] = useState(false);
   const [mapNeedsConfirmation, setMapNeedsConfirmation] = useState(false);
@@ -867,7 +877,9 @@ export default function CartPage() {
                   </div>
                   <div className="flex justify-between text-sm text-gray-500">
                     <span className="inline-flex items-center gap-1">Frete: {getCartShippingDisplayLabel(activeShippingMethod, shippingLabel)} <Tooltip><TooltipTrigger asChild><button type="button" className="inline-flex rounded-full" aria-label="Ver regra do frete"><Info className="h-3.5 w-3.5 text-gray-400" /></button></TooltipTrigger><TooltipContent side="top" className="max-w-[280px]">{shippingRuleTooltip}</TooltipContent></Tooltip></span>
-                    {shippingPrice < 0 ? (
+                    {shippingFreeShipping.eligible && originalShippingPrice > 0 ? (
+                      <span><span className="mr-2 text-gray-400 line-through">{formatCurrency(originalShippingPrice)}</span><span className="font-semibold text-emerald-600">Frete Grátis</span></span>
+                    ) : shippingPrice < 0 ? (
                       <span className="text-pink-700">Desconto de {formatCurrency(Math.abs(shippingPrice))}</span>
                     ) : shippingPrice === 0 ? (
                       <span className="text-green-600">Grátis</span>

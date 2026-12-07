@@ -21,3 +21,8 @@ Foram aprovados 70 testes focados, `pnpm check`, `pnpm build` e `git diff --chec
 - [x] Executar 150 testes focados, TypeScript, build e diff aprovados.
 
 Validação na interface da prévia: CEP 28907-090, distância 2,4224 km, lona 1 × 2 m (R$ 120 / 1 kg) mostrou Moto grátis; inclusão e recarga do carrinho mantiveram Grátis; edição do mesmo item para 1 × 3 m (R$ 180 / 1,5 kg) manteve Grátis; quantidade 4 (6 kg) recotou para Carro R$ 35; modal Alterar forma de envio também mostrou apenas Carro R$ 35 e retirada. Item temporário removido, sem criação de pedido ou pagamento. Não foram alteradas faixas, limites, dimensões, prazos, layout ou código do Checkout. CEP/endereços fora de 1–15 km continuam inelegíveis conforme regra existente.
+
+## Correção em andamento — aplicar frete grátis ao valor efetivo
+- [x] Fazer o custo efetivo do frete refletir a elegibilidade dinâmica já indicada pela barra de progresso.
+- [x] Exibir valor original riscado e “Frete Grátis” quando houver desconto.
+- [x] Validar CartSidePanel, CartPage, Checkout e ProductDetail com check/build e testes focados.
