@@ -28,7 +28,7 @@ import {
   type MeCartItem,
 } from "./melhorenvio-api";
 import { geocodeDestination, parseLocalDistanceBands, resolveDistanceForSettings } from "./local-distance";
-import { findCarrierFreeShippingRule, findLocalFreeShippingRule, normalizeFreeShippingRules } from "../shared/free-shipping-rules";
+import { findCarrierFreeShippingRule, findLocalFreeShippingRule, normalizeFreeShippingRules, shouldResolveDistanceForFreeShipping } from "../shared/free-shipping-rules";
 import { evaluateGlobalFreeShipping, globalFreeShippingReasonMessage } from "../shared/global-free-shipping";
 
 // A conta oficial da Maria Imprime utiliza somente o ambiente de Produção.
@@ -403,7 +403,7 @@ const shippingRouter = router({
       // 2b. Quando não há faixa de CEP, usa a rota real (OSRM) e a tabela de faixas por km.
       let destinationLocation: { latitude: number; longitude: number } | null = null;
       let calculatedDistanceKm: number | null = null;
-      if ((!matchedLocalCepRule || settings?.freeShippingEnabled) && (settings?.localOriginLatitude || settings?.localOriginAddress)) {
+      if (shouldResolveDistanceForFreeShipping(matchedLocalCepRule, settings?.freeShippingEnabled, input.productFreeShippingRules ?? []) && (settings?.localOriginLatitude || settings?.localOriginAddress)) {
         try {
           const distance = await resolveDistanceForSettings(settings, {
             latitude: input.destinationLatitude,

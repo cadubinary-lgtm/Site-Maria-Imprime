@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chooseCheapestShippingOption, findCarrierFreeShippingRule, findLocalFreeShippingRule, getFreeShippingProgressTarget, normalizeFreeShippingRules, validateFreeShippingRules } from "../shared/free-shipping-rules";
+import { chooseCheapestShippingOption, findCarrierFreeShippingRule, findLocalFreeShippingRule, getFreeShippingProgressTarget, normalizeFreeShippingRules, shouldResolveDistanceForFreeShipping, validateFreeShippingRules } from "../shared/free-shipping-rules";
 
 describe("frete grátis condicional por produto", () => {
   it("normaliza JSON legado e preserva desconto opcional", () => {
@@ -13,6 +13,15 @@ describe("frete grátis condicional por produto", () => {
     expect(findLocalFreeShippingRule(rules, 15, 200, 5)).toBeDefined();
     expect(findLocalFreeShippingRule(rules, 15.01, 200, 5)).toBeUndefined();
     expect(findLocalFreeShippingRule(rules, 15, 199.99, 5)).toBeUndefined();
+  });
+
+  it("resolve distância para frete grátis por km mesmo quando o CEP já bateu uma faixa local", () => {
+    expect(shouldResolveDistanceForFreeShipping(true, false, [
+      { localEnabled: true, local: [{ minDistanceKm: 0, maxDistanceKm: 15, minOrderValue: 200, maxWeightKg: 5 }] },
+    ])).toBe(true);
+    expect(shouldResolveDistanceForFreeShipping(true, false, [
+      { localEnabled: false, local: [] },
+    ])).toBe(false);
   });
 
   it("faz matching de transportadora por UF, subtotal e peso", () => {

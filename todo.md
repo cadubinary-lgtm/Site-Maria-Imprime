@@ -1,4 +1,9 @@
 
+
+## Investigação atual — frete grátis não aparecia para o comprador
+- [x] Garantir que regras locais por km solicitem distância mesmo quando o CEP também coincide com uma faixa local por CEP.
+- [x] Validar a correção com testes focados, `pnpm check`, `pnpm build` e `git diff --check`.
+
 ## Correção atual — snapshots 2x2m não bloqueavam MOTO no carrinho
 - [x] Corrigir o parser para reconhecer o formato compacto `2x2m` salvo pelo configurador.
 - [x] Usar `customDimensions` como fonte prioritária na elegibilidade local, mesmo quando `calculationType` vier ausente ou inconsistente.

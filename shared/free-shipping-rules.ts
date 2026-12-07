@@ -82,6 +82,18 @@ export function findCarrierFreeShippingRule(rules: ProductFreeShippingRules, sta
   return rules.carriers.find(rule => rule.state === uf && subtotal >= rule.minOrderValue && weightKg <= rule.maxWeightKg + 0.001);
 }
 
+/** A distância é necessária para regras por km, mesmo com CEP local já encontrado. */
+export function shouldResolveDistanceForFreeShipping(
+  matchedLocalCepRule: boolean,
+  globalFreeShippingEnabled: boolean | undefined,
+  productRuleValues: unknown[],
+) {
+  const hasProductLocalDistanceRule = productRuleValues
+    .map(normalizeFreeShippingRules)
+    .some(rules => rules.localEnabled && rules.local.length > 0);
+  return !matchedLocalCepRule || globalFreeShippingEnabled === true || hasProductLocalDistanceRule;
+}
+
 export function chooseCheapestShippingOption<T extends { price?: number | string; name?: string; company?: string }>(options: T[]) {
   return [...options].sort((a, b) => Number(a.price ?? 0) - Number(b.price ?? 0))[0];
 }
