@@ -1685,7 +1685,7 @@ export default function ProductDetail() {
 
       // Dimensões customizadas
       const customDimensions = isM2 && dimWidth && dimHeight
-        ? `${dimWidth}x${dimHeight}`
+        ? `${dimWidth}x${dimHeight}m`
         : undefined;
 
       // O frete fica consolidado no carrinho, mas o endereço precisa sobreviver

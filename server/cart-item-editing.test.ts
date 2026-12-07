@@ -7,6 +7,7 @@ describe("edição de itens do carrinho", () => {
   const sidePanel = readFileSync(resolve(root, "client/src/components/CartSidePanel.tsx"), "utf8");
   const cartPage = readFileSync(resolve(root, "client/src/pages/ecommerce/CartPage.tsx"), "utf8");
   const product = readFileSync(resolve(root, "client/src/pages/ecommerce/ProductDetail.tsx"), "utf8");
+  const eligibility = readFileSync(resolve(root, "client/src/lib/local-delivery-eligibility.ts"), "utf8");
   const routers = readFileSync(resolve(root, "server/routers.ts"), "utf8");
   const db = readFileSync(resolve(root, "server/db.ts"), "utf8");
 
@@ -39,6 +40,11 @@ describe("edição de itens do carrinho", () => {
     expect(product).toContain('toast.success("Item atualizado no carrinho."');
     expect(routers).toContain("updateItem: publicProcedure");
     expect(db).toContain("updateCartItemDetails");
+  });
+
+  it("persiste dimensões editadas com unidade para o recálculo do carrinho", () => {
+    expect(product).toContain("? `${dimWidth}x${dimHeight}m`");
+    expect(eligibility).toContain('Compatibilidade com itens antigos que salvaram "1x2" sem o sufixo m.');
   });
 
   it("mantém a arte existente quando não há novo upload", () => {

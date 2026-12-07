@@ -304,3 +304,11 @@ Foram aprovados 50 testes focados, `pnpm check`, `pnpm build` e `git diff --chec
 
 ### Validação atual
 Foram aprovados 68 testes focados de elegibilidade, carrinho e fluxo local, além de `pnpm check`, `pnpm build` e `git diff --check`. O build mantém apenas avisos preexistentes sobre chunks grandes, `jspdf` e configuração legada do pnpm.
+
+## Correção atual — dimensões editadas não recotavam o frete
+- [x] Aceitar snapshots antigos `1x2` e salvar novas medidas como `1x2m`.
+- [x] Garantir que a medida editada seja usada no carrinho, modal, Checkout e recotação de MOTO/CARRO.
+- [x] Criar regressão, validar check/build/diff e salvar checkpoint publicável.
+
+### Validação atual
+Foram aprovados 66 testes focados de edição, parser de dimensões e recotação local, além de `pnpm check`, `pnpm build` e `git diff --check`. O build mantém apenas avisos preexistentes sobre chunks grandes, `jspdf` e configuração legada do pnpm.

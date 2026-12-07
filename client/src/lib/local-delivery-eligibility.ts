@@ -219,7 +219,9 @@ export function getLocalDeliveryEligibility(input: LocalDeliveryEligibilityInput
 
 export function parseCustomDimensionsCm(value: unknown): [number, number] | null {
   const text = String(value ?? "").trim();
-  if (!text || !/\bm\b|metro/i.test(text) || /\bcm\b/i.test(text)) return null;
+  if (!text || /\bcm\b/i.test(text)) return null;
+  // Compatibilidade com itens antigos que salvaram "1x2" sem o sufixo m.
+  if (!/\bm\b|metro/i.test(text) && !/^\s*\d+(?:[.,]\d+)?\s*[x×]\s*\d+(?:[.,]\d+)?\s*$/i.test(text)) return null;
   const values = (text.match(/\d+(?:[.,]\d+)?/g) ?? [])
     .slice(0, 2)
     .map((part) => Number(part.replace(",", ".")))
