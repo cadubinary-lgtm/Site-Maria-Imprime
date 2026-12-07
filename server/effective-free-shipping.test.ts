@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { deliveryStateFromAddress, getEffectiveFreeShipping, resolvedShippingDistance, type PricedShippingQuote } from "../client/src/lib/effective-free-shipping";
+import { mergeFreeShippingRuleFields } from "../shared/free-shipping-rules";
 
 const rule = { localEnabled: true, local: [{ minDistanceKm: 1, maxDistanceKm: 15, minOrderValue: 180, maxWeightKg: 5 }] };
 const moto: PricedShippingQuote = { id: "local_moto", name: "MOTO", price: 15, isFixed: true, fixedType: "local" };
@@ -97,4 +98,29 @@ it("os quatro fluxos usam o custo efetivo e o Checkout envia esse valor no pedid
   expect(checkout).toContain("const fretePrice = shippingApplication.price;");
   expect(checkout).toContain("selectedShippingPrice: fretePrice");
   expect(checkout).toContain("const totalPrice = subtotal + fretePrice;");
+});
+
+it("combina campos atuais 0/1 do produto e mantém Moto grátis no carrinho", () => {
+  const rules = mergeFreeShippingRuleFields("{}", {
+    localEnabled: 1,
+    localRules: JSON.stringify([{ minDistanceKm: 0, maxDistanceKm: 15, minOrderValue: 180, maxWeightKg: 5 }]),
+    carrierEnabled: 0,
+    carrierRules: [],
+  });
+  expect(rules.localEnabled).toBe(true);
+  expect(rules.carriersEnabled).toBe(false);
+  expect(getEffectiveFreeShipping({
+    ruleValues: [rules], subtotal: 180, weightKg: 1.5, distanceKm: 3,
+    shippingMethod: "local_moto", shippingLabel: "MOTO", quote: moto,
+  })).toEqual({ eligible: true, originalPrice: 15, price: 0 });
+});
+
+it("o backend retorna os campos atuais de regras nos dois caminhos do carrinho", () => {
+  const source = readFileSync("server/db.ts", "utf8");
+  expect(source).toContain("freeShippingLocalEnabled");
+  expect(source).toContain("freeShippingLocalRules");
+  expect(source).toContain("freeShippingCarrierEnabled");
+  expect(source).toContain("freeShippingCarrierRules");
+  expect(source).toContain("Boolean(Number(row.freeShippingLocalEnabled))");
+  expect(source).toContain("Boolean(Number(row.freeShippingCarrierEnabled))");
 });

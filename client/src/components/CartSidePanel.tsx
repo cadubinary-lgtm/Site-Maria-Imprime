@@ -1,5 +1,6 @@
 import { useCartDrawer } from "@/contexts/CartDrawerContext";
 import { trpc } from "@/lib/trpc";
+import { getCartItemFreeShippingRules } from "@/lib/cart-free-shipping-rules";
 import { useLocation } from "wouter";
 import { useEffect, useRef, useState } from "react";
 import { X, ShoppingCart, Minus, Plus, Trash2, Package, ChevronDown, Info, Pencil } from "lucide-react";
@@ -29,6 +30,10 @@ interface CartItem {
   customDimensions: string | null;
   priceAtCart: string;
   freeShippingRules?: string | Record<string, unknown> | null;
+  freeShippingLocalEnabled?: boolean | number | null;
+  freeShippingLocalRules?: string | unknown[] | null;
+  freeShippingCarrierEnabled?: boolean | number | null;
+  freeShippingCarrierRules?: string | unknown[] | null;
   pixPriceAtCart?: string | null;
   cardPriceAtCart?: string | null;
   artFileUrl: string | null;
@@ -149,7 +154,7 @@ export function CartSidePanel() {
     quote: { id: shippingMethod, price: displayShipping?.price ?? Number(firstItem?.shippingPrice ?? 0), originalPrice: displayShipping?.originalPrice, freeShippingApplied: displayShipping?.freeShippingApplied, globalFreeShippingApplied: displayShipping?.globalFreeShippingApplied },
     quotes: chargeQuotes,
     allProductsGlobalFreeShippingEligible: cartItems.every(item => (item as any).globalFreeShippingEligible !== false),
-    ruleValues: cartItems.map(item => item.freeShippingRules ?? {}),
+    ruleValues: cartItems.map(item => getCartItemFreeShippingRules(item)),
     subtotal: acceptsCard ? subtotal : pixSubtotal,
     weightKg: buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), firstItem?.deliveryAddress).weight,
     distanceKm: routeDistanceKm,
@@ -168,7 +173,7 @@ export function CartSidePanel() {
   const motoWeightRemainingKg = Math.max(0, motoWeightLimitKg - totalShippingWeightKg);
   const motoWeightProgress = motoWeightLimitKg > 0 ? Math.min(100, (totalShippingWeightKg / motoWeightLimitKg) * 100) : 0;
   const freeShippingProgress = getFreeShippingProgressTarget(
-    cartItems.map(item => item.freeShippingRules ?? {}),
+    cartItems.map(item => getCartItemFreeShippingRules(item)),
     acceptsCard ? subtotal : pixSubtotal,
     totalShippingWeightKg,
     routeDistanceKm,
@@ -215,7 +220,7 @@ export function CartSidePanel() {
         itemCount,
         subtotal: cartItems.reduce((sum, item) => sum + Number(item.priceAtCart ?? 0) * Number(item.quantity ?? 1), 0),
         destinationState: destinationState.length === 2 ? destinationState : undefined,
-        productFreeShippingRules: cartItems.map((item) => item.freeShippingRules ? (typeof item.freeShippingRules === "string" ? JSON.parse(item.freeShippingRules) : item.freeShippingRules) : {}),
+        productFreeShippingRules: cartItems.map((item) => getCartItemFreeShippingRules(item)),
         allProductsGlobalFreeShippingEligible: cartItems.every((item) => (item as any).globalFreeShippingEligible !== false),
         destinationLatitude: activeCoordinates?.latitude,
         destinationLongitude: activeCoordinates?.longitude,

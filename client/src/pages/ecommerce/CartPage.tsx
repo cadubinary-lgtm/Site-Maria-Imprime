@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
+import { getCartItemFreeShippingRules } from "@/lib/cart-free-shipping-rules";
 import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
 import { clearDeliverySnapshots } from "@/lib/sessionCleanup";
 import { Button } from "@/components/ui/button";
@@ -66,6 +67,10 @@ interface CartItem {
   customDimensions: string | null;
   priceAtCart: string;
   freeShippingRules?: string | Record<string, unknown> | null;
+  freeShippingLocalEnabled?: boolean | number | null;
+  freeShippingLocalRules?: string | unknown[] | null;
+  freeShippingCarrierEnabled?: boolean | number | null;
+  freeShippingCarrierRules?: string | unknown[] | null;
   globalFreeShippingEligible?: boolean | null;
   pixPriceAtCart?: string | null;
   cardPriceAtCart?: string | null;
@@ -397,7 +402,7 @@ export default function CartPage() {
     quote: { id: activeShippingMethod, price: displayShipping?.price ?? Number(firstItem?.shippingPrice ?? 0), originalPrice: displayShipping?.originalPrice, freeShippingApplied: displayShipping?.freeShippingApplied, globalFreeShippingApplied: displayShipping?.globalFreeShippingApplied },
     quotes: chargeQuotes,
     allProductsGlobalFreeShippingEligible: cartItems.every(item => (item as any).globalFreeShippingEligible !== false),
-    ruleValues: cartItems.map(item => item.freeShippingRules ?? {}),
+    ruleValues: cartItems.map(item => getCartItemFreeShippingRules(item)),
     subtotal: acceptsCard ? subtotalItems : pixSubtotalItems,
     weightKg: buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), firstItem?.deliveryAddress).weight,
     distanceKm: routeDistanceKm,
@@ -416,7 +421,7 @@ export default function CartPage() {
   const motoWeightRemainingKg = Math.max(0, motoWeightLimitKg - totalShippingWeightKg);
   const motoWeightProgress = motoWeightLimitKg > 0 ? Math.min(100, (totalShippingWeightKg / motoWeightLimitKg) * 100) : 0;
   const freeShippingProgress = getFreeShippingProgressTarget(
-    cartItems.map(item => item.freeShippingRules ?? {}),
+    cartItems.map(item => getCartItemFreeShippingRules(item)),
     acceptsCard ? subtotalItems : pixSubtotalItems,
     totalShippingWeightKg,
     routeDistanceKm,
@@ -516,7 +521,7 @@ export default function CartPage() {
         itemCount,
         subtotal: cartItems.reduce((sum, item) => sum + Number(item.priceAtCart ?? 0) * Number(item.quantity ?? 1), 0),
         destinationState: (() => { const value = savedDeliveryState.trim().toUpperCase(); return value.length === 2 ? value : undefined; })(),
-        productFreeShippingRules: cartItems.map((item) => item.freeShippingRules ? (typeof item.freeShippingRules === "string" ? JSON.parse(item.freeShippingRules) : item.freeShippingRules) : {}),
+        productFreeShippingRules: cartItems.map((item) => getCartItemFreeShippingRules(item)),
         allProductsGlobalFreeShippingEligible: cartItems.every((item) => item.globalFreeShippingEligible !== false),
         destinationLatitude: activeCoordinates?.latitude,
         destinationLongitude: activeCoordinates?.longitude,
@@ -592,7 +597,7 @@ export default function CartPage() {
     const request = buildCartShippingRequest(cartItems, cleanCep, addressText || firstItem?.deliveryAddress);
     const activeCoordinates = coordinates ?? await resolveCartDeliveryCoordinates();
     const destinationState = String((firstItem?.deliveryAddress as any)?.state ?? (firstItem?.deliveryAddress as any)?.uf ?? (typeof firstItem?.deliveryAddress === "string" ? firstItem.deliveryAddress.match(/\b([A-Za-z]{2})\s*$/)?.[1] : "") ?? "").trim().toUpperCase();
-    const result: any = await calculateShipping.mutateAsync({ ...request, itemCount, subtotal: cartItems.reduce((sum, item) => sum + Number(item.priceAtCart ?? 0) * Number(item.quantity ?? 1), 0), destinationState: destinationState.length === 2 ? destinationState : undefined, productFreeShippingRules: cartItems.map((item) => item.freeShippingRules ? (typeof item.freeShippingRules === "string" ? JSON.parse(item.freeShippingRules) : item.freeShippingRules) : {}), allProductsGlobalFreeShippingEligible: cartItems.every((item) => item.globalFreeShippingEligible !== false), destinationLatitude: activeCoordinates?.latitude, destinationLongitude: activeCoordinates?.longitude });
+    const result: any = await calculateShipping.mutateAsync({ ...request, itemCount, subtotal: cartItems.reduce((sum, item) => sum + Number(item.priceAtCart ?? 0) * Number(item.quantity ?? 1), 0), destinationState: destinationState.length === 2 ? destinationState : undefined, productFreeShippingRules: cartItems.map((item) => getCartItemFreeShippingRules(item)), allProductsGlobalFreeShippingEligible: cartItems.every((item) => item.globalFreeShippingEligible !== false), destinationLatitude: activeCoordinates?.latitude, destinationLongitude: activeCoordinates?.longitude });
     if (result.destinationLocation) setDestinationLocation(result.destinationLocation);
     setRouteDistanceKm(resolvedShippingDistance(result.distanceKm));
     const rawQuotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);

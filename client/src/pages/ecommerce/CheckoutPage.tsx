@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Link, useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
+import { getCartItemFreeShippingRules } from "@/lib/cart-free-shipping-rules";
 import { calculateCardPriceFromBase } from "@/lib/cardPricing";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -438,7 +439,7 @@ export default function CheckoutPage() {
     quote: selectedFrete ?? { id: cartItems?.[0]?.shippingMethod ?? undefined, price: cartShippingPrice },
     quotes: chargeQuotes,
     allProductsGlobalFreeShippingEligible: (cartItems ?? []).every((item: any) => item.globalFreeShippingEligible !== false),
-    ruleValues: (cartItems ?? []).map((item: any) => item.freeShippingRules ?? {}),
+    ruleValues: (cartItems ?? []).map((item: any) => getCartItemFreeShippingRules(item)),
     subtotal,
     weightKg: checkoutCartWeightKg,
     distanceKm: routeDistanceKm,
@@ -514,7 +515,7 @@ export default function CheckoutPage() {
         itemCount: Math.max(1, itemCount),
         subtotal: items.reduce((sum, item) => sum + Number(item.priceAtCart ?? 0) * Number(item.quantity ?? 1), 0),
         destinationState: normalizedState.length === 2 ? normalizedState : undefined,
-        productFreeShippingRules: items.map((item) => item.freeShippingRules ? (typeof item.freeShippingRules === "string" ? JSON.parse(item.freeShippingRules) : item.freeShippingRules) : {}),
+        productFreeShippingRules: items.map((item) => getCartItemFreeShippingRules(item)),
         allProductsGlobalFreeShippingEligible: items.every((item) => item.globalFreeShippingEligible !== false),
         destinationLatitude: savedCoordinates?.lat,
         destinationLongitude: savedCoordinates?.lng,

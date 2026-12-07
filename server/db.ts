@@ -1641,6 +1641,10 @@ export async function getCartByUser(userId: number | null, sessionId?: string | 
           ci.forecastDate, ci.forecastLabel, ci.cepDestino,
           COALESCE(ci.freeShippingRules, p.freeShippingRules, '{}') as freeShippingRules,
           COALESCE(ci.globalFreeShippingEligible, p.globalFreeShippingEligible, true) as globalFreeShippingEligible,
+          JSON_EXTRACT(p.freeShippingRules, '$.localEnabled') as freeShippingLocalEnabled,
+          JSON_EXTRACT(p.freeShippingRules, '$.local') as freeShippingLocalRules,
+          JSON_EXTRACT(p.freeShippingRules, '$.carriersEnabled') as freeShippingCarrierEnabled,
+          JSON_EXTRACT(p.freeShippingRules, '$.carriers') as freeShippingCarrierRules,
           CONCAT_WS(' ', p.name, NULLIF(TRIM(p.cardSubtitle), '')) as productName, p.imageUrl as productImage,
           p.calculationType, p.unit, p.weight as productWeight, p.width as productWidth,
           p.height as productHeight, p.length as productLength, p.allowMotoExpress, p.showArtworkUpload, p.artworkUploadMode,
@@ -1663,6 +1667,10 @@ export async function getCartByUser(userId: number | null, sessionId?: string | 
           ci.forecastDate, ci.forecastLabel, ci.cepDestino,
           COALESCE(ci.freeShippingRules, p.freeShippingRules, '{}') as freeShippingRules,
           COALESCE(ci.globalFreeShippingEligible, p.globalFreeShippingEligible, true) as globalFreeShippingEligible,
+          JSON_EXTRACT(p.freeShippingRules, '$.localEnabled') as freeShippingLocalEnabled,
+          JSON_EXTRACT(p.freeShippingRules, '$.local') as freeShippingLocalRules,
+          JSON_EXTRACT(p.freeShippingRules, '$.carriersEnabled') as freeShippingCarrierEnabled,
+          JSON_EXTRACT(p.freeShippingRules, '$.carriers') as freeShippingCarrierRules,
           CONCAT_WS(' ', p.name, NULLIF(TRIM(p.cardSubtitle), '')) as productName, p.imageUrl as productImage,
           p.calculationType, p.unit, p.weight as productWeight, p.width as productWidth,
           p.height as productHeight, p.length as productLength, p.allowMotoExpress, p.showArtworkUpload, p.artworkUploadMode,
@@ -1678,6 +1686,10 @@ export async function getCartByUser(userId: number | null, sessionId?: string | 
   }
   return ((rows[0] ?? []) as any[]).map((row) => ({
     ...row,
+    freeShippingLocalEnabled: row.freeShippingLocalEnabled == null ? undefined : Boolean(Number(row.freeShippingLocalEnabled)),
+    freeShippingLocalRules: row.freeShippingLocalRules ?? null,
+    freeShippingCarrierEnabled: row.freeShippingCarrierEnabled == null ? undefined : Boolean(Number(row.freeShippingCarrierEnabled)),
+    freeShippingCarrierRules: row.freeShippingCarrierRules ?? null,
     globalFreeShippingEligible: row.globalFreeShippingEligible !== false &&
       row.globalFreeShippingEligible !== 0 && row.globalFreeShippingEligible !== "0",
   }));

@@ -26,6 +26,31 @@ export const EMPTY_FREE_SHIPPING_RULES: ProductFreeShippingRules = {
   carriers: [],
 };
 
+/** Combina snapshot legado e campos separados, priorizando os campos presentes. */
+export function mergeFreeShippingRuleFields(
+  value: unknown,
+  fields?: { localEnabled?: unknown; localRules?: unknown; carrierEnabled?: unknown; carrierRules?: unknown },
+): ProductFreeShippingRules {
+  const base = normalizeFreeShippingRules(value);
+  if (!fields) return base;
+  const parseArray = (candidate: unknown) => {
+    if (candidate === undefined || candidate === null || candidate === "") return undefined;
+    if (Array.isArray(candidate)) return candidate;
+    if (typeof candidate === "string") {
+      try { const parsed = JSON.parse(candidate); return Array.isArray(parsed) ? parsed : undefined; } catch { return undefined; }
+    }
+    return undefined;
+  };
+  const local = parseArray(fields.localRules);
+  const carriers = parseArray(fields.carrierRules);
+  return normalizeFreeShippingRules({
+    localEnabled: fields.localEnabled === undefined ? base.localEnabled : Boolean(Number(fields.localEnabled)),
+    local: local ?? base.local,
+    carriersEnabled: fields.carrierEnabled === undefined ? base.carriersEnabled : Boolean(Number(fields.carrierEnabled)),
+    carriers: carriers ?? base.carriers,
+  });
+}
+
 const finite = (value: unknown, fallback = 0) => {
   const n = Number(value);
   return Number.isFinite(n) ? n : fallback;

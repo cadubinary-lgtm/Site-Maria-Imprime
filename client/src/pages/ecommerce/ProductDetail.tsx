@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { useCartDrawer } from "@/contexts/CartDrawerContext";
 import { useRoute, useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
+import { getCartItemFreeShippingRules } from "@/lib/cart-free-shipping-rules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -356,9 +357,9 @@ export default function ProductDetail() {
     { id: productId || 0 }, { enabled: !!productId }
   );
   const displayName = formatProductDisplayName(product?.name ?? "", product?.cardSubtitle);
-  const productFreeShippingNotice = (() => { try { const rules = typeof (product as any)?.freeShippingRules === "string" ? JSON.parse((product as any).freeShippingRules) : (product as any)?.freeShippingRules; const local = rules?.localEnabled && Array.isArray(rules?.local) && rules.local.length > 0; const carriers = rules?.carriersEnabled && Array.isArray(rules?.carriers) && rules.carriers.length > 0; return local || carriers ? { local, carriers } : null; } catch { return null; } })();
+  const productFreeShippingNotice = (() => { const rules = getCartItemFreeShippingRules(product); const local = rules.localEnabled && rules.local.length > 0; const carriers = rules.carriersEnabled && rules.carriers.length > 0; return local || carriers ? { local, carriers } : null; })();
   const parseFreeShippingRules = (value: unknown) => { try { return typeof value === "string" ? JSON.parse(value) : value ?? {}; } catch { return {}; } };
-  const currentProductFreeShippingRules = parseFreeShippingRules((product as any)?.freeShippingRules);
+  const currentProductFreeShippingRules = getCartItemFreeShippingRules(product);
   const destinationState = (destinationAddressInput.match(/\b([A-Za-z]{2})\s*$/)?.[1] ?? "").toUpperCase();
   const { data: motoLimits = DEFAULT_LOCAL_MOTO_LIMITS } = trpc.logistics.settings.getMotoLimits.useQuery();
   const { data: productPriceTiers = [] } = trpc.products.getPriceTiers.useQuery(
@@ -1170,13 +1171,13 @@ export default function ProductDetail() {
   );
   const shippingChargeItems = buildProductShippingPreviewItems(existingCartItems as any[], {
     id: -Number(productId), quantity, priceAtCart: effectivePrice,
-    shippingWeight: getShippingParams(1).weight, freeShippingRules: (product as any)?.freeShippingRules, globalFreeShippingEligible: (product as any)?.globalFreeShippingEligible,
+    shippingWeight: getShippingParams(1).weight, freeShippingRules: getCartItemFreeShippingRules(product), globalFreeShippingEligible: (product as any)?.globalFreeShippingEligible,
   }, editingCartItem?.id);
   const shippingApplication = getEffectiveFreeShipping({
     quote: summaryShipping,
     allProductsGlobalFreeShippingEligible: shippingChargeItems.every((item: any) => item.globalFreeShippingEligible !== false),
     quotes: combinedShippingPreview ? [combinedShippingPreview] : shippingQuotes,
-    ruleValues: shippingChargeItems.map((item: any) => item.freeShippingRules ?? {}),
+    ruleValues: shippingChargeItems.map((item: any) => getCartItemFreeShippingRules(item)),
     subtotal: shippingChargeItems.reduce((sum: number, item: any) => sum + Number(item.priceAtCart ?? 0) * Number(item.quantity ?? 1), 0),
     weightKg: shippingChargeItems.reduce((sum: number, item: any) => sum + getEffectiveCartWeight(item) * Number(item.quantity ?? 1), 0),
     distanceKm: routeDistanceKm,
@@ -1552,7 +1553,7 @@ export default function ProductDetail() {
           motoMaxCartItems: Number((product as any).motoMaxCartItems ?? 0),
           calculationType: (product as any).calculationType,
           globalFreeShippingEligible: (product as any).globalFreeShippingEligible !== false,
-          freeShippingRules: (product as any).freeShippingRules,
+          freeShippingRules: getCartItemFreeShippingRules(product),
         };
         const combinedItems = buildProductShippingPreviewItems(cart, currentItem, editingCartItem?.id);
         const request = buildCartShippingRequest(combinedItems, cleanCep, activeItem.deliveryAddress);
@@ -1560,7 +1561,7 @@ export default function ProductDetail() {
         const combinedState = deliveryStateFromAddress(activeItem.deliveryAddress, destinationState || getSavedCartDeliverySnapshot().state);
         const coordinates = await resolveCartDeliveryCoordinates();
         if (cancelled) return;
-        const result: any = await calculateShippingMutation.mutateAsync({ ...request, destinationLatitude: coordinates?.latitude, destinationLongitude: coordinates?.longitude, itemCount: request.itemCount, subtotal: combinedSubtotal, destinationState: combinedState.length === 2 ? combinedState : undefined, productFreeShippingRules: combinedItems.map((item: any) => parseFreeShippingRules(item.freeShippingRules)), allProductsGlobalFreeShippingEligible: combinedItems.every((item: any) => item.globalFreeShippingEligible !== false) });
+        const result: any = await calculateShippingMutation.mutateAsync({ ...request, destinationLatitude: coordinates?.latitude, destinationLongitude: coordinates?.longitude, itemCount: request.itemCount, subtotal: combinedSubtotal, destinationState: combinedState.length === 2 ? combinedState : undefined, productFreeShippingRules: combinedItems.map((item: any) => getCartItemFreeShippingRules(item)), allProductsGlobalFreeShippingEligible: combinedItems.every((item: any) => item.globalFreeShippingEligible !== false) });
         if (cancelled) return;
         setRouteDistanceKm(resolvedShippingDistance(result.distanceKm));
         const rawQuotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
@@ -1889,7 +1890,7 @@ export default function ProductDetail() {
         const request = buildCartShippingRequest(cart, destinationCep, firstCartItem?.deliveryAddress);
         const cartSubtotal = cart.reduce((sum: number, item: any) => sum + Number(item.priceAtCart ?? item.unitPrice ?? 0) * Number(item.quantity ?? 1), 0);
         const cartState = String(firstCartItem?.deliveryAddress?.state ?? firstCartItem?.deliveryAddress?.uf ?? destinationState).trim().toUpperCase();
-        const result: any = await calculateShippingMutation.mutateAsync({ ...request, itemCount: request.itemCount, subtotal: cartSubtotal, destinationState: cartState.length === 2 ? cartState : undefined, productFreeShippingRules: cart.map((item: any) => parseFreeShippingRules(item.freeShippingRules)), allProductsGlobalFreeShippingEligible: cart.every((item: any) => item.globalFreeShippingEligible !== false) });
+        const result: any = await calculateShippingMutation.mutateAsync({ ...request, itemCount: request.itemCount, subtotal: cartSubtotal, destinationState: cartState.length === 2 ? cartState : undefined, productFreeShippingRules: cart.map((item: any) => getCartItemFreeShippingRules(item)), allProductsGlobalFreeShippingEligible: cart.every((item: any) => item.globalFreeShippingEligible !== false) });
         const quotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
         const consolidated = quotes.find((quote: any) => String(quote.id) === String(option.id));
         const selected = consolidated ?? option;

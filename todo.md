@@ -33,3 +33,11 @@ Validação na interface da prévia: CEP 28907-090, distância 2,4224 km, lona 1
 - [x] Validar caso R$ 180 + R$ 0, perda/retorno da elegibilidade e check/build sequenciais; salvar checkpoint.
 
 Validação desta rodada: 56 testes focados aprovados; a primeira execução de `pnpm check` apontou dois metadados `unknown`, normalizados com `=== true`. Revalidação `pnpm exec tsc --noEmit` aprovada e, em seguida, o único `pnpm build` aprovado. `git diff --check` aprovado. Teste real na prévia com carrinho visitante: CEP 28907-090 / distância 2,4224 km; Lona 1×3 m, R$ 180 e 1,5 kg mostrou Moto com R$ 15 riscado e Frete Grátis, total R$ 180 em CartPage, CartSidePanel, Checkout e prévia de edição no ProductDetail. Prévia e carrinho a 6 kg cobraram Carro R$ 35; botão menos reduziu para 4,5 kg e restaurou Moto grátis, total R$ 540. Item temporário removido, sem pedido/pagamento. Backend alterado somente para devolver preço original e origem global do desconto nas cotações; nenhum limite comercial, regra dimensional, faixa, prazo ou layout alterado.
+
+## Correção concluída — regras atuais de frete grátis no carrinho
+- [x] Retornar no carrinho logado e visitante as quatro propriedades atuais de frete grátis do produto, com booleanos normalizados (`Boolean(Number(...))`), preservando snapshots explícitos.
+- [x] Compatibilizar CartSidePanel, CartPage, Checkout, ProductDetail e modal Alterar forma de envio com as propriedades separadas e o snapshot legado.
+- [x] Adicionar regressão para produto com regras locais atuais: CEP dentro da faixa, Moto R$ 15 riscado, Frete Grátis e total sem frete.
+- [x] Executar testes focados, `pnpm check`, `pnpm build` e `git diff --check`; checkpoint publicável pendente.
+
+Validação desta rodada: 38 testes focados aprovados; `pnpm check`, `pnpm build` e `git diff --check` aprovados. O build mantém somente avisos preexistentes de chunks grandes e `jspdf`.
