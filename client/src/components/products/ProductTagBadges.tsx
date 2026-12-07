@@ -34,15 +34,16 @@ interface ProductTagBadgesProps {
 }
 
 export function ProductTagBadges({ tags, tagPosition }: ProductTagBadgesProps) {
+  if (!tags) return null;
+
   let parsed: string[] = [];
   try {
-    const value = JSON.parse(tags || "[]");
-    if (Array.isArray(value)) parsed = value.filter((tag): tag is string => typeof tag === "string");
+    parsed = JSON.parse(tags);
   } catch {
     return null;
   }
 
-  if (parsed.length === 0) return null;
+  if (!parsed || parsed.length === 0) return null;
 
   const pos = (tagPosition as TagPosition) || "top-right";
   const posClass = POSITION_CLASSES[pos] ?? POSITION_CLASSES["top-right"];

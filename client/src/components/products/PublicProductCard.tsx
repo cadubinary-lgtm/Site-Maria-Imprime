@@ -1,6 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { ProductTagBadges } from "@/components/products/ProductTagBadges";
-import { ProductCardFooter } from "@/components/products/ProductCardFooter";
 import { getProductPaymentPrices, type ProductPriceAudience } from "@/lib/productPrice";
 import { getVisibleCardDescriptionLines } from "@/lib/product-card-description";
 import { Award, Box, ImageOff, Store, Tag, Zap } from "lucide-react";
@@ -25,9 +24,6 @@ type ProductCardData = {
   specifications?: string | null;
   tags?: string | null;
   tagPosition?: string | null;
-  freeShippingRules?: unknown;
-  freeShippingLocalEnabled?: boolean | number | string | null;
-  freeShippingCarrierEnabled?: boolean | number | string | null;
   cardDescription?: string | null;
   price: string | number;
   pixPrice?: string | number | null;
@@ -77,8 +73,8 @@ export function PublicProductCard({ product, priceAudience = "final" }: { produc
   const cardDescriptionLines = getVisibleCardDescriptionLines(product.cardDescription);
 
   return (
-    <Link href={`/produto/${product.id}`} className="group block h-full">
-    <Card className="h-full overflow-hidden border border-gray-200 bg-white p-0 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg">
+    <Link href={`/produto/${product.id}`} className="group block">
+    <Card className="overflow-hidden border border-gray-200 bg-white p-0 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg">
       <div className="relative aspect-square overflow-hidden bg-gray-50">
         <ProductTagBadges tags={product.tags} tagPosition={product.tagPosition} />
         {product.imageUrl ? (
@@ -106,7 +102,7 @@ export function PublicProductCard({ product, priceAudience = "final" }: { produc
         )}
       </div>
 
-      <CardContent className="product-card-content relative -mt-3 flex flex-1 flex-col px-4 pb-4 pt-0">
+      <CardContent className="product-card-content relative -mt-3 px-4 pb-4 pt-0">
         <div className="product-card-title min-h-[2.5rem] leading-snug">
           <h3 className="truncate whitespace-nowrap text-[13px] font-bold tracking-tight text-gray-900 sm:text-[15px]">{product.name}</h3>
           <p className="truncate whitespace-nowrap text-[13px] font-medium tracking-tight text-gray-600 sm:text-[15px]">{product.cardSubtitle || "\u00a0"}</p>
@@ -159,7 +155,9 @@ export function PublicProductCard({ product, priceAudience = "final" }: { produc
           </div>
         )}
 
-        <ProductCardFooter product={product} acceptsCard={acceptsCard} />
+        <span className={`product-card-action mt-2 flex items-center justify-center rounded-full bg-pink-600 text-white shadow-sm transition-all hover:bg-pink-700 hover:shadow-md ${acceptsCard ? "mx-auto h-4 w-1/2 px-1 text-[9px]" : "w-full py-2.5 text-sm font-semibold"}`}>
+          Ver opções
+        </span>
       </CardContent>
     </Card>
     </Link>
