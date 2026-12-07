@@ -90,12 +90,13 @@ export type FreeShippingApplicationInput = {
   state?: string;
   shippingMethod?: string | null;
   shippingLabel?: string | null;
+  carrierIsCheapest?: boolean;
 };
 
 /** Avalia o benefício para a modalidade efetivamente selecionada, nunca apenas pela barra de progresso. */
 export function evaluateFreeShippingApplication(input: FreeShippingApplicationInput) {
   const shippingText = `${input.shippingMethod ?? ""} ${input.shippingLabel ?? ""}`.toLowerCase();
-  if (!shippingText || /retirada|pickup/.test(shippingText)) return { eligible: false, kind: null as "local" | "carrier" | null, rule: undefined };
+  if (!shippingText.trim() || /retirar|retirada|pickup/.test(shippingText)) return { eligible: false, kind: null as "local" | "carrier" | null, rule: undefined };
   const rules = input.ruleValues.map(normalizeFreeShippingRules);
   if (!rules.length) return { eligible: false, kind: null as "local" | "carrier" | null, rule: undefined };
   const subtotal = Math.max(0, finite(input.subtotal));
@@ -109,7 +110,7 @@ export function evaluateFreeShippingApplication(input: FreeShippingApplicationIn
     if (matches.every(Boolean)) return { eligible: true, kind: "local" as const, rule: matches.find(Boolean) };
   }
 
-  if (!isLocal && state.length === 2 && rules.every(rule => rule.carriersEnabled)) {
+  if (!isLocal && input.carrierIsCheapest === true && /^[A-Z]{2}$/.test(state) && rules.every(rule => rule.carriersEnabled)) {
     const matches = rules.map(rule => findCarrierFreeShippingRule(rule, state, subtotal, weightKg));
     if (matches.every(Boolean)) return { eligible: true, kind: "carrier" as const, rule: matches.find(Boolean) };
   }

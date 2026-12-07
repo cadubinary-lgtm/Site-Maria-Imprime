@@ -43,7 +43,8 @@ import { resolveCartShippingOptions } from "@/lib/cart-shipping-selection";
 import { getSavedCartDeliveryCoordinates, getSavedCartDeliverySnapshot, resolveCartDeliveryCoordinates } from "@/lib/cart-delivery-location";
 import { CartShippingChangeModal } from "@/components/CartShippingChangeModal";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { evaluateFreeShippingApplication, getFreeShippingProgressTarget } from "../../../../shared/free-shipping-rules";
+import { getFreeShippingProgressTarget } from "../../../../shared/free-shipping-rules";
+import { deliveryStateFromAddress, getEffectiveFreeShipping, resolvedShippingDistance, type PricedShippingQuote } from "@/lib/effective-free-shipping";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -372,7 +373,7 @@ export default function CartPage() {
   // Carrinho agora é público - não bloqueia visitantes
 
   const cartItems = (items ?? []) as CartItem[];
-  const [displayShipping, setDisplayShipping] = useState<{ method: string; price: number; label: string } | null>(null);
+  const [displayShipping, setDisplayShipping] = useState<{ method: string; price: number; label: string; originalPrice?: number; freeShippingApplied?: boolean; globalFreeShippingApplied?: boolean } | null>(null);
   const subtotalItems = cartItems.reduce(
     (sum, item) => sum + Number(item.priceAtCart) * item.quantity,
     0
@@ -387,20 +388,25 @@ export default function CartPage() {
   );
   // Usar shippingPrice do primeiro item (todos os itens do mesmo pedido têm o mesmo frete)
   const firstItem = cartItems[0];
-  const originalShippingPrice = displayShipping?.price ?? (firstItem ? Number(firstItem.shippingPrice ?? 0) : 0);
+  const savedDeliveryState = deliveryStateFromAddress(firstItem?.deliveryAddress, getSavedCartDeliverySnapshot().state);
+  const [chargeQuotes, setChargeQuotes] = useState<PricedShippingQuote[]>([]);
   const shippingLabel = displayShipping?.label ?? firstItem?.shippingLabel ?? null;
   const activeShippingMethod = displayShipping?.method ?? firstItem?.shippingMethod ?? "";
   const isPickupShipping = /retirar|retirada|pickup/i.test(`${activeShippingMethod} ${shippingLabel ?? ""}`);
-  const shippingFreeShipping = evaluateFreeShippingApplication({
+  const shippingFreeShipping = getEffectiveFreeShipping({
+    quote: { id: activeShippingMethod, price: displayShipping?.price ?? Number(firstItem?.shippingPrice ?? 0), originalPrice: displayShipping?.originalPrice, freeShippingApplied: displayShipping?.freeShippingApplied, globalFreeShippingApplied: displayShipping?.globalFreeShippingApplied },
+    quotes: chargeQuotes,
+    allProductsGlobalFreeShippingEligible: cartItems.every(item => (item as any).globalFreeShippingEligible !== false),
     ruleValues: cartItems.map(item => item.freeShippingRules ?? {}),
     subtotal: acceptsCard ? subtotalItems : pixSubtotalItems,
     weightKg: buildCartShippingRequest(cartItems, String(firstItem?.cepDestino ?? ""), firstItem?.deliveryAddress).weight,
     distanceKm: routeDistanceKm,
-    state: String((firstItem as any)?.deliveryAddress?.state ?? (firstItem as any)?.deliveryAddress?.uf ?? ""),
+    state: savedDeliveryState,
     shippingMethod: activeShippingMethod,
     shippingLabel,
   });
-  const shippingPrice = shippingFreeShipping.eligible && originalShippingPrice > 0 ? 0 : originalShippingPrice;
+  const originalShippingPrice = shippingFreeShipping.originalPrice;
+  const shippingPrice = shippingFreeShipping.price;
   const total = subtotalItems + shippingPrice;
   const pixTotal = pixSubtotalItems + shippingPrice;
   const cardTotal = cardSubtotalItems + shippingPrice;
@@ -414,7 +420,7 @@ export default function CartPage() {
     acceptsCard ? subtotalItems : pixSubtotalItems,
     totalShippingWeightKg,
     routeDistanceKm,
-    String((firstItem as any)?.deliveryAddress?.state ?? (firstItem as any)?.deliveryAddress?.uf ?? "").toUpperCase(),
+    savedDeliveryState,
   );
   const deliveryForecast = getCartDeliveryForecast(cartItems, getShippingDaysFromLabel(shippingLabel, firstItem?.forecastLabel), activeShippingMethod, shippingLabel);
   const shippingRuleTooltip = getShippingRuleTooltip(cartItems, activeShippingMethod, shippingLabel);
@@ -509,7 +515,7 @@ export default function CartPage() {
         ...routeRequest,
         itemCount,
         subtotal: cartItems.reduce((sum, item) => sum + Number(item.priceAtCart ?? 0) * Number(item.quantity ?? 1), 0),
-        destinationState: (() => { const value = String((firstItem as any)?.deliveryAddress?.state ?? (firstItem as any)?.deliveryAddress?.uf ?? "").trim().toUpperCase(); return value.length === 2 ? value : undefined; })(),
+        destinationState: (() => { const value = savedDeliveryState.trim().toUpperCase(); return value.length === 2 ? value : undefined; })(),
         productFreeShippingRules: cartItems.map((item) => item.freeShippingRules ? (typeof item.freeShippingRules === "string" ? JSON.parse(item.freeShippingRules) : item.freeShippingRules) : {}),
         allProductsGlobalFreeShippingEligible: cartItems.every((item) => item.globalFreeShippingEligible !== false),
         destinationLatitude: activeCoordinates?.latitude,
@@ -517,9 +523,10 @@ export default function CartPage() {
       });
       if (cancelled) return;
       if (result.destinationLocation) setDestinationLocation(result.destinationLocation);
-      setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null);
+      setRouteDistanceKm(resolvedShippingDistance(result.distanceKm));
       const productionDays = Math.max(...cartItems.map((item) => Number(item.prazoHours ?? 0) / 24), 0);
       const rawQuotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
+      setChargeQuotes(rawQuotes);
       const eligibility = getLocalDeliveryEligibility({
         totalWeightKg: weight,
         dimensionsCm: [width, height, length],
@@ -545,6 +552,8 @@ export default function CartPage() {
       if (!targetQuote) return;
       const presentation = getShippingPresentation(targetQuote, productionDays);
       const label = `${presentation.title}${presentation.deadline ? ` — ${presentation.deadline}` : ""}`;
+      setDisplayShipping({ method: String(targetQuote.id), price: Number(targetQuote.price ?? 0), label, originalPrice: Number((targetQuote as any).originalPrice ?? targetQuote.price ?? 0), freeShippingApplied: (targetQuote as any).freeShippingApplied, globalFreeShippingApplied: (targetQuote as any).globalFreeShippingApplied });
+      if (String(first.shippingMethod) === String(targetQuote.id) && Number(first.shippingPrice ?? 0) === Number(targetQuote.price ?? 0) && first.shippingLabel === label) return;
       void updateShipping.mutateAsync({ shippingMethod: String(targetQuote.id), shippingPrice: Number(targetQuote.price ?? 0), shippingLabel: label }).then(() => {
         if (cancelled) return;
         autoMotoFallbackRef.current = Boolean(restrictionReason && motoWasSelected);
@@ -585,8 +594,9 @@ export default function CartPage() {
     const destinationState = String((firstItem?.deliveryAddress as any)?.state ?? (firstItem?.deliveryAddress as any)?.uf ?? (typeof firstItem?.deliveryAddress === "string" ? firstItem.deliveryAddress.match(/\b([A-Za-z]{2})\s*$/)?.[1] : "") ?? "").trim().toUpperCase();
     const result: any = await calculateShipping.mutateAsync({ ...request, itemCount, subtotal: cartItems.reduce((sum, item) => sum + Number(item.priceAtCart ?? 0) * Number(item.quantity ?? 1), 0), destinationState: destinationState.length === 2 ? destinationState : undefined, productFreeShippingRules: cartItems.map((item) => item.freeShippingRules ? (typeof item.freeShippingRules === "string" ? JSON.parse(item.freeShippingRules) : item.freeShippingRules) : {}), allProductsGlobalFreeShippingEligible: cartItems.every((item) => item.globalFreeShippingEligible !== false), destinationLatitude: activeCoordinates?.latitude, destinationLongitude: activeCoordinates?.longitude });
     if (result.destinationLocation) setDestinationLocation(result.destinationLocation);
-    setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null);
+    setRouteDistanceKm(resolvedShippingDistance(result.distanceKm));
     const rawQuotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
+    setChargeQuotes(rawQuotes);
     const eligibility = getLocalDeliveryEligibility({
       totalWeightKg: request.weight,
       dimensionsCm: [request.width, request.height, request.length],
@@ -606,7 +616,7 @@ export default function CartPage() {
     if (selected && firstItem) {
       const presentation = getShippingPresentation(selected, productionDays);
       const label = `${presentation.title}${presentation.deadline ? ` — ${presentation.deadline}` : ""}`;
-      setDisplayShipping({ method: String(selected.id), price: Number(selected.price ?? 0), label });
+      setDisplayShipping({ method: String(selected.id), price: Number(selected.price ?? 0), label, originalPrice: Number(selected.originalPrice ?? selected.price ?? 0), freeShippingApplied: selected.freeShippingApplied === true, globalFreeShippingApplied: selected.globalFreeShippingApplied === true });
       await updateShipping.mutateAsync({
         shippingMethod: String(selected.id),
         shippingPrice: Number(selected.price ?? 0),

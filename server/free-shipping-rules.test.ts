@@ -41,6 +41,7 @@ describe("frete grátis condicional por produto", () => {
       state: "RJ",
       shippingMethod: "pac",
       shippingLabel: "PAC",
+      carrierIsCheapest: true,
     });
     expect(result).toMatchObject({ eligible: true, kind: "carrier" });
   });

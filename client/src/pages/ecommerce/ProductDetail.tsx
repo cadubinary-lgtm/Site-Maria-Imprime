@@ -38,7 +38,8 @@ import { formatProductDisplayName } from "@/lib/product-display-name";
 import { analyzeImageQuality, professionalFileNotice, type ImageQualityResult } from "@/lib/fileValidation";
 import { filterShippingOptions } from "@/lib/shipping-option-filter";
 import { getShippingPresentation } from "@/lib/shipping-option-presentation";
-import { evaluateFreeShippingApplication } from "../../../../shared/free-shipping-rules";
+import { deliveryStateFromAddress, getEffectiveFreeShipping, resolvedShippingDistance } from "@/lib/effective-free-shipping";
+import { getSavedCartDeliverySnapshot, resolveCartDeliveryCoordinates } from "@/lib/cart-delivery-location";
 import { getLocalMotoRestrictionReason, getLocalDeliveryEligibility, DEFAULT_LOCAL_MOTO_LIMITS, mergeLocalMotoLimits, getLocalMotoDimensionMode, getLocalMotoItemLimits, getLocalMotoItemDimensions } from "@/lib/local-delivery-eligibility";
 import { getEffectiveCartWeight, getPrintRunWeightMultiplier, parsePrintRunValue } from "@/lib/print-run-weight";
 import { DeliveryLocationModal } from "@/components/checkout/DeliveryLocationModal";
@@ -60,6 +61,9 @@ interface ShippingQuote {
   company: string;
   logoUrl?: string | null;
   price: number;
+  originalPrice?: number;
+  globalFreeShippingApplied?: boolean;
+  freeShippingApplied?: boolean;
   deliveryDays: number;
   isFixed?: boolean;
   fixedType?: string;
@@ -1164,19 +1168,24 @@ export default function ProductDetail() {
     () => getShippingParams(quantity),
     [product, quantity, shippingMeasureMultiplier, printRunWeightMultiplier, isM2, dimWidth, dimHeight],
   );
-  const shippingApplication = evaluateFreeShippingApplication({
-    ruleValues: [(product as any)?.freeShippingRules ?? {}],
-    subtotal: effectivePrice * quantity,
-    weightKg: getShippingParams(1).weight * Math.max(1, quantity),
+  const shippingChargeItems = buildProductShippingPreviewItems(existingCartItems as any[], {
+    id: -Number(productId), quantity, priceAtCart: effectivePrice,
+    shippingWeight: getShippingParams(1).weight, freeShippingRules: (product as any)?.freeShippingRules, globalFreeShippingEligible: (product as any)?.globalFreeShippingEligible,
+  }, editingCartItem?.id);
+  const shippingApplication = getEffectiveFreeShipping({
+    quote: summaryShipping,
+    allProductsGlobalFreeShippingEligible: shippingChargeItems.every((item: any) => item.globalFreeShippingEligible !== false),
+    quotes: combinedShippingPreview ? [combinedShippingPreview] : shippingQuotes,
+    ruleValues: shippingChargeItems.map((item: any) => item.freeShippingRules ?? {}),
+    subtotal: shippingChargeItems.reduce((sum: number, item: any) => sum + Number(item.priceAtCart ?? 0) * Number(item.quantity ?? 1), 0),
+    weightKg: shippingChargeItems.reduce((sum: number, item: any) => sum + getEffectiveCartWeight(item) * Number(item.quantity ?? 1), 0),
     distanceKm: routeDistanceKm,
-    state: destinationState,
+    state: deliveryStateFromAddress((existingCartItems as any[])[0]?.deliveryAddress, destinationState || getSavedCartDeliverySnapshot().state),
     shippingMethod: summaryShipping?.id ? String(summaryShipping.id) : null,
     shippingLabel: summaryShipping?.name ?? null,
   });
-  const effectiveSummaryShipping = summaryShipping && shippingApplication.eligible && Number(summaryShipping.price ?? 0) > 0
-    ? { ...summaryShipping, price: 0 }
-    : summaryShipping;
-  const originalSummaryShippingPrice = Number(summaryShipping?.price ?? 0);
+  const effectiveSummaryShipping = summaryShipping ? { ...summaryShipping, price: shippingApplication.price } : null;
+  const originalSummaryShippingPrice = shippingApplication.originalPrice;
   const shippingSummary = getShippingSummary({ selectedShipping: effectiveSummaryShipping, shippingCalculated: shippingCalculated || Boolean(combinedShippingPreview) });
   const shippingModeLabel = getCartShippingDisplayLabel(effectiveSummaryShipping?.id ? String(effectiveSummaryShipping.id) : null, effectiveSummaryShipping?.name);
   const fretePrice = shippingSummary.amount;
@@ -1321,7 +1330,7 @@ export default function ProductDetail() {
     setCepError(null);
     const result = quotes as any;
     if (result.destinationLocation) setDestinationLocation(result.destinationLocation);
-    setRouteDistanceKm(Number.isFinite(Number(result.distanceKm)) ? Number(result.distanceKm) : null);
+    setRouteDistanceKm(resolvedShippingDistance(result.distanceKm));
     const filteredQuotes: ShippingQuote[] = filterShippingOptions(
       (Array.isArray(result) ? result : (result.quotes ?? [])) as ShippingQuote[],
     );
@@ -1548,9 +1557,12 @@ export default function ProductDetail() {
         const combinedItems = buildProductShippingPreviewItems(cart, currentItem, editingCartItem?.id);
         const request = buildCartShippingRequest(combinedItems, cleanCep, activeItem.deliveryAddress);
         const combinedSubtotal = combinedItems.reduce((sum: number, item: any) => sum + Number(item.priceAtCart ?? item.unitPrice ?? 0) * Number(item.quantity ?? 1), 0);
-        const combinedState = String(activeItem.deliveryAddress?.state ?? activeItem.deliveryAddress?.uf ?? destinationState).trim().toUpperCase();
-        const result: any = await calculateShippingMutation.mutateAsync({ ...request, itemCount: request.itemCount, subtotal: combinedSubtotal, destinationState: combinedState.length === 2 ? combinedState : undefined, productFreeShippingRules: combinedItems.map((item: any) => parseFreeShippingRules(item.freeShippingRules)), allProductsGlobalFreeShippingEligible: combinedItems.every((item: any) => item.globalFreeShippingEligible !== false) });
+        const combinedState = deliveryStateFromAddress(activeItem.deliveryAddress, destinationState || getSavedCartDeliverySnapshot().state);
+        const coordinates = await resolveCartDeliveryCoordinates();
         if (cancelled) return;
+        const result: any = await calculateShippingMutation.mutateAsync({ ...request, destinationLatitude: coordinates?.latitude, destinationLongitude: coordinates?.longitude, itemCount: request.itemCount, subtotal: combinedSubtotal, destinationState: combinedState.length === 2 ? combinedState : undefined, productFreeShippingRules: combinedItems.map((item: any) => parseFreeShippingRules(item.freeShippingRules)), allProductsGlobalFreeShippingEligible: combinedItems.every((item: any) => item.globalFreeShippingEligible !== false) });
+        if (cancelled) return;
+        setRouteDistanceKm(resolvedShippingDistance(result.distanceKm));
         const rawQuotes = filterShippingOptions((Array.isArray(result) ? result : (result.quotes ?? [])) as any[]);
         const eligibility = getLocalDeliveryEligibility({
           totalWeightKg: request.weight,
@@ -1644,14 +1656,14 @@ export default function ProductDetail() {
           ))
         : undefined;
 
-      const shippingId = selectedShipping ? String(selectedShipping.id) : String(editingCartItem?.shippingMethod ?? "retirada");
-      const rawShippingPrice = selectedShipping?.price ?? Number(editingCartItem?.shippingPrice ?? 0);
-      const shippingPrice = shippingApplication.eligible && rawShippingPrice > 0 ? 0 : rawShippingPrice;
+      const shippingToSave = effectiveSummaryShipping ?? selectedShipping;
+      const shippingId = shippingToSave ? String(shippingToSave.id) : String(editingCartItem?.shippingMethod ?? "retirada");
+      const shippingPrice = shippingApplication.price;
       // Evitar duplicação: se o name já começa com company (ex: 'Entrega Local - Carro'), usar apenas name
-      const shippingLabel = selectedShipping
-        ? (selectedShipping.company && !selectedShipping.name.startsWith(selectedShipping.company)
-            ? `${selectedShipping.company} — ${selectedShipping.name}`
-            : selectedShipping.name)
+      const shippingLabel = shippingToSave
+        ? (shippingToSave.company && !shippingToSave.name.startsWith(shippingToSave.company)
+            ? `${shippingToSave.company} — ${shippingToSave.name}`
+            : shippingToSave.name)
         : String(editingCartItem?.shippingLabel ?? "Retirar na Loja");
       const combinedNotes = notes || undefined;
 
