@@ -47,6 +47,7 @@ import { geocodeAddress, geocodeAddressCascade, type ReverseGeocodedLocation } f
 import { DEFAULT_DELIVERY_MAP_LOCATION } from "@/lib/delivery-map-defaults";
 import { formatDeliveryAddressLabel } from "@/lib/delivery-address";
 import { buildCartShippingRequest, getCartItemDimensionsCm } from "@/lib/cart-shipping-request";
+import { buildProductShippingPreviewItems } from "@/lib/product-shipping-preview";
 import { getNextQuantityShippingWarning, getShippingRuleTooltip } from "@/lib/shipping-category";
 import { getCartShippingDisplayLabel } from "@/lib/cart-delivery-summary";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -1176,13 +1177,13 @@ export default function ProductDetail() {
     [product, quantity, shippingMeasureMultiplier, printRunWeightMultiplier, isM2, dimWidth, dimHeight],
   );
 
-  const productQuantityPreviewItems = [
-    ...(existingCartItems as any[]),
+  const productQuantityPreviewItems = buildProductShippingPreviewItems(
+    existingCartItems as any[],
     {
       id: -Number(productId), quantity,
       shippingMethod: hasActiveCartShipping ? (existingCartItems as any[])[0]?.shippingMethod : summaryShipping?.id,
       shippingLabel: hasActiveCartShipping ? (existingCartItems as any[])[0]?.shippingLabel : summaryShipping?.name,
-      shippingWeight: currentShippingParams.weight, productWeight: currentShippingParams.weight,
+      shippingWeight: getShippingParams(1).weight, productWeight: getShippingParams(1).weight,
       productWidth: currentShippingParams.width, productHeight: currentShippingParams.height, productLength: currentShippingParams.length,
       customDimensions: isM2 && dimWidth && dimHeight ? `${dimWidth}x${dimHeight}m` : undefined,
       allowMotoExpress: (product as any)?.allowMotoExpress, carMaxWeightKg: (product as any)?.carMaxWeightKg,
@@ -1190,7 +1191,8 @@ export default function ProductDetail() {
       motoMaxHeightM: (product as any)?.motoMaxHeightM, motoMaxLengthM: (product as any)?.motoMaxLengthM,
       motoMaxCartItems: (product as any)?.motoMaxCartItems,
     },
-  ];
+    editingCartItem?.id,
+  );
   const productShippingTooltip = getShippingRuleTooltip(productQuantityPreviewItems, summaryShipping?.id ? String(summaryShipping.id) : null, summaryShipping?.name);
   const productQuantityWarning = getNextQuantityShippingWarning(productQuantityPreviewItems, -Number(productId), motoLimits);
 
@@ -1510,9 +1512,11 @@ export default function ProductDetail() {
     const preview = async () => {
       try {
         const currentItem = {
+          id: -Number(productId),
           quantity,
-          shippingWeight: currentShippingParams.weight,
-          productWeight: currentShippingParams.weight,
+          priceAtCart: selectedUnitPrice,
+          shippingWeight: getShippingParams(1).weight,
+          productWeight: getShippingParams(1).weight,
           productWidth: currentShippingParams.width,
           productHeight: currentShippingParams.height,
           productLength: currentShippingParams.length,
@@ -1528,7 +1532,7 @@ export default function ProductDetail() {
           globalFreeShippingEligible: (product as any).globalFreeShippingEligible !== false,
           freeShippingRules: (product as any).freeShippingRules,
         };
-        const combinedItems = [...cart, currentItem];
+        const combinedItems = buildProductShippingPreviewItems(cart, currentItem, editingCartItem?.id);
         const request = buildCartShippingRequest(combinedItems, cleanCep, activeItem.deliveryAddress);
         const combinedSubtotal = combinedItems.reduce((sum: number, item: any) => sum + Number(item.priceAtCart ?? item.unitPrice ?? 0) * Number(item.quantity ?? 1), 0);
         const combinedState = String(activeItem.deliveryAddress?.state ?? activeItem.deliveryAddress?.uf ?? destinationState).trim().toUpperCase();
@@ -1582,7 +1586,7 @@ export default function ProductDetail() {
         setCombinedShippingPreview(selected as ShippingQuote);
         const previousGlobalFreeShipping = Number(activeItem.shippingPrice ?? 0) <= 0
           && !/retirar|pickup/i.test(`${activeItem.shippingMethod ?? ""} ${activeItem.shippingLabel ?? ""}`);
-        const lostGlobalFreeShipping = previousGlobalFreeShipping && !result.freeShipping?.globalApplied;
+        const lostGlobalFreeShipping = previousGlobalFreeShipping && Number(selected.price ?? 0) > 0;
         setCombinedShippingWarning(lostGlobalFreeShipping
           ? `O frete grátis não se aplica a todos os produtos deste pedido. Frete recalculado: ${selected.name ?? "Transportadora"} — ${Number(selected.price ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}.`
           : changed
@@ -1597,7 +1601,7 @@ export default function ProductDetail() {
     };
     const timer = window.setTimeout(() => void preview(), 450);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [existingCartItems, product, quantity, currentShippingParams, dimWidth, dimHeight, isM2, cep, mapNeedsConfirmation, motoLimits]);
+  }, [existingCartItems, product, quantity, selectedUnitPrice, editingCartItem?.id, currentShippingParams, dimWidth, dimHeight, isM2, cep, mapNeedsConfirmation, motoLimits]);
 
   // ─── Add to Cart ─────────────────────────────────────────────────────────
   const handleAddToCart = async () => {
@@ -1744,6 +1748,7 @@ export default function ProductDetail() {
           forecastDate: forecastDate ?? null,
           forecastLabel: forecastLabel ?? null,
           cepDestino: cepDestinoVal ?? null,
+          freeShippingRules: JSON.stringify(currentProductFreeShippingRules),
           globalFreeShippingEligible: (product as any).globalFreeShippingEligible !== false,
         },
       ] as any));
@@ -1803,6 +1808,7 @@ export default function ProductDetail() {
         forecastDate,
         forecastLabel,
         cepDestino: cepDestinoVal,
+        freeShippingRules: JSON.stringify(currentProductFreeShippingRules),
         globalFreeShippingEligible: (product as any).globalFreeShippingEligible !== false,
       };
       if (editingCartItem) {

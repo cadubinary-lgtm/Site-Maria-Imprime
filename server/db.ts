@@ -1639,6 +1639,8 @@ export async function getCartByUser(userId: number | null, sessionId?: string | 
           ci.shippingMethod, ci.shippingPrice, ci.shippingLabel,
           ci.variationSnapshot, ci.prazoName, ci.prazoHours, ci.urgencyRate, ci.urgencyMultiplier, ci.urgencyUnit, ci.urgencySurcharge,
           ci.forecastDate, ci.forecastLabel, ci.cepDestino,
+          COALESCE(ci.freeShippingRules, p.freeShippingRules, '{}') as freeShippingRules,
+          COALESCE(ci.globalFreeShippingEligible, p.globalFreeShippingEligible, true) as globalFreeShippingEligible,
           CONCAT_WS(' ', p.name, NULLIF(TRIM(p.cardSubtitle), '')) as productName, p.imageUrl as productImage,
           p.calculationType, p.unit, p.weight as productWeight, p.width as productWidth,
           p.height as productHeight, p.length as productLength, p.allowMotoExpress, p.showArtworkUpload, p.artworkUploadMode,
@@ -1659,6 +1661,8 @@ export async function getCartByUser(userId: number | null, sessionId?: string | 
           ci.shippingMethod, ci.shippingPrice, ci.shippingLabel,
           ci.variationSnapshot, ci.prazoName, ci.prazoHours, ci.urgencyRate, ci.urgencyMultiplier, ci.urgencyUnit, ci.urgencySurcharge,
           ci.forecastDate, ci.forecastLabel, ci.cepDestino,
+          COALESCE(ci.freeShippingRules, p.freeShippingRules, '{}') as freeShippingRules,
+          COALESCE(ci.globalFreeShippingEligible, p.globalFreeShippingEligible, true) as globalFreeShippingEligible,
           CONCAT_WS(' ', p.name, NULLIF(TRIM(p.cardSubtitle), '')) as productName, p.imageUrl as productImage,
           p.calculationType, p.unit, p.weight as productWeight, p.width as productWidth,
           p.height as productHeight, p.length as productLength, p.allowMotoExpress, p.showArtworkUpload, p.artworkUploadMode,
@@ -1672,7 +1676,11 @@ export async function getCartByUser(userId: number | null, sessionId?: string | 
   } else {
     return [];
   }
-  return (rows[0] ?? []) as any[];
+  return ((rows[0] ?? []) as any[]).map((row) => ({
+    ...row,
+    globalFreeShippingEligible: row.globalFreeShippingEligible !== false &&
+      row.globalFreeShippingEligible !== 0 && row.globalFreeShippingEligible !== "0",
+  }));
 }
 
 /** Move itens do carrinho anônimo para a sessão persistente do cliente após o login. */
@@ -1826,6 +1834,7 @@ export async function updateCartItemDetails(
   if (!db) throw new Error("Database not available");
   const owner = userId ? sql`userId = ${userId}` : sessionId ? sql`sessionId = ${sessionId}` : null;
   if (!owner) return;
+  const freeShippingRulesSql = data.freeShippingRules !== undefined ? sql`, freeShippingRules = ${data.freeShippingRules}` : sql``;
   await db.execute(sql`
     UPDATE cartItems SET
       quantity = ${data.quantity}, shippingWeight = ${data.shippingWeight ?? null},
@@ -1836,7 +1845,7 @@ export async function updateCartItemDetails(
       artFileUrl = ${data.artFileUrl ?? null}, artFileUrls = ${data.artFileUrls ?? null}, notes = ${data.notes ?? null},
       variationSnapshot = ${data.variationSnapshot ?? null}, prazoName = ${data.prazoName ?? null}, prazoHours = ${data.prazoHours ?? 0},
       urgencyRate = ${data.urgencyRate ?? null}, urgencyMultiplier = ${data.urgencyMultiplier ?? null}, urgencyUnit = ${data.urgencyUnit ?? null}, urgencySurcharge = ${data.urgencySurcharge ?? null},
-      forecastDate = ${data.forecastDate ?? null}, forecastLabel = ${data.forecastLabel ?? null}, cepDestino = ${data.cepDestino ?? null}, freeShippingRules = ${data.freeShippingRules ?? null}, updatedAt = NOW()
+      forecastDate = ${data.forecastDate ?? null}, forecastLabel = ${data.forecastLabel ?? null}, cepDestino = ${data.cepDestino ?? null}${freeShippingRulesSql}, updatedAt = NOW()
     WHERE id = ${id} AND ${owner}
   `);
 }
